@@ -3,6 +3,7 @@
 use schwartz::engine::Engine;
 use schwartz::runtime::{Game, EVENT_PICKUP, EVENT_SWITCH, EVENT_THROW};
 use schwartz::terrain::STAGE;
+#[cfg(not(windows))]
 use std::ffi::{c_char, c_void};
 
 pub fn next(level: usize) -> usize {
@@ -133,6 +134,9 @@ void main(){
     outColor = vec4(color.rgb, color.a*coverage);
 }"#;
 
+    #[cfg(windows)]
+    use schwartz::gpu::host::wgl::*;
+    #[cfg(not(windows))]
     #[link(name = "GL")]
     extern "C" {
         fn glCreateShader(stage: u32) -> u32;

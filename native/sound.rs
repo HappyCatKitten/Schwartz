@@ -1,16 +1,23 @@
-//! The PulseAudio writer is optional and runs outside the frame loop.
+//! Optional platform audio output. Device I/O runs outside the frame loop.
+#[cfg(windows)]
+#[path = "windows/audio.rs"]
+mod wave;
 use schwartz::audio::{Mixer, SoundState};
+#[cfg(not(windows))]
 use std::ffi::{c_char, c_void};
+#[cfg(not(windows))]
 use std::ptr::{null, null_mut};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
+#[cfg(not(windows))]
 #[repr(C)]
 struct Spec {
     format: i32,
     rate: u32,
     channels: u8,
 }
+#[cfg(not(windows))]
 #[repr(C)]
 struct Latency {
     max: u32,
@@ -19,6 +26,7 @@ struct Latency {
     request: u32,
     fragment: u32,
 }
+#[cfg(not(windows))]
 #[link(name = "libpulse-simple.so.0", kind = "dylib", modifiers = "+verbatim")]
 extern "C" {
     fn pa_simple_new(
@@ -41,11 +49,29 @@ pub struct Audio {
     state: Mutex<SoundState>,
     stop: AtomicBool,
     unavailable: AtomicBool,
+    #[cfg(windows)]
+    thread: Mutex<Option<std::thread::JoinHandle<()>>>,
 }
 impl Audio {
     pub fn start() -> Arc<Self> {
         let handle = Arc::new(Self::default());
         let worker = handle.clone();
+        #[cfg(windows)]
+        {
+            let task = std::thread::Builder::new()
+                .name("schwartz-audio".into())
+                .spawn(move || {
+                    if let Err(code) = wave::run(&worker) {
+                        eprintln!("Windows audio output is unavailable (WinMM code {code}).");
+                        worker.unavailable.store(true, Ordering::Relaxed);
+                    }
+                });
+            match task {
+                Ok(thread) => *handle.thread.lock().unwrap() = Some(thread),
+                Err(_) => handle.unavailable.store(true, Ordering::Relaxed),
+            }
+        }
+        #[cfg(not(windows))]
         std::thread::spawn(move || unsafe {
             let spec = Spec {
                 format: 5,
@@ -118,6 +144,10 @@ impl Audio {
     }
     pub fn stop(&self) {
         self.stop.store(true, Ordering::Relaxed);
+        #[cfg(windows)]
+        if let Some(thread) = self.thread.lock().unwrap().take() {
+            let _ = thread.join();
+        }
     }
 }
 

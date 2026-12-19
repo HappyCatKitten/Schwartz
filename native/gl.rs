@@ -1,4 +1,4 @@
-//! Linux OpenGL 3.3 platform binding. The renderer and GPU layouts are shared
+//! Desktop OpenGL 3.3 platform binding. The renderer and GPU layouts are shared
 //! with WebGL 2. All entry points run on the thread that owns the GL context.
 use std::cell::RefCell;
 use std::ffi::{c_char, c_void, CStr};
@@ -32,8 +32,19 @@ const DEPTH_TEST: u32 = 0x0b71;
 const COMPILE_STATUS: u32 = 0x8b81;
 const LINK_STATUS: u32 = 0x8b82;
 
-#[link(name = "GL")]
-extern "C" {
+#[cfg(windows)]
+#[macro_use]
+#[path = "windows/bindings.rs"]
+mod bindings;
+#[cfg(not(windows))]
+macro_rules! gl_api {
+    ($module:ident { $($item:tt)* }) => {
+        #[link(name = "GL")]
+        extern "C" { $($item)* }
+    };
+}
+
+gl_api!(wgl {
     fn glCreateShader(stage: u32) -> Id;
     fn glShaderSource(id: Id, n: i32, strings: *const *const c_char, sizes: *const i32);
     fn glCompileShader(id: Id);
@@ -151,9 +162,25 @@ extern "C" {
     fn glGetString(name: u32) -> *const c_char;
     fn glGetError() -> u32;
     fn glFinish();
-}
+    #[cfg(all(windows, feature = "gameplay"))]
+    fn glDeleteProgram(p: u32);
+    #[cfg(all(windows, feature = "gameplay"))]
+    fn glUniform3f(loc: i32, x: f32, y: f32, z: f32);
+});
 #[cfg(any(feature = "textures", feature = "skies"))]
-#[link(name = "libwebp.so.7", kind = "dylib", modifiers = "+verbatim")]
+// Upstream CMake adds an explicit lib prefix to MSVC archives as well.
+#[cfg_attr(
+    all(windows, target_env = "msvc"),
+    link(name = "libwebpdecoder", kind = "static")
+)]
+#[cfg_attr(
+    all(windows, not(target_env = "msvc")),
+    link(name = "webpdecoder", kind = "static")
+)]
+#[cfg_attr(
+    not(windows),
+    link(name = "libwebp.so.7", kind = "dylib", modifiers = "+verbatim")
+)]
 extern "C" {
     fn WebPDecodeRGBA(src: *const u8, len: usize, w: *mut i32, h: *mut i32) -> *mut u8;
     fn WebPFree(p: *mut c_void);
@@ -334,6 +361,61 @@ pub fn init(width: i32, height: i32) {
         assert_eq!(glGetError(), 0, "GL initialization");
     });
 }
+/// Use an explicit RGBA8 framebuffer for hidden WGL captures. An occluded
+/// Win32 window does not guarantee readable pixels in its default buffer.
+#[cfg(windows)]
+pub fn offscreen() -> Result<(), String> {
+    with(|d| {
+        let target = &mut d.targets[0];
+        if target.name != 0 || target.width <= 0 || target.height <= 0 {
+            return Err("Initialize one output target before offscreen rendering.".into());
+        }
+        // SAFETY: The current context owns this output for its full lifetime.
+        // Keep it independent of texture unit zero, used for material arrays.
+        unsafe {
+            let mut color = 0;
+            glGenTextures(1, &mut color);
+            glBindTexture(TEXTURE, color);
+            glTexImage2D(
+                TEXTURE,
+                0,
+                RGBA8 as i32,
+                target.width,
+                target.height,
+                0,
+                RGBA,
+                U8,
+                ptr::null(),
+            );
+            sampler(TEXTURE, NEAREST, NEAREST, EDGE, EDGE);
+            glBindTexture(TEXTURE, 0);
+            glGenFramebuffers(1, &mut target.name);
+            glBindFramebuffer(FRAMEBUFFER, target.name);
+            glFramebufferTexture2D(FRAMEBUFFER, COLOR0, TEXTURE, color, 0);
+            let status = glCheckFramebufferStatus(FRAMEBUFFER);
+            glBindFramebuffer(FRAMEBUFFER, 0);
+            if status != 0x8cd5 || color == 0 || target.name == 0 {
+                glDeleteFramebuffers(1, &target.name);
+                glDeleteTextures(1, &color);
+                target.name = 0;
+                return Err(format!(
+                    "Incomplete WGL output framebuffer (0x{status:04x})."
+                ));
+            }
+        }
+        Ok(())
+    })
+}
+
+/// Forget all per-context names before releasing the owning WGL context.
+#[cfg(windows)]
+pub fn clear_windows_context() {
+    with(|d| *d = Device::new());
+    wgl::clear_current();
+    #[cfg(feature = "mesh_replay")]
+    replay::replay_gl::clear_current();
+}
+
 pub fn resize(w: i32, h: i32) {
     with(|d| {
         d.targets[0].width = w;

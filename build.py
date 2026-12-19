@@ -356,6 +356,8 @@ def build(args, modules, project, native=False):
                 value = project[key]
                 env["SCHWARTZ_" + key.upper()] = str(value.resolve() if isinstance(value, Path) else value)
         command += ["--bin", "schwartz-player"]
+        if args.native_target:
+            command += ["--target", args.native_target]
     else:
         command[1] = "rustc"
         command += ["--lib", "--target", TARGET, "--crate-type", "cdylib"]
@@ -376,6 +378,7 @@ def build(args, modules, project, native=False):
     # rebuilding the previous configuration on every switch.
     domain = [str(ROOT), "native" if native else "web", *sorted(selected)]
     if native:
+        domain.append(args.native_target or env.get("CARGO_BUILD_TARGET", ""))
         domain += [env.get("SCHWARTZ_" + k, "") for k in ("TITLE", "OBJECTIVE", "LEVEL", "MODEL")]
         domain += [env["SCHWARTZ_MESH_" + str(k)] for k in args.geometry]
         if args.partition:
@@ -559,7 +562,9 @@ def main():
     parser.add_argument("--game", type=Path, help="Game manifest in TOML format")
     parser.add_argument("--modules", help="Comma-separated Cargo modules, e.g. gameplay,shadows,bloom")
     parser.add_argument("--out", type=Path, default=ROOT / "dist/Schwartz Engine.html")
-    parser.add_argument("--native", type=Path, help="Build and bundle a Linux player at this path too")
+    parser.add_argument("--native", type=Path, help="Build and bundle a native player at this path too")
+    parser.add_argument("--native-target", metavar="TRIPLE",
+                        help="Override the native Cargo target, for example x86_64-pc-windows-gnu")
     parser.add_argument("--native-only", action="store_true", help="Skip Wasm and browser packaging")
     parser.add_argument("--sdk", type=Path, help="Emit a self-contained JavaScript module for integration")
     parser.add_argument("--sdk-only", action="store_true", help="Skip the standalone HTML game")
@@ -585,6 +590,11 @@ def main():
     if args.texture and len(args.texture) > 1:
         parser.error("Specify a single texture file")
     args.texture = args.texture[0] if args.texture else None
+    if args.native_target is not None:
+        if not args.native:
+            parser.error("--native-target needs --native")
+        if not re.fullmatch(r"[a-z0-9_]+-(?:[a-z0-9_.]+-)+[a-z0-9_.]+", args.native_target):
+            parser.error("--native-target expects a Rust target triple")
     if args.native_only and (not args.native or args.sdk):
         parser.error("--native-only needs --native and cannot emit an SDK")
     if args.sdk_only and not args.sdk:
@@ -614,6 +624,7 @@ def main():
             report["external"] = args.stream
         if args.native:
             report["native_modules"] = sorted(enabled | {"desktop"})
+            report["native_target"] = args.native_target or os.environ.get("CARGO_BUILD_TARGET", "default")
         if args.budget and (args.plan or args.explain):
             report["budget"] = budgets.evaluate(args.budget, report)
         if args.explain:
@@ -621,7 +632,7 @@ def main():
                 print(f"{name:16} {' -> '.join(reasons[name])}")
             print(f"WebP layers      {report['webp_layers']} ({report['webp_bytes']:,} bytes)")
             if args.native:
-                print("desktop          Linux player -> desktop")
+                print(f"desktop          Native player ({report['native_target']}) -> desktop")
         elif args.plan:
             print(json.dumps(report, indent=2))
         else:

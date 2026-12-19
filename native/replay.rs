@@ -1,11 +1,10 @@
-//! Optional Linux backend for replaying captured indexed geometry against a
+//! Optional desktop backend for replaying captured indexed geometry against a
 //! fixed RGBA8 + D32F/S8 target. Requires GL 4.5 or ARB_clip_control.
 use super::*;
 use std::marker::PhantomData;
 use std::rc::Rc;
 
-#[link(name = "GL")]
-extern "C" {
+gl_api!(replay_gl {
     fn glClipControl(origin: u32, depth: u32);
     fn glDepthFunc(mode: u32);
     fn glClearDepth(depth: f64);
@@ -20,7 +19,7 @@ extern "C" {
     fn glEndQuery(target: u32);
     fn glGetQueryObjectuiv(id: Id, field: u32, value: *mut u32);
     fn glDeleteQueries(n: i32, ids: *const Id);
-}
+});
 
 const RENDERBUFFER: u32 = 0x8d41;
 const DEPTH_STENCIL_ATTACHMENT: u32 = 0x821a;
@@ -30,7 +29,7 @@ const SAMPLES_PASSED: u32 = 0x8914;
 /// Four consecutive vec4 attributes per vertex. Locations 0 through 3 are
 /// clip position, world position plus roughness, normal plus metallic, and
 /// albedo plus emission. Owns the depth buffer and two geometry buffers.
-/// Drop before destroying the EGL context on this thread.
+/// Drop before destroying the GL context on this thread.
 pub struct Replay {
     program: Id,
     target: Id,
@@ -41,6 +40,8 @@ pub struct Replay {
 }
 impl Replay {
     pub fn new(program: Id, target: Id, vertices: &[u8], indices: &[u8]) -> Result<Self, String> {
+        #[cfg(windows)]
+        replay_gl::load_current()?;
         let n = vertices.len() / 64;
         if vertices.is_empty()
             || !vertices.len().is_multiple_of(64)

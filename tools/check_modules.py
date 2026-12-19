@@ -154,6 +154,12 @@ def check_plans(path):
     run(*BUILD, "--plan", "--game", path / "game.toml", "--report", path / "game.toml", reject="Output collision")
     run(*BUILD, "--sdk", report, "--out", report, reject="Output collision")
     run(*BUILD, "--native", path, reject="file destination")
+    run(*BUILD, "--native-target", "aarch64-unknown-linux-gnu", reject="needs --native")
+    run(*BUILD, "--native", path / "bad", "--native-target", "bad/triple", reject="target triple")
+    for triple in ("x86_64-pc-windows-gnu", "aarch64-unknown-linux-gnu"):
+        cross = plan(["--native", path / "cross", "--native-target", triple,
+                      "--modules", "gameplay"], {"gameplay"})
+        equal(cross["native_target"], triple, "Cargo target selection")
     run(*BUILD, "--modules", "physics", "--sdk-only", "--sdk", report,
         "--native", path / "native", reject="headless")
     for offset, fmt, value, why in [

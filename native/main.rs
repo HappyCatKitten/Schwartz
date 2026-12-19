@@ -6,6 +6,9 @@ mod partition;
 mod sound;
 #[cfg(feature = "texture_stream")]
 mod texture_stream;
+#[cfg(all(windows, any(feature = "textures", feature = "skies")))]
+#[path = "windows/webp_notice.rs"]
+mod webp_notice;
 mod window;
 
 use schwartz::engine::{benchmark_pose, Engine};
@@ -93,10 +96,26 @@ impl Caption {
     }
 }
 
+fn version() -> String {
+    let os = match std::env::consts::OS {
+        "windows" => "Windows",
+        "linux" => "Linux",
+        other => other,
+    };
+    format!(
+        "Schwartz Engine {}  |  {os} {}",
+        env!("CARGO_PKG_VERSION"),
+        std::env::consts::ARCH
+    )
+}
+
 fn help() -> String {
     [
-        "Schwartz Engine 0.1  |  Linux x86-64",
+        &version(),
         "Usage: schwartz-player [options]",
+        "  --version                       Show player version and platform",
+        #[cfg(all(windows, any(feature = "textures", feature = "skies")))]
+        "  --licenses                      Show the embedded WebP decoder notices",
         "  --modules                       List compiled modules and exit",
         #[cfg(feature = "worlds")]
         "  --scene relay|canyon|range|aurora   Choose the world",
@@ -130,7 +149,10 @@ fn help() -> String {
         #[cfg(feature = "occlusion")]
         "  --no-occlusion                  Disable primary visibility tests behind opaque objects",
         "  --size 1280x720                 Set framebuffer dimensions",
+        #[cfg(not(windows))]
         "  --headless                      Render offscreen using EGL",
+        #[cfg(windows)]
+        "  --headless                      Render offscreen with a hidden WGL context",
         "  --frames N                      Exit after N frames",
         #[cfg(feature = "checkpoint")]
         "  --load-save file.scsave         Resume a checkpoint from this game",
@@ -321,6 +343,15 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Config, String> {
         match arg.as_str() {
             "--help" | "-h" => {
                 println!("{}", help());
+                std::process::exit(0);
+            }
+            "--version" | "-V" => {
+                println!("{}", version());
+                std::process::exit(0);
+            }
+            #[cfg(all(windows, any(feature = "textures", feature = "skies")))]
+            "--licenses" => {
+                print!("{}", webp_notice::NOTICE);
                 std::process::exit(0);
             }
             "--modules" => {
@@ -760,7 +791,7 @@ fn title(e: &Engine, w: &Window, fps: f64, caption: Caption) -> String {
 }
 fn run() -> Result<(), String> {
     let c = parse(std::env::args().skip(1))?;
-    let _egl = if c.headless {
+    let _offscreen = if c.headless {
         Some(Headless::new(c.width, c.height)?)
     } else {
         None
@@ -771,6 +802,10 @@ fn run() -> Result<(), String> {
         Some(Window::new(c.width, c.height)?)
     };
     gl::init(c.width, c.height);
+    #[cfg(windows)]
+    if c.headless {
+        gl::offscreen()?;
+    }
     let (mut e, caption) = c.launch()?;
     #[cfg(feature = "partition")]
     c.mount_partition(&mut e)?;
@@ -994,6 +1029,9 @@ fn run() -> Result<(), String> {
             break;
         }
         if let Some(w) = &window {
+            #[cfg(windows)]
+            w.swap()?;
+            #[cfg(not(windows))]
             w.swap();
             if title_time.elapsed() >= Duration::from_millis(450) {
                 let fps = window_frames as f64 / title_time.elapsed().as_secs_f64();
@@ -1047,6 +1085,9 @@ mod tests {
     #[test]
     fn help_and_parser_follow_the_compiled_features() {
         let usage = help();
+        assert!(usage.starts_with(&version()));
+        assert!(usage.contains(std::env::consts::ARCH));
+        assert!(usage.contains("--version"));
         for (args, enabled) in [
             ("--scene relay", cfg!(feature = "worlds")),
             ("--level test.scw", cfg!(feature = "levels")),

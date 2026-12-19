@@ -32,7 +32,7 @@ The manifest paths are relative to the manifest. Command-line paths are relative
 - A direct `--level` or `--model` without a game file or module selection uses a richer preview preset. Running `build.py` without any selection packages the showcase. These defaults are for the standalone player. Cargo library defaults are empty.
 - `--compact` embeds gzip-compressed Wasm and level data, decoded once by the platform. WebP layers stay in their original form. Omit the flag if the target has no `DecompressionStream`. `--small` changes the compiler optimization goal to size. `--scalar` disables explicit Wasm SIMD. Use `--skip-build` to iterate on the host with an existing matching Wasm binary. It checks the feature set, compiler flags, Rust source, shaders and packed rocks. Rebuild normally after changing the Rust toolchain.
 - `--sdk-only --sdk file.mjs` omits the HTML shell. Specifying a level or model embeds it into the SDK, and `createEngine(canvas)` starts in that asset. Omit the asset for a reusable library. `--native-only --native path` skips Wasm and requires no Wasm target. Native adds `desktop`.
-- `--sdk-only --modules physics --sdk simulation.mjs` uses a standalone, import-free Wasm module. Its `PhysicsWorld.create()` works in a worker or Node with no canvas. To run both a renderer and a separate simulation through the same instance, explicitly request `renderer,physics`, then use `new PhysicsWorld(engine.api)`. A headless SDK and graphical Linux host need separate build commands.
+- `--sdk-only --modules physics --sdk simulation.mjs` uses a standalone, import-free Wasm module. Its `PhysicsWorld.create()` works in a worker or Node with no canvas. To run both a renderer and a separate simulation through the same instance, explicitly request `renderer,physics`, then use `new PhysicsWorld(engine.api)`. A headless SDK and graphical native host need separate build commands.
 - Use `--sdk-only --modules jobs --sdk jobs.mjs` for standalone range reads in browser workers. Add `jobs` to a graphical game to put streamed geometry, regions and texture reads on a shared queue.
 - Use `--sdk-only --modules audio --sdk audio.mjs` to get only the [standalone mixer](audio.md#standalone-webassembly-mixer). A selection of `audio,physics` provides both `Mixer` and `PhysicsWorld`. These SDKs need no canvas, device, world or audio context at import time. Use `renderer,audio` for the integrated Web Audio player.
 
@@ -104,7 +104,7 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `particles` | renderer | GPU particle pass |
 | `bloom` | renderer | Bright-pass bloom |
 | `taa` | renderer | Temporal anti-aliasing and history buffers |
-| `desktop` | renderer | Linux X11/GLX and EGL hosts |
+| `desktop` | renderer | Linux X11, GLX, EGL and [Windows Win32/WGL](windows.md) hosts |
 | `mesh_replay` | desktop | Low-level indexed draw benchmark |
 | `showcase` | See Cargo.toml | Full graphical games, including sample worlds, audio and effects |
 

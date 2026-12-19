@@ -6,7 +6,7 @@ Write gameplay in JavaScript for the browser or use the engine directly from Rus
 
 **[Download the demos](https://github.com/HappyCatKitten/Schwartz/releases/latest)** · [Build a game](#build-a-game) · [Choose modules](docs/modules.md) · [View the roadmap](ROADMAP.md)
 
-Schwartz is an experimental, editor-free runtime. The WebAssembly and Linux players share the same simulation, geometry, animation and rendering code. A small JavaScript host connects the browser to WebGL 2, optional [WebGPU](docs/webgpu.md), input and Web Audio. The native host uses OpenGL, X11 and EGL. The engine has no third-party Rust crates or npm runtime dependencies.
+Schwartz is an experimental, editor-free runtime. The WebAssembly, Linux and Windows players share the Rust simulation, geometry, animation and rendering logic. A small JavaScript host connects the browser to WebGL 2, optional [WebGPU](docs/webgpu.md), input and Web Audio. The native players use OpenGL with X11 or EGL on Linux and WGL on Windows. The engine has no third-party Rust crates or npm runtime dependencies.
 
 ## Drive Nightshift
 
@@ -124,7 +124,19 @@ python3 build.py --game games/highline/game.toml --native-only --native dist/hig
 ./dist/highline
 ```
 
-To emit a Linux executable alongside HTML in one invocation, add `--native dist/highline` to the first build. Use `--sdk dist/highline.mjs` to embed the same game in an existing browser app. With `--sdk-only` the packager skips HTML. `--help` lists all flags.
+To emit a native executable alongside HTML in one invocation, add `--native dist/highline` to the first build. Use `--sdk dist/highline.mjs` to embed the same game in an existing browser app. With `--sdk-only` the packager skips HTML. `--help` lists all flags.
+
+### Native platforms
+
+The default build targets your Cargo host. Set `--native-target` to build the same manifest for another target with an installed Rust standard library, linker and platform libraries. Choose `.exe` for Windows outputs.
+
+| Target | Window and graphics | Tested environment |
+| --- | --- | --- |
+| Linux x86-64 | X11, GLX or headless EGL | Physical AMD graphics and Mesa software rendering |
+| [Linux ARM64](docs/arm64.md) | X11 or EGL | QEMU with ARM64 llvmpipe for offscreen rendering |
+| [Windows x64](docs/windows.md) | Win32, WGL and optional WinMM audio | GNU target through Wine, including interactive checks |
+
+The last two ports need testing on physical machines running their target operating systems.
 
 ### Native Linux
 

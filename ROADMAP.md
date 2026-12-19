@@ -1,6 +1,6 @@
 # Schwartz engine checklist
 
-The runtime is written in Rust and targets the browser and Linux. Every system should be optional, explain its dependencies and have a working example or test. The scope is a game runtime and the command-line tools needed to build games. An editor is outside this project.
+The runtime is written in Rust and targets browsers, Linux and Windows. Every system should be optional, explain its dependencies and have a working example or test. The scope is a game runtime and the command-line tools needed to build games. An editor is outside this project.
 
 **Working** means the named capability has run in a game or test. **Partial** means some pieces work. **In progress** means integration or validation is underway. **Planned** means the scope is defined and still needs an implementation. The descriptions spell out the limits of each claim.
 
@@ -37,7 +37,7 @@ The runtime is written in Rust and targets the browser and Linux. Every system s
 | 17 | Asset preparation | Working for [SCWORLD, OBJ and GLB](docs/cook.md). [Range tests](tests/cook.rs) read individual mesh pages, scenery cells and texture tiles. Embedded and streamed builds matched on each tested renderer. | Add incremental builds, texture conversion and parallel cooking for collections of models. |
 | 18 | Profiling and budgets | Working for [manifest budgets and recorded browser frames](docs/budgets.md). [Hardware tests](tests/profile_web.mjs) checked 90 Highline frames, delayed GPU timings and residency for geometry, regions and textures. The CLI rejects over-budget builds and recordings. | Add native GPU timelines, cross-thread markers, capture export in the player and fleet performance checks. |
 | 19 | WebGPU | Working for [deferred rendering on WebGPU](docs/webgpu.md), with automatic WebGL 2 fallback. [Browser checks](benchmarks/WebGPU/README.md) cover six Highline views, matching checkpoints and pixel-identical embedded and streamed mesh pages. | Extend pass support, validate more browser and GPU combinations, and move more draw submission to the GPU. |
-| 20 | Native platforms | Partial. Linux x86-64 uses X11, OpenGL and EGL. | Build and test additional native targets on supported hardware. |
+| 20 | Native platforms | Working for native Linux x86-64, a [Windows x64 player](docs/windows.md) tested under Wine, and a [Linux ARM64 build](docs/arm64.md) tested under QEMU. The ARM64 Highline frame matched the x86-64 software reference on all 388,800 RGB bytes. | Verify on physical Windows and ARM64 hardware, including input, graphics driver recovery and live audio. |
 
 ## Reference points
 

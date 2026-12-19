@@ -1,11 +1,22 @@
-//! Native window and event loop. No framework or engine dependency.
-//! Headless mode uses a Mesa EGL pbuffer, the interactive host uses X11/GLX.
+//! Platform entry point shared by the desktop player and native benchmarks.
+#[cfg(windows)]
+#[path = "windows/window.rs"]
+mod win32;
+#[cfg(windows)]
+pub use win32::*;
+
+#[cfg(not(windows))]
 use std::collections::HashSet;
+#[cfg(not(windows))]
 use std::ffi::{c_char, c_int, c_long, c_ulong, c_void, CString};
+#[cfg(not(windows))]
 use std::ptr::{null, null_mut};
+#[cfg(not(windows))]
 type Handle = *mut c_void;
+#[cfg(not(windows))]
 type Xid = c_ulong;
 
+#[cfg(not(windows))]
 #[link(name = "libEGL.so.1", kind = "dylib", modifiers = "+verbatim")]
 extern "C" {
     fn eglGetPlatformDisplay(platform: u32, display: Handle, attrs: *const isize) -> Handle;
@@ -28,7 +39,9 @@ extern "C" {
     fn eglMakeCurrent(display: Handle, draw: Handle, read: Handle, context: Handle) -> u32;
     fn eglTerminate(display: Handle) -> u32;
 }
+#[cfg(not(windows))]
 pub struct Headless(Handle);
+#[cfg(not(windows))]
 impl Headless {
     pub fn new(width: i32, height: i32) -> Result<Self, String> {
         unsafe {
@@ -69,6 +82,7 @@ impl Headless {
         }
     }
 }
+#[cfg(not(windows))]
 impl Drop for Headless {
     fn drop(&mut self) {
         unsafe {
@@ -78,6 +92,7 @@ impl Drop for Headless {
     }
 }
 
+#[cfg(not(windows))]
 #[repr(C)]
 struct VisualInfo {
     visual: Handle,
@@ -91,6 +106,7 @@ struct VisualInfo {
     bits: c_int,
     rgb: c_int,
 }
+#[cfg(not(windows))]
 #[repr(C)]
 struct Attributes {
     bg_pix: Xid,
@@ -109,6 +125,7 @@ struct Attributes {
     cmap: Xid,
     cursor: Xid,
 }
+#[cfg(not(windows))]
 #[repr(C)]
 struct KeyEvent {
     kind: c_int,
@@ -127,6 +144,7 @@ struct KeyEvent {
     code: u32,
     same_screen: c_int,
 }
+#[cfg(not(windows))]
 #[repr(C)]
 struct Configure {
     kind: c_int,
@@ -140,6 +158,7 @@ struct Configure {
     w: c_int,
     h: c_int,
 }
+#[cfg(not(windows))]
 #[repr(C)]
 struct ClientMessage {
     kind: c_int,
@@ -151,6 +170,7 @@ struct ClientMessage {
     format: c_int,
     data: [c_long; 5],
 }
+#[cfg(not(windows))]
 #[repr(C)]
 struct XColor {
     pixel: Xid,
@@ -160,6 +180,7 @@ struct XColor {
     flags: u8,
     pad: u8,
 }
+#[cfg(not(windows))]
 #[link(name = "X11")]
 extern "C" {
     fn XOpenDisplay(name: *const c_char) -> Handle;
@@ -241,6 +262,7 @@ extern "C" {
     fn XUngrabPointer(display: Handle, time: Xid) -> i32;
     fn XCloseDisplay(display: Handle) -> i32;
 }
+#[cfg(not(windows))]
 #[link(name = "GL")]
 extern "C" {
     fn glXChooseVisual(display: Handle, screen: i32, attrs: *mut i32) -> *mut VisualInfo;
@@ -254,6 +276,7 @@ extern "C" {
     fn glXSwapBuffers(display: Handle, window: Xid);
     fn glXDestroyContext(display: Handle, context: Handle);
 }
+#[cfg(not(windows))]
 pub struct Window {
     display: Handle,
     window: Xid,
@@ -272,6 +295,7 @@ pub struct Window {
     pub clicked: bool,
     pub focus_lost: bool,
 }
+#[cfg(not(windows))]
 impl Window {
     pub fn new(width: i32, height: i32) -> Result<Self, String> {
         unsafe {
@@ -309,7 +333,7 @@ impl Window {
             }
             let mut close = XInternAtom(display, c"WM_DELETE_WINDOW".as_ptr(), 0);
             XSetWMProtocols(display, window, &mut close, 1);
-            let pixmap = XCreateBitmapFromData(display, window, [0i8; 8].as_ptr(), 8, 8);
+            let pixmap = XCreateBitmapFromData(display, window, [0 as c_char; 8].as_ptr(), 8, 8);
             let mut black: XColor = std::mem::zeroed();
             let mut white: XColor = std::mem::zeroed();
             let cursor = XCreatePixmapCursor(display, pixmap, pixmap, &mut black, &mut white, 0, 0);
@@ -522,6 +546,7 @@ impl Window {
         true
     }
 }
+#[cfg(not(windows))]
 impl Drop for Window {
     fn drop(&mut self) {
         unsafe {
