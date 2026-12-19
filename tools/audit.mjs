@@ -46,11 +46,13 @@ assert.equal(typeof api.Sound === "function", has("audio") && has("renderer"));
 assert.equal(typeof api.Mixer === "function", has("audio") && !has("renderer"));
 assert.equal(typeof api.PhysicsWorld === "function", has("physics_api"));
 
+assert.equal(typeof api.Navigation === "function", has("navigation"));
 const binary = await WebAssembly.compile(wasm);
 const exported = new Set(WebAssembly.Module.exports(binary).filter(e => e.kind === "function").map(e => e.name));
 const exportsByModule = {
     renderer: ["init", "frame", "transfer", "read_scene", "make_actor", "set_actor", "set_actors",
         "settings", "elevation", "rewind_effects", "modules_ptr", "modules_len"],
+    navigation: ["nav_new", "nav_node", "nav_link", "nav_find", "nav_advance", "nav_drop"],
     occlusion: ["set_occlusion", "occlusion_stats"],
     weather: ["weather_control", "weather_state"], probes: ["set_probe", "probe_stats"],
     contact_shadows:["set_contact_shadows"],
@@ -80,6 +82,21 @@ assert.equal(imports.some(i => i.module === "gpu" && i.name === "upload_rgba8"),
 for (const name of ["tile_field", "tile_upload"])
     assert.equal(imports.some(i => i.module === "gpu" && i.name === name), has("texture_stream"), "Tile import " + name);
 
+function checkNavigation(graph) {
+    const a=graph.addNode([0,0,0]), b=graph.addNode([2,0,0]), c=graph.addNode([0,0,1]);
+    const edge=graph.connect(a,b,1);
+    graph.connect(a,c,2);
+    graph.connect(c,b,2);
+    const runner=graph.spawn(a,b);
+    assert.deepEqual(graph.advance(runner,1).position,[1,0,0]);
+    graph.setBlocked(edge,true);
+    assert.deepEqual(graph.find(a,b),{cost:4,path:[a,c,b]});
+    assert.deepEqual(graph.advance(runner,2).position,[0,0,1]);
+    assert.deepEqual(graph.advance(runner,3),{position:[2,0,0],status:"arrived"});
+    graph.dispose();
+    assert.throws(()=>graph.find(a,b),/disposed/);
+}
+
 function checkPhysics(world) {
     const id = world.addSphere({ position: [0, 2, 0] });
     const start = world.snapshot();
@@ -92,13 +109,14 @@ function checkPhysics(world) {
 
 if (!has("renderer")) {
     assert.deepEqual(WebAssembly.Module.imports(binary), []);
-    assert(has("audio") || has("physics_api"));
-    assert.deepEqual(api.modules, ["audio", "constraints", "physics", "physics_api", "scene"].filter(has));
+    assert(has("audio") || has("physics_api") || has("navigation"));
+    assert.deepEqual(api.modules, ["audio", "constraints", "navigation", "physics", "physics_api", "scene"].filter(has));
     assert(!exported.has("init") && !exported.has("frame"));
     assert.equal(report.host_js_bytes, report.sdk_host_js_bytes);
     assert(!wasm.includes("void main(") && !sdk.includes("WebDevice") && !sdk.includes("AudioContext"),
         "Device code in a headless SDK");
     assert.deepEqual(payload.textures, {});
+    if (has("navigation")) checkNavigation(await api.Navigation.create());
     if (has("physics_api")) checkPhysics(await api.PhysicsWorld.create());
     if (has("audio")) {
         const mixer = await api.Mixer.create();
@@ -128,7 +146,7 @@ function checkPlayer() {
     const shared = Buffer.from(host).subarray(0, report.host_js_bytes).toString();
     assert.equal(Buffer.byteLength(html), report.html_bytes);
     assert.equal(Buffer.byteLength(shared), report.host_js_bytes);
-    if (!has("physics_api")) assert.equal(report.sdk_host_js_bytes, report.host_js_bytes);
+    if (!has("physics_api") && !has("navigation")) assert.equal(report.sdk_host_js_bytes, report.host_js_bytes);
     assert(payload.wasm === script("wasm") && JSON.stringify(payload.textures) === script("assets"),
         "SDK/player payload mismatch");
     assert(runtime.replaceAll("\r\n", "\n").includes(shared), "SDK/player host mismatch");
@@ -431,6 +449,7 @@ async function checkRenderer() {
     assert.equal(decoded, layers);
     assert.deepEqual(engine.modules, report.modules, "Wasm module graph");
     assert.equal(engine.taa, has("taa"));
+    if (has("navigation")) checkNavigation(new api.Navigation(engine.api));
     if (has("physics_api")) checkPhysics(new api.PhysicsWorld(engine.api));
     for (const [name, module] of Object.entries({
         setOcclusion: "occlusion", occlusionStats: "occlusion",

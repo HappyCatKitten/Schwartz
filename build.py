@@ -224,7 +224,7 @@ def configuration(args):
     requested = set(selected)
     path = project.get("level") or project.get("model")
     headless = (args.sdk_only and not path and not args.texture and bool(requested)
-                and requested <= {"physics", "physics_api", "scene", "audio", "constraints"} and requested != {"scene"})
+                and requested <= {"physics", "physics_api", "scene", "audio", "constraints", "navigation"} and requested != {"scene"})
     if headless and args.native:
         raise ValueError("This SDK is headless. Build the graphical --native player in a separate invocation.")
     required = set() if headless else {"renderer"}
@@ -464,10 +464,11 @@ def package(args, project, enabled, catalog, assets, wasm, report):
     if args.sdk:
         audio_type = "Sound" if "renderer" in enabled else "Mixer"
         exports = [symbol for key, symbol in (("renderer", "Schwartz"), ("audio", audio_type),
-                   ("physics_api", "PhysicsWorld")) if key in enabled]
+                   ("physics_api", "PhysicsWorld"), ("navigation", "Navigation")) if key in enabled]
         module = runtime
-        if "physics_api" in enabled:
-            module += specialize(WEB / "physics.js", flags)
+        for feature, source in (("physics_api", "physics.js"), ("navigation", "navigation.js")):
+            if feature in enabled:
+                module += specialize(WEB / source, flags)
         report["sdk_host_js_bytes"] = len(module.encode())
         if args.sdk_only:
             report["host_js_bytes"] = report["sdk_host_js_bytes"]

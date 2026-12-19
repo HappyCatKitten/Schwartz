@@ -68,6 +68,8 @@ pub mod cluster;
 mod mixer_bridge;
 #[cfg(feature = "upscale")]
 pub mod motion;
+#[cfg(feature = "navigation")]
+pub mod navigation;
 #[cfg(feature = "occlusion")]
 pub mod occlusion;
 #[cfg(feature = "partition")]
