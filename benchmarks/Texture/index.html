@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Tile residency · Schwartz</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:5vh 5vw;background:#10141a;color:#ecf0f3;font:16px/1.5 system-ui,sans-serif}
+main{max-width:760px;margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;font:600 12px/1.4 ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:#b1bfce}
+header span:first-child{color:#61e5c6}
+h1{font-size:clamp(28px,5vw,46px);line-height:1.15;letter-spacing:-.04em;margin:28px 0 12px}
+p{margin:0 0 24px;color:#b1bfce}
+canvas{display:block;width:100%;height:auto;background:repeating-linear-gradient(45deg,#161c25,#161c25 15px,#19202a 15px,#19202a 16px);border:1px solid #313d4d}
+dl{display:grid;grid-template-columns:repeat(4,1fr);margin:0 0 24px}
+dl div{padding:16px 0;border-bottom:1px solid #313d4d}
+dt{font-size:13px;color:#9aaabc}
+dd{font:500 19px/1.5 ui-monospace,monospace;margin:4px 0 0;white-space:nowrap}
+button{border:1px solid #445260;border-radius:6px;padding:11px 18px;font:600 15px system-ui;color:#ecf0f3;background:#1f2935;cursor:pointer}
+#start{background:#61e5c6;color:#0b211f;border-color:#61e5c6;margin-right:6px}
+button:disabled{opacity:.42;cursor:default}
+#status{margin-top:16px;font-size:14px}
+@media(max-width:560px){dl{grid-template-columns:1fr 1fr}button{padding:10px;font-size:14px}}
+</style>
+<main>
+<header><span>Schwartz</span><span>WebGL 2 · Texture streaming</span></header>
+<h1>Tile residency</h1>
+<p>Compare every pixel from two delivery modes, pan a ten-tile cache across a 1024 × 1024 image, then test recovery from damaged and delayed transfers. Keep this tab visible during the run.</p>
+<canvas id="view" width="640" height="360" aria-label="Pan across the diagnostic UV panel"></canvas>
+<dl>
+<div><dt>Resident tiles</dt><dd id="tiles">—</dd></div>
+<div><dt>HTTP payload</dt><dd id="read">—</dd></div>
+<div><dt>Evictions</dt><dd id="evictions">—</dd></div>
+<div><dt>Fallbacks</dt><dd id="fallbacks">—</dd></div>
+</dl>
+<button id="start">Start benchmark</button>
+<button id="save" disabled>Save results</button>
+<p id="status" role="status">Results include 129 frame samples, input hashes and cache counters.</p>
+</main>
+<script type="module" src="./measure.mjs"></script>
+</html>

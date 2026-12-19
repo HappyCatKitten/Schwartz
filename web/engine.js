@@ -22,6 +22,9 @@ class Schwartz {
 // @if partition
         this.partition=new PartitionPages(this);
 // @end
+// @if texture_stream
+        this.texturePages=new TexturePages(this);
+// @end
 // @if audio
         this.outputs=new Set();
 // @end
@@ -79,6 +82,12 @@ class Schwartz {
             await this.mountPartition(item.url??PageSource.embedded(item.data));
         }
 // @end
+// @if texture_stream
+        if(project?.texture){
+            const item=project.texture;
+            await this.mountTexture(item.url??PageSource.embedded(item.data));
+        }
+// @end
 // @if virtual_geometry
         if(project?.geometry) {
             for(const item of project.geometry){
@@ -99,6 +108,9 @@ class Schwartz {
 // @if partition
         this.partition.reset();
 // @end
+// @if texture_stream
+        this.texturePages.reset();
+// @end
         this.readScene();
     }
 // @end
@@ -115,6 +127,9 @@ class Schwartz {
 // @end
 // @if partition
         if(showcase)this.partition.reset();
+// @end
+// @if texture_stream
+        if(showcase)this.texturePages.reset();
 // @end
         if(showcase)this.readScene();
         return kind;
@@ -172,6 +187,11 @@ class Schwartz {
     setGeometryBudget(options){this.virtual.configure(options);}
     setGeometryMode(enabled,colors=false,flush=false){this.virtual.mode(enabled,colors,flush);}
 // @end
+// @if texture_stream
+    mountTexture(source,options){return this.texturePages.mount(source,options);}
+    textureStats(){return this.texturePages.stats();}
+    setTextureBudget(options){return this.texturePages.configure(options);}
+// @end
 // @if partition
     mountPartition(source){return this.partition.mount(source);}
     partitionStats(){return this.partition.stats();}
@@ -198,6 +218,9 @@ class Schwartz {
 // @end
 // @if partition
         this.partition.reset();
+// @end
+// @if texture_stream
+        this.texturePages.reset();
 // @end
         this.device.dispose();
         this.api=null;
@@ -236,6 +259,9 @@ class Schwartz {
 // @end
 // @if partition
         this.partition.reset();
+// @end
+// @if texture_stream
+        this.texturePages.reset();
 // @end
         this.api.preset(index);
         this.readScene();
@@ -301,6 +327,9 @@ class Schwartz {
 // @end
 // @if partition
         this.partition.pump();
+// @end
+// @if texture_stream
+        this.texturePages.pump();
 // @end
 // @if gameplay
         if(this.stats[63]&&this.api.waypoint())this.waypoint.set(this.buffer().subarray(0,4));

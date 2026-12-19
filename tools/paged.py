@@ -1,4 +1,4 @@
-"""Validate virtual meshes and partition packs, then stage external assets."""
+"""Validate virtual meshes, partition packs and tiled textures, then stage external assets."""
 import hashlib
 import math
 from pathlib import Path
@@ -81,6 +81,39 @@ def check_mesh(slot, vertices, indices, manifest):
         raise ValueError(f"Level geometry differs at partition mesh slot {slot}")
 
 
+def scan_texture(path):
+    """Validate SCTILE v1 without materializing the full image or mip pyramid."""
+    with path.open("rb") as f:
+        header = f.read(64)
+        if len(header) != 64 or header[:8] != b"SCTILE\x00\x01":
+            raise ValueError(f"Invalid SCTILE header in {path}")
+        prefix, size, width, height, mip, flags, pages, tile, gutter, stride, crc = struct.unpack_from("<11I", header, 8)
+        if (any(not 128 <= dim <= 16384 or dim & (dim-1) for dim in (width, height))
+                or (tile, gutter, stride) != (128, 2, 132*132*4)
+                or mip != max(width, height).bit_length()-8 or flags & ~3 or any(header[52:])):
+            raise ValueError(f"Invalid SCTILE header fields in {path}")
+        count = sum(max(1, width >> (7+i)) * max(1, height >> (7+i)) for i in range(mip+1))
+        if (pages != count or prefix != 64+4*pages or size != prefix+pages*stride
+                or size != path.stat().st_size):
+            raise ValueError(f"Invalid SCTILE ranges in {path}")
+        directory = f.read(prefix-64)
+        if len(directory) != prefix-64 or zlib.crc32(directory, zlib.crc32(header[:48]+header[52:])) != crc:
+            raise ValueError(f"Invalid SCTILE directory in {path}")
+        digest = hashlib.sha256(header + directory)
+        for i, (checksum,) in enumerate(struct.iter_unpack("<I", directory)):
+            data = f.read(stride)
+            if len(data) != stride or zlib.crc32(data) != checksum:
+                raise ValueError(f"Invalid SCTILE page {i} in {path}")
+            digest.update(data)
+        if f.read(1):
+            raise ValueError(f"Trailing data in {path}")
+    key = digest.hexdigest()
+    return dict(kind="texture", slot=0, width=width, height=height, mips=mip+1,
+                repeat=bool(flags & 1), srgb=bool(flags & 2), tile=tile, gutter=gutter, pages=pages,
+                page_bytes=stride, bytes=size, directory_bytes=prefix, initial_bytes=prefix+stride,
+                sha256=key, filename=f"texture-{key[:20]}.sctex")
+
+
 _RECORD = struct.Struct("<HHBBBb18fI")
 _MIN_SIZE = struct.unpack("<f", struct.pack("<f", 0.005))[0]
 _PRIMITIVES = ((1 << 23) - 1) & ~((1 << 15) | (1 << 16))  # No point lights or spawn markers.
@@ -116,7 +149,7 @@ def _check_actors(data, count, proxies, mask, meshes, cell, context):
             raise ValueError(f"Invalid SCPART local ID {local} in {context}")
         declared = bool(mask & (1 << kind)) if kind < 23 else kind - 100 in meshes
         x, y, z, rx, ry, rz, sx, sy, sz, r, g, b, rough, metal, glow, radius, friction, bounce = record[6:-1]
-        if (not declared or body > 1 or shape > 2 or flags & ~7 or not -5 <= texture <= 6
+        if (not declared or body > 1 or shape > 2 or flags & ~7 or not -6 <= texture <= 6
                 or not all(map(math.isfinite, record[6:-1]))
                 or max(abs(x), abs(y), abs(z)) > 1_000_000 or max(abs(rx), abs(ry), abs(rz)) > 36000
                 or min(sx, sy, sz) < _MIN_SIZE or max(sx, sy, sz) > 1000
@@ -196,9 +229,12 @@ def stage(entries, info, outputs, report=None):
     """Use a content-derived name so an old deployment can finish in-flight requests."""
     for directory in {p.resolve().parent for p in outputs}:
         for record in info:
-            # Geometry is keyed by slot. A world pack has no slot.
-            source = entries[record.get("slot")]
-            kind = "Geometry" if "slot" in record else "Partition"
+            # Geometry and texture slot zero can coexist in one project.
+            if record.get("kind") == "texture":
+                source, kind = entries["texture"], "Texture"
+            else:
+                source = entries[record.get("slot")]
+                kind = "Geometry" if "slot" in record else "Partition"
             target = directory / record["filename"]
             reserved = [*outputs, *([report] if report else [])]
             if any(target.resolve()==o.resolve() or

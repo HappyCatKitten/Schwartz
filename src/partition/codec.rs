@@ -65,7 +65,7 @@ pub(super) fn check_material(m: Surface) -> Result<(), String> {
         || !(0.025..=1.).contains(&m.rough)
         || !(0.0..=1.).contains(&m.metal)
         || !(0.0..=250.).contains(&m.glow)
-        || !(crate::scene::finish::SANDSTONE..=6).contains(&m.texture)
+        || !(crate::scene::finish::STREAMED..=6).contains(&m.texture)
     {
         return Err("Invalid partition material".into());
     }

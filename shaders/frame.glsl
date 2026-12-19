@@ -25,6 +25,9 @@ layout(std140) uniform Globals {
     vec4 uPageParams;
     uvec4 uPageTable[64];
 // @end
+// @if texture_stream
+    vec4 uTiled;
+// @end
 };
 uniform vec4 uPass;
 const float PI = 3.14159265359;

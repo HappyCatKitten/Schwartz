@@ -72,6 +72,8 @@ impl Engine {
         self.stop();
         #[cfg(feature = "partition")]
         self.unmount_partition();
+        #[cfg(feature = "texture_stream")]
+        self.unmount_texture();
         self.scene = scene;
         self.renderer.visibility.clear_custom();
         #[cfg(feature = "radiance")]

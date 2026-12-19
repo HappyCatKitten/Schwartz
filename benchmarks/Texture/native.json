@@ -1,0 +1,203 @@
+{
+  "compiler": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "texture": {
+    "kind": "texture",
+    "slot": 0,
+    "width": 1024,
+    "height": 1024,
+    "mips": 4,
+    "repeat": true,
+    "srgb": true,
+    "tile": 128,
+    "gutter": 2,
+    "pages": 85,
+    "page_bytes": 69696,
+    "bytes": 5924564,
+    "directory_bytes": 404,
+    "initial_bytes": 70100,
+    "sha256": "684935e213bfe78682050ce9550a2306e68b1cc255b9b1320c4ee66cad59b07c",
+    "filename": "texture-684935e213bfe7868205.sctex"
+  },
+  "level_bytes": 556,
+  "level_sha256": "2070614b2eb70c476110c7a33709fc7d580a38f70b128f0af1008dda122184a6",
+  "cpu": "AMD Ryzen 7 PRO 6850U with Radeon Graphics",
+  "modules": [
+    "culling",
+    "desktop",
+    "geometry",
+    "levels",
+    "renderer",
+    "scene",
+    "texture_stream"
+  ],
+  "executable_bytes": {
+    "embedded": 6544848,
+    "streamed": 620880
+  },
+  "renderer": "AMD Radeon Graphics (radeonsi, rembrandt, ACO, DRM 3.64, 7.0.0-43-generic)",
+  "size": [
+    640,
+    360
+  ],
+  "quality": 2,
+  "frames": 24,
+  "changed_channels_from_root": 362552,
+  "images": {
+    "embedded": {
+      "rgb_sha256": "8cb68fd5c8fce018199797b63534587db5a7a12711f168dfd4f151249ea949b4",
+      "resident": 17,
+      "tiles": 85,
+      "bytes": 1184832,
+      "fallbacks": 0,
+      "limited": 0,
+      "total_read": 1185236,
+      "total_uploads": 17,
+      "total_evictions": 0,
+      "total_faults": 0,
+      "total_requests": 16
+    },
+    "streamed": {
+      "rgb_sha256": "8cb68fd5c8fce018199797b63534587db5a7a12711f168dfd4f151249ea949b4",
+      "resident": 17,
+      "tiles": 85,
+      "bytes": 1184832,
+      "fallbacks": 0,
+      "limited": 0,
+      "total_read": 1185236,
+      "total_uploads": 17,
+      "total_evictions": 0,
+      "total_faults": 0,
+      "total_requests": 16
+    },
+    "explicit": {
+      "rgb_sha256": "8cb68fd5c8fce018199797b63534587db5a7a12711f168dfd4f151249ea949b4",
+      "resident": 17,
+      "tiles": 85,
+      "bytes": 1184832,
+      "fallbacks": 0,
+      "limited": 0,
+      "total_read": 1185236,
+      "total_uploads": 17,
+      "total_evictions": 0,
+      "total_faults": 0,
+      "total_requests": 16
+    },
+    "root": {
+      "rgb_sha256": "102e0c63ad63e5233bd4623402717ef5bf37534a596044f5a57848e5d8115603",
+      "resident": 1,
+      "tiles": 85,
+      "bytes": 69696,
+      "fallbacks": 16,
+      "limited": 16,
+      "total_read": 70100,
+      "total_uploads": 1,
+      "total_evictions": 0,
+      "total_faults": 0,
+      "total_requests": 0
+    },
+    "plain": {
+      "rgb_sha256": "adbd4e49ccbea44f194d826d5440a84581cdedcae53f24fe98320d190771f04d"
+    }
+  },
+  "sweep": {
+    "peak": {
+      "resident": 10,
+      "bytes": 696960,
+      "uploads": 2,
+      "fallbacks": 4
+    },
+    "last": {
+      "frame": 128,
+      "resident": 10,
+      "bytes": 696960,
+      "demanded": 6,
+      "fallbacks": 0,
+      "requested": 0,
+      "uploads": 0,
+      "evicted": 0,
+      "total_read": 1673108,
+      "total_requests": 23,
+      "total_evictions": 14
+    },
+    "timings": {
+      "file": {
+        "all": {
+          "count": 516,
+          "median_us": 0.08,
+          "p95_us": 69.03
+        },
+        "without_reads": {
+          "count": 468,
+          "median_us": 0.08,
+          "p95_us": 0.14
+        },
+        "with_reads": {
+          "count": 48,
+          "median_us": 69.155,
+          "p95_us": 126.969
+        },
+        "rounds": [
+          {
+            "count": 129,
+            "median_us": 0.08,
+            "p95_us": 86.012
+          },
+          {
+            "count": 129,
+            "median_us": 0.07,
+            "p95_us": 69.661
+          },
+          {
+            "count": 129,
+            "median_us": 0.071,
+            "p95_us": 67.227
+          },
+          {
+            "count": 129,
+            "median_us": 0.091,
+            "p95_us": 67.507
+          }
+        ]
+      },
+      "memory": {
+        "all": {
+          "count": 516,
+          "median_us": 0.071,
+          "p95_us": 61.807
+        },
+        "without_reads": {
+          "count": 468,
+          "median_us": 0.07,
+          "p95_us": 0.14
+        },
+        "with_reads": {
+          "count": 48,
+          "median_us": 62.047,
+          "p95_us": 89.308
+        },
+        "rounds": [
+          {
+            "count": 129,
+            "median_us": 0.08,
+            "p95_us": 63.039
+          },
+          {
+            "count": 129,
+            "median_us": 0.07,
+            "p95_us": 62.137
+          },
+          {
+            "count": 129,
+            "median_us": 0.071,
+            "p95_us": 60.965
+          },
+          {
+            "count": 129,
+            "median_us": 0.071,
+            "p95_us": 60.704
+          }
+        ]
+      }
+    }
+  }
+}

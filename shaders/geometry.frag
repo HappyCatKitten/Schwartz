@@ -12,6 +12,33 @@ uniform sampler2DArray t1;
 // @if flora
 uniform sampler2DArray t3;
 // @end
+// @if texture_stream
+uniform sampler2D t28;
+uniform sampler2DArray t29;
+// Resolve at the requested mip first. The slot may contain a coarser tile,
+// in which case the fractional coordinate must be recomputed at its mip.
+vec3 streamedColor(vec2 uv,vec2 dx,vec2 dy) {
+    vec2 dims=uTiled.xy;
+    float rho=max(length(dx*dims),length(dy*dims));
+    int mip=int(clamp(floor(log2(max(1.,rho))),0.,uTiled.z));
+    ivec2 base=ivec2(dims)/128;
+    int flags=int(uTiled.w);
+    vec2 coord=clamp((flags&1)==1 ? fract(uv) : uv,vec2(0.),vec2(.99999994));
+    ivec2 tile=ivec2(coord*vec2(max(ivec2(1),base >> mip)));
+    ivec4 page=ivec4(texelFetch(t28,tile+ivec2(0,base.y*mip),0)*255.+.5);
+    int slot=page.x+256*page.y;
+    ivec2 size=textureSize(t29,0).xy;
+    ivec2 packing=max(ivec2(1),size/132);
+    ivec2 cell=ivec2(slot%packing.x,(slot/packing.x)%packing.y);
+    int layer=slot/(packing.x*packing.y);
+    vec2 local=fract(coord*vec2(max(ivec2(1),base >> page.z)));
+    vec2 at=(vec2(cell*132)+2.+128.*local)/vec2(size);
+    vec3 rgb=textureLod(t29,vec3(at,float(layer)),0.).rgb;
+    if((flags&2)==2) return rgb;
+    // The lighting pass decodes the base attachment as sRGB.
+    return mix(12.92*rgb,1.055*pow(rgb,vec3(1./2.4))-.055,step(vec3(.0031308),rgb));
+}
+// @end
 layout(location=0) out vec4 baseColor;
 layout(location=1) out vec4 normalMaterial;
 layout(location=2) out vec4 identity;
@@ -194,6 +221,9 @@ void finishSurface(float layer, vec3 p, float footprint,
 // @end
 void main() {
     vec3 p=worldPos;
+// @if texture_stream
+    vec2 stx=dFdx(st),sty=dFdy(st);
+// @end
     vec3 dx=dFdx(p),dy=dFdy(p);
 #ifdef MIRROR_PASS
     if(p.y<uLake.x-0.04) discard;
@@ -262,8 +292,12 @@ void main() {
 // @end
 #if defined(SOLID_ONLY) || defined(MIRROR_PASS)
     if(style==0.) {
+// @if texture_stream
+        if(surface.w == -6. && uTiled.x>0.)
+            base*=streamedColor(st,stx,sty);
+// @end
 // @if finishes
-        if(surface.w < -1.5)
+        if(surface.w < -1.5 && surface.w > -5.5)
             finishSurface(surface.w,p,max(length(dx),length(dy)),base,n,rough);
 // @end
 // @if textures

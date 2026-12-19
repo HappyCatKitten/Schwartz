@@ -78,6 +78,7 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `wildlife` | animation, worlds | Skinned alpine flock |
 | `renderer` | scene, geometry, culling | Camera, instancing, deferred surfaces, lighting and tone mapping |
 | `textures` | renderer | Seven photographic surface pairs |
+| `texture_stream` | none | [Tiled RGBA8 cooking and bounded residency](texture_stream.md). Add `renderer` for UV demand, GPU page tables and page uploads. |
 | `finishes` | renderer | Procedural plaster, limestone, patina and sandstone using [negative texture layers](actors.md) |
 | `skies` | renderer | Two photographic skies |
 | `water` | renderer | Lake, planar reflection and ripples |

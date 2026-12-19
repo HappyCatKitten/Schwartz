@@ -9,6 +9,8 @@ use crate::scene::{
 use crate::visibility::{List, View, Visibility};
 
 mod lights;
+#[cfg(feature = "texture_stream")]
+pub(crate) mod tiles;
 
 const GEOMETRY: u32 = 1;
 const SHADOW: u32 = 2;
@@ -141,6 +143,8 @@ pub struct RenderInput<'a> {
 
 pub struct Renderer {
     pub visibility: Visibility,
+    #[cfg(feature = "texture_stream")]
+    tiles: tiles::State,
     #[cfg(feature = "radiance")]
     pub radiance: crate::radiance::Field,
     #[cfg(feature = "shadow_pages")]
@@ -300,6 +304,8 @@ impl Renderer {
             #[cfg(feature = "upscale")]
             motion: Default::default(),
             visibility,
+            #[cfg(feature = "texture_stream")]
+            tiles: Default::default(),
             aurora: scene.preset == Some(4),
             #[cfg(feature = "wildlife")]
             flock: (scene.preset == Some(0)).then(crate::animation::Flock::new),
@@ -638,6 +644,9 @@ impl Renderer {
             height,
         );
         let primary = self.visibility.collect(visible_clip, View::Primary, eye, q);
+        #[cfg(feature = "texture_stream")]
+        self.tiles
+            .prepare(&mut frame, &self.visibility, &primary, visible_clip);
         #[cfg(feature = "upscale")]
         self.motion
             .prepare(&mut self.visibility.instances, &mut frame);

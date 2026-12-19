@@ -99,6 +99,8 @@ pub struct Visibility {
     #[cfg(feature = "occlusion")]
     occlusion: occlusion::State,
     geometry: Vec<Geometry>,
+    #[cfg(feature = "texture_stream")]
+    pub(crate) footprints: std::collections::BTreeMap<usize, crate::render::tiles::Footprint>,
     #[cfg(feature = "terrain")]
     land: Landscape,
     batches: Vec<Vec<Instance>>,
@@ -181,6 +183,9 @@ impl Visibility {
             extent,
             index_count: m.indices.len() as u32,
         };
+        #[cfg(feature = "texture_stream")]
+        self.footprints
+            .insert(id, crate::render::tiles::Footprint::new(m, center, extent));
         gpu::mesh(id as u32, m);
     }
     pub fn custom(&mut self, kind: u32, m: &Mesh) {
@@ -225,6 +230,15 @@ impl Visibility {
         }
         let geometry_id = slot(kind, 0);
         let (center, extent) = mesh.bounds();
+        #[cfg(feature = "texture_stream")]
+        if material.texture == crate::scene::finish::STREAMED {
+            self.footprints.insert(
+                geometry_id,
+                crate::render::tiles::Footprint::new(mesh, center, extent),
+            );
+        } else {
+            self.footprints.remove(&geometry_id);
+        }
         let geometry = &mut self.geometry[geometry_id];
         if geometry.index_count == 0 || geometry.index_count != mesh.indices.len() as u32 {
             gpu::mesh(geometry_id as u32, mesh);
@@ -270,6 +284,8 @@ impl Visibility {
             let id = slot(kind, 0);
             if self.geometry[id].index_count > 0 {
                 self.geometry[id] = Geometry::default();
+                #[cfg(feature = "texture_stream")]
+                self.footprints.remove(&id);
                 gpu::release(id as u32);
             }
         }

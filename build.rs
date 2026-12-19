@@ -41,6 +41,16 @@ fn attachment(spec: &str) -> String {
     }
 }
 
+fn optional_attachment(name: &str) -> String {
+    let key = format!("SCHWARTZ_{name}");
+    println!("cargo:rerun-if-env-changed={key}");
+    let source = env::var(&key).ok().filter(|s| !s.is_empty()).map_or_else(
+        || "None".to_owned(),
+        |s| format!("Some(({}))", attachment(&s)),
+    );
+    format!("pub const BUNDLED_{name}:Option<(Option<&[u8]>,&str)>={source};\n")
+}
+
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     let modules: BTreeSet<_> = env::vars_os()
@@ -60,6 +70,14 @@ fn main() {
     }
     println!("cargo:rerun-if-changed=shaders");
     let output = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    // A standalone renderer can stream a texture without pulling in levels.
+    if modules.contains("desktop") && modules.contains("texture_stream") {
+        fs::write(
+            output.join("texture_bundle.rs"),
+            optional_attachment("TEXTURE"),
+        )
+        .unwrap();
+    }
     if modules.contains("desktop") && modules.contains("levels") {
         let mut bundle = String::new();
         for name in ["TITLE", "OBJECTIVE"] {
@@ -109,16 +127,7 @@ fn main() {
             bundle += "];\n";
         }
         if modules.contains("partition") {
-            println!("cargo:rerun-if-env-changed=SCHWARTZ_PARTITION");
-            let source = env::var("SCHWARTZ_PARTITION")
-                .ok()
-                .filter(|s| !s.is_empty())
-                .map_or_else(
-                    || "None".to_owned(),
-                    |s| format!("Some(({}))", attachment(&s)),
-                );
-            bundle +=
-                &format!("pub const BUNDLED_PARTITION:Option<(Option<&[u8]>,&str)>={source};\n");
+            bundle += &optional_attachment("PARTITION");
         }
         fs::write(output.join("bundle.rs"), bundle).unwrap();
     }

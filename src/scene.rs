@@ -86,6 +86,8 @@ pub mod finish {
     pub const LIMESTONE: i32 = -3;
     pub const PATINA: i32 = -4;
     pub const SANDSTONE: i32 = -5;
+    /// Sample the mounted tiled texture using the mesh's primary UVs.
+    pub const STREAMED: i32 = -6;
 }
 impl Surface {
     pub fn texture(texture: i32) -> Self {
@@ -300,7 +302,7 @@ impl Actor {
                 rough: s[15].clamp(0.025, 1.),
                 metal: saturate(s[16]),
                 glow: s[17].clamp(0., 250.),
-                texture: (s[18] as i32).clamp(finish::SANDSTONE, 6),
+                texture: (s[18] as i32).clamp(finish::STREAMED, 6),
             },
             body: (s[19] as u32).min(DYNAMIC),
             mass: s[20].clamp(0.01, 10000.),

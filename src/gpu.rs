@@ -15,7 +15,11 @@ mod host {
         pub fn submit(global: *const u8, bytes: usize, instances: *const u8, size: usize);
         pub fn pass(shader: u32, target: u32, flags: u32, x: f32, y: f32, z: f32, w: f32);
         pub fn draws(ptr: *const u32, count: usize);
-        #[cfg(feature = "radiance")]
+        #[cfg(feature = "texture_stream")]
+        pub fn tile_field(w: u32, h: u32, layers: u32);
+        #[cfg(feature = "texture_stream")]
+        pub fn tile_upload(x: u32, y: u32, layer: u32, data: *const u8);
+        #[cfg(any(feature = "texture_stream", feature = "radiance"))]
         pub fn upload_rgba8(slot: u32, w: u32, h: u32, data: *const u8);
         pub fn finish();
     }
@@ -33,7 +37,11 @@ mod host {
     pub unsafe fn submit(_: *const u8, _: usize, _: *const u8, _: usize) {}
     pub unsafe fn pass(_: u32, _: u32, _: u32, _: f32, _: f32, _: f32, _: f32) {}
     pub unsafe fn draws(_: *const u32, _: usize) {}
-    #[cfg(feature = "radiance")]
+    #[cfg(feature = "texture_stream")]
+    pub unsafe fn tile_field(_: u32, _: u32, _: u32) {}
+    #[cfg(feature = "texture_stream")]
+    pub unsafe fn tile_upload(_: u32, _: u32, _: u32, _: *const u8) {}
+    #[cfg(any(feature = "texture_stream", feature = "radiance"))]
     pub unsafe fn upload_rgba8(_: u32, _: u32, _: u32, _: *const u8) {}
     pub unsafe fn finish() {}
 }
@@ -91,6 +99,8 @@ pub struct Frame {
     pub radiance: [f32; 4],
     #[cfg(feature = "shadow_pages")]
     pub shadow_pages: crate::shadow_pages::PageTable,
+    #[cfg(feature = "texture_stream")]
+    pub tiled: [f32; 4],
 }
 
 #[repr(C)]
@@ -153,10 +163,20 @@ pub fn release(id: u32) {
 pub fn target(id: u32, w: u32, h: u32, format: u32) {
     unsafe { host::target(id, w.max(1), h.max(1), format) }
 }
-/// Upload CPU illumination data, independent of surface and sky texture packs.
-#[cfg(feature = "radiance")]
+#[cfg(feature = "texture_stream")]
+pub(crate) fn tile_field([w, h, layers]: [u32; 3]) {
+    assert!((1..=264).contains(&w) && (1..=264).contains(&h) && (1..=256).contains(&layers));
+    unsafe { host::tile_field(w, h, layers) }
+}
+#[cfg(feature = "texture_stream")]
+pub(crate) fn tile_upload([x, y, layer]: [u32; 3], bytes: &[u8]) {
+    assert_eq!(bytes.len(), crate::texture_stream::PAGE_BYTES);
+    unsafe { host::tile_upload(x, y, layer, bytes.as_ptr()) }
+}
+/// Upload the CPU illumination field or the streamed material's page table.
+#[cfg(any(feature = "texture_stream", feature = "radiance"))]
 pub fn upload_rgba8(slot: u32, w: u32, h: u32, bytes: &[u8]) {
-    assert_eq!(slot, 26);
+    assert!(matches!(slot, 26 | 28));
     assert!(w > 0 && h > 0 && w <= 8192 && h <= 8192);
     assert_eq!(bytes.len(), (w * h * 4) as usize);
     unsafe { host::upload_rgba8(slot, w, h, bytes.as_ptr()) }

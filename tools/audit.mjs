@@ -54,6 +54,8 @@ const exportsByModule = {
     occlusion: ["set_occlusion", "occlusion_stats"],
     partition: ["wp_directory", "wp_mount", "wp_unmount", "wp_config", "wp_requests", "wp_pending",
         "wp_reply", "wp_find", "wp_edit", "wp_save", "wp_restore", "wp_stats"],
+    texture_stream: ["vt_directory", "vt_validate", "vt_mount", "vt_unmount", "vt_config",
+        "vt_requests", "vt_pending", "vt_reply", "vt_stats"],
     gameplay: ["play", "waypoint"], levels: ["load_level"], models: ["load_model"],
     upscale: ["set_render_scale"], radiance: ["set_radiance"], shadow_pages: ["set_shadow_pages"],
     virtual_geometry: ["vg_directory", "vg_mount", "vg_config", "vg_mode", "vg_requests", "vg_reply", "vg_stats"],
@@ -68,8 +70,10 @@ for (const [module, names] of Object.entries(exportsByModule)) {
 
 assert.equal(exported.has("lighting_stats"), advanced, "Wasm lighting_stats");
 const imports = WebAssembly.Module.imports(binary);
-assert.equal(imports.some(i => i.module === "gpu" && i.name === "upload_rgba8"), has("radiance"),
-    "Radiance upload import");
+assert.equal(imports.some(i => i.module === "gpu" && i.name === "upload_rgba8"),
+    has("radiance") || has("texture_stream"), "RGBA8 upload import");
+for (const name of ["tile_field", "tile_upload"])
+    assert.equal(imports.some(i => i.module === "gpu" && i.name === name), has("texture_stream"), "Tile import " + name);
 
 function checkPhysics(world) {
     const id = world.addSphere({ position: [0, 2, 0] });
@@ -148,6 +152,19 @@ function checkPlayer() {
             const bytes = Buffer.from(item.data, "base64");
             assert.equal(bytes.length, record.bytes);
             assert.equal(createHash("sha256").update(bytes).digest("hex"), record.sha256);
+        }
+    }
+    assert.equal(Boolean(project?.texture), Boolean(report.texture), "SCTILE attachment");
+    if (report.texture) {
+        const { filename, sha256, bytes } = report.texture;
+        assert(has("texture_stream"));
+        assert.equal(filename, "texture-" + sha256.slice(0, 20) + ".sctex");
+        assert.deepEqual(payload.project.texture, project.texture, "SDK/player SCTILE mismatch");
+        if (report.external) assert.deepEqual(project.texture, { url: filename });
+        else {
+            const data = Buffer.from(project.texture.data, "base64");
+            assert.equal(data.length, bytes);
+            assert.equal(createHash("sha256").update(data).digest("hex"), sha256);
         }
     }
     return { project, layers: names.length };
@@ -247,10 +264,9 @@ async function checkRenderer() {
     // the browser's image decoder, drawing surface and driver. No pixels or
     // GLSL compilation are simulated. Record the programs actually submitted.
     const submissions = [];
-    let framebuffer = null, bound2D = null, activeUnit = 0;
+    let framebuffer = null, bound2D = null, boundArray = null, activeUnit = 0;
     let viewport, scissor, scissorEnabled = false;
     const tileClears = [];
-    let fieldUploads = 0;
     let triangles = 0;
     let array;
     const buffers = {};
@@ -299,6 +315,7 @@ async function checkRenderer() {
             if (submissions.length) submissions.at(-1)[3][activeUnit] = texture;
             assert(live.has(texture), "Missing texture binding");
             if (type === gl.TEXTURE_2D) bound2D = texture;
+            if (type === gl.TEXTURE_2D_ARRAY) boundArray = texture;
         },
         texStorage2D(type, levels, format, width, height) {
             assert.equal(type, gl.TEXTURE_2D);
@@ -306,12 +323,27 @@ async function checkRenderer() {
             bound2D.storage = [levels, format, width, height];
         },
         texSubImage2D(type, level, x, y, width, height, format, kind, pixels) {
-            assert(has("radiance"), "Unexpected 2D texture upload");
+            assert(has("radiance") || has("texture_stream"), "Unexpected 2D texture upload");
             assert.deepEqual([type, level, x, y, format, kind], [gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE]);
             assert.deepEqual(bound2D.storage, [1, gl.RGBA8, width, height]);
-            assert(pixels instanceof Uint8Array && pixels.byteLength === 4 * width * height, "Invalid radiance upload");
+            assert(pixels instanceof Uint8Array && pixels.byteLength === 4 * width * height, "Invalid RGBA8 upload");
             bound2D.uploadedBytes = pixels.byteLength;
-            fieldUploads++;
+            bound2D.uploadCount = (bound2D.uploadCount ?? 0) + 1;
+        },
+        texStorage3D(type, levels, format, width, height, layers) {
+            assert.equal(type, gl.TEXTURE_2D_ARRAY);
+            assert(width > 0 && height > 0 && layers > 0);
+            boundArray.storage = [levels, format, width, height, layers];
+        },
+        texSubImage3D(type, level, x, y, z, width, height, depth, format, kind, pixels) {
+            assert.deepEqual([type, level, depth, format, kind],
+                [gl.TEXTURE_2D_ARRAY, 0, 1, gl.RGBA, gl.UNSIGNED_BYTE]);
+            assert(x >= 0 && y >= 0 && x + width <= boundArray.storage[2] && y + height <= boundArray.storage[3]);
+            assert(z >= 0 && z < boundArray.storage[4], "Tile outside its texture array");
+            if (pixels instanceof Uint8Array)
+                assert.equal(pixels.byteLength, 4 * width * height, "Wrong texture layer byte count");
+            boundArray.uploadCount = (boundArray.uploadCount ?? 0) + 1;
+            if (x === 0 && y === 0 && z === 0) boundArray.rootUploaded = true;
         },
         bindVertexArray(handle) { array = handle; },
         bindBuffer(type, handle) {
@@ -357,6 +389,22 @@ async function checkRenderer() {
     };
     const canvas = { clientWidth: 640, clientHeight: 360, getContext: type => type === "webgl2" ? gl : null };
     const engine = await api.createEngine(canvas);
+    if (has("texture_stream")) {
+        const startup = engine.textureStats();
+        assert.equal(startup.mounted, Boolean(report.texture));
+        assert.equal(startup.resident, Number(Boolean(report.texture)));
+        assert.equal(startup.received, report.texture?.initial_bytes ?? 0);
+        assert.equal(startup.totalRead, startup.received);
+        assert.equal(startup.reads, report.texture ? 2 : 0, "SCTILE header, then directory and root");
+        assert.equal(startup.pending, 0);
+        if (report.texture) {
+            assert.equal(startup.pages, report.texture.pages);
+            assert.equal(startup.bytes, report.texture.page_bytes);
+            assert.throws(() => engine.setTextureBudget({ slots: 0 }), RangeError);
+            await assert.rejects(engine.mountTexture(new Uint8Array(64)), /SCTILE header/);
+            assert.equal(engine.textureStats().generation, startup.generation, "Lost active texture on rejection");
+        }
+    }
     if (project?.data) {
         assert.deepEqual(payload.project, project);
         assert(engine.actors.length, "Empty scene after direct asset startup");
@@ -377,6 +425,7 @@ async function checkRenderer() {
     for (const [name, module] of Object.entries({
         setOcclusion: "occlusion", occlusionStats: "occlusion",
         mountPartition: "partition", partitionStats: "partition", setPartitionBudget: "partition",
+        mountTexture: "texture_stream", textureStats: "texture_stream", setTextureBudget: "texture_stream",
         editCell: "partition", savePartition: "partition", restorePartition: "partition", findCell: "partition",
         play: "gameplay", loadLevel: "levels", importModel: "models", preset: "worlds",
         mountGeometry: "virtual_geometry", geometryStats: "virtual_geometry", setGeometryBudget: "virtual_geometry",
@@ -397,13 +446,15 @@ async function checkRenderer() {
         renderer: [6, 11, 19], shadows: [4, 5, 20], indirect: [10], volumetrics: [13],
         bloom: [14, 15, 16], taa: [17, 18], water: [21, 22], shadow_pages: [27],
     });
-    const extraTextures = expected({ textures: [0, 1], skies: [2], flora: [3], renderer: [7, 8, 9], water: [23, 24, 25], radiance: [26] });
+    const extraTextures = expected({ textures: [0, 1], skies: [2], flora: [3], renderer: [7, 8, 9],
+        water: [23, 24, 25], radiance: [26], texture_stream: [28, 29] });
     const textureIds = [...targetIds, ...extraTextures].sort((a, b) => a - b);
     assert.deepEqual(ids(programs), programIds, "Compiled programs");
     const sources = programs.map(p => p.handle.source).join("\n");
     // A disabled effect must be absent even from the Wasm data segments.
     for (const [module, needle] of Object.entries({
         radiance: "sampler2D t26;", shadow_pages: "sampler2DShadow t27;", upscale: "vec3 compressYCoCg(",
+        texture_stream: "sampler2DArray t29;",
         worlds: "vec3 polarSky(", textures: "Sample surfaceSample(", finishes: "void finishSurface(", skies: "sampler2DArray t2;",
         flora: "sampler2DArray t3;", terrain: "#define LAND_ONLY", shadows: "float compareShadow(",
         water: "vec3 waterNormal(", reflections: "vec4 traceReflection(", indirect: "vec4 filterIndirect(",
@@ -417,8 +468,10 @@ async function checkRenderer() {
 
     for (const [slot, feature] of [[26, "radiance"], [27, "shadow_pages"]])
         assert.equal(programs[3].samplers.includes(slot), has(feature), "Lighting texture slot " + slot);
+    for (const slot of [28, 29])
+        assert.equal(programs[11].samplers.includes(slot), has("texture_stream"), "Texture stream sampler " + slot);
 
-    if (project?.data && !project.geometry) {
+    if (project?.data && !project.geometry && !project.partition && !project.texture) {
         const bytes = unpack(project.data);
         if (project.model) assert.equal(engine.importModel(bytes, 0, true), 100);
         else engine.loadLevel(bytes);
@@ -485,6 +538,21 @@ async function checkRenderer() {
             assert(field.uploadedBytes > 0, "No data bound on t26");
             if (lit.radiance.bytes) assert.equal(field.uploadedBytes, lit.radiance.bytes, "Radiance atlas size");
         }
+        if (has("texture_stream")) {
+            const table = engine.device.textures[28];
+            const tiles = engine.device.textures[29];
+            const s = engine.textureStats();
+            assert(table.uploadedBytes > 0 && tiles.storage, "No page table or texture array");
+            assert(s.resident <= s.budget.slots && s.pending + s.ready <= s.budget.pending, "Texture residency");
+            assert(s.uploads <= s.budget.uploads && s.requested*69696 <= s.budget.transferBytes, "Texture rate");
+            if (s.mounted) {
+                assert(tiles.rootUploaded, "Pinned root tile was never uploaded");
+                assert.equal(s.bytes, s.resident*s.image.pageBytes);
+                const [, , width, height, layers] = tiles.storage;
+                assert(width % 132 === 0 && height % 132 === 0 && width*height*layers >= 132*132*s.resident);
+                assert.equal(table.uploadedBytes, 4*(s.image.width/128)*(s.image.height/128)*s.image.mips);
+            }
+        }
         const atlas = targets[27];
         const writes = atlas ? submissions.filter(([, fbo]) => fbo === atlas.fbo).length : 0;
         assert.equal(tileClears.length, writes, "Atlas tile with a full-target clear");
@@ -510,9 +578,9 @@ async function checkRenderer() {
             assert(samplers.length <= 16, "Sampler budget exceeded for pass " + id);
             for (const slot of targets[out]?.slots ?? [])
                 assert(!bindings.includes(engine.device.textures[slot]), "Texture feedback on t" + slot + " in " + id);
-            for (const slot of [26, 27]) {
+            for (const slot of [26, 27, 28, 29]) {
                 const unit = samplers.indexOf(slot);
-                if (unit >= 0) assert.equal(bindings[unit], engine.device.textures[slot], "Wrong lighting sampler " + slot);
+                if (unit >= 0) assert.equal(bindings[unit], engine.device.textures[slot], "Wrong sampler " + slot);
             }
             used.add(id);
         }
@@ -539,16 +607,17 @@ async function checkRenderer() {
     }
     if (has("radiance")) {
         assert.throws(() => engine.setRadiance(1), TypeError);
-        assert(fieldUploads > 0, "Radiance field not uploaded");
+        const fieldUploads = () => engine.device.textures[26].uploadCount;
+        assert(fieldUploads() > 0, "Radiance field not uploaded");
         if (!project?.data && !has("worlds")) {
             const field = engine.lightingStats().radiance;
             assert(field.active > 0 && field.occupied > 0 && field.bytes > 4, "No radiance cache on the test box");
         }
-        const prior = fieldUploads;
+        const prior = fieldUploads();
         engine.setRadiance(false);
         frame();
         assert.equal(engine.lightingStats().radiance.active, 0);
-        assert.equal(fieldUploads, prior, "Disabled field uploaded");
+        assert.equal(fieldUploads(), prior, "Disabled field uploaded");
         engine.setRadiance(true);
         frame();
     }

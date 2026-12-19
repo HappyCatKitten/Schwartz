@@ -84,7 +84,12 @@ extern "C" {
         source: u32,
         data: Data,
     );
-    #[cfg(any(feature = "textures", feature = "skies", feature = "flora"))]
+    #[cfg(any(
+        feature = "textures",
+        feature = "skies",
+        feature = "flora",
+        feature = "texture_stream"
+    ))]
     fn glTexImage3D(
         ty: u32,
         lvl: i32,
@@ -97,7 +102,12 @@ extern "C" {
         source: u32,
         data: Data,
     );
-    #[cfg(any(feature = "textures", feature = "skies", feature = "flora"))]
+    #[cfg(any(
+        feature = "textures",
+        feature = "skies",
+        feature = "flora",
+        feature = "texture_stream"
+    ))]
     fn glTexSubImage3D(
         ty: u32,
         lvl: i32,
@@ -117,7 +127,7 @@ extern "C" {
     fn glViewport(x: i32, y: i32, w: i32, h: i32);
     #[cfg(feature = "shadow_pages")]
     fn glScissor(x: i32, y: i32, w: i32, h: i32);
-    #[cfg(feature = "radiance")]
+    #[cfg(any(feature = "texture_stream", feature = "radiance"))]
     fn glTexSubImage2D(
         ty: u32,
         level: i32,
@@ -525,7 +535,50 @@ pub(crate) unsafe fn target(id: u32, width: u32, height: u32, format: u32) {
         glBindFramebuffer(FRAMEBUFFER, 0);
     });
 }
-#[cfg(feature = "radiance")]
+#[cfg(feature = "texture_stream")]
+pub(crate) unsafe fn tile_field(w: u32, h: u32, layers: u32) {
+    with(|d| {
+        let handle = &mut d.textures[29];
+        if *handle == 0 {
+            glGenTextures(1, handle);
+        }
+        glBindTexture(LAYERS, *handle);
+        glTexImage3D(
+            LAYERS,
+            0,
+            RGBA8 as i32,
+            w as i32,
+            h as i32,
+            layers as i32,
+            0,
+            RGBA,
+            U8,
+            ptr::null(),
+        );
+        sampler(LAYERS, LINEAR, LINEAR, EDGE, EDGE);
+    });
+}
+#[cfg(feature = "texture_stream")]
+pub(crate) unsafe fn tile_upload(x: u32, y: u32, layer: u32, bytes: *const u8) {
+    let edge = crate::texture_stream::STRIDE as i32;
+    with(|d| {
+        glBindTexture(LAYERS, d.textures[29]);
+        glTexSubImage3D(
+            LAYERS,
+            0,
+            x as i32,
+            y as i32,
+            layer as i32,
+            edge,
+            edge,
+            1,
+            RGBA,
+            U8,
+            bytes.cast(),
+        );
+    })
+}
+#[cfg(any(feature = "texture_stream", feature = "radiance"))]
 pub(crate) unsafe fn upload_rgba8(slot: u32, w: u32, h: u32, bytes: *const u8) {
     with(|d| {
         let slot = slot as usize;
@@ -587,7 +640,14 @@ pub(crate) unsafe fn pass(shader: u32, target: u32, flags: u32, x: f32, y: f32, 
                 slot += 16;
             }
             glActiveTexture(0x84c0 + i as u32);
-            glBindTexture(if slot < 4 { LAYERS } else { TEXTURE }, d.textures[slot]);
+            glBindTexture(
+                if slot < 4 || slot == 29 {
+                    LAYERS
+                } else {
+                    TEXTURE
+                },
+                d.textures[slot],
+            );
         }
         if flags & super::GEOMETRY != 0 {
             glEnable(DEPTH_TEST);

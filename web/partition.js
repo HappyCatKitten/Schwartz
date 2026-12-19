@@ -177,7 +177,7 @@ class PartitionPages {
                 if((!Array.isArray(color)&&!ArrayBuffer.isView(color))||color.length!==3)
                     throw new TypeError("A material needs three color components.");
                 values=[color[0],color[1],color[2],rough,metal,glow,texture];
-                if(!values.every(Number.isFinite)||!Number.isInteger(texture)||texture < -5||texture>6)
+                if(!values.every(Number.isFinite)||!Number.isInteger(texture)||texture < -6||texture>6)
                     throw new RangeError("Invalid material values.");
                 flags|=4;
             }

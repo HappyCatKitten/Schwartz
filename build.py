@@ -45,18 +45,20 @@ def load_manifest(file, virtual):
     project, engine = data.get("game", {}), data.get("engine", {})
     if not isinstance(project, dict) or not isinstance(engine, dict):
         raise ValueError("Expected [game] and [engine] sections")
-    if "partition" in data:
-        if "partition" in project:
-            raise ValueError("Specify a single partition file in the manifest")
-        project["partition"] = data.pop("partition")
-    for group, keys in [(data, {"game", "engine", "geometry"}), (project, {"title", "objective", "level", "model", "partition"}),
+    for key in ("partition", "texture"):
+        if key in data:
+            if key in project:
+                raise ValueError(f"Specify a single {key} file in the manifest")
+            project[key] = data.pop(key)
+    for group, keys in [(data, {"game", "engine", "geometry"}),
+                        (project, {"title", "objective", "level", "model", "partition", "texture"}),
                         (engine, {"modules", "exclude"})]:
         if unknown := group.keys() - keys:
             raise ValueError(f"Unrecognized manifest keys {', '.join(sorted(unknown))}")
     for key, value in project.items():
         if not isinstance(value, str) or "\0" in value:
             raise ValueError(f"game.{key} must be a string")
-        if key in ("level", "model", "partition"):
+        if key in ("level", "model", "partition", "texture"):
             project[key] = file.parent / value
     for key, items in engine.items():
         if not isinstance(items, list) or not all(isinstance(s, str) for s in items):
@@ -136,7 +138,8 @@ def explain(requested, required, project, enabled, from_partition=()):
     """Keep a shortest path from a request, target, or authored asset to every module."""
     paths = {name: ["selected", name] for name in sorted(requested)}
     for name in sorted(required - requested):
-        source = {"renderer": "player", "physics_api": "physics SDK", "models": "model", "virtual_geometry": "geometry"}
+        source = {"renderer": "player", "physics_api": "physics SDK", "models": "model",
+                  "virtual_geometry": "geometry", "texture_stream": "texture"}
         if name in from_partition:
             source[name] = "world pack" if name == "partition" else "partition"
         paths[name] = [source.get(name, "level" if "level" in project else "host"), name]
@@ -172,7 +175,7 @@ def validate_destinations(args, project):
         outputs.extend([args.sdk, args.native])
         if not args.native_only and not args.sdk_only:
             outputs.append(args.out)
-    inputs = [p for p in (args.game, args.partition, project.get("level"), project.get("model")) if p]
+    inputs = [p for p in (args.game, args.partition, args.texture, project.get("level"), project.get("model")) if p]
     inputs += list(args.geometry.values())
     inputs += [ROOT / f for f in ("Cargo.toml", "Cargo.lock", "build.py", "build.rs")]
     for folder in ("src", "native", "web", "shaders", "assets"):
@@ -191,6 +194,8 @@ def configuration(args):
     project, selected, excluded, args.geometry = load_manifest(args.game, args.virtual)
     inherited = project.pop("partition", None)
     args.partition = args.partition or inherited
+    inherited = project.pop("texture", None)
+    args.texture = args.texture or inherited
     if args.modules is not None:
         selected = args.modules.replace(",", " ").split()
     if args.level or args.model:
@@ -203,8 +208,8 @@ def configuration(args):
         raise ValueError("Virtual geometry needs a .scw level with corresponding custom slots")
     if args.partition and "level" not in project:
         raise ValueError("A partition needs a .scw level for its persistent scene and shared meshes")
-    if args.stream and not (args.geometry or args.partition):
-        raise ValueError("--stream requires a virtual geometry or partition attachment")
+    if args.stream and not (args.geometry or args.partition or args.texture):
+        raise ValueError("--stream requires a virtual geometry, partition or texture attachment")
     if selected is None:
         if args.game:
             selected = [] if "model" in project else ["gameplay"]
@@ -218,11 +223,14 @@ def configuration(args):
             selected = ["showcase"]
     requested = set(selected)
     path = project.get("level") or project.get("model")
-    headless = (args.sdk_only and not path and bool(requested)
+    headless = (args.sdk_only and not path and not args.texture and bool(requested)
                 and requested <= {"physics", "physics_api", "scene", "audio"} and requested != {"scene"})
     if headless and args.native:
         raise ValueError("This SDK is headless. Build the graphical --native player in a separate invocation.")
     required = set() if headless else {"renderer"}
+    if args.texture:
+        args.texture_info = paged.scan_texture(args.texture)
+        required.add("texture_stream")
     from_partition = set()
     if args.sdk and "physics" in requested:
         required.add("physics_api")
@@ -252,7 +260,7 @@ def configuration(args):
     if forbidden:
         detail = ", ".join(" -> ".join(reasons[name]) for name in sorted(forbidden))
         raise ValueError(f"Excluded module required by this configuration ({detail})")
-    catalog = "worlds" in enabled and not path
+    catalog = "worlds" in enabled and not path and not args.texture
     project["title"] = args.title or project.get("title") or (
         "Sunken Relay" if catalog else path.stem if path else "Schwartz")
     project["objective"] = args.objective or project.get("objective") or (
@@ -319,10 +327,13 @@ def build(args, modules, project, native=False):
     target = Path(env["CARGO_TARGET_DIR"])
     command = ["cargo", "build", "--no-default-features", "--profile", profile]
     selected = modules.copy()
-    for key in ("LEVEL", "MODEL", "OBJECTIVE", "TITLE", "GEOMETRY", "PARTITION"):
+    for key in ("LEVEL", "MODEL", "OBJECTIVE", "TITLE", "GEOMETRY", "PARTITION", "TEXTURE"):
         env.pop("SCHWARTZ_" + key, None)
     if native:
         selected.add("desktop")
+        if args.texture:
+            env["SCHWARTZ_TEXTURE"] = ("file:" + args.texture_info["filename"] if args.stream
+                                       else "embed:" + str(args.texture.resolve()))
         if args.partition:
             env["SCHWARTZ_PARTITION"] = ("file:" + args.partition_info["filename"] if args.stream
                                          else "embed:" + str(args.partition.resolve()))
@@ -361,6 +372,8 @@ def build(args, modules, project, native=False):
         domain += [env["SCHWARTZ_MESH_" + str(k)] for k in args.geometry]
         if args.partition:
             domain.append(env["SCHWARTZ_PARTITION"])
+        if args.texture:
+            domain.append(env["SCHWARTZ_TEXTURE"])
     else:
         domain += [key, env[key]]
     product = hashlib.sha256(json.dumps(domain).encode()).hexdigest()[:24]
@@ -404,6 +417,8 @@ def package(args, project, enabled, catalog, assets, wasm, report):
         flags.add("catalog")
     if {"radiance", "upscale", "shadow_pages"} & enabled:
         flags.add("advanced")
+    if {"radiance", "texture_stream"} & enabled:
+        flags.add("rgba_upload")
     if args.compact:
         flags.add("compact")
     if assets:
@@ -428,13 +443,18 @@ def package(args, project, enabled, catalog, assets, wasm, report):
     if args.partition:
         project_json["partition"] = ({"url": args.partition_info["filename"]} if args.stream
                                      else {"data": encode(args.partition)})
+    if args.texture:
+        project_json["texture"] = ({"url": args.texture_info["filename"]} if args.stream
+                                   else {"data": encode(args.texture)})
     scripts = ["bytes.js"]
-    if {"virtual_geometry", "partition"} & enabled:
+    if {"virtual_geometry", "partition", "texture_stream"} & enabled:
         scripts.append("pages.js")
     if "virtual_geometry" in enabled:
         scripts.append("geometry.js")
     if "partition" in enabled:
         scripts.append("partition.js")
+    if "texture_stream" in enabled:
+        scripts.append("texture_stream.js")
     if "renderer" in enabled:
         scripts += ["device.js", "engine.js"]
     if "audio" in enabled:
@@ -452,7 +472,7 @@ def package(args, project, enabled, catalog, assets, wasm, report):
         if args.sdk_only:
             report["host_js_bytes"] = report["sdk_host_js_bytes"]
         embedded = {"wasm": encoded_wasm, "textures": contents}
-        if project_json and "data" in project_json:
+        if project_json and ("data" in project_json or "texture" in project_json):
             embedded["project"] = project_json
         data = inline_json(embedded)
         module += "\nconst payload=" + data + ";\nexport {" + ", ".join(exports) + "};\n"
@@ -474,6 +494,8 @@ def package(args, project, enabled, catalog, assets, wasm, report):
             module += "\nfor(const item of payload.project.geometry) item.url=new URL(item.url,import.meta.url).href;\n"
         if args.stream and args.partition:
             module += "\npayload.project.partition.url=new URL(payload.project.partition.url,import.meta.url).href;\n"
+        if args.stream and args.texture:
+            module += "\npayload.project.texture.url=new URL(payload.project.texture.url,import.meta.url).href;\n"
         report["sdk_bytes"] = write(args.sdk, module)
     if args.sdk_only:
         return
@@ -518,10 +540,15 @@ def main():
     custom.add_argument("--level", type=Path, help="Bundle a .scw level")
     parser.add_argument("--virtual", action="append", default=[], metavar="N=FILE", help="Attach a .scmesh to custom mesh slot N")
     parser.add_argument("--partition", type=Path, help="Attach a static .scpart world to a .scw level")
-    parser.add_argument("--stream", action="store_true", help="Write mesh and world packs separately for HTTP ranges or native file reads")
+    parser.add_argument("--texture", type=Path, action="append", metavar="FILE",
+                        help="Mount a tiled .sctex image for material texture -6")
+    parser.add_argument("--stream", action="store_true", help="Write mesh, world and texture packs separately for HTTP ranges or native file reads")
     parser.add_argument("--title")
     parser.add_argument("--objective")
     args = parser.parse_args()
+    if args.texture and len(args.texture) > 1:
+        parser.error("Specify a single texture file")
+    args.texture = args.texture[0] if args.texture else None
     if args.native_only and (not args.native or args.sdk):
         parser.error("--native-only needs --native and cannot emit an SDK")
     if args.sdk_only and not args.sdk:
@@ -540,7 +567,9 @@ def main():
             report["geometry"] = args.geometry_info
         if args.partition:
             report["partition"] = args.partition_info
-        if args.geometry or args.partition:
+        if args.texture:
+            report["texture"] = args.texture_info
+        if args.geometry or args.partition or args.texture:
             report["external"] = args.stream
         if args.native:
             report["native_modules"] = sorted(enabled | {"desktop"})
@@ -562,6 +591,9 @@ def main():
                 if args.partition:
                     attachments[None] = args.partition
                     records.append(args.partition_info)
+                if args.texture:
+                    attachments["texture"] = args.texture
+                    records.append(args.texture_info)
                 paged.stage(attachments, records, outputs, args.report)
             print("Modules  " + ", ".join(sorted(enabled)), flush=True)
             if not args.native_only:

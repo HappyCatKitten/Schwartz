@@ -9,7 +9,7 @@ const fields = {
     link: [28,0,60000,1], axis: [29,["x","y","z"]], group: [30,0,16777215,1],
     shape: [31,["auto","box","sphere"]]
 };
-const material = {color: [12,0,2,3], roughness: [15,0.025,1], metal: [16,0,1], glow: [17,0,250], texture: [18,-5,6,1]};
+const material = {color: [12,0,2,3], roughness: [15,0.025,1], metal: [16,0,1], glow: [17,0,250], texture: [18,-6,6,1]};
 const view = {position: [0,-6000,6000,3], yaw: [3,-1e5,1e5], pitch: [4,-1.567,1.567], fov: [5,15,110]};
 const sessions = new WeakMap();
 
@@ -78,7 +78,8 @@ export function actors(engine) {
                 for (const [k,v] of entries(value)) {
                     write(row,material,k,v);
                     if (k === "texture" && v >= 0) requireModule("textures");
-                    if (k === "texture" && v < -1) requireModule("finishes");
+                    if (k === "texture" && v === -6) requireModule("texture_stream");
+                    else if (k === "texture" && v < -1) requireModule("finishes");
                 }
             } else if (key === "visible" || key === "castShadow") {
                 if (typeof value !== "boolean") throw new TypeError(key + " must be boolean.");

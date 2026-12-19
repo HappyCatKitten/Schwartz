@@ -33,7 +33,12 @@ class WebDevice {
         for (const name of ["program","mesh","release","target","submit","pass","draws","finish"]) {
             this.imports[name] = this[name].bind(this);
         }
-// @if radiance
+// @if texture_stream
+        this.imports.tile_field=this.tile_field.bind(this);
+        this.imports.tile_upload=this.tile_upload.bind(this);
+// @end
+// @if rgba_upload
+        this.uploadSizes=[];
         this.imports.upload_rgba8=this.upload_rgba8.bind(this);
 // @end
     }
@@ -179,11 +184,28 @@ class WebDevice {
         this.meshes[id] = null;
     }
 
-// @if radiance
+// @if texture_stream
+    tile_field(width,height,layers){
+        const gl=this.gl, type=gl.TEXTURE_2D_ARRAY;
+        if(this.textures[29])gl.deleteTexture(this.textures[29]);
+        gl.bindTexture(type,this.textures[29]=gl.createTexture());
+        gl.texStorage3D(type,1,gl.RGBA8,width,height,layers);
+        gl.texParameteri(type,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+        gl.texParameteri(type,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+        gl.texParameteri(type,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+        gl.texParameteri(type,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    }
+    tile_upload(x,y,layer,data){
+        const gl=this.gl, type=gl.TEXTURE_2D_ARRAY, edge=132;
+        gl.bindTexture(type,this.textures[29]);
+        gl.texSubImage3D(type,0,x,y,layer,edge,edge,1,gl.RGBA,gl.UNSIGNED_BYTE,this.bytes(data,edge*edge*4));
+    }
+// @end
+// @if rgba_upload
     upload_rgba8(slot,width,height,data){
         const gl=this.gl, type=gl.TEXTURE_2D;
         const old=this.textures[slot];
-        if(!old||this.lightWidth!==width||this.lightHeight!==height){
+        if(!old||this.uploadSizes[slot]?.width!==width||this.uploadSizes[slot]?.height!==height){
             if(old)gl.deleteTexture(old);
             const t=gl.createTexture();
             this.textures[slot]=t;
@@ -193,7 +215,7 @@ class WebDevice {
             gl.texParameteri(type,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
             gl.texParameteri(type,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
             gl.texParameteri(type,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-            this.lightWidth=width;this.lightHeight=height;
+            this.uploadSizes[slot]={width,height};
         }else gl.bindTexture(type,old);
         gl.texSubImage2D(type,0,0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,this.bytes(data,width*height*4));
     }
@@ -290,7 +312,7 @@ class WebDevice {
             if (slot===30) slot=x;
             if ((flags&4) && slot>=6 && slot<=9) slot+=16;
             gl.activeTexture(gl.TEXTURE0+unit);
-            gl.bindTexture(slot<4?gl.TEXTURE_2D_ARRAY:gl.TEXTURE_2D,this.textures[slot]);
+            gl.bindTexture(slot<4||slot===29?gl.TEXTURE_2D_ARRAY:gl.TEXTURE_2D,this.textures[slot]);
         }
         if (flags&1) {
             gl.enable(gl.DEPTH_TEST);

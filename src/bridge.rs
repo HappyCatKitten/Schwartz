@@ -529,6 +529,8 @@ pub extern "C" fn lighting_stats() {
 mod geometry;
 #[cfg(feature = "partition")]
 mod partition;
+#[cfg(feature = "texture_stream")]
+mod texture_stream;
 #[cfg(feature = "occlusion")]
 #[no_mangle]
 pub extern "C" fn set_occlusion(enabled: u32) {

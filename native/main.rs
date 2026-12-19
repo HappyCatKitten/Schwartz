@@ -4,6 +4,8 @@ mod hud;
 mod partition;
 #[cfg(feature = "audio")]
 mod sound;
+#[cfg(feature = "texture_stream")]
+mod texture_stream;
 mod window;
 
 use schwartz::engine::{benchmark_pose, Engine};
@@ -104,6 +106,8 @@ fn help() -> String {
         "  --model file.glb                Display a GLB or OBJ in free flight",
         #[cfg(feature = "partition")]
         partition::HELP,
+        #[cfg(feature = "texture_stream")]
+        texture_stream::HELP,
         #[cfg(feature = "virtual_geometry")]
         "  --virtual N=file.scmesh         Stream detail for custom mesh slot N",
         #[cfg(feature = "virtual_geometry")]
@@ -202,6 +206,8 @@ struct Config {
     quality: u32,
     #[cfg(feature = "partition")]
     partition: partition::Options,
+    #[cfg(feature = "texture_stream")]
+    texture: texture_stream::Options,
     #[cfg(feature = "virtual_geometry")]
     geometry: Vec<(u32, String)>,
     #[cfg(feature = "virtual_geometry")]
@@ -256,6 +262,8 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Config, String> {
         quality: 2,
         #[cfg(feature = "partition")]
         partition: Default::default(),
+        #[cfg(feature = "texture_stream")]
+        texture: Default::default(),
         #[cfg(feature = "virtual_geometry")]
         geometry: Vec::new(),
         #[cfg(feature = "virtual_geometry")]
@@ -299,6 +307,10 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Config, String> {
             "--level" => c.asset = Some(Asset::Level(next()?)),
             #[cfg(feature = "models")]
             "--model" => c.asset = Some(Asset::Model(next()?)),
+            #[cfg(feature = "texture_stream")]
+            "--texture" | "--texture-pages" | "--texture-requests" => {
+                c.texture.set(&arg, next()?)?
+            }
             #[cfg(feature = "partition")]
             "--partition" | "--cell-near" | "--cell-far" | "--cell-limit" | "--cell-requests" => {
                 c.partition.set(&arg, next()?)?;
@@ -393,6 +405,8 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Config, String> {
     }
     #[cfg(feature = "partition")]
     c.partition.budget.validate()?;
+    #[cfg(feature = "texture_stream")]
+    c.texture.validate()?;
     if c.frames == 0 && c.benchmark {
         c.frames = 360;
     }
@@ -693,6 +707,8 @@ fn run() -> Result<(), String> {
     let (mut e, caption) = c.launch()?;
     #[cfg(feature = "partition")]
     c.mount_partition(&mut e)?;
+    #[cfg(feature = "texture_stream")]
+    c.mount_texture(&mut e)?;
     #[cfg(feature = "virtual_geometry")]
     {
         e.renderer
@@ -835,6 +851,8 @@ fn run() -> Result<(), String> {
         if frames == c.frames {
             #[cfg(feature = "partition")]
             partition::report(&e);
+            #[cfg(feature = "texture_stream")]
+            texture_stream::report(&e);
             #[cfg(feature = "virtual_geometry")]
             {
                 let s = e.renderer.visibility.virtual_geometry.stats();
