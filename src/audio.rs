@@ -1,5 +1,6 @@
-//! Procedural stereo mixer. The `audio` feature supports manual control and
-//! positioned cues with no device, renderer or simulation dependencies.
+//! Stereo mixer with positional instruments, oriented wall occlusion and a
+//! bounded PCM music queue. The `audio` feature has no device, renderer
+//! or simulation dependencies.
 //! Add `scene`, `gameplay` or `renderer` for their respective state adapters.
 //!
 //! ```
@@ -11,16 +12,22 @@
 //! mixer.render(SoundState::default(), &mut stereo);
 //! assert!(stereo.iter().any(|x| x.abs() > 0.001));
 //! ```
+#[cfg(target_arch = "wasm32")]
+mod controls;
 mod cues;
 mod dsp;
+mod music;
 #[cfg(test)]
 mod tests;
+mod walls;
 mod weather;
 mod world;
 
 use crate::noise::Rng;
 pub use cues::Cue;
 use dsp::{Bank, Reflections};
+pub use music::{MusicStats, MAX_MUSIC_FRAMES};
+pub use walls::{Wall, Walls, MAX_WALLS};
 use weather::Weather;
 pub use world::{Emitters, Footing, Listener, SoundState};
 
@@ -29,6 +36,7 @@ pub use world::{Emitters, Footing, Listener, SoundState};
 pub struct Mixer {
     rate: f32,
     bank: Bank,
+    music: music::Music,
     weather: Weather,
     reflections: Reflections,
     rng: Rng,
@@ -53,6 +61,7 @@ impl Mixer {
         Self {
             rate,
             bank: Bank::new(rate),
+            music: music::Music::default(),
             weather: Weather::new(rate),
             reflections: Reflections::new(rate),
             rng: Rng(17543),
@@ -82,7 +91,7 @@ impl Mixer {
             return;
         }
         state.clean();
-        self.bank.listen(state.listener);
+        self.bank.listen(state.listener, &state.walls);
         self.weather.aim(&state);
         if !state.muted {
             self.events(&state);
@@ -113,11 +122,12 @@ impl Mixer {
             let out = &mut stereo[i..i + 2];
             let dry = self.bank.next();
             let air = self.weather.next();
+            let music = self.music.next();
             let echo = self.reflections.next(dry);
             self.return_level += (wet - self.return_level) * ramp;
             let mut peak = 0f32;
             for c in 0..2 {
-                out[c] = (air[c] + dry[c] + self.return_level * echo[c]) * self.gain;
+                out[c] = (air[c] + dry[c] + self.return_level * echo[c] + music[c]) * self.gain;
                 peak = peak.max(out[c].abs());
             }
             // Stereo-linked soft knee preserves the image in a pile-up.

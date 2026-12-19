@@ -73,7 +73,7 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `levels` | scene, geometry | SCWORLD v1 encoding, validation and loading |
 | `models` | levels | [OBJ and binary glTF](models.md) import, including animated GLB when combined with `animation` |
 | `animation` | geometry | [Skeletons, playback, blending, CPU skinning and IK](animation.md). Add `constraints` for foot planting and ragdolls |
-| `audio` | — | Procedural stereo mixer. Player integration is enabled when the host is present |
+| `audio` | — | [Stereo mixing, wall occlusion and a bounded PCM stream](audio.md). Runs independently or inside the player |
 | `terrain` | scene, geometry | Height fields, brushes, adaptive landscape geometry |
 | `flora` | terrain | Procedural plant geometry and deterministic scatter |
 | `scans` | geometry | Three rock assets, three detail levels each |

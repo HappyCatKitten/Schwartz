@@ -1,4 +1,7 @@
 //! Portable mixer controls and optional scene snapshots.
+use super::Walls;
+#[cfg(feature = "scene")]
+use super::MAX_WALLS;
 #[cfg(feature = "renderer")]
 use crate::engine::Engine;
 use crate::math::*;
@@ -73,6 +76,8 @@ pub struct SoundState {
     pub muted: bool,
     pub listener: Listener,
     pub emitters: Emitters,
+    /// Visible solid boxes, or a host-supplied snapshot.
+    pub walls: Walls,
     pub footing: Footing,
     pub velocity: V3,
     pub grounded: bool,
@@ -200,9 +205,24 @@ impl SoundState {
         pickups: bool,
     ) {
         let eye = self.listener.position;
+        let mut nearest = [0.; MAX_WALLS];
         for (i, a) in scene.actors.iter().enumerate() {
             if !a.is_visible() || hidden.get(i) == Some(&true) {
                 continue;
+            }
+            if a.body != crate::scene::GHOST
+                && matches!(
+                    a.kind,
+                    kind::BOX | kind::CRATE | kind::PLATFORM | kind::BEAM
+                )
+            {
+                let (p, q) = transforms
+                    .get(i)
+                    .copied()
+                    .unwrap_or_else(|| (a.pos, Quat::euler(a.rot)));
+                let absorption = if a.kind == kind::CRATE { 0.41 } else { 0.88 };
+                self.walls
+                    .collect(&mut nearest, eye, p, q, a.size, absorption);
             }
             let slot = if a.kind == kind::GATE {
                 &mut self.emitters.arch

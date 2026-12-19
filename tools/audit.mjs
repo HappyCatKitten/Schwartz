@@ -78,6 +78,9 @@ for (const [module, names] of Object.entries(exportsByModule)) {
 for (const name of ["cast", "constraint", "joint", "connection", "vehicle", "drive", "ride", "cloth", "cloth_op", "fabric"])
     assert.equal(exported.has("sim_" + name), has("constraints") && has("physics_api"), "sim_" + name);
 
+for (const name of ["input", "walls", "music_configure", "music_push", "music_gain", "music_finish", "music_stop", "music_stat"])
+    assert.equal(exported.has("mixer_" + name), has("audio"), "mixer_" + name);
+
 assert.equal(exported.has("lighting_stats"), advanced, "Wasm lighting_stats");
 const imports = WebAssembly.Module.imports(binary);
 assert.equal(imports.some(i => i.module === "gpu" && i.name === "upload_rgba8"),

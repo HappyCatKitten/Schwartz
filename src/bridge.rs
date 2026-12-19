@@ -417,6 +417,10 @@ thread_local! {
     static MIXER:RefCell<Option<Mixer>>=const{RefCell::new(None)};
 }
 #[cfg(feature = "audio")]
+pub(crate) fn with_mixer<T>(f: impl FnOnce(Option<&mut Mixer>) -> T) -> T {
+    MIXER.with_borrow_mut(|m| f(m.as_mut()))
+}
+#[cfg(feature = "audio")]
 #[no_mangle]
 pub extern "C" fn mixer_init(rate: f32) {
     MIXER.with(|m| *m.borrow_mut() = Some(Mixer::new(rate)));

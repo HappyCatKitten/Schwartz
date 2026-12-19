@@ -458,7 +458,9 @@ def package(args, project, enabled, catalog, assets, wasm, report):
     if "renderer" in enabled:
         scripts += ["device.js", "engine.js"]
     if "audio" in enabled:
-        scripts.append("audio.js" if "renderer" in enabled else "mixer.js")
+        scripts.append("mixer.js")
+        if "renderer" in enabled:
+            scripts.append("audio.js")
     runtime = "\n".join(specialize(WEB / name, flags) for name in scripts)
     report["host_js_bytes"] = len(runtime.encode())
     if args.sdk:

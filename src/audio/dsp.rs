@@ -1,5 +1,5 @@
 //! Bounded pool of damped oscillators and band-limited noise bursts.
-use super::Listener;
+use super::{Listener, Walls};
 use crate::{math::*, noise::Rng};
 
 pub(super) fn pole(rate: f32, hz: f32) -> f32 {
@@ -48,7 +48,7 @@ pub(super) enum Source {
     World(V3, f32),
 }
 impl Source {
-    fn spatial(self, ears: Listener, rate: f32) -> V3 {
+    fn spatial(self, ears: Listener, rate: f32, walls: &Walls) -> V3 {
         let (pan, gain, filter) = match self {
             Self::Local(pan) => (pan, 1., 1.),
             Self::World(p, radius) => {
@@ -62,10 +62,14 @@ impl Source {
                 let dist = d2.sqrt();
                 let r = dist / radius;
                 let level = (1. - smooth(4., 8., r)) / (1. + r * r).sqrt();
-                let cutoff = 16500. / (1. + 0.065 * dist + 3.1 * rear * rear);
+                let transmission = walls.transmission(ears.position, p);
+                let mut cutoff = 16500. / (1. + 0.065 * dist + 3.1 * rear * rear);
+                // Diffuse low frequencies carry through walls more readily.
+                // Keep distant or rear sources from getting brighter.
+                cutoff = cutoff.min(365. + 16400. * transmission * transmission);
                 (
                     dir.dot(ears.right),
-                    level * (1. - 0.16 * rear),
+                    level * (1. - 0.16 * rear) * transmission,
                     pole(rate, cutoff),
                 )
             }
@@ -157,6 +161,9 @@ pub(super) struct Bank {
     sine: [f32; TABLE + 1],
     rng: Rng,
     ears: Listener,
+    walls: Walls,
+    manual: bool,
+    dirty: bool,
 }
 impl Bank {
     pub fn new(rate: f32) -> Self {
@@ -181,16 +188,48 @@ impl Bank {
             sine: std::array::from_fn(|i| (TAU * i as f32 / TABLE as f32).sin()),
             rng: Rng(2516),
             ears: Listener::default(),
+            walls: Walls::default(),
+            manual: false,
+            dirty: false,
         }
     }
     pub fn clear(&mut self) {
         self.count = 0;
     }
-    pub fn listen(&mut self, ears: Listener) {
+    pub fn set_walls(&mut self, walls: Option<Walls>) {
+        self.manual = walls.is_some();
+        if let Some(next) = walls {
+            self.walls = next;
+        }
+        self.dirty = true;
+    }
+    pub fn listen(&mut self, ears: Listener, walls: &Walls) {
+        if !self.manual && &self.walls != walls {
+            self.walls = *walls;
+            self.dirty = true;
+        }
+        if !self.dirty
+            && self.ears.position == ears.position
+            && self.ears.right == ears.right
+            && self.ears.forward == ears.forward
+        {
+            return;
+        }
         self.ears = ears;
+        self.dirty = false;
+        // A layered instrument often occupies several consecutive voices.
+        // Reuse the same spatial result for its partials.
+        let mut previous = None;
         for v in &mut self.tones[..self.count] {
-            if let Source::World(..) = v.source {
-                v.target = v.source.spatial(ears, self.rate);
+            if let Source::World(p, r) = v.source {
+                if let Some((q, s, target)) = previous {
+                    if p == q && r == s {
+                        v.target = target;
+                        continue;
+                    }
+                }
+                v.target = v.source.spatial(ears, self.rate, &self.walls);
+                previous = Some((p, r, v.target));
             }
         }
     }
@@ -222,7 +261,7 @@ impl Bank {
             i
         };
         let frames = self.rate * 0.001;
-        let target = source.spatial(self.ears, self.rate);
+        let target = source.spatial(self.ears, self.rate, &self.walls);
         self.tones[i] = Voice {
             source,
             wave,

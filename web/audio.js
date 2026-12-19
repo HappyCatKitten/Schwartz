@@ -1,6 +1,7 @@
 // The Web Audio host schedules stereo blocks from the shared Rust mixer.
-class Sound {
+class Sound extends MixerControls {
     constructor(engine) {
+        super();
         this.engine=engine;
         engine.outputs.add(this);
         this.context=null;
@@ -8,7 +9,17 @@ class Sound {
         this.at=0;
         this.events=0;
     }
+    get api() {
+        if(!this.engine) throw new Error("Audio output has been disposed.");
+        if(!this.context) throw new Error("Activate sound from a user gesture with await sound.toggle().");
+        return this.engine.api;
+    }
+    get sampleRate() {
+        if(!this.context) throw new Error("No active audio context.");
+        return this.context.sampleRate;
+    }
     dispose() {
+        if(this.context) this.engine.api.mixer_music_stop();
         this.engine?.outputs.delete(this);
         this.enabled=false;
         this.engine=null;

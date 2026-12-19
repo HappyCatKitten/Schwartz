@@ -2,7 +2,7 @@
 //! Each Wasm instance has its own lazily initialized mixer. The public JS
 //! adapter copies each output block before any other call can grow memory.
 use crate::{
-    audio::{Cue, Listener, Mixer, SoundState},
+    audio::{Listener, Mixer, SoundState},
     math::v,
 };
 use std::cell::RefCell;
@@ -65,20 +65,8 @@ pub extern "C" fn mixer_environment(wind: f32, water: f32, pan: f32) {
     })
 }
 
-#[no_mangle]
-pub extern "C" fn mixer_cue(id: u32, x: f32, y: f32, z: f32, gain: f32) {
-    let cue = match id {
-        0 => Cue::Impact,
-        1 => Cue::Splash,
-        2 => Cue::Switch,
-        3 => Cue::Beacon,
-        _ => return,
-    };
-    STREAM.with_borrow_mut(|slot| {
-        if let Some(stream) = slot {
-            stream.mixer.play_at(cue, v(x, y, z), gain);
-        }
-    })
+pub(crate) fn with_mixer<T>(f: impl FnOnce(Option<&mut Mixer>) -> T) -> T {
+    STREAM.with_borrow_mut(|s| f(s.as_mut().map(|stream| &mut stream.mixer)))
 }
 
 #[no_mangle]
