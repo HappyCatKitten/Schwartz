@@ -114,6 +114,9 @@ fn shadowVisibility(point: vec3f, n: vec3f) -> f32 {
     var visibility = 1.0;
     if (fade < 1.0) {
         visibility = filteredShadow(nearShadow, near, 1.03 * texel);
+// @if shadow_pages
+        visibility = pageShadow(point,n,visibility);
+// @end
         if (g.lens.w > 0.5) {
             let moving = shadowCoord(g.shadow0, point + n * offset * 1.85,
                                      (0.018 + 0.029 * slope + texel * 10.0) / 320.0);
@@ -250,6 +253,9 @@ fn environment(m: Surface, roughness: f32, metal: f32, point: vec3f) -> vec3f {
         case 5u: { return vec4f(vec3f(1.0 - exp(-dist * 0.023)), alpha); }
         case 6u: { return vec4f(vec3f(shadowVisibility(point, n)), alpha); }
         case 7u: { return vec4f(roughness, metal, 0.0, alpha); }
+// @if shadow_pages
+        case 8u: { return vec4f(pageDebug(point,shadowVisibility(point,n)),alpha); }
+// @end
         default: {}
     }
     let view = safeUnit(g.eye.xyz - point);

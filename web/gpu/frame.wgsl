@@ -34,6 +34,11 @@ struct Frame {
 // @if radiance
     radiance: vec4f,
 // @end
+// @if shadow_pages
+    pageClip: mat4x4f,
+    pageParams: vec4f,
+    pageTable: array<vec4u, 64>,
+// @end
 }
 @group(0) @binding(0) var<uniform> g: Frame;
 

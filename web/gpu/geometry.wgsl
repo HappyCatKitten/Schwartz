@@ -56,6 +56,15 @@ fn project(matrix: mat4x4f, p: vec3f) -> vec4f {
 }
 // @end
 
+// @if shadow_pages
+@group(0) @binding(4) var<uniform> pageXY: vec4f;
+@vertex fn pageDepth(v: Vertex) -> @builtin(position) vec4f {
+    let p = g.pageClip * vec4f(worldPosition(v),1);
+    let xy = (p.xy-pageXY.xy-0.5)*(2.0*g.pageParams.x);
+    return vec4f(xy,(p.z+p.w)*0.5,p.w);
+}
+// @end
+
 // @if textures
 @group(0) @binding(1) var diffuseMaps: texture_2d_array<f32>;
 @group(0) @binding(2) var normalMaps: texture_2d_array<f32>;

@@ -1,0 +1,234 @@
+{
+  "webgl2": {
+    "device": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+    "quality": [
+      {
+        "cold": 1,
+        "hits": 20,
+        "drawn": 0
+      },
+      {
+        "cold": 2,
+        "hits": 32,
+        "drawn": 0
+      },
+      {
+        "cold": 3,
+        "hits": 44,
+        "drawn": 0
+      },
+      {
+        "cold": 4,
+        "hits": 52,
+        "drawn": 0
+      }
+    ],
+    "slatChange": {
+      "pixels": 147456,
+      "mean": 63.336222330729164,
+      "large": 95807,
+      "peak": 234
+    },
+    "slats": {
+      "fine": 17,
+      "cascades": 0
+    },
+    "refill": {
+      "pixels": 147456,
+      "mean": 0,
+      "large": 0,
+      "peak": 0
+    },
+    "pan": {
+      "requested": 44,
+      "resident": 47,
+      "hits": 38,
+      "drawn": 3,
+      "evicted": 0,
+      "refreshed": 0
+    },
+    "before": [
+      0,
+      255
+    ],
+    "after": [
+      255,
+      0
+    ],
+    "evictions": 24,
+    "returned": {
+      "pixels": 98304,
+      "mean": 0,
+      "large": 0,
+      "peak": 0
+    }
+  },
+  "webgpu": {
+    "device": "WebGPU amd rdna-2",
+    "quality": [
+      {
+        "cold": 1,
+        "hits": 20,
+        "drawn": 0
+      },
+      {
+        "cold": 2,
+        "hits": 32,
+        "drawn": 0
+      },
+      {
+        "cold": 3,
+        "hits": 44,
+        "drawn": 0
+      },
+      {
+        "cold": 4,
+        "hits": 52,
+        "drawn": 0
+      }
+    ],
+    "atlas": {
+      "side": 1024,
+      "cleared": 16384,
+      "preserved": 310414,
+      "untouched": 1032192
+    },
+    "slatChange": {
+      "pixels": 147456,
+      "mean": 63.3336498119213,
+      "large": 95812,
+      "peak": 235
+    },
+    "slats": {
+      "fine": 17,
+      "cascades": 0
+    },
+    "refill": {
+      "pixels": 147456,
+      "mean": 0,
+      "large": 0,
+      "peak": 0
+    },
+    "pan": {
+      "requested": 44,
+      "resident": 47,
+      "hits": 38,
+      "drawn": 3,
+      "evicted": 0,
+      "refreshed": 0
+    },
+    "before": [
+      0,
+      255
+    ],
+    "after": [
+      255,
+      0
+    ],
+    "evictions": 24,
+    "returned": {
+      "pixels": 98304,
+      "mean": 0,
+      "large": 0,
+      "peak": 0
+    }
+  },
+  "comparisons": {
+    "fine0": {
+      "pixels": 147456,
+      "mean": 0.28853126808449076,
+      "large": 5,
+      "peak": 111
+    },
+    "fine1": {
+      "pixels": 147456,
+      "mean": 0.2781100802951389,
+      "large": 13,
+      "peak": 97
+    },
+    "first": {
+      "pixels": 147456,
+      "mean": 0.30239303023726855,
+      "large": 2,
+      "peak": 54
+    },
+    "fine2": {
+      "pixels": 147456,
+      "mean": 0.23335774739583334,
+      "large": 7,
+      "peak": 93
+    },
+    "coverage": {
+      "pixels": 147456,
+      "mean": 0.3263888888888889,
+      "large": 0,
+      "peak": 27
+    },
+    "lit": {
+      "pixels": 147456,
+      "mean": 1.9800957573784723,
+      "large": 868,
+      "peak": 150
+    },
+    "cascades": {
+      "pixels": 147456,
+      "mean": 0.30083098234953703,
+      "large": 2,
+      "peak": 54
+    },
+    "litCascades": {
+      "pixels": 147456,
+      "mean": 0.8187617549189815,
+      "large": 551,
+      "peak": 134
+    },
+    "transition": {
+      "pixels": 147456,
+      "mean": 0.11901177300347222,
+      "large": 7,
+      "peak": 124
+    },
+    "pan": {
+      "pixels": 147456,
+      "mean": 0.11932373046875,
+      "large": 7,
+      "peak": 124
+    },
+    "sun": {
+      "pixels": 147456,
+      "mean": 0.13200321903935186,
+      "large": 3,
+      "peak": 94
+    },
+    "fine3": {
+      "pixels": 147456,
+      "mean": 0.16679099754050927,
+      "large": 5,
+      "peak": 90
+    },
+    "resize": {
+      "pixels": 109737,
+      "mean": 0.2514375279076337,
+      "large": 1,
+      "peak": 42
+    },
+    "before": {
+      "pixels": 98304,
+      "mean": 0.018086751302083332,
+      "large": 0,
+      "peak": 1
+    },
+    "after": {
+      "pixels": 98304,
+      "mean": 0.018961588541666668,
+      "large": 0,
+      "peak": 1
+    },
+    "edited": {
+      "pixels": 98304,
+      "mean": 0.019256591796875,
+      "large": 0,
+      "peak": 4
+    }
+  }
+}

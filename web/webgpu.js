@@ -121,6 +121,17 @@ class WebGpuDevice {
 // @if shadows
         geometry("nearDepth",true);
         geometry("farDepth",true);
+// @if shadow_pages
+        geometry("pageDepth",true);
+        pipeline("clearPage",{vertex:{module:src.lighting,entryPoint:"clearPage"},
+            depthStencil:{format:"depth24plus",depthWriteEnabled:true,depthCompare:"always"}});
+        // Each physical page is drawn at most once per submission. Queue
+        // writes must use distinct, aligned offsets until the frame is sent.
+        this.pageStride=Math.max(16,d.limits.minUniformBufferOffsetAlignment);
+        this.pageBuffer=d.createBuffer({label:"shadow pages",size:64*this.pageStride,
+            usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
+        this.pagePosition=new Float32Array(4);
+// @end
 // @end
         const screen=(module,entryPoint,format="rgba16float")=>pipeline(entryPoint,{
             vertex:{module,entryPoint:"fullScreen"},
@@ -247,8 +258,9 @@ class WebGpuDevice {
         this.calls=0;
         this.triangles=0;
     }
-    group(key){
-        let binding=this.bindings[key];
+    group(key,offset=0){
+        const index=offset?key+offset:key;
+        let binding=this.bindings[index];
         if(binding)return binding;
         const entries=[];
         const bind=(index,resource)=>entries.push({binding:index,resource});
@@ -268,6 +280,9 @@ class WebGpuDevice {
 // @if radiance
                 bind(11,view(26));
 // @end
+// @if shadow_pages
+                bind(12,view(27));
+// @end
                 break;
             case "resolve":frame();image(11);break;
 // @if bloom
@@ -285,13 +300,16 @@ class WebGpuDevice {
             case "mesh":case "ground":
                 frame();bind(1,view(0));bind(2,view(1));bind(3,this.material);break;
 // @end
+// @if shadow_pages
+            case "pageDepth":frame();bind(4,{buffer:this.pageBuffer,offset,size:16});break;
+// @end
             default:frame();
         }
         binding=this.gpu.createBindGroup({label:key,layout:this.pipelines[key].getBindGroupLayout(0),entries});
-        this.bindings[key]=binding;
+        this.bindings[index]=binding;
         return binding;
     }
-    pass(id,out,flags,x,y){
+    pass(id,out,flags,x,y,z,w){
         this.open?.end();
         const t=this.targets[out];
         let key;
@@ -305,6 +323,16 @@ class WebGpuDevice {
             case 11:key="mesh";break;
             default:throw new Error("Unknown WebGPU pass "+id);
         }
+        let offset=0;
+// @if shadow_pages
+        if(out===27){
+            key="pageDepth";
+            flags|=16;
+            offset=(x-2)*this.pageStride;
+            this.pagePosition[0]=y;this.pagePosition[1]=z;
+            this.gpu.queue.writeBuffer(this.pageBuffer,offset,this.pagePosition);
+        }
+// @end
         const loadOp=(flags&16)?"load":"clear";
         const colors=t?t.colors:[this.context.getCurrentTexture().createView()];
         const attachments={label:key,colorAttachments:colors.map(view=>({
@@ -318,8 +346,19 @@ class WebGpuDevice {
 // @end
         const pass=this.encoder.beginRenderPass(attachments);
         this.open=pass;
+// @if shadow_pages
+        if(out===27){
+            // Clear exactly this tile. Reusing the atlas requires retaining
+            // all the other pages, even if this draw list has no casters.
+            const slot=x-2,left=(slot&7)*w,top=(7-(slot>>3))*w;
+            pass.setViewport(left,top,w,w,0,1);
+            pass.setScissorRect(left,top,w,w);
+            pass.setPipeline(this.pipelines.clearPage);
+            pass.draw(3);
+        }
+// @end
         pass.setPipeline(this.pipelines[key]);
-        pass.setBindGroup(0,this.group(key));
+        pass.setBindGroup(0,this.group(key,offset));
         if(flags&1)pass.setVertexBuffer(1,this.instances);
         else{pass.draw(3);this.calls++;}
     }
@@ -356,6 +395,9 @@ class WebGpuDevice {
 // @end
         for(let i=0;i<this.meshes.length;i++)this.release(i);
         for(const item of this.textures)item?.tex.destroy();
+// @if shadow_pages
+        this.pageBuffer?.destroy();
+// @end
         this.instances?.destroy();
         this.globals?.destroy();
         this.gpu.onuncapturederror=null;

@@ -38,6 +38,20 @@ for (let frame = 0; frame < 28; frame++) {
 
 A runtime toggle lets a game compare both paths. Omit the feature at build time to remove its shader, CPU planner, page table and depth allocation. The module needs no sparse texture extension, compute shader or GPU readback.
 
+## WebGPU and WebGL 2
+
+The same Rust planner supplies both browser backends. Build a dual-backend SDK from the court file generated above.
+
+```sh
+python3 build.py --compact --modules webgpu,shadow_pages --level dist/court.scw \
+    --sdk-only --sdk dist/court-gpu.mjs
+python3 tools/serve.py .
+```
+
+In the browser console on that localhost origin, use `createEngine(canvas, 0, {backend: "webgpu"})` to require WebGPU or `{backend: "webgl2"}` to require WebGL 2. Passing just the canvas allows automatic selection. Each canvas keeps its original graphics context. Use a fresh canvas for the other backend.
+
+WebGPU keeps the atlas contents between depth passes. Each updated tile gets a matching viewport and scissor. A single triangle writes the far depth to that rectangle, even for an empty caster list. A pass-wide depth clear would erase every neighbour. The [WGSL filter](../web/gpu/shadow_pages.wgsl) converts the planner's bottom-up rows to top-down texture coordinates at sampling time. The virtual table keeps the same orientation and shared edge weights as WebGL 2. Use `engine.debug = 6` for direct shadow visibility or `engine.debug = 8` for tile coverage.
+
 ## Resource budget
 
 An 8 × 8 atlas holds 64 physical tiles. Each tile covers a 3 × 3 metre square in the sun's projection. A four-pixel overlap on all sides gives the depth filter space to read within the same tile. The pitches below exclude the overlap. Atlas storage assumes a four-byte depth allocation per pixel. Actual driver storage can vary.
@@ -88,3 +102,20 @@ cargo test --lib --features shadow_pages,flora shadow_pages::
 ```
 
 These tests exercise all four budgets, projection agreement, filter overlap, stable table scrolling, shared edge weights, invalidation, wind updates and repeated camera jumps. For a visual test, use a row of 36 mm wide roof slats on 120 mm centres above a flat floor and a sun elevation near 43 degrees. At 1,024 × 576 with quality 2, the WebGL 2 test scene requested 44 pages. The first frame drew three. The warm view hit all 44 and drew zero. After a 100 metre camera jump and return the warmed frame matched the original capture. The default cascades remained visible during the transition.
+
+### Compare the browser backends
+
+The [paired regression](../tests/shadow_pages_gpu.mjs) needs both graphics APIs. After building and serving `dist/court-gpu.mjs`, run the following in the browser console.
+
+```js
+const {verifyShadowPagesGpu} = await import("/tests/shadow_pages_gpu.mjs");
+const result = await verifyShadowPagesGpu(await import("/dist/court-gpu.mjs"));
+console.table(result.comparisons);
+console.log(result.webgpu);
+```
+
+The test captures the same 16 views on each backend. Each row gives the mean absolute RGB error on a 0–255 scale, the largest channel error and the number of pixels with any channel more than 32 levels apart (`large`). Full lighting includes spatial edge filtering. Shadow-only and coverage comparisons use tighter limits. GPU readbacks and the compute shader that inspects the depth atlas live entirely in this test.
+
+In a Brave run on AMD Radeon RDNA 2 hardware, the 512 × 288 Pergola view at quality 2 had a mean shadow-only difference of 0.23 and a coverage difference of 0.33. Both backends resolved a median 17 distinct shadow bands with fine pages and zero with cascades alone. The count measures complete bright–dark–bright cycles crossing levels 204 and 102 in 35 horizontal scans of the same 180-pixel floor patch.
+
+Moving the camera 3 metres reused 38 of 44 requested pages on the first frame and drew three more. A separate 100-metre jump recycled 24 slots. The settled return image matched the pre-jump image exactly. In the quality 0 depth inspection, reassigning one occupied tile to empty space cleared all 16,384 samples to the far plane and left all 1,032,192 other samples unchanged.
