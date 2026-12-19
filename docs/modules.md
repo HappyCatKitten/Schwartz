@@ -85,6 +85,7 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `scans` | geometry | Three rock assets, three detail levels each |
 | `worlds` | terrain, flora, scans | Sunken Relay, Red Canyon, Physics Range and Aurora Run |
 | `wildlife` | animation, worlds | Skinned alpine flock |
+| `webgpu` | renderer | [WebGPU and automatic WebGL 2 fallback](webgpu.md). Check `webgpu_unsupported` in the build plan |
 | `renderer` | scene, geometry, culling | Camera, instancing, deferred surfaces, lighting and tone mapping |
 | `textures` | renderer | Seven photographic surface pairs |
 | `texture_stream` | none | [Tiled RGBA8 cooking and bounded residency](texture_stream.md). Add `renderer` for UV demand, GPU page tables and page uploads. |

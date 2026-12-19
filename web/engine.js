@@ -1,7 +1,18 @@
 class Schwartz {
+// @if webgpu
+    constructor(canvas,{backend="auto"}={}) {
+        if(!["auto","webgpu","webgl2"].includes(backend))
+            throw new RangeError("Choose auto, webgpu or webgl2.");
+        this.canvas=canvas;
+        this.requestedBackend=backend;
+        this.backend=null;
+        this.fallbackReason=null;
+        this.device=null;
+// @else
     constructor(canvas) {
         this.canvas=canvas;
         this.device=new WebDevice(canvas);
+// @end
         this.quality=2;
         this.resolution=1;
         this.debug=0;
@@ -35,9 +46,36 @@ class Schwartz {
     assertActive(){
         if(this.disposed)throw new Error("This Schwartz runtime has been disposed.");
     }
+// @if webgpu
+    async chooseDevice(){
+        if(this.requestedBackend!=="webgl2"){
+            try{
+// @if wgsl
+                const device=await WebGpuDevice.create(this.canvas,()=>this.disposed,this.requestedBackend==="webgpu");
+                if(this.disposed){device.dispose();this.assertActive();}
+                this.device=device;
+                this.backend="webgpu";
+                return;
+// @else
+                throw new Error("WebGL 2 required for "+GPU_FALLBACK.join(", ")+".");
+// @end
+            }catch(error){
+                this.assertActive();
+                if(this.requestedBackend==="webgpu")throw error;
+                this.fallbackReason=String(error.message||error);
+            }
+        }
+        this.device=new WebDevice(this.canvas);
+        this.backend="webgl2";
+    }
+// @end
     async init(preset=0,pack=null,project=null) {
         if(this.started||this.disposed)throw new Error("Create a fresh Schwartz instance to initialize a new runtime.");
         this.started=true;
+// @if webgpu
+        await this.chooseDevice();
+        this.assertActive();
+// @end
 // @if webp
         // The browser can decode the first texture array while the Wasm
         // module compiles and constructs the world. Joining both tasks before
@@ -234,7 +272,11 @@ class Schwartz {
     }
 // @end
     resources(){
+// @if webgpu
+        const d=this.device??{programs:[],targets:[],textures:[],meshes:[]};
+// @else
         const d=this.device;
+// @end
         const count=entries=>entries.reduce((n,x)=>n+Number(Boolean(x)),0);
         return Object.freeze({modules:this.modules,programs:count(d.programs),targets:count(d.targets),
             textureArrays:count(d.textures.slice(0,4)),meshes:count(d.meshes),
@@ -261,7 +303,11 @@ class Schwartz {
         this.profiler?.dispose();
         this.profiler=null;
 // @end
+// @if webgpu
+        this.device?.dispose();
+// @else
         this.device.dispose();
+// @end
         this.api=null;
         this.actors=[];
         this.disposed=true;

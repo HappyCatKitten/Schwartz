@@ -134,6 +134,14 @@ class PlayerApp extends Panels {
 // @end
         $("capture").onclick=()=>this.capture();
         $("fps").onclick=$("dismiss-stats").onclick=()=>this.toggleStats();
+// @if profiling
+        $("save-profile").onclick=()=>{
+            const data=this.engine.profileReport();
+            if(!data?.frames)return;
+            download("schwartz-profile.json",new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
+            this.notice("Saved "+data.frames+" frames");
+        };
+// @end
         $("cancel").onclick=()=>this.cancelBenchmark();
         $("fullscreen").onclick=async()=>{
             try{
@@ -153,6 +161,10 @@ class PlayerApp extends Panels {
             fatal(new Error("Graphics context lost. Waiting for the browser to restore it…"));
         });
         this.engine.canvas.addEventListener("webglcontextrestored",()=>location.reload());
+// @if webgpu
+        const backend=metric($("numbers"),"Renderer",this.engine.backend==="webgpu"?"WebGPU":"WebGL 2");
+        backend.title=this.engine.fallbackReason??this.engine.device.name;
+// @end
         for(const name of ["Frame rate","Frame time","CPU submission","GPU sample","Draw calls","Primary triangles","Render passes","Resolution","Wasm memory"]){
             this.fields.push(metric($("numbers"),name,"—"));
         }
@@ -203,8 +215,25 @@ class PlayerApp extends Panels {
         this.lastTime=performance.now();
         $("rate").textContent="—";
     }
+// @if profiling
+    syncProfile(){
+        if(this.showStats||this.benchmark){
+            if(!this.engine.profiler){
+                this.engine.startProfile();
+                this.recording=this.engine.profiler;
+            }
+        }else if(this.recording){
+            if(this.engine.profiler===this.recording)this.engine.stopProfile();
+            this.recording=null;
+        }
+    }
+// @end
     toggleStats(){
         this.showStats=!this.showStats;
+// @if profiling
+        this.syncProfile();
+        $("save-profile").disabled=true;
+// @end
         $("stats").hidden=!this.showStats;
         $("fps").setAttribute("aria-expanded",this.showStats);
     }
@@ -222,6 +251,9 @@ class PlayerApp extends Panels {
         if(this.state==="menu")plot($("spark"),a,false);
         if(!$("stats").hidden) {
             plot($("plot"),a,true);
+// @if profiling
+            $("save-profile").disabled=!e.profiler?.seen;
+// @end
             const values=[fps.toFixed(1),avg.toFixed(1)+" ms",e.cpuMs.toFixed(1)+" ms",
                 e.device.gpuMs===null?"Unavailable":e.device.gpuMs.toFixed(1)+" ms",
                 String(s[0]),s[4].toLocaleString("en-US"),String(s[5]),s[6]+" × "+s[7],
@@ -403,6 +435,9 @@ class PlayerApp extends Panels {
         this.setState("benchmark");
         this.resetMeter();
         this.benchmark={start:performance.now()+1200,ms:[],cpu:[],gpu:[],duration:12000};
+// @if profiling
+        this.syncProfile();
+// @end
         this.engine.api.rewind_effects();
         this.engine.replay=0;
         this.engine.reset=true;
@@ -434,6 +469,9 @@ class PlayerApp extends Panels {
                 resolution:e.stats[6]+" × "+e.stats[7],renderScale:e.resolution,taa:e.taa,
                 frames:b.ms.length,fps:1000/mean(b.ms),medianMs:quantile(sorted,0.5),p95Ms:quantile(sorted,0.95),
                 cpuMs:mean(b.cpu),gpuMs:b.gpu.length?mean(b.gpu):null,device:e.device.name,
+// @if webgpu
+                backend:e.backend,fallback:e.fallbackReason,
+// @end
                 hdr:e.device.hdr,worldSettings:e.settings.slice(),frameIntervalsMs:b.ms
             };
             this.cancelBenchmark();
@@ -442,6 +480,9 @@ class PlayerApp extends Panels {
     }
     cancelBenchmark(){
         this.benchmark=null;
+// @if profiling
+        this.syncProfile();
+// @end
         this.engine.replay=null;
         this.engine.reset=true;
         this.setState("menu");
@@ -484,11 +525,27 @@ function fatal(error){
     $("boot").hidden=false;
     $("boot").querySelector(".loader").hidden=true;
     $("loading-label").textContent=String(error);
+// @if webgpu
+    if(engine?.backend==="webgpu"){
+        const retry=document.createElement("a");
+        const url=new URL(location.href);
+        url.searchParams.set("backend","webgl2");
+        retry.href=url.href;
+        retry.style.color="inherit";
+        retry.textContent="Restart in WebGL 2";
+        $("loading-label").append(document.createElement("br"),retry);
+    }
+// @end
     console.error(error);
 }
 let engine,app;
 async function start(){
+// @if webgpu
+    const backend=new URLSearchParams(location.search).get("backend")==="webgl2"?"webgl2":"auto";
+    engine=new Schwartz($("view"),{backend});
+// @else
     engine=new Schwartz($("view"));
+// @end
     await engine.init(PROJECT?3:0,null,PROJECT);
     engine.resize();
     app=new PlayerApp(engine);

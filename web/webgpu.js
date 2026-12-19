@@ -1,0 +1,344 @@
+// WebGPU implementation of the same handle-based ABI used by src/gpu.rs.
+// The engine generates and culls every draw list. This host translates the
+// selected passes into a single command buffer and one submission per frame.
+class WebGpuDevice {
+    static async create(canvas,cancelled,allowSoftware=false){
+        const api=globalThis.navigator?.gpu;
+        if(!api)throw new Error("WebGPU is not available in this browser context.");
+        const adapter=await api.requestAdapter({powerPreference:"high-performance"});
+        if(!adapter)throw new Error("No suitable WebGPU adapter.");
+        if(cancelled())throw new Error("WebGPU startup cancelled.");
+        if(!allowSoftware&&(adapter.info?.isFallbackAdapter??adapter.isFallbackAdapter))
+            throw new Error("No hardware WebGPU adapter.");
+// @if profiling
+        const requiredFeatures=adapter.features.has("timestamp-query")?["timestamp-query"]:[];
+        const gpu=await adapter.requestDevice({label:"Schwartz",requiredFeatures});
+// @else
+        const gpu=await adapter.requestDevice({label:"Schwartz"});
+// @end
+        const d=new WebGpuDevice(canvas,gpu,adapter.info,api.getPreferredCanvasFormat());
+        try {
+            // Do not lock the real canvas to WebGPU while there is still a
+            // chance of falling back because shader or pipeline creation failed.
+            await d.prepare();
+            if(cancelled())throw new Error("WebGPU startup cancelled.");
+            if(d.error)throw d.error;
+            d.context=canvas.getContext("webgpu");
+            if(!d.context)throw new Error("The canvas does not support WebGPU.");
+            d.context.configure({device:gpu,format:d.format,alphaMode:"opaque",
+                usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_SRC});
+            return d;
+        }catch(error){d.dispose();throw error;}
+    }
+
+    constructor(canvas,gpu,info,format){
+        this.canvas=canvas;
+        this.gpu=gpu;
+        this.format=format;
+        this.name=["WebGPU",info?.vendor,info?.architecture,info?.description].filter(Boolean).join(" ");
+        this.hdr=true;
+        this.gpuMs=null;
+        this.timer=null;
+        this.queries=[];
+        this.meshes=[];
+        this.programs=[];
+        this.targets=[];
+        this.textures=[];
+        this.pipelines=Object.create(null);
+        this.bindings=Object.create(null);
+        this.error=null;
+        this.disposed=false;
+        this.frames=0;
+        this.imports={};
+        for(const name of ["program","mesh","release","target","submit","pass","draws","finish"])
+            this.imports[name]=this[name].bind(this);
+        gpu.onuncapturederror=event=>{
+            if(!this.disposed&&!this.error)this.error=new Error("WebGPU: "+event.error.message);
+        };
+        gpu.lost.then(info=>{
+            if(!this.disposed&&!this.error)this.error=new Error("WebGPU device lost. Reload this game. "+info.message);
+        });
+    }
+
+    async shader(name){
+        const code=(name==="mipmap"?"":WGSL.frame)+"\n"+WGSL[name];
+        const module=this.gpu.createShaderModule({label:name,code});
+        if(module.getCompilationInfo){
+            const messages=(await module.getCompilationInfo()).messages.filter(m=>m.type==="error");
+            if(messages.length)throw new Error(name+" WGSL\n"+messages.map(m=>m.lineNum+":"+m.linePos+" "+m.message).join("\n"));
+        }
+        return module;
+    }
+    async prepare(){
+        const d=this.gpu;
+        const linear={minFilter:"linear",magFilter:"linear",mipmapFilter:"linear"};
+        this.linear=d.createSampler(linear);
+// @if textures
+        this.material=d.createSampler({...linear,addressModeU:"repeat",addressModeV:"repeat",maxAnisotropy:4});
+// @end
+// @if skies
+        this.sky=d.createSampler({...linear,addressModeU:"repeat"});
+// @end
+// @if shadows
+        this.compare=d.createSampler({minFilter:"linear",magFilter:"linear",compare:"less-equal"});
+// @end
+        const src=Object.create(null);
+        await Promise.all(Object.keys(WGSL).filter(key=>key!=="frame").map(async key=>{
+            src[key]=await this.shader(key);
+        }));
+        const attributes=(first,formats)=>{
+            let offset=0;
+            return formats.map((size,i)=>{
+                const attr={shaderLocation:first+i,format:"float32x"+size,offset};
+                offset+=size*4;
+                return attr;
+            });
+        };
+        const buffers=[
+            {arrayStride:48,stepMode:"vertex",attributes:attributes(0,[3,3,2,4])},
+            {arrayStride:80,stepMode:"instance",attributes:attributes(4,[4,4,4,4,4])}
+        ];
+        const work=[];
+        const pipeline=(key,descriptor)=>{
+            work.push(d.createRenderPipelineAsync({label:key,layout:"auto",...descriptor})
+                .then(value=>{this.pipelines[key]=value;}));
+        };
+        const geometry=(entryPoint,depthOnly)=>{
+            const module=src.geometry;
+            const descriptor={vertex:{module,entryPoint,buffers},
+                depthStencil:{format:"depth24plus",depthWriteEnabled:true,depthCompare:"less"}};
+            if(!depthOnly)descriptor.fragment={module,entryPoint:"material",
+                targets:Array.from({length:3},()=>({format:"rgba8unorm"}))};
+            pipeline(entryPoint,descriptor);
+        };
+        geometry("mesh",false);
+// @if terrain
+        geometry("ground",false);
+// @end
+// @if shadows
+        geometry("nearDepth",true);
+        geometry("farDepth",true);
+// @end
+        const screen=(module,entryPoint,format="rgba16float")=>pipeline(entryPoint,{
+            vertex:{module,entryPoint:"fullScreen"},
+            fragment:{module,entryPoint,targets:[{format}]}
+        });
+        screen(src.lighting,"lighting");
+        screen(src.compose,"resolve");
+// @if bloom
+        for(const name of ["brightPass","blurX","blurY"])screen(src.compose,name);
+// @end
+// @if webp
+        screen(src.mipmap,"downsample","rgba8unorm");
+// @end
+        screen(src.present,"present",this.format);
+        await Promise.all(work);
+    }
+
+    program(id){
+        const name=({2:"nearDepth",3:"lighting",6:"resolve",8:"brightPass",9:"present",10:"ground",11:"mesh"})[id];
+        const pipeline=this.pipelines[name];
+        if(!pipeline)throw new Error("Missing WebGPU program "+id);
+        this.programs[id]=pipeline;
+    }
+    linkPrograms(){} // All WGSL is compiled before acquiring the canvas.
+    bytes(ptr,n){return new Uint8Array(this.memory.buffer,ptr,n);}
+    write(old,usage,ptr,n,label){
+        if(!old||old.size<n){
+            old?.destroy();
+            old=this.gpu.createBuffer({label,size:Math.max(n,4),usage:usage|GPUBufferUsage.COPY_DST});
+        }
+        if(n)this.gpu.queue.writeBuffer(old,0,this.bytes(ptr,n));
+        return old;
+    }
+    mesh(id,vertices,bytes,indices,count){
+        const m=this.meshes[id]??={};
+        m.vertices=this.write(m.vertices,GPUBufferUsage.VERTEX,vertices,bytes,"vertices "+id);
+        if(indices||count)m.indices=this.write(m.indices,GPUBufferUsage.INDEX,indices,count*4,"indices "+id);
+    }
+    release(id){
+        const m=this.meshes[id];
+        if(m){m.vertices.destroy();m.indices?.destroy();this.meshes[id]=null;}
+    }
+
+// @if webp
+    loadTextures(pack){return WebDevice.prototype.loadTextures.call(this,pack);}
+    array(slot,width,height,layers){
+        const d=this.gpu;
+        const mips=Math.floor(Math.log2(Math.max(width,height)))+1;
+        const tex=d.createTexture({label:"surface "+slot,size:[width,height,layers.length],
+            format:"rgba8unorm",mipLevelCount:mips,
+            usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST|GPUTextureUsage.RENDER_ATTACHMENT});
+        const pipe=this.pipelines.downsample;
+        const layout=pipe.getBindGroupLayout(0);
+        const encoder=d.createCommandEncoder();
+        for(const [z,image] of layers.entries()){
+            d.queue.copyExternalImageToTexture({source:image},{texture:tex,origin:[0,0,z]},[width,height]);
+            const view=level=>tex.createView({dimension:"2d",baseMipLevel:level,mipLevelCount:1,
+                baseArrayLayer:z,arrayLayerCount:1});
+            let input=view(0);
+            for(let level=1;level<mips;level++){
+                const output=view(level);
+                const pass=encoder.beginRenderPass({colorAttachments:[{view:output,loadOp:"clear",storeOp:"store",clearValue:[0,0,0,0]}]});
+                const binding=d.createBindGroup({layout,entries:[{binding:0,resource:input},{binding:1,resource:this.linear}]});
+                pass.setPipeline(pipe);
+                pass.setBindGroup(0,binding);
+                pass.draw(3);
+                pass.end();
+                input=output;
+            }
+        }
+        d.queue.submit([encoder.finish()]);
+        this.textures[slot]?.tex.destroy();
+        this.textures[slot]={tex,view:tex.createView({dimension:"2d-array"})};
+        this.bindings=Object.create(null);
+    }
+// @end
+    target(id,width,height,format){
+        const old=this.targets[id];
+        if(old&&old.width===width&&old.height===height&&old.format===format)return;
+        if(old)for(const slot of old.slots)this.textures[slot].tex.destroy();
+        const t={width,height,format,colors:[],slots:[]};
+        const storage=(slot,fmt)=>{
+            const tex=this.gpu.createTexture({label:"target "+slot,size:[width,height],format:fmt,
+                usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.TEXTURE_BINDING});
+            const view=tex.createView();
+            this.textures[slot]={tex,view};
+            t.slots.push(slot);
+            return view;
+        };
+        if(format===3){
+            for(const slot of [6,7,8])t.colors.push(storage(slot,"rgba8unorm"));
+            t.depth=storage(9,"depth24plus");
+        }else if(format===2)t.depth=storage(id,"depth24plus");
+        else t.colors.push(storage(id,"rgba16float"));
+        this.targets[id]=t;
+        this.bindings=Object.create(null);
+    }
+
+    submit(uniforms,bytes,data,instanceBytes){
+        if(this.error)throw this.error;
+        const prev=this.globals;
+        this.globals=this.write(prev,GPUBufferUsage.UNIFORM,uniforms,bytes,"frame");
+        if(prev!==this.globals)this.bindings=Object.create(null);
+        this.instances=this.write(this.instances,GPUBufferUsage.VERTEX,data,instanceBytes,"instances");
+        this.encoder=this.gpu.createCommandEncoder({label:"frame "+this.frames});
+        this.calls=0;
+        this.triangles=0;
+    }
+    group(key){
+        let binding=this.bindings[key];
+        if(binding)return binding;
+        const entries=[];
+        const bind=(index,resource)=>entries.push({binding:index,resource});
+        const view=slot=>this.textures[slot].view;
+        const frame=()=>bind(0,{buffer:this.globals});
+        const image=slot=>{bind(1,view(slot));bind(2,this.linear);};
+        switch(key){
+            case "lighting":
+                frame();
+                for(let i=0;i<4;i++)bind(1+i,view(6+i));
+// @if shadows
+                bind(5,view(4));bind(6,view(5));bind(7,view(20));bind(8,this.compare);
+// @end
+// @if skies
+                bind(9,view(2));bind(10,this.sky);
+// @end
+                break;
+            case "resolve":frame();image(11);break;
+// @if bloom
+            case "brightPass":image(19);break;
+            case "blurX":image(14);break;
+            case "blurY":image(15);break;
+// @end
+            case "present":
+                frame();image(19);bind(3,view(8));bind(4,view(9));
+// @if bloom
+                bind(5,view(14));bind(6,view(16));
+// @end
+                break;
+// @if textures
+            case "mesh":case "ground":
+                frame();bind(1,view(0));bind(2,view(1));bind(3,this.material);break;
+// @end
+            default:frame();
+        }
+        binding=this.gpu.createBindGroup({label:key,layout:this.pipelines[key].getBindGroupLayout(0),entries});
+        this.bindings[key]=binding;
+        return binding;
+    }
+    pass(id,out,flags,x,y){
+        this.open?.end();
+        const t=this.targets[out];
+        let key;
+        switch(id){
+            case 2:key=x<0.5?"nearDepth":"farDepth";break;
+            case 3:key="lighting";break;
+            case 6:key="resolve";break;
+            case 8:key=y===0?"brightPass":y===1?"blurX":"blurY";break;
+            case 9:key="present";break;
+            case 10:key="ground";break;
+            case 11:key="mesh";break;
+            default:throw new Error("Unknown WebGPU pass "+id);
+        }
+        const loadOp=(flags&16)?"load":"clear";
+        const colors=t?t.colors:[this.context.getCurrentTexture().createView()];
+        const attachments={label:key,colorAttachments:colors.map(view=>({
+            view,loadOp,clearValue:[0,0,0,0],storeOp:"store"
+        }))};
+        if(t?.depth)attachments.depthStencilAttachment={
+            view:t.depth,depthClearValue:1,depthLoadOp:loadOp,depthStoreOp:"store"
+        };
+// @if profiling
+        this.profileTimer?.stamp(attachments);
+// @end
+        const pass=this.encoder.beginRenderPass(attachments);
+        this.open=pass;
+        pass.setPipeline(this.pipelines[key]);
+        pass.setBindGroup(0,this.group(key));
+        if(flags&1)pass.setVertexBuffer(1,this.instances);
+        else{pass.draw(3);this.calls++;}
+    }
+    draws(ptr,count){
+        const cmd=new Uint32Array(this.memory.buffer,ptr,count*5);
+        let last=null;
+        for(let i=0;i<cmd.length;i+=5){
+            const mesh=this.meshes[cmd[i]];
+            if(mesh!==last){
+                this.open.setVertexBuffer(0,mesh.vertices);
+                this.open.setIndexBuffer(mesh.indices,"uint32");
+                last=mesh;
+            }
+            this.open.drawIndexed(cmd[i+3],cmd[i+2],cmd[i+4],0,cmd[i+1]);
+            this.triangles+=cmd[i+2]*cmd[i+3]/3;
+        }
+        this.calls+=count;
+    }
+    finish(){
+        this.open?.end();
+        this.open=null;
+// @if profiling
+        this.profileTimer?.resolve(this.encoder);
+// @end
+        this.gpu.queue.submit([this.encoder.finish()]);
+        this.encoder=null;
+        this.frames++;
+    }
+    dispose(){
+        if(this.disposed)return;
+        this.disposed=true;
+// @if profiling
+        this.profileTimer?.dispose();
+// @end
+        for(let i=0;i<this.meshes.length;i++)this.release(i);
+        for(const item of this.textures)item?.tex.destroy();
+        this.instances?.destroy();
+        this.globals?.destroy();
+        this.gpu.onuncapturederror=null;
+        this.context?.unconfigure();
+        this.gpu.destroy();
+        this.instances=this.globals=this.context=this.open=this.encoder=null;
+        this.pipelines=this.bindings=null;
+        this.meshes.length=this.textures.length=this.programs.length=this.targets.length=0;
+    }
+}

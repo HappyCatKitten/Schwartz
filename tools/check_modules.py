@@ -92,6 +92,9 @@ def check_plans(path):
                                   "occlusion": set()}.items():
         equal(plan(["--modules", feature], {feature})["modules"],
               sorted(BASE | {feature} | dependencies), f"Focused {feature}")
+    equal(plan(["--modules", "webgpu"], {"webgpu"})["webgpu_unsupported"], [], "WebGPU renderer")
+    equal(plan(["--modules", "webgpu,water"], {"webgpu", "water"})["webgpu_unsupported"],
+          ["water"], "WebGPU fallback for a water pass")
     equal(plan(["--modules", ""], set())["modules"], sorted(BASE), "Bare renderer")
     game = plan(["--game", path / "game.toml"], {"gameplay"}, {"levels"})
     equal(game["modules"], sorted(BASE | {"physics", "gameplay", "levels"}), "Lean game")
@@ -288,6 +291,7 @@ def check_packages(path, args):
     # Each partial build also exercises the absence of the other half's effects.
     cases = {
         "renderer": "renderer",
+        "webgpu": "webgpu",
         "jobs": "jobs",
         "audio-only": "audio",
         "audio+physics": "audio,physics",

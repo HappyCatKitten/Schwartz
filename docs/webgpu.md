@@ -1,0 +1,41 @@
+# WebGPU renderer
+
+An opt-in `webgpu` feature packages a second device backend alongside WebGL 2. A game built without it keeps the original startup code, GLSL and WebGL host. Both paths use the same Rust scene, animation, physics, culling and draw lists. No other JavaScript engine or shader translator is involved.
+
+## Play a game
+
+```sh
+python3 build.py --compact --game games/highline/game.toml \
+    --modules webgpu,gameplay,checkpoint,occlusion,shadows,spotlights,bloom,jobs,profiling \
+    --out dist/highline.html --sdk dist/highline.mjs --report dist/highline.json
+python3 tools/serve.py dist --port 8000
+```
+
+Open [Highline](http://127.0.0.1:8000/highline.html). The standalone HTML also works offline. The frame-rate button opens the performance panel. **Renderer** reports the active API. **Save profile** downloads the most recent 240 frames or the shorter recording so far. Closing the panel stops its recording unless a benchmark is still running. See [profiling](budgets.md) for timer coverage and the CLI.
+
+Use the [WebGL 2 switch](http://127.0.0.1:8000/highline.html?backend=webgl2) to replay the same build with the original backend. The query also works on the viewer. To check a module set before compiling, pass `--plan` and inspect `webgpu_unsupported`. A nonempty array names all modules requiring the WebGL path. Their effects stay active and the unused WebGPU host and shader strings are omitted.
+
+## Embed the SDK
+
+```js
+import {createEngine} from "./highline.mjs";
+
+const canvas = document.querySelector("canvas");
+const engine = await createEngine(canvas, 0, {backend: "auto"});
+console.log(engine.backend, engine.fallbackReason, engine.device.name);
+engine.draw(0);
+```
+
+In a `webgpu` SDK, the default is `auto`. This prefers an available hardware adapter. If the graphics API is absent, a device request fails, a feature requires WebGL 2, or a pipeline fails to compile before the canvas is acquired, the SDK tries WebGL 2 and reports a reason. Explicit `webgpu` requires that backend and permits software adapters for testing. Explicit `webgl2` avoids a WebGPU adapter request. The active renderer stays with a canvas for its lifetime. Use a fresh canvas to change APIs. Always call `engine.dispose()` when finished.
+
+A lost device after startup is a different failure. The standalone player offers a restart in WebGL 2. In an SDK host, create a fresh engine and canvas and restore a [checkpoint](checkpoint.md) if the game supports one. Shader startup fallback cannot preserve in-flight GPU work. A browser without an available WebGL 2 context or suitable WebGPU device cannot draw this build.
+
+## How a frame is submitted
+
+* Rust emits the [frame layout and numeric GPU commands](../src/gpu.rs). The browser [host](../web/webgpu.js) reuses the 48-byte vertex and 80-byte instance streams. Each indexed draw can specify a first instance and index offset, including a subrange of a resident virtual mesh.
+* [Geometry](../web/gpu/geometry.wgsl) writes base color, normals, roughness, metalness, object ID, emissive intensity and depth. The clip transform converts the engine’s depth convention to the WebGPU depth range. Material arrays use prefiltered mip levels generated on the device.
+* [Lighting](../web/gpu/lighting.wgsl) reconstructs visible positions, tests static and moving sun shadows, walks the same tiled local-light masks as the OpenGL path and shades in linear HDR. It supports point lights, spotlights, atmospheric extinction and optional sky photographs.
+* [Composition](../web/gpu/compose.wgsl) uses spatial edge smoothing above Low quality and optional quarter-resolution bloom. The [display pass](../web/gpu/present.wgsl) applies focus, sharpening, exposure, filmic tone mapping, contrast, saturation, selection outlines and debug views.
+* A normal frame uses one command buffer and a single graphics queue submission. No CPU readback is needed to play. The optional profiler maps small timing results asynchronously. The regression tests explicitly copy pixels to validate the image.
+
+WebGPU currently handles a subset of the full renderer. Terrain materials and surface wear have simpler shading, and spatial edge smoothing differs from the original output. The dynamic frame-resolution controls remain available. Water, temporal upscaling and other unsupported effects select WebGL 2 for the whole game. A bare renderer, Highline and a streaming fixture are exercised by the [browser tests and measurements](../benchmarks/WebGPU/README.md).

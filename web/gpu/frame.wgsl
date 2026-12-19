@@ -1,0 +1,71 @@
+// Mirrors the std140-compatible prefix of src/gpu.rs. The high quality
+// paths append optional blocks after tileLights. Offsets are in bytes.
+struct Light {
+    posRadius: vec4f,
+    power: vec4f,
+// @if spotlights
+    cone: vec4f,
+// @end
+}
+struct Frame {
+    clip: mat4x4f,
+    world: mat4x4f,
+    previous: mat4x4f,
+    shadow0: mat4x4f,
+    shadow1: mat4x4f,
+    eye: vec4f,             // 320
+    sun: vec4f,
+    sunlight: vec4f,
+    sky: vec4f,
+    air: vec4f,
+    lake: vec4f,
+    water: vec4f,
+    grade: vec4f,
+    lens: vec4f,
+    effects: vec4f,
+    size: vec4f,
+    options: vec4f,
+    debug: vec4f,
+    focus: vec4f,
+    cursor: vec4f,
+    lights: array<Light, 32>, // 560
+    splashes: array<vec4f, 8>,
+    tileLights: array<vec4u, 64>,
+}
+@group(0) @binding(0) var<uniform> g: Frame;
+
+// Shared full-screen pass. WebGPU's render-target origin is top left.
+// UV has that same origin. Flip Y only when converting to/from clip space.
+struct Screen {
+    @builtin(position) pos: vec4f,
+    @location(0) uv: vec2f,
+}
+@vertex fn fullScreen(@builtin(vertex_index) index: u32) -> Screen {
+    let v = vec2f(f32((index << 1u) & 2u), f32(index & 2u));
+    return Screen(vec4f(v * vec2f(2, -2) + vec2f(-1, 1), 0, 1), v);
+}
+fn reconstruct(uv: vec2f, depth: f32) -> vec3f {
+    let p = g.world * vec4f(uv * vec2f(2, -2) + vec2f(-1, 1), 2.0 * depth - 1.0, 1);
+    return p.xyz / p.w;
+}
+fn safeUnit(v: vec3f) -> vec3f {
+    return v * inverseSqrt(max(1.e-16, dot(v,v)));
+}
+fn nonzeroSign(v: vec2f) -> vec2f {
+    return select(vec2f(-1), vec2f(1), v >= vec2f(0));
+}
+fn packNormal(n: vec3f) -> vec2f {
+    let p = n.xy / max(dot(vec3f(1), abs(n)), 1.e-10);
+    return select((1.0 - abs(p.yx)) * nonzeroSign(p), p, n.z >= 0.0) * 0.5 + 0.5;
+}
+fn unpackNormal(p: vec2f) -> vec3f {
+    let v = 2.0 * p - 1.0;
+    let z = 1.0 - abs(v.x) - abs(v.y);
+    return safeUnit(vec3f(v - max(-z, 0.0) * nonzeroSign(v), z));
+}
+fn luminance(rgb: vec3f) -> f32 {
+    return dot(rgb, vec3f(0.2126, 0.7152, 0.0722));
+}
+fn linearize(rgb: vec3f) -> vec3f {
+    return max(vec3f(0), rgb * (rgb * (rgb * 0.305306011 + 0.682171111) + 0.012522878));
+}

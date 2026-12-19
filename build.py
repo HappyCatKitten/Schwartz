@@ -22,6 +22,13 @@ TARGET = "wasm32-unknown-unknown"
 FEATURES = tomllib.loads((ROOT / "Cargo.toml").read_text())["features"]
 MODULES = set(FEATURES) - {"default", "desktop", "mesh_replay", "lifecycle"}
 
+# The whole frame must be supported. A selected effect must not disappear
+# silently when the packager includes the second rendering backend.
+WEBGPU_MODULES = set(("webgpu renderer culling geometry scene levels models gameplay physics "
+                      "audio navigation multiplayer checkpoint constraints physics_api jobs "
+                      "profiling partition clusters virtual_geometry occlusion spotlights "
+                      "shadows bloom terrain skies textures scans animation").split())
+
 
 def resolve(roots):
     """Expand the actual Cargo feature graph, reusing it for the web host."""
@@ -448,6 +455,9 @@ def package(args, project, enabled, catalog, assets, wasm, report):
         project_json["texture"] = ({"url": args.texture_info["filename"]} if args.stream
                                    else {"data": encode(args.texture)})
     scripts = ["bytes.js"]
+    if "webgpu" in enabled and not report["webgpu_unsupported"]:
+        flags.add("wgsl")
+        scripts.append("webgpu.js")
     if {"virtual_geometry", "partition", "texture_stream", "jobs"} & enabled:
         scripts.append("pages.js")
     if "jobs" in enabled:
@@ -465,8 +475,19 @@ def package(args, project, enabled, catalog, assets, wasm, report):
         if "renderer" in enabled:
             scripts.append("audio.js")
     if "profiling" in enabled:
+        if "wgsl" in flags:
+            scripts.append("gpu-timers.js")
         scripts.append("profile.js")
     runtime = "\n".join(specialize(WEB / name, flags) for name in scripts)
+    if "webgpu" in enabled:
+        unsupported = inline_json(report["webgpu_unsupported"])
+        if "wgsl" in flags:
+            names = ["frame", "geometry", "lighting", "compose", "present"]
+            if "webp" in flags:
+                names.append("mipmap")
+            code = {name: specialize(WEB / "gpu" / (name + ".wgsl"), flags) for name in names}
+            runtime = f"const WGSL={inline_json(code)};\n" + runtime
+        runtime = f"const GPU_FALLBACK={unsupported};\n" + runtime
     if "profiling" in enabled:
         limits = inline_json(budgets.runtime(args.budget))
         runtime = f"const SCHWARTZ_BUDGET=Object.freeze({limits});\n" + runtime
@@ -492,8 +513,9 @@ def package(args, project, enabled, catalog, assets, wasm, report):
         module += "\nconst payload=" + data + ";\nexport {" + ", ".join(exports) + "};\n"
         module += "export const modules=Object.freeze(" + inline_json(sorted(enabled)) + ");\n"
         if "renderer" in enabled:
-            module += """export async function createEngine(canvas, preset=0) {
-    const engine = new Schwartz(canvas);
+            options = ", options" if "webgpu" in enabled else ""
+            module += f"export async function createEngine(canvas, preset=0{options}) {{\n"
+            module += f"    const engine = new Schwartz(canvas{options});" + """
     try {
         await engine.init(preset, payload, payload.project);
         engine.resize();
@@ -577,6 +599,10 @@ def main():
                   "modules": sorted(enabled), "webp_layers": len(assets),
                   "webp_bytes": sum(p.stat().st_size for p in assets.values()), "catalog": catalog}
         report["dependency_paths"] = reasons
+        if "webgpu" in enabled:
+            report["webgpu_unsupported"] = sorted(enabled - WEBGPU_MODULES)
+            if not args.plan and not args.native_only and report["webgpu_unsupported"]:
+                print("WebGL 2 required for " + ", ".join(report["webgpu_unsupported"]))
         args.geometry_info = [paged.scan(i, p) for i, p in args.geometry.items()]
         if args.geometry:
             report["geometry"] = args.geometry_info

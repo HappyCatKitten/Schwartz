@@ -1,0 +1,250 @@
+// Deferred lighting. Base RGB is stored as encoded bytes in an unorm target.
+// Alpha carries material occlusion. The output is scene-linear HDR with log depth.
+@group(0) @binding(1) var baseTex: texture_2d<f32>;
+@group(0) @binding(2) var normalTex: texture_2d<f32>;
+@group(0) @binding(3) var metaTex: texture_2d<f32>;
+@group(0) @binding(4) var depthTex: texture_depth_2d;
+// @if shadows
+@group(0) @binding(5) var nearShadow: texture_depth_2d;
+@group(0) @binding(6) var farShadow: texture_depth_2d;
+@group(0) @binding(7) var movingShadow: texture_depth_2d;
+@group(0) @binding(8) var compareSampler: sampler_comparison;
+// @end
+// @if skies
+@group(0) @binding(9) var skyTexture: texture_2d_array<f32>;
+@group(0) @binding(10) var skySampler: sampler;
+// @end
+
+const PI = 3.14159265359;
+fn square(x: f32) -> f32 { return x * x; }
+fn fifthPower(x: f32) -> f32 { return square(square(x)) * x; }
+fn sunlight() -> vec3f { return g.sunlight.rgb * g.sun.w; }
+
+// @if skies
+fn longitude(direction: vec3f) -> f32 {
+    if (dot(direction.xz, direction.xz) < 1.e-14) { return 0.0; }
+    return atan2(direction.x, -direction.z);
+}
+fn panorama(ray: vec3f, lod: f32) -> vec3f {
+    // Keep the solar disk aligned with the photographed sun. Above the sun,
+    // taper the elevation correction smoothly towards the zenith.
+    let layer = g.sky.x;
+    let azimuth = longitude(ray) - longitude(g.sun.xyz);
+    let u = fract(azimuth / (2.0 * PI) + mix(0.61182, 0.59961, layer));
+    let h = max(0.001, asin(clamp(ray.y, -1.0, 1.0)));
+    let elevation = asin(saturate(g.sun.y));
+    let original = mix(0.0813, 0.661, layer);
+    let mapped = select(h + (original - elevation) * exp(-1.35 * (h - elevation)),
+                        h * original / max(0.001, elevation), h < elevation);
+    let v = clamp(1.0 - mapped * (2.0 / PI), 0.002, 0.998);
+    let encoded = textureSampleLevel(skyTexture, skySampler, vec2f(u, v),
+                                     i32(layer + 0.5), max(0.0, lod)).rgb;
+    return (exp2(encoded * 7.0) - vec3f(1.0)) * 0.125;
+}
+// @end
+
+fn skyColor(ray: vec3f, lod: f32) -> vec3f {
+    let mu = saturate(dot(ray, g.sun.xyz));
+    let horizon = exp(-3.9 * max(0.0, ray.y));
+    var sky = mix(vec3f(0.165, 0.365, 0.68), vec3f(0.84, 0.88, 0.89), horizon);
+// @if skies
+    if (g.sky.y > 0.0) { sky = mix(sky, panorama(ray, lod), g.sky.y); }
+// @end
+    let glow = 0.11 * square(square(mu)) + 0.38 * pow(mu, 21.0) + 1.6 * pow(mu, 256.0);
+    sky += g.sunlight.rgb * glow;
+    sky *= mix(vec3f(0.02, 0.037, 0.082), vec3f(1.0), smoothstep(-0.175, 0.13, g.sun.y));
+    let width = 0.000035 + square(lod) * 0.00055;
+    let disk = smoothstep(1.0 - width, 1.0 - 0.6 * width, mu);
+    sky += sunlight() * disk * (6.0 / (1.0 + square(lod) * 3.0));
+    return max(vec3f(0.0), sky * g.sky.w);
+}
+
+fn fogColor(ray: vec3f) -> vec3f {
+    let mu = saturate(dot(ray, g.sun.xyz));
+    let haze = mix(vec3f(0.455, 0.616, 0.784), vec3f(0.91, 0.884, 0.84), square(mu))
+               + g.sunlight.rgb * 0.41 * pow(mu, 13.0);
+    let day = smoothstep(-0.18, 0.17, g.sun.y);
+    return haze * g.air.z * g.sky.w * mix(vec3f(0.019, 0.042, 0.087), vec3f(1.0), day);
+}
+
+fn transmission(height: f32, distanceToEye: f32) -> f32 {
+    let reference = select(0.0, g.lake.x, g.lake.z > 0.5);
+    let scale = 1.0 / max(2.0, g.air.y);
+    let h0 = max(-2.0, g.eye.y - reference) * scale;
+    let h1 = max(-2.0, height - reference) * scale;
+    // Integrate exponential height fog along the segment. At the horizon use
+    // the constant-density limit to avoid subtracting two nearly equal values.
+    var column = exp(-h0);
+    if (abs(h1 - h0) >= 0.01) { column = (column - exp(-h1)) / (h1 - h0); }
+    let path = distanceToEye * mix(0.29, 1.0, smoothstep(0.0, 104.0, distanceToEye));
+    return exp(-path * g.air.x * (0.78 * column + 0.22));
+}
+
+// @if shadows
+fn shadowCoord(matrix: mat4x4f, point: vec3f, bias: f32) -> vec3f {
+    // Orthographic light matrices use OpenGL clip coordinates. WebGPU stores
+    // depth in [0,1] and writes the top row of the light frustum first.
+    let clip = matrix * vec4f(point, 1.0);
+    let uvw = vec3f(0.5) + vec3f(0.5, -0.5, 0.5) * clip.xyz;
+    // Apply bias after conversion so grazing receivers use the same rounding
+    // as the depth comparison in the WebGL path.
+    return vec3f(uvw.xy, uvw.z - bias);
+}
+fn edgeFade(p: vec3f) -> f32 {
+    let d = abs(2.0 * p - vec3f(1.0));
+    return smoothstep(0.865, 0.997, max(max(d.x, d.y), d.z));
+}
+fn filteredShadow(map: texture_depth_2d, p: vec3f, radius: f32) -> f32 {
+    let a = radius * vec2f(-0.86, -0.37);
+    let b = radius * vec2f(0.37, -0.86);
+    // Explicit level zero permits depth comparisons inside a per-pixel branch.
+    return 0.25 * (
+        textureSampleCompareLevel(map, compareSampler, p.xy + a, p.z) +
+        textureSampleCompareLevel(map, compareSampler, p.xy + b, p.z) +
+        textureSampleCompareLevel(map, compareSampler, p.xy - a, p.z) +
+        textureSampleCompareLevel(map, compareSampler, p.xy - b, p.z));
+}
+fn shadowVisibility(point: vec3f, n: vec3f) -> f32 {
+    let texel = 1.0 / max(1.0, g.debug.w);
+    let slope = 1.0 - saturate(dot(n, g.sun.xyz));
+    let offset = 0.004 + (0.36 + slope) * texel * 78.0;
+    let near = shadowCoord(g.shadow0, point + n * offset,
+                           (0.007 + 0.014 * slope + texel * 5.0) / 320.0);
+    let fade = edgeFade(near);
+    var visibility = 1.0;
+    if (fade < 1.0) {
+        visibility = filteredShadow(nearShadow, near, 1.03 * texel);
+        if (g.lens.w > 0.5) {
+            let moving = shadowCoord(g.shadow0, point + n * offset * 1.85,
+                                     (0.018 + 0.029 * slope + texel * 10.0) / 320.0);
+            visibility = min(visibility, filteredShadow(movingShadow, moving, 1.65 * texel));
+        }
+    }
+    if (fade > 0.0) {
+        let far = shadowCoord(g.shadow1, point + n * (offset * 3.6),
+                              (0.032 + 0.08 * slope + texel * 18.0) / 720.0);
+        let edge = edgeFade(far);
+        var outer = 1.0;
+        if (edge < 1.0) {
+            outer = mix(filteredShadow(farShadow, far, 0.94 * texel), 1.0, edge);
+        }
+        visibility = mix(visibility, outer, fade);
+    }
+    return visibility;
+}
+// @else
+fn shadowVisibility(point: vec3f, n: vec3f) -> f32 { return 1.0; }
+// @end
+
+// The same GGX distribution, Smith visibility and Schlick reflectance serve
+// sunlight, local bulbs and cones. Roughness is squared twice for alpha².
+struct Surface {
+    normal: vec3f,
+    view: vec3f,
+    diffuse: vec3f,
+    f0: vec3f,
+    alpha2: f32,
+    nv: f32,
+    foliage: bool,
+}
+fn directLight(m: Surface, light: vec3f) -> vec3f {
+    let cosine = dot(m.normal, light);
+    let nl = saturate(cosine);
+    let halfway = safeUnit(m.view + light);
+    let nh = saturate(dot(m.normal, halfway));
+    let vh = saturate(dot(m.view, halfway));
+    let d = m.alpha2 / (PI * square(square(nh) * (m.alpha2 - 1.0) + 1.0) + 1.e-7);
+    let smith = 0.5 / max(0.001,
+        nl * sqrt(square(m.nv) * (1.0 - m.alpha2) + m.alpha2) +
+        m.nv * sqrt(square(nl) * (1.0 - m.alpha2) + m.alpha2));
+    let fresnel = mix(m.f0, vec3f(1), fifthPower(1.0 - vh));
+    var lighted = (m.diffuse / PI * (vec3f(1) - fresnel) + d * smith * fresnel) * nl;
+    if (m.foliage) {
+        let back = (saturate(-cosine) * 0.43 + 0.12) * square(saturate(dot(-m.view, light)));
+        lighted += m.diffuse * back * vec3f(0.84, 0.78, 0.38);
+    }
+    return lighted;
+}
+fn localLighting(m: Surface, point: vec3f, uv: vec2f) -> vec3f {
+    // CPU binning enumerates 16 x 8 tiles from the bottom of the view.
+    let coord = vec2f(uv.x, 1.0 - uv.y) * vec2f(16, 8);
+    let tile = vec2u(clamp(coord, vec2f(0), vec2f(15, 7)));
+    let cell = tile.x + 16u * tile.y;
+    var bits = g.tileLights[cell / 4u][cell % 4u];
+    var result = vec3f(0.0);
+    while (bits != 0u) {
+        let index = countTrailingZeros(bits);
+        bits &= bits - 1u;
+        let light = g.lights[index];
+        let delta = light.posRadius.xyz - point;
+        let d2 = dot(delta, delta);
+        let radius2 = square(light.posRadius.w);
+        if (d2 >= radius2) { continue; }
+        let direction = safeUnit(delta);
+        var gain = square(saturate(1.0 - square(d2 / radius2))) / (0.18 + d2);
+// @if spotlights
+        let cone = light.cone;
+        if (cone.w != 0.0) {
+            gain *= smoothstep(cone.w, mix(cone.w, 1.0, 0.72), dot(cone.xyz, -direction));
+        }
+// @end
+        result += directLight(m, direction) * light.power.rgb * gain;
+    }
+    return result;
+}
+fn environment(m: Surface, roughness: f32, metal: f32) -> vec3f {
+    let up = m.normal.y * 0.5 + 0.5;
+    let day = smoothstep(-0.2, 0.18, g.sun.y);
+    let hemisphere = mix(vec3f(0.218, 0.187, 0.15), vec3f(0.51, 0.65, 0.84), up)
+                   * mix(vec3f(0.048, 0.067, 0.135), vec3f(1), day) * g.sunlight.w;
+    var reflection = hemisphere;
+    if (metal > 0.03 || roughness < 0.54) {
+        let ray = reflect(-m.view, m.normal);
+        let weight = smoothstep(-0.14 - 0.68 * roughness, 0.04 + 0.44 * roughness, ray.y);
+        reflection = mix(vec3f(0.09, 0.097, 0.1) * day, skyColor(ray, 8.2 * roughness), weight)
+                   * g.sunlight.w;
+    }
+    let fresnel = mix(m.f0, max(vec3f(1.0 - roughness), m.f0), fifthPower(1.0 - m.nv));
+    return m.diffuse * hemisphere + fresnel * reflection * (1.0 - 0.53 * roughness);
+}
+
+@fragment fn lighting(s: Screen) -> @location(0) vec4f {
+    let pixel = vec2i(s.pos.xy);
+    let depth = textureLoad(depthTex, pixel, 0);
+    let point = reconstruct(s.uv, depth);
+    let dist = distance(g.eye.xyz, point);
+    let alpha = log2(1.0 + dist) / 13.0;
+    let mode = u32(g.debug.x + 0.5);
+    if (depth >= 0.9999999) {
+        if (mode != 0u) { return vec4f(vec3f(0.027), alpha); }
+        let ray = safeUnit(reconstruct(s.uv, 0.98) - g.eye.xyz);
+        let air = max(0.0, 1.0 - max(0.0, ray.y) * 9.0);
+        let haze = 0.29 * square(air) * saturate(g.air.x * 300.0);
+        return vec4f(mix(skyColor(ray, 0.0), fogColor(ray), haze), alpha);
+    }
+    let base = textureLoad(baseTex, pixel, 0);
+    let packed = textureLoad(normalTex, pixel, 0);
+    let properties = textureLoad(metaTex, pixel, 0);
+    let color = linearize(base.rgb);
+    let n = unpackNormal(packed.rg);
+    let roughness = packed.b;
+    let metal = packed.a;
+    switch mode {
+        case 1u: { return vec4f(color, alpha); }
+        case 2u: { return vec4f(linearize(n * 0.5 + vec3f(0.5)), alpha); }
+        case 5u: { return vec4f(vec3f(1.0 - exp(-dist * 0.023)), alpha); }
+        case 6u: { return vec4f(vec3f(shadowVisibility(point, n)), alpha); }
+        case 7u: { return vec4f(roughness, metal, 0.0, alpha); }
+        default: {}
+    }
+    let view = safeUnit(g.eye.xyz - point);
+    let surface = Surface(n, view, color * (1.0 - metal), mix(vec3f(0.04), color, metal),
+                          square(square(max(0.08, roughness))), max(0.023, dot(n, view)),
+                          abs(properties.a * 255.0 - 1.0) < 0.5);
+    var lit = directLight(surface, g.sun.xyz) * sunlight() * shadowVisibility(point, n);
+    lit += environment(surface, roughness, metal) * base.a;
+    lit += localLighting(surface, point, s.uv);
+    lit += color * (exp2(8.0 * properties.b) - 1.0);
+    let fogged = mix(fogColor(-view), min(lit, vec3f(120.0)), transmission(point.y, dist));
+    return vec4f(max(vec3f(0.0), fogged), alpha);
+}

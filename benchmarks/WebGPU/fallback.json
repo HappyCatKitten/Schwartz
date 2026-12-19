@@ -1,0 +1,30 @@
+[
+  {
+    "backend": "webgl2",
+    "reason": "WebGPU is not available in this browser context.",
+    "draws": 37
+  },
+  {
+    "backend": "webgl2",
+    "reason": "No suitable WebGPU adapter.",
+    "draws": 37
+  },
+  {
+    "backend": "webgl2",
+    "reason": "Rejected adapter",
+    "draws": 37
+  },
+  {
+    "backend": "webgl2",
+    "reason": "No hardware WebGPU adapter.",
+    "draws": 37
+  },
+  {
+    "backend": "webgl2",
+    "reason": "Denied GPU",
+    "draws": 37
+  },
+  {
+    "cancelled": true
+  }
+]

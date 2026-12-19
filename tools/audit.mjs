@@ -451,6 +451,16 @@ async function checkRenderer() {
     };
     const canvas = { clientWidth: 640, clientHeight: 360, getContext: type => type === "webgl2" ? gl : null };
     const engine = await api.createEngine(canvas);
+    const wgsl=has("webgpu")&&!report.webgpu_unsupported.length;
+    assert.equal(sdk.includes("class WebGpuDevice"), wgsl, "Unexpected WebGPU host");
+    assert.equal(sdk.includes("@vertex fn mesh"), wgsl, "Unexpected shader");
+    assert.equal(sdk.includes("class WebGpuTimers"), wgsl && has("profiling"));
+    if(has("webgpu")){
+        assert.equal(engine.backend,"webgl2","Node host must use WebGL fallback");
+        assert(engine.fallbackReason,"Missing diagnostic");
+        await assert.rejects(api.createEngine(canvas,0,{backend:"unknown"}), /Choose auto/);
+        await assert.rejects(api.createEngine(canvas,0,{backend:"webgpu"}), /WebGL 2 required|WebGPU/);
+    }
     if (has("texture_stream")) {
         const startup = engine.textureStats();
         assert.equal(startup.mounted, Boolean(report.texture));

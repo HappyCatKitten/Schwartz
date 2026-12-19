@@ -1,0 +1,52 @@
+{
+  "pair": {
+    "device": "WebGPU amd rdna-2",
+    "reference": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+    "views": {
+      "0": {
+        "mean": 2.573213252314815,
+        "large": 0.05651041666666667,
+        "maximum": 217
+      },
+      "1": {
+        "mean": 0.340072337962963,
+        "large": 0.00022135416666666666,
+        "maximum": 212
+      },
+      "2": {
+        "mean": 0.3420775462962963,
+        "large": 0.00015625,
+        "maximum": 206
+      },
+      "5": {
+        "mean": 0.36091435185185183,
+        "large": 0.000004340277777777778,
+        "maximum": 192
+      },
+      "6": {
+        "mean": 0.13051938657407408,
+        "large": 0.000008680555555555556,
+        "maximum": 117
+      },
+      "7": {
+        "mean": 0.25641493055555553,
+        "large": 0.00014322916666666667,
+        "maximum": 101
+      }
+    },
+    "moved": {
+      "mean": 2.250925884275711,
+      "large": 0.0502515791976455,
+      "maximum": 195
+    },
+    "frames": 72,
+    "checkpointBytes": 45532,
+    "draws": 37,
+    "triangles": 87160
+  },
+  "fallback": {
+    "backend": "webgl2",
+    "reason": "WebGL 2 required for taa, upscale.",
+    "draws": 15
+  }
+}

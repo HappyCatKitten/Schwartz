@@ -6,7 +6,7 @@ Write gameplay in JavaScript for the browser or use the engine directly from Rus
 
 **[Download the demos](https://github.com/HappyCatKitten/Schwartz/releases/latest)** · [Build a game](#build-a-game) · [Choose modules](docs/modules.md) · [View the roadmap](ROADMAP.md)
 
-Schwartz is an experimental, editor-free runtime. The WebAssembly and Linux players share the same simulation, geometry, animation and rendering code. A small JavaScript host connects the browser to WebGL 2, input and Web Audio. The native host uses OpenGL, X11 and EGL. The engine has no third-party Rust crates or npm runtime dependencies.
+Schwartz is an experimental, editor-free runtime. The WebAssembly and Linux players share the same simulation, geometry, animation and rendering code. A small JavaScript host connects the browser to WebGL 2, optional [WebGPU](docs/webgpu.md), input and Web Audio. The native host uses OpenGL, X11 and EGL. The engine has no third-party Rust crates or npm runtime dependencies.
 
 ## Drive Nightshift
 
@@ -166,6 +166,7 @@ The [independent bowling game](examples/headless) demonstrates this path. To cho
 | [Reflections and materials](docs/reflections.md) | [Material study](examples/reflections.rs) |
 | [Controls and accessibility](docs/controls.md) | [Keyboard remapping and motion checks](tests/controls_web.mjs) |
 | [Cook levels and models for delivery](docs/cook.md) | [Verify mesh pages, regions and tile archives](tests/cook.rs) |
+| [WebGPU and WebGL 2 fallback](docs/webgpu.md) | [Image and game state checks](benchmarks/WebGPU/README.md) |
 | [Frame profiling and budgets](docs/budgets.md) | [Checks for Highline](tests/budgets_highline.toml) |
 | [Background jobs](docs/jobs.md) | [Page reads in browser workers](tests/jobs_web.mjs) |
 | [Save and resume](docs/checkpoint.md) | [Portable checkpoints](examples/checkpoint.rs) |

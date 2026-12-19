@@ -43,9 +43,15 @@ class GameProfiler {
         this.current=null;
         this.disjointEvents=0;
         this.closed=false;
+        const d=engine.device;
+// @if wgsl
+        if(d.gpu){
+            this.gpuTimers=new WebGpuTimers(d,gpu);
+            return;
+        }
+// @end
         // The dashboard periodically times submit() itself. Prevent nested
         // TIME_ELAPSED queries and never count pre-recording GPU work.
-        const d=engine.device;
         if(d.query)throw new Error("Start profiling between frames.");
         this.previousTimer=d.timer;
         this.timer=gpu?d.timer:null;
@@ -86,6 +92,13 @@ class GameProfiler {
         // these two event counters before the next visibility pass starts.
         this.geometryReplies=this.engine.geometryStats();
 // @end
+// @if wgsl
+        if(this.gpuTimers){
+            this.state=this.gpuTimers.begin();
+            this.current=this.state==="pending";
+            return;
+        }
+// @end
         this.state=this.previousTimer?"disabled":"unsupported";
         if(!this.timer)return;
         const gl=this.engine.device.gl;
@@ -102,6 +115,13 @@ class GameProfiler {
         // Also called in finally when a draw throws. Uncommitted frames have
         // no row and their queries must never leak into a later measurement.
         if(!this.current)return;
+// @if wgsl
+        if(this.gpuTimers){
+            this.gpuTimers.end(this.row);
+            this.current=this.row=null;
+            return;
+        }
+// @end
         const gl=this.engine.device.gl;
         if(!gl.isContextLost())gl.endQuery(this.timer.TIME_ELAPSED_EXT);
         if(this.row)this.pending.push({query:this.current,row:this.row});
@@ -180,10 +200,14 @@ class GameProfiler {
             if(!GameProfiler.counters.has(key)||Object.hasOwn(samples[0]??{},key))
                 metrics[key]=GameProfiler.summary(samples,key);
         const e=this.engine;
+        const gpu=
+// @if wgsl
+            this.gpuTimers?.status()??
+// @end
+            {supported:!!this.previousTimer,enabled:!!this.timer,pending:this.pending.length,
+                disjointEvents:this.disjointEvents};
         return {version:1,modules:[...e.modules],device:e.device.name,
-            capacity:this.capacity,recorded:this.seen,frames:samples.length,
-            gpu:{supported:!!this.previousTimer,enabled:!!this.timer,pending:this.pending.length,
-                disjointEvents:this.disjointEvents},
+            capacity:this.capacity,recorded:this.seen,frames:samples.length,gpu,
             metrics,budget:this.checks(metrics,samples.length),samples};
     }
     stop(){
@@ -194,6 +218,9 @@ class GameProfiler {
         if(this.closed)return;
         this.closed=true;
         this.end();
+// @if wgsl
+        if(this.gpuTimers){this.gpuTimers.dispose();return;}
+// @end
         const d=this.engine.device;
         for(const {query} of this.pending)d.gl.deleteQuery(query);
         this.pending.length=0;

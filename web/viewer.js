@@ -4,12 +4,28 @@ let engine;
 function failed(error) {
     $("boot").hidden=false;
     $("loading-label").textContent=String(error);
+// @if webgpu
+    if(engine?.backend==="webgpu"){
+        const retry=document.createElement("a");
+        const url=new URL(location.href);
+        url.searchParams.set("backend","webgl2");
+        retry.href=url.href;
+        retry.style.color="inherit";
+        retry.textContent="Restart in WebGL 2";
+        $("loading-label").append(document.createElement("br"),retry);
+    }
+// @end
     console.error(error);
 }
 async function start(){
     const project=JSON.parse($("project").textContent);
     const canvas=$("view");
+// @if webgpu
+    const backend=new URLSearchParams(location.search).get("backend")==="webgl2"?"webgl2":"auto";
+    engine=new Schwartz(canvas,{backend});
+// @else
     engine=new Schwartz(canvas);
+// @end
     await engine.init(project?3:0,null,project);
     if(project&&!project.data){
         // A short procedural example for the bare renderer. SDK scenes start blank.

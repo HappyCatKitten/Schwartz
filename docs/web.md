@@ -1,6 +1,6 @@
 # Embed Schwartz in a web page
 
-Build an ES module containing the engine, selected assets and WebGL 2 host. Each canvas owns one WebAssembly instance. Browser input, the game menu and your animation loop stay under your control.
+Build an ES module containing the engine, selected assets and WebGL 2 host. Select [`webgpu`](webgpu.md) for a second renderer with automatic fallback. Each canvas owns one WebAssembly instance. Browser input, the game menu and your animation loop stay under your control.
 
 ```sh
 python3 build.py --compact --game games/highline/game.toml \

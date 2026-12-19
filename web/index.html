@@ -77,6 +77,9 @@
     <div class="section-title"><strong>Performance</strong><button class="smallicon" id="dismiss-stats" aria-label="Hide performance" data-icon="close"></button></div>
     <canvas id="plot" width="490" height="94"></canvas>
     <dl id="numbers"></dl>
+    <!-- @if profiling -->
+    <button id="save-profile" class="button glass" disabled>Save profile</button>
+    <!-- @end -->
   </section>
   <aside id="bench" class="sheet" hidden>
     <div class="section-title"><strong>Benchmark</strong><span id="bench-time"></span></div>

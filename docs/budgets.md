@@ -78,7 +78,7 @@ All numeric limits are inclusive maxima except `min_frames` and `min_gpu_samples
 | `webp_layers`, `webp_bytes` | Layer count and total encoded WebP size. |
 | `paged_bytes`, `initial_bytes` | Sum of all attached mesh, texture and partition payload sizes, or just the initial directories, roots and proxies respectively. Counted once per attachment. These describe logical assets. An inline build carries the entire asset even if little detail is immediately resident. |
 
-`build.py --plan` and `--explain` enforce all known limits before compilation. `--plan` includes the check table. Both accept `--report`. A build writes its report before exiting with an error on exceeded limits. Generated files may already exist, so deploy only after a successful exit. Unbuilt targets and runtime limits show `deferred`. The strict checker treats missing evidence as `unavailable`. A native build can enforce size and module limits. The frame recorder currently targets the WebGL 2 host.
+`build.py --plan` and `--explain` enforce all known limits before compilation. `--plan` includes the check table. Both accept `--report`. A build writes its report before exiting with an error on exceeded limits. Generated files may already exist, so deploy only after a successful exit. Unbuilt targets and runtime limits show `deferred`. The strict checker treats missing evidence as `unavailable`. A native build can enforce size and module limits. The browser recorder supports WebGL 2 and WebGPU.
 
 The build step never turns on profiling implicitly. Include `profiling` in the modules used for capture. Remove it to omit the browser recorder, SDK methods and draw hooks. The existing dashboard and [CPU-only Wasm benchmark](../tools/profile.mjs) remain independent.
 
@@ -105,10 +105,10 @@ A version 1 report carries `device`, `modules`, `capacity`, total `recorded`, re
 
 ### What the timings measure
 
-* `cpu_ms_p95` measures wall time inside the SDK's `api.frame(dt)` call. It includes game simulation, rendering work in Wasm and synchronous WebGL submissions. It excludes the external game loop, asynchronous page replies and the recorder's counter collection. Browser timer precision can round short samples to zero.
-* `gpu_ms_p95` measures elapsed WebGL work enclosed by each recorded draw using `EXT_disjoint_timer_query_webgl2`. The recorder temporarily takes over timing from the dashboard, tags queries to their source frame and updates the dashboard with completed results. Neither timing measures displayed FPS. CPU and GPU work can overlap.
+* `cpu_ms_p95` measures wall time inside the SDK's `api.frame(dt)` call. It includes game simulation, rendering work in Wasm and synchronous command encoding and submission. It excludes the external game loop, asynchronous page replies and the recorder's counter collection. Browser timer precision can round short samples to zero.
+* `gpu_ms_p95` measures GPU execution for a frame. On WebGL 2 the recorder temporarily takes over `EXT_disjoint_timer_query_webgl2` from the dashboard. On WebGPU it measures the interval from the beginning of the first render pass, including any shadow passes, to the end of the presentation pass. It excludes earlier uploads and display scanout. CPU and GPU work overlap, so adding the two timings cannot predict displayed FPS.
 * `min_frames` requires enough retained draws. `min_gpu_samples` requires enough completed GPU timings within those draws. On a known supported device, pair `gpu_ms_p95` with `min_gpu_samples`. A missing GPU timing never becomes a zero. Without any valid results the timing limit is unavailable.
-* At most eight queries are outstanding. The recorder only reads available results, drops pending timings during a disjoint event or context loss, and skips issuance if a timer is busy. It never waits on a GPU fence, calls `finish()` or reads pixels. A frame's `gpu_ms` stays `null` when its `gpu_state` is `pending`, `busy`, `disabled`, `unsupported`, `invalid` or `disjoint`. The final report records pending queries as they stood at stop time.
+* At most eight frames have outstanding GPU measurements. The recorder tags results to the source frame, reads only available data and skips timing when all slots are busy. It never waits on a GPU fence or reads pixels. A frame's `gpu_ms` stays `null` when its `gpu_state` is `pending`, `busy`, `disabled`, `unsupported`, `invalid` or `disjoint`. The final report records pending queries as they stood at stop time.
 
 To collect late replies, pause drawing and yield briefly to the browser before stopping. Keep a bound on the number of waits.
 
@@ -118,6 +118,32 @@ for (let i=0; i<12 && engine.profileReport().gpu.pending; i++) {
 }
 const finalReport = engine.stopProfile();
 ```
+
+### WebGPU timestamps
+
+The packager includes the timestamp code only for builds with both `profiling` and usable WebGPU shaders. The device requests the optional `timestamp-query` feature when advertised. Without it, rendering and CPU profiling continue with `gpu.supported` set to `false`. With it, starting a recording allocates one query pair and eight 16-byte readback buffers. The pair is resolved and copied in the frame's existing command buffer. Mapping happens asynchronously after submission. Finishing a recording or disposing the engine releases the resources and ignores late replies.
+
+The browser may round timestamps for privacy. Equal nonzero timestamps can produce a valid zero-length interval. Two missing timestamps, reversed clocks and failed readbacks are excluded. Compare like devices and backends, and check `metrics.gpu_ms.count` alongside the percentile.
+
+To try this path, use the standard Highline manifest and package a second SDK in the test host from the first example. The extra module changes the resolved module count and packaged size. Set appropriate limits for a WebGPU build in your own game manifest.
+
+```sh
+python3 build.py --game games/highline/game.toml --modules gameplay,webgpu,profiling \
+  --compact --sdk-only --sdk dist/profile/highline-gpu.mjs --report dist/profile/gpu-build.json
+cp tests/profile_gpu.mjs dist/profile/
+```
+
+In the browser console, use the [WebGPU integration test](../tests/profile_gpu.mjs). It selects WebGPU explicitly, checks the timer status against the device and starts another recording with timing disabled. This makes unsupported adapters and missing timestamps visible during testing. The regular SDK's automatic backend choice may select WebGL 2 instead.
+
+```js
+const gpuSdk = await import("./highline-gpu.mjs");
+const {verifyWebGpuProfile} = await import("./profile_gpu.mjs");
+const gpuReport = await verifyWebGpuProfile(gpuSdk);
+console.table(gpuReport.gpu);
+console.table(gpuReport.metrics.gpu_ms);
+```
+
+For slower software adapters, pass `{width:128, height:72, frames:24, capacity:20, spacingMs:50}` as the second test argument. The extra time between submitted draws is outside the measurement. Busy frames remain in the report with a missing GPU sample.
 
 ### Runtime peak limits
 
@@ -141,8 +167,11 @@ Mesh replies arrive between calls to `draw`. Upload count and encoded payload by
 ```sh
 python3 tests/budgets.py
 node tests/profile.mjs
+node tests/profile_gpu.mjs
 ```
 
 The Python suite checks planning, packaging, strict evidence handling and failure reports. The Node suite drives controlled delayed, disjoint, unavailable and over-capacity timer queries and compares all runtime limits with the Python checker. The [browser test](../tests/profile_web.mjs) exercises the real SDK. Its optional `beforeFrame(engine, i)` callback can load another scene or move the camera between draws.
 
 In one hardware validation on AMD Radeon Graphics with ANGLE/Vulkan, the Highline example returned 90 GPU results for 90 retained frames. The peak was 14 draw calls, 61,300 triangles and 4,587,520 bytes of Wasm memory. The p95 times were 0.20 ms for CPU submission and 1.33 ms on the GPU. A separate 120-frame pass through a tiled panel, Meridian and a cliff mesh peaked at 17 texture tiles, four detailed cells, 115 mesh pages and 44 shadow pages. Those are observations for the tested device and scenes. Repeat on each target platform before choosing shipping limits.
+
+The WebGPU integration checks on AMD RDNA 2 at 384 × 216 retained 44 of 48 frames. All 44 returned GPU durations in both the basic player and a build with shadows, spotlights, skies and bloom. A paced SwiftShader test at 128 × 72 returned 20 of 20 retained timings in the basic player and 18 of 20 with the extra effects. The two remaining frames reported `busy`. A device created without timestamp support still recorded all 20 CPU samples and marked its GPU limit `unavailable`.
