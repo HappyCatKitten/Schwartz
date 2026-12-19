@@ -1,8 +1,51 @@
+// Bind physical key positions to logical actions in a single map. Games
+// continue to read the same normalized input array after a remap.
+const COMMANDS=[
+    ["KeyW","Move forward"],["KeyS","Move backward"],["KeyA","Move left"],["KeyD","Move right"],
+    ["Space","Jump or ascend"],["ShiftLeft","Sprint or boost"],["KeyX","Throw"],["KeyE","Interact or ascend"],
+    ["KeyQ","Descend"],["KeyF","Toggle flight"],["KeyR","Respawn"],
+    ["ArrowLeft","Look left"],["ArrowRight","Look right"],["ArrowUp","Look up"],["ArrowDown","Look down"]
+];
+function keyName(code){
+    if(code==="ShiftLeft"||code==="ShiftRight")return "Shift";
+    return code.replace(/^Key|^Digit/,"").replace(/^Arrow/,"");
+}
+class Keymap {
+    constructor(){this.reset();}
+    reset(){this.keys=Object.fromEntries(COMMANDS.map(([id])=>[id,id]));this.reindex();}
+    reindex(){this.actions=new Map(COMMANDS.map(([id])=>[this.keys[id],id]));}
+    normalize(code){return code==="ShiftRight"?"ShiftLeft":code;}
+    action(code){return this.actions.get(this.normalize(code));}
+    name(id){return keyName(this.keys[id]);}
+    allowed(code){
+        return typeof code==="string"&&/^(Key[A-Z]|Digit[0-9]|Space|ShiftLeft|Arrow(Left|Right|Up|Down))$/.test(code)
+            &&!["KeyP","KeyK","KeyH","KeyM","KeyG","KeyV"].includes(code);
+    }
+    load(prefs){
+        if(!prefs||typeof prefs!=="object")return;
+        const codes=COMMANDS.map(([id])=>prefs[id]);
+        if(codes.every(code=>this.allowed(code))&&new Set(codes).size===codes.length){
+            this.keys=Object.fromEntries(COMMANDS.map(([id],i)=>[id,codes[i]]));
+            this.reindex();
+        }
+    }
+    assign(id,physical){
+        const code=this.normalize(physical);
+        if(!Object.hasOwn(this.keys,id)||!this.allowed(code))return false;
+        const other=this.action(code);
+        if(other)this.keys[other]=this.keys[id];
+        this.keys[id]=code;
+        this.reindex();
+        return true;
+    }
+}
 class Controls {
     constructor(app) {
         this.app=app;
         this.canvas=app.engine.canvas;
         this.keys=new Set();
+        this.keymap=new Keymap();
+        this.capturing=null;
         this.stick=[0,0];
         this.buttons=0;
         this.sensitivity=1;
@@ -92,7 +135,7 @@ class Controls {
     }
     fallback() {
         this.pointerLockUnavailable=true;
-        if(this.active)this.app.notice(this.app.engine.stats[63]?"Drag to steer. Hold W to fly.":"Drag to look around. Click to throw.");
+        if(this.active)this.app.notice(this.app.engine.stats[63]?"Drag to steer. Hold "+this.keymap.name("KeyW")+" to fly.":"Drag to look around. Click to throw.");
     }
     lock() {
         if(this.touch || this.pointerLockUnavailable || !this.canvas.requestPointerLock)return;
@@ -108,9 +151,23 @@ class Controls {
         input[4]=Math.max(-1.555,Math.min(1.555,input[4]+dy*k*(this.invert?1:-1)));
     }
     key(event) {
-        if(event.metaKey || event.ctrlKey || event.altKey || event.repeat)return;
         const app=this.app;
         const code=event.code;
+        if(app.panel&&code==="Tab"){
+            this.capturing?.(null);
+            app.trapFocus(event);
+            return;
+        }
+        if(event.metaKey || event.ctrlKey || event.altKey)return;
+        if(this.capturing){
+            event.preventDefault();
+            if(!event.repeat)this.capturing(code==="Escape"?null:code);
+            return;
+        }
+        if(event.repeat){
+            if(this.active)event.preventDefault();
+            return;
+        }
         if(code==="Escape"){
             if(app.panel)app.closePanel();
             else if(app.state==="benchmark") app.cancelBenchmark();
@@ -119,7 +176,6 @@ class Controls {
             return;
         }
         if(app.panel) {
-            if(code==="Tab")app.trapFocus(event);
             if(code==="KeyP"&&app.panel==="pause"){event.preventDefault();app.resume();}
             return;
         }
@@ -145,7 +201,9 @@ class Controls {
         if(code==="KeyP"){app.pause();return;}
         if(code==="KeyV") {app.engine.debug=VIEWS[(VIEWS.indexOf(app.engine.debug)+1)%VIEWS.length];app.notice(DEBUG_MODES[app.engine.debug]);}
         if(code==="KeyG"){app.setQuality((app.engine.quality+1)%4);app.notice(QUALITY[app.engine.quality]);}
-        const impulse={Space:6,KeyE:8,KeyF:9,KeyR:10,KeyX:7}[code];
+        const action=this.keymap.action(code);
+        if(!action)return;
+        const impulse={Space:6,KeyE:8,KeyF:9,KeyR:10,KeyX:7}[action];
         if(impulse!==undefined)app.engine.input[impulse]=1;
         this.keys.add(code);
         event.preventDefault();
@@ -153,14 +211,18 @@ class Controls {
     sample(dt) {
         if(!this.active)return;
         const input=this.app.engine.input;
-        const held=k=>Number(this.keys.has(k));
+        const held=k=>{
+            const code=this.keymap.keys[k];
+            return Number(this.keys.has(code)||(code==="ShiftLeft"&&this.keys.has("ShiftRight")));
+        };
         input[0]=held("KeyD")-held("KeyA")+this.stick[0];
         input[1]=held("KeyW")-held("KeyS")+this.stick[1];
         input[2]=held("KeyE")+held("Space")-held("KeyQ")+Number(!!(this.buttons&1))-Number(!!(this.buttons&4));
-        input[5]=held("ShiftLeft")||held("ShiftRight")||Number(this.app.engine.stats[63]>0 && !!(this.buttons&2));
+        input[5]=held("ShiftLeft")||Number(this.app.engine.stats[63]>0 && !!(this.buttons&2));
         this.look(held("ArrowRight")-held("ArrowLeft"),held("ArrowDown")-held("ArrowUp"),dt*643);
         if(navigator.getGamepads) {
-            const pad=navigator.getGamepads()[0];
+            let pad;
+            try{pad=navigator.getGamepads()[0];}catch{return;}
             if(pad && pad.mapping==="standard"){
                 const dead=x=>Math.abs(x)<0.14?0:x;
                 input[0]+=dead(pad.axes[0]);input[1]-=dead(pad.axes[1]);
@@ -176,7 +238,7 @@ class Controls {
                 input[2]+=Number(!!(keys&1))-Number(!!(keys&2));
                 if(keys&1024)input[5]=1;
                 this.padButtons=keys;
-            }
+            }else this.padButtons=0;
         }
     }
 }

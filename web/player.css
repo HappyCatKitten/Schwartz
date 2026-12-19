@@ -249,3 +249,20 @@ body[data-state=play] #view:active{cursor:grabbing}
     #worlds img{margin-bottom:0;aspect-ratio:1.15}
     .actions .button{padding:0 12px;min-width:75px}
 }
+/* User-selected comfort settings are independent of graphics quality. */
+.reduced-motion *,.reduced-motion *::before,.reduced-motion *::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+@media(prefers-reduced-motion:reduce){.loader::before,.loader::after{animation:none!important}}
+.high-contrast{--panel:#0b0c0e;--muted:#f1f3f5;--line:#b7c1cc;--orange:#ffc161}
+.high-contrast .sheet,.high-contrast .hudBox,.high-contrast #notice,.high-contrast .glass,.high-contrast .tools .icon,.high-contrast kbd{background:#0b0c0e;color:#fff;border-color:#cdd5de}
+.high-contrast .row,.high-contrast .metric{border-color:#626a74}
+.high-contrast .launch,.high-contrast #worlds{background:#090c10e8;box-shadow:0 0 0 14px #090c10e8;border-radius:4px}
+.high-contrast button:focus-visible,.high-contrast input:focus-visible,.high-contrast select:focus-visible{outline:3px solid #ffdc72;outline-offset:3px}
+#panel .binding{min-height:47px}
+.binding button{min-width:78px;padding:8px 13px;border:1px solid #ffffff3d;background:#ffffff0b;border-radius:7px;font:12px Plex,monospace}
+.binding button:hover{border-color:#ffffff92}
+.binding button[aria-pressed=true]{background:var(--orange);color:#171410}
+#panel .binding-status{position:sticky;top:0;z-index:2;background:#181b1e;border-radius:8px;padding:8px 12px;color:var(--orange)}
+#panel .binding-status:empty{display:none}
+.keygroup{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:4px 0;max-width:62%;padding:5px 0}
+#hints{flex-wrap:wrap;justify-content:center;max-width:95vw}
+@media(max-width:370px){.dialog{padding:18px}#panel .split-actions .button{padding:0 7px;min-width:0;gap:6px}.row .keygroup kbd{padding:4px 5px}}

@@ -159,6 +159,10 @@ function settingsPanel(app) {
         sound.checked=app.sound.enabled;
     });
 // @end
+    title("Accessibility");
+    setting("Motion","select",app.motion,v=>{app.motion=v;app.applyMotion();},["System","Reduced","Full"]);
+    setting("High contrast","checkbox",app.highContrast,v=>{app.highContrast=v;app.applyMotion();});
+    action(p,"Configure keys","keys",()=>app.openPanel("bindings"));
     title("Lighting");
     vec("Sun direction",2,-180,180,1,degrees);
     vec("Sun height",3,-12,86,1,degrees);
@@ -196,6 +200,54 @@ function settingsPanel(app) {
         app.openPanel("settings");
     });
 }
+function bindingsPanel(app) {
+    const p=$("panel"), c=app.controls, map=c.keymap;
+    node("p",p,"Choose an action and press a key. Assigning a key already in use swaps the actions. Escape cancels.");
+    const status=node("p",p,"","binding-status");
+    status.setAttribute("role","status");
+    const rows=[];
+    function draw(){
+        for(const [id,label,button] of rows){
+            const name=map.name(id);
+            button.textContent=name;
+            button.setAttribute("aria-label",label+", "+name+". Change key");
+            button.setAttribute("aria-pressed","false");
+        }
+    }
+    for(const [id,label] of COMMANDS){
+        const row=node("div",p,null,"row binding");
+        node("span",row,label);
+        const button=node("button",row);
+        button.dataset.command=id;
+        rows.push([id,label,button]);
+        button.onclick=()=>{
+            c.capturing?.(null);
+            c.clear();
+            status.textContent="Press a key for "+label.toLowerCase()+".";
+            button.textContent="Press a key";
+            button.setAttribute("aria-pressed","true");
+            button.setAttribute("aria-label",status.textContent);
+            c.capturing=code=>{
+                if(code&&!map.assign(id,code)){
+                    status.textContent="Reserved shortcut. Try another letter, number, arrow, Shift or Space.";
+                    return;
+                }
+                c.capturing=null;
+                draw();
+                if(code){
+                    app.savePrefs();
+                    status.textContent=label+" uses "+map.name(id)+".";
+                }else status.textContent="Change cancelled.";
+            };
+        };
+        button.onblur=()=>c.capturing?.(null);
+    }
+    draw();
+    action(p,"Reset keys","retry",()=>{
+        map.reset(); draw(); app.savePrefs(); status.textContent="Original keys restored.";
+    });
+    action(p,"Done",null,()=>app.closePanel(),"primary");
+}
 function controlsPanel(app){
     const p=$("panel");
     const keys=(action,...codes)=>{
@@ -204,15 +256,18 @@ function controlsPanel(app){
         const box=node("div",row,null,"keygroup");
         codes.forEach(k=>node("kbd",box,k));
     };
-    keys("Move","W","A","S","D");
-    keys("Look around","Mouse","Arrows");
-    keys(app.level===3?"Boost":"Sprint","Shift");
-    keys(app.level===3?"Ascend":"Jump or swim up","Space");
-    if(app.level!==3)keys("Throw a ball","Click","X");
-    if(!app.engine.stats[63])keys("Toggle flight","F");
-    keys("Fly up or down","E","Q");
-    if(app.custom)keys("Activate switch","E");
-    keys(app.level===3?"Return to checkpoint":"Respawn","R");
+    const name=code=>app.controls.keymap.name(code);
+    action(p,"Configure keys","keys",()=>app.openPanel("bindings"));
+    keys("Move",...["KeyW","KeyA","KeyS","KeyD"].map(name));
+    const look=["ArrowUp","ArrowLeft","ArrowDown","ArrowRight"].map(name);
+    keys("Look around","Mouse",...(look.join("")==="UpLeftDownRight"?["Arrows"]:look));
+    keys(app.level===3?"Boost":"Sprint",name("ShiftLeft"));
+    keys(app.level===3?"Ascend":"Jump or swim up",name("Space"));
+    if(app.level!==3)keys("Throw a ball","Click",name("KeyX"));
+    if(!app.engine.stats[63])keys("Toggle flight",name("KeyF"));
+    keys("Fly up or down",name("KeyE"),name("KeyQ"));
+    if(app.custom)keys("Activate switch",name("KeyE"));
+    keys(app.level===3?"Return to checkpoint":"Respawn",name("KeyR"));
     keys("Pause","Esc","P");
     keys("Performance","Tab");
 // @if audio
@@ -220,7 +275,7 @@ function controlsPanel(app){
 // @end
     keys("Save screenshot","K");
     keys("Quality or render view","G","V");
-    if(app.level===2)keys("Reset completed targets","E");
+    if(app.level===2)keys("Reset completed targets",name("KeyE"));
     node("p",p,"On a touch screen, use the left pad to move and swipe to look. A standard gamepad uses the sticks, A to jump, the right trigger to throw and Y for flight.");
     action(p,"Done",null,()=>app.closePanel(),"primary");
 }
@@ -318,12 +373,15 @@ class Panels {
         $("close").onclick=$("backdrop").onclick=()=>this.closePanel();
     }
     openPanel(name) {
+        this.controls.capturing?.(null);
         if(!this.panel)this.returnFocus=document.activeElement;
+        if(name==="bindings")this.bindingOrigin=this.panel;
+        for(const id of ["bar","menu","hud","stats","bench","view"])$(id).inert=true;
         this.panel=document.body.dataset.panel=name;
-        const names={controls:"Controls",settings:"Settings",pause:"Paused",finish:appTitle(this,LEVEL_WINS[this.level]),results:"Benchmark results"};
+        const names={bindings:"Keyboard",controls:"Controls",settings:"Settings",pause:"Paused",finish:appTitle(this,LEVEL_WINS[this.level]),results:"Benchmark results"};
         $("dialog-title").textContent=names[name];
         $("panel").replaceChildren();
-        ({settings:settingsPanel,controls:controlsPanel,pause:pausePanel,finish:finishPanel,results:benchmarkPanel})[name](this);
+        ({bindings:bindingsPanel,settings:settingsPanel,controls:controlsPanel,pause:pausePanel,finish:finishPanel,results:benchmarkPanel})[name](this);
         $("dialog").hidden=$("backdrop").hidden=false;
         $("dialog").scrollTop=0;
         $("stats").hidden=true;
@@ -331,6 +389,8 @@ class Panels {
         first.focus({preventScroll:true});
     }
     dismiss() {
+        this.controls.capturing?.(null);
+        for(const id of ["bar","menu","hud","stats","bench","view"])$(id).inert=false;
         this.panel=null;
         delete document.body.dataset.panel;
         $("dialog").hidden=$("backdrop").hidden=true;
@@ -339,6 +399,12 @@ class Panels {
         this.returnFocus=null;
     }
     closePanel(){
+        if(this.panel==="bindings"){
+            this.openPanel(this.bindingOrigin||"controls");
+            const back=Array.from($("panel").querySelectorAll("button")).find(b=>b.textContent==="Configure keys");
+            back?.focus();
+            return;
+        }
         if(this.panel==="pause" || this.panel==="finish")this.resume();
         else if(this.state==="paused")this.openPanel("pause");
         else this.dismiss();
@@ -348,7 +414,7 @@ class Panels {
         const i=event.shiftKey?0:nodes.length-1;
         if(nodes[i]===document.activeElement){
             event.preventDefault();
-            nodes[nodes.length-1-i].focus({preventScroll:true});
+            nodes[nodes.length-1-i].focus();
         }
     }
 }

@@ -299,6 +299,11 @@ class Schwartz {
         }
     }
 // @if gameplay
+    setReducedMotion(active) {
+        this.assertActive();
+        if(typeof active!=="boolean")throw new TypeError("Expected a boolean.");
+        this.api.reduced_motion(active);
+    }
     play(mode) {
         this.api.play(mode);
         this.stats.set(this.buffer().subarray(0,64));

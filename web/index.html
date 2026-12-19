@@ -42,7 +42,7 @@
       <div class="actions">
         <button id="play" class="button primary"><i data-icon="play"></i><span>Play</span></button>
         <button id="fly" class="button glass"><i data-icon="flight"></i><span>Free flight</span></button>
-        <button id="help" class="button quiet"><i data-icon="keys"></i><span>Controls</span></button>
+        <button id="help" class="button quiet" aria-label="Controls"><i data-icon="keys"></i><span>Controls</span></button>
       </div>
     </div>
     <!-- @if catalog -->
@@ -56,7 +56,7 @@
   </section>
 
   <div id="hud" hidden>
-    <div id="objective" class="hudBox"></div>
+    <div id="objective" class="hudBox" aria-live="polite" aria-atomic="true"></div>
     <div id="course" hidden>
       <div id="race-clock" class="hudBox"><span id="elapsed"></span><span id="speed"></span></div>
       <div id="waypoint" aria-hidden="true"><i></i><span></span></div>

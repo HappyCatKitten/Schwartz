@@ -64,7 +64,7 @@ const exportsByModule = {
         "wp_reply", "wp_find", "wp_edit", "wp_save", "wp_restore", "wp_stats"],
     texture_stream: ["vt_directory", "vt_validate", "vt_mount", "vt_unmount", "vt_config",
         "vt_requests", "vt_pending", "vt_reply", "vt_stats"],
-    gameplay: ["play", "waypoint"], levels: ["load_level"], models: ["load_model"],
+    gameplay: ["play", "waypoint", "reduced_motion"], levels: ["load_level"], models: ["load_model"],
     upscale: ["set_render_scale"], radiance: ["set_radiance"], shadow_pages: ["set_shadow_pages"],
     virtual_geometry: ["vg_directory", "vg_mount", "vg_config", "vg_mode", "vg_requests", "vg_reply", "vg_stats"],
     worlds: ["preset"], terrain: ["paint", "terrain_ray"], flora: ["foliage"], audio: has("renderer") ? ["mixer_init", "mix_audio"] :
@@ -481,7 +481,7 @@ async function checkRenderer() {
         mountTexture: "texture_stream", textureStats: "texture_stream", setTextureBudget: "texture_stream",
         editCell: "partition", savePartition: "partition", restorePartition: "partition", findCell: "partition",
         saveCheckpoint: "checkpoint", loadCheckpoint: "checkpoint",
-        play: "gameplay", loadLevel: "levels", importModel: "models", preset: "worlds",
+        play: "gameplay", setReducedMotion:"gameplay", loadLevel: "levels", importModel: "models", preset: "worlds",
         mountGeometry: "virtual_geometry", geometryStats: "virtual_geometry", setGeometryBudget: "virtual_geometry",
         setGeometryMode: "virtual_geometry", setRenderScale: "upscale", setRadiance: "radiance",
         setShadowPages: "shadow_pages", setWeather: "weather", weatherState: "weather",

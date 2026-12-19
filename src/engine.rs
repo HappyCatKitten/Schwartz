@@ -28,6 +28,9 @@ pub struct Engine {
     pub paused: bool,
     #[cfg(feature = "gameplay")]
     pub input: Input,
+    /// Suppress cosmetic gait motion without altering simulation or saves.
+    #[cfg(feature = "gameplay")]
+    pub reduced_motion: bool,
 }
 impl Engine {
     pub fn new(mut scene: Scene) -> Self {
@@ -48,6 +51,8 @@ impl Engine {
             paused: false,
             #[cfg(feature = "gameplay")]
             input: Input::default(),
+            #[cfg(feature = "gameplay")]
+            reduced_motion: false,
         }
     }
     /// Associate a streamed mesh with custom actors of kind CUSTOM + slot.
@@ -132,10 +137,13 @@ impl Engine {
         }
         #[cfg(feature = "gameplay")]
         {
-            self.game
-                .as_ref()
-                .map(Game::camera)
-                .unwrap_or(self.scene.camera)
+            self.game.as_ref().map_or(self.scene.camera, |game| {
+                let mut camera = game.camera();
+                if self.reduced_motion && game.player.grounded && !game.player.flying {
+                    camera.pos.y = game.player.visual_y;
+                }
+                camera
+            })
         }
     }
     pub fn tick(&mut self, dt: f32) {

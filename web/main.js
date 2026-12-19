@@ -48,6 +48,8 @@ class PlayerApp extends Panels {
         this.state="menu";
         this.showStats=false;
         this.controls=new Controls(this);
+        this.motionQuery=matchMedia("(prefers-reduced-motion: reduce)");
+        this.motionQuery.addEventListener("change",()=>this.applyMotion());
 // @if audio
         this.sound=new Sound(engine);
 // @end
@@ -58,6 +60,7 @@ class PlayerApp extends Panels {
         this.lastTime=performance.now();
         this.defaults();
         this.readPrefs();
+        this.applyMotion();
         this.bind();
         this.resetMeter();
     }
@@ -79,6 +82,17 @@ class PlayerApp extends Panels {
         this.fov=68;
         this.controls.sensitivity=1;
         this.controls.invert=false;
+        this.controls.keymap.reset();
+        this.motion=0;
+        this.highContrast=false;
+        this.applyMotion();
+    }
+    applyMotion(){
+        this.reduced=this.motion===1||(this.motion===0&&this.motionQuery.matches);
+        document.body.classList.toggle("reduced-motion",this.reduced);
+        document.body.classList.toggle("high-contrast",this.highContrast);
+        this.engine.setReducedMotion(this.reduced);
+        this.engine.reset=true;
     }
     readPrefs(){
         try{
@@ -93,12 +107,16 @@ class PlayerApp extends Panels {
             if(Number.isFinite(p.fov))this.fov=clamp(p.fov,50,100);
             if(Number.isFinite(p.sensitivity))this.controls.sensitivity=clamp(p.sensitivity,0.25,3);
             this.controls.invert=p.invert===true;
+            this.controls.keymap.load(p.keys);
+            if([0,1,2].includes(p.motion))this.motion=p.motion;
+            this.highContrast=p.highContrast===true;
             if(Array.isArray(p.bests))this.bests=this.bests.map((_,i)=>Number.isFinite(p.bests[i])&&p.bests[i]>0?p.bests[i]:0);
         }catch{/* Local storage may be disabled for file URLs. */}
     }
     savePrefs(){
         try{
             localStorage.setItem(PREFS,JSON.stringify({
+                keys:this.controls.keymap.keys,motion:this.motion,highContrast:this.highContrast,
                 quality:this.engine.quality,auto:this.auto,scale:this.scale,taa:this.engine.taa,
                 fov:this.fov,sensitivity:this.controls.sensitivity,invert:this.controls.invert,bests:this.bests
             }));
@@ -283,8 +301,11 @@ class PlayerApp extends Panels {
         $("toast").hidden=true;
     }
     hints(fly){
-        const choices=this.engine.stats[63]?[["WASD","Fly"],["Shift","Boost"],["R","Return"],["Esc","Pause"]]:fly?[["WASD","Move"],["Q / E","Height"],["F","Land"],["Esc","Pause"]]:
-            [["WASD","Move"],["Space","Jump"],["Click","Throw"],["Esc","Pause"]];
+        const name=k=>this.controls.keymap.name(k);
+        const movement=["KeyW","KeyA","KeyS","KeyD"].map(name);
+        const move=movement.join("")==="WASD"?"WASD":movement.join(" ");
+        const choices=this.engine.stats[63]?[[move,"Fly"],[name("ShiftLeft"),"Boost"],[name("KeyR"),"Return"],["Esc","Pause"]]:fly?[[move,"Move"],[name("KeyQ")+" / "+name("KeyE"),"Height"],[name("KeyF"),"Land"],["Esc","Pause"]]:
+            [[move,"Move"],[name("Space"),"Jump"],[name("KeyX"),"Throw"],["Esc","Pause"]];
         $("hints").replaceChildren();
         choices.forEach(([key,desc])=>{
             const el=node("span",$("hints"));
@@ -303,6 +324,8 @@ class PlayerApp extends Panels {
     }
     resume(){
         this.dismiss();
+        this.objectiveKey=null;
+        if(performance.now()<this.hintUntil)this.hints(!!this.engine.stats[55]);
         this.engine.play(4);
         this.setState("play");
         this.engine.canvas.focus({preventScroll:true});
@@ -345,7 +368,7 @@ class PlayerApp extends Panels {
             el.innerHTML=icon(running?"check":fly?"flight":range?"target":"charge");
             const explore=!s[61]&&!s[49];
             const label=running?"Challenge complete":racing?(complete?"Summit gate":"Checkpoints"):
-                fly?"Free flight":s[51]?(this.controls.touch?"Activate switch":"Press E to activate"):
+                fly?"Free flight":s[51]?(this.controls.touch?"Activate switch":"Press "+this.controls.keymap.name("KeyE")+" to activate"):
                 explore?"Explore":range?"Targets":complete?"Reach the gate":"Power cells";
             node("span",el,label);
             if((!fly||racing)&&!running&&!complete)node("strong",el,s[48]+" / "+s[49]);
@@ -443,7 +466,8 @@ class PlayerApp extends Panels {
                 }
                 this.controls.sample(dt);
                 this.engine.fov=this.fov;
-                this.engine.draw(this.state==="paused"?0:dt);
+                const freeze=this.state==="paused"||(this.state==="menu"&&this.reduced);
+                this.engine.draw(freeze?0:dt);
                 if(this.state==="play")this.hud(now);
 // @if audio
                 this.sound.pump();

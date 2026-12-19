@@ -140,6 +140,8 @@ fn help() -> String {
         "  --benchmark                     Time a repeatable camera path",
         #[cfg(feature = "gameplay")]
         "  --fly                           Start at the scenic camera",
+        #[cfg(feature = "gameplay")]
+        "  --reduced-motion                Disable cosmetic head motion",
         #[cfg(feature = "audio")]
         "  --mute                          Start with sound off",
         "",
@@ -241,6 +243,8 @@ struct Config {
     save_on_exit: Option<String>,
     #[cfg(feature = "gameplay")]
     fly: bool,
+    #[cfg(feature = "gameplay")]
+    reduced_motion: bool,
     benchmark: bool,
     #[cfg(feature = "audio")]
     mute: bool,
@@ -303,6 +307,8 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Config, String> {
         save_on_exit: None,
         #[cfg(feature = "gameplay")]
         fly: false,
+        #[cfg(feature = "gameplay")]
+        reduced_motion: false,
         benchmark: false,
         #[cfg(feature = "audio")]
         mute: false,
@@ -443,6 +449,8 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Config, String> {
             "--benchmark" => c.benchmark = true,
             #[cfg(feature = "gameplay")]
             "--fly" => c.fly = true,
+            #[cfg(feature = "gameplay")]
+            "--reduced-motion" => c.reduced_motion = true,
             #[cfg(feature = "audio")]
             "--mute" => c.mute = true,
             _ => return Err(format!("Unknown option {arg}")),
@@ -831,6 +839,10 @@ fn run() -> Result<(), String> {
     {
         e.renderer.pages_enabled = c.pages;
     }
+    #[cfg(feature = "gameplay")]
+    {
+        e.reduced_motion = c.reduced_motion;
+    }
     let start_pose = e.scene.camera;
     #[cfg(feature = "gameplay")]
     if !c.benchmark && (!c.headless || c.fly) {
@@ -1042,6 +1054,7 @@ mod tests {
             ("--weather 1,0.5,0.45,0.2,0,-1", cfg!(feature = "weather")),
             ("--partition test.scpart", cfg!(feature = "partition")),
             ("--fly", cfg!(feature = "gameplay")),
+            ("--reduced-motion", cfg!(feature = "gameplay")),
             ("--mute", cfg!(feature = "audio")),
             ("--load-save game.scsave", cfg!(feature = "checkpoint")),
             ("--save-on-exit new.scsave", cfg!(feature = "checkpoint")),

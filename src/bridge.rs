@@ -396,6 +396,16 @@ pub extern "C" fn waypoint() -> u32 {
 }
 #[cfg(feature = "gameplay")]
 #[no_mangle]
+pub extern "C" fn reduced_motion(active: bool) {
+    with(|ctx| {
+        if ctx.reduced_motion != active {
+            ctx.reduced_motion = active;
+            ctx.renderer.reset = true;
+        }
+    })
+}
+#[cfg(feature = "gameplay")]
+#[no_mangle]
 pub extern "C" fn play(mode: u32) {
     with(|ctx| {
         buffer(|b| {

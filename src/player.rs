@@ -58,7 +58,7 @@ pub struct Player {
     jump_buffer: f32,
     grace: f32,
     bob: f32,
-    visual_y: f32,
+    pub(crate) visual_y: f32,
 }
 impl Player {
     pub fn new(spawn: Camera, flying: bool) -> Self {
