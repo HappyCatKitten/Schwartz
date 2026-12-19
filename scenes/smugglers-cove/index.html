@@ -1,0 +1,1286 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060708">
+<title>Smuggler’s Cove · Schwartz</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 42 39' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill='white' d='M12 1H42L34 10H15L11 14H30L22 23H0V15Z'/%3E%3Cpath fill='%23ff8a36' d='M30 38H0L8 29H27L31 25H24L33 15H42V24Z'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:dark;--hot:#ff8b42;--paper:#f8f6f1;--pad:clamp(16px,3vw,48px)}
+*{box-sizing:border-box}body{margin:0;color:var(--paper);font:500 14px/1.35 system-ui,sans-serif;background:#060708;overflow:hidden}
+body,main,#loading{position:fixed;inset:0}main,#loading{display:grid;place-items:center}
+canvas{display:block;width:100vw;height:min(100dvh,56.25vw);touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round}
+.logo{width:26px;height:auto;stroke:none}#loading{z-index:5;background:#060708;text-align:center;transition:opacity .55s}
+#loading section{width:min(295px,80vw);display:grid;justify-items:center;gap:12px}
+#loading .logo{width:45px;margin-bottom:15px}#loading strong{font-size:clamp(21px,4vw,27px);font-weight:550;letter-spacing:-.03em}
+#loading small,#status,#time,#view{font:500 11px/1.4 ui-monospace,"DejaVu Sans Mono",monospace;letter-spacing:.04em}
+#loading small{color:#c3c4c6}progress{appearance:none;display:block;width:100%;height:2px;background:#282c32;border:0;margin:8px 0}
+progress::-webkit-progress-bar{background:#282c32}progress::-webkit-progress-value{background:var(--hot);transition:width .18s}
+progress::-moz-progress-bar{background:var(--hot)}
+[hidden]{display:none!important}.hud{position:fixed;z-index:2;left:0;right:0;transition:opacity .6s;pointer-events:none}
+header{display:flex;align-items:center;gap:12px;top:0;padding:24px var(--pad) 65px;background:linear-gradient(#0009,transparent)}
+header b{font-weight:600;letter-spacing:-.025em;font-size:17px}header span{opacity:.75;font-size:13px}
+footer{bottom:0;background:linear-gradient(transparent,#000a);padding:75px var(--pad) max(20px,env(safe-area-inset-bottom))}
+nav{display:flex;align-items:center;gap:5px}
+button,input{pointer-events:auto;font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button{border:none;background:none;display:flex;align-items:center;justify-content:center;min-width:40px;height:40px;padding:8px;border-radius:6px;gap:6px}
+button:is(:hover,:focus-visible){background:#ffffff20}button:focus-visible,input:focus-visible{outline:2px solid var(--hot);outline-offset:3px}
+#view{margin-left:auto;background:#1117208c;backdrop-filter:blur(16px);border:1px solid #fff3;border-radius:100px;padding:0 16px;height:36px}#view:hover{background:#2c323bcc}
+#view svg{width:16px}#time{margin-left:10px;font-variant-numeric:tabular-nums}#status{margin-left:auto;color:#eee}
+#track{width:100%;height:20px;appearance:none;background:transparent;margin:0}
+#track::-webkit-slider-runnable-track{background:linear-gradient(to right,var(--hot) var(--progress,0%),#ffffff60 var(--progress,0%));height:3px}
+#track::-moz-range-track{background:#ffffff60;height:3px}#track::-moz-range-progress{background:var(--hot);height:3px}
+#track::-webkit-slider-thumb{appearance:none;border:0;background:var(--paper);border-radius:100%;height:10px;width:10px;margin-top:-3.5px}
+#track::-moz-range-thumb{border:0;background:var(--paper);border-radius:100%;height:10px;width:10px}
+.idle .hud{opacity:0}.idle .hud *{pointer-events:none}.idle canvas{cursor:none}
+#toggle[aria-label="Play"] .pause,#toggle[aria-label="Pause"] .play,#audio[aria-pressed=true] .muted,#audio[aria-pressed=false] .sound{display:none}
+dialog{background:#10141aec;backdrop-filter:blur(25px);border:1px solid #ffffff24;border-radius:16px;padding:26px;width:min(460px,90vw);font:400 14px/1.55 system-ui}
+dialog::backdrop{background:#02040899}h1{font-weight:570;letter-spacing:-.03em;font-size:26px;margin:6px 0}
+#credit{color:#c2c6cd;margin:0 0 22px}#close{float:right}dl{display:grid;grid-template-columns:125px 1fr;gap:12px;margin-bottom:2px}
+dt{color:#fff;font-weight:600}dd{color:#c6cacf;margin:0}
+@media(min-aspect-ratio:4/3){canvas{height:min(100dvh,46.875vw)}}
+.original canvas{width:min(100vw,177.7778dvh);height:min(56.25vw,100dvh)}
+@media(max-width:640px){header{padding-top:16px;gap:9px}header b{font-size:15px}header span,#status,nav button:nth-of-type(2){display:none}
+#time{font-size:10px;margin:0 auto 0 4px}nav{gap:0}button{min-width:36px;padding:6px}#view{padding:0 10px}dl{grid-template-columns:105px 1fr}}
+@media(max-aspect-ratio:3/4){canvas{height:36dvh}header{top:auto;bottom:68dvh;padding-bottom:18px}footer{bottom:auto;top:68dvh;padding-top:12px}.original header{bottom:calc(50dvh + 28.125vw)}.original footer{top:calc(50dvh + 28.125vw)}}
+@media(max-height:500px){header{padding-top:10px;padding-bottom:24px}footer{padding-top:25px;padding-bottom:8px}}
+.embedded #view{margin-left:14px}.embedded #mode{display:inline}
+@media(max-width:640px){.embedded #view{margin-left:auto;height:32px}.embedded #mode{font-size:10px}.embedded #time{margin-left:0}}
+@media(max-width:419px){.embedded #mode{display:none}.embedded #view{padding:0 6px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
+<body>
+<svg hidden><symbol id="mark" viewBox="0 0 42 39"><path fill="currentColor" d="M12 1H42L34 10H15L11 14H30L22 23H0V15Z"/><path fill="#ff8b42" d="M30 38H0L8 29H27L31 25H24L33 15H42V24Z"/></symbol></svg>
+<main><canvas aria-label="Smuggler’s Cove. Real-time 3D. Drag to look around or press H for controls."></canvas></main>
+<header class="hud"><svg class="logo" viewBox="0 0 42 39"><use href="#mark"/></svg><b>Smuggler’s Cove</b><span>Schwartz</span>
+<button id="view" title="Camera mode (C)"><svg viewBox="0 0 24 24"><path d="M3 6h12v12H3zm12 4 6-3v10l-6-3z"/></svg><span id="mode">Film</span></button></header>
+<footer class="hud"><input id="track" type="range" min="0" max="1" value="0" step=".001" aria-label="Seek through film">
+<nav aria-label="Playback">
+<button id="toggle" aria-label="Pause" title="Play or pause (Space)"><svg viewBox="0 0 24 24"><path class="play" fill="currentColor" d="M6 4 20 12 6 20z"/><path class="pause" stroke-width="4" d="M8 5v14m8-14v14"/></svg></button>
+<button id="prev" title="Previous shot (←)" aria-label="Previous shot"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M18 5 8 12 18 19z"/><path d="M5 5v14" stroke-width="2.6"/></svg></button>
+<button id="next" title="Next shot (→)" aria-label="Next shot"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 5 16 12 6 19z"/><path d="M19 5v14" stroke-width="2.6"/></svg></button>
+<span id="time">00:00</span><span id="status"></span>
+<button id="audio" aria-pressed="false" aria-label="Sound" title="Sound (M)"><svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path class="sound" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/><path class="muted" d="M16 10L21 15M21 10L16 15"/></svg></button>
+<button id="info" title="About and controls (H)" aria-label="About and controls"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.25" stroke-width="2.4"/></svg></button>
+<button id="full" title="Fullscreen (F)" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
+</nav></footer>
+<dialog id="about"><button id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+<h1>Smuggler’s Cove</h1><p id="credit">Original scene and scans by Poly Haven · CC0</p><p id="notes"></p>
+<dl><dt>Space</dt><dd>Play or pause</dd><dt>← &nbsp; →</dt><dd>Previous or next shot</dd>
+<dt>C</dt><dd>Switch between the film, original cameras and free flight</dd><dt>Drag</dt><dd>Look around in free flight</dd>
+<dt>W A S D</dt><dd>Fly. Q and E change altitude. Hold Shift to speed up.</dd><dt>M &nbsp; F</dt><dd>Sound and fullscreen</dd></dl></dialog>
+<div id="loading" role="status"><section><svg class="logo" viewBox="0 0 42 39"><use href="#mark"/></svg><strong>Smuggler’s Cove</strong>
+<progress id="progress" max="1" value="0"></progress><small id="state">Starting Schwartz</small></section></div>
+<noscript>This film needs JavaScript and WebGL 2.</noscript>
+<script id="stage" type="application/json">{"meta":{"title":"Smuggler’s Cove","source":"Original scene and scans by Poly Haven · CC0","notes":"The original island, forts and fleet. Schwartz renders the sea, reflections, atmosphere and sky.","cameraNames":["CineCameraActor"],"sun":[-0.06396961769156151,0.5228883970524321,0.8499974189609836],"staticActors":164,"foliage":463,"streams":["field.bin"],"detail":[{"file":"tier1_0.scw","tier":1,"first":0},{"file":"tier1_22.scw","tier":1,"first":22},{"file":"tier1_35.scw","tier":1,"first":35},{"file":"tier1_41.scw","tier":1,"first":41},{"file":"tier1_49.scw","tier":1,"first":49},{"file":"tier1_56.scw","tier":1,"first":56},{"file":"tier2_0.scw","tier":2,"first":0},{"file":"tier2_22.scw","tier":2,"first":22},{"file":"tier2_35.scw","tier":2,"first":35},{"file":"tier2_41.scw","tier":2,"first":41},{"file":"tier2_49.scw","tier":2,"first":49},{"file":"tier2_56.scw","tier":2,"first":56}],"cameras":[[436.9839627948215,41.40508271603303,367.88412786512237,-1.1983798012765197,-0.19198619717328635,35.56236696819754]],"placements":627,"meshSlots":58},"pack":{"version":1,"materials":[[1,1,1,0,1.0,1.0,1.0,0.0,0,0.0,0.045454545454545456,0.045454545454545456],[1,1,1,1,1.0,1.0,1.0,0.0,0,0.0,0.05,0.05],[1,1,1,2,1.0,1.0,1.0,0.0,0,0.0,0.047619047619047616,0.047619047619047616],[1,1,1,3,1.0,1.0,1.0,0.0,0,0.0,0.03333333333333333,0.03333333333333333],[1,1,1,4,1.0,1.0,1.0,0.0,0,0.0,0.025,0.025],[1,1,1,5,1.0,1.0,1.0,0.0,64,0.0,1.0,1.0],[1,1,1,6,1.0,1.0,1.0,0.0,64,0.0,1.0,1.0],[1,1,1,7,1.0,1.0,1.0,0.0,64,0.0,1.0,1.0],[1,1,1,8,1.0,1.0,1.0,0.0,64,0.0,1.0,1.0],[1,1,1,9,1.0,1.0,1.0,0.0,64,0.0,1.0,1.0],[1,1,1,10,1.0,1.0,1.0,0.0,64,0.0,1.0,1.0],[1,1,1,11,1.0,1.0,1.0,0.0,64,0.0,1.0,1.0],[1,1,1,12,1.0,1.0,1.0,0.0,64,0.0,1.0,1.0],[1,1,1,13,1.0,1.0,1.0,0.0,5,0.3333,1.0,1.0],[1,1,1,14,1.0,1.0,1.0,0.0,0,0.0,1.0,1.0],[1,1,1,15,1.0,1.0,1.0,0.0,0,0.0,1.0,1.0],[1,1,1,16,1.0,1.0,1.0,0.0,0,0.0,1.0,1.0],[1,1,1,17,1.0,1.0,1.0,0.0,0,0.0,1.0,1.0],[1,1,1,18,1.0,1.0,1.0,0.0,0,0.0,1.0,1.0],[1,1,1,19,1.0,1.0,1.0,0.0,0,0.0,1.0,1.0],[1,1,1,20,1.0,1.0,1.0,0.0,0,0.0,1.0,1.0],[1,1,1,21,1.0,1.0,1.0,0.0,0,0.0,1.0,1.0],[1,1,1,22,1.0,1.0,1.0,0.0,0,0.0,1.0,1.0],[1,1,1,23,1.0,1.0,1.0,0.0,0,0.0,1.0,1.0],[1,1,1,24,1.0,1.0,1.0,0.0,5,0.3333,1.0,1.0],[1,1,1,25,1.0,1.0,1.0,0.0,5,0.3333,1.0,1.0],[1,1,1,26,1.0,1.0,1.0,0.0,64,0.0,1.0,1.0],[1,1,1,27,1.0,1.0,1.0,0.0,0,0.0,1.0,1.0],[1,1,1,28,1.0,1.0,1.0,0.0,0,0.0,1.0,1.0],[1,1,1,29,1.0,1.0,1.0,0.0,0,0.0,1.0,1.0],[1,1,1,30,1.0,1.0,1.0,0.0,0,0.0,1.0,1.0],[1,1,1,31,1.0,1.0,1.0,0.0,5,0.3333,1.0,1.0],[1,1,1,32,1.0,1.0,1.0,0.0,0,0.0,1.0,1.0],[1,1,1,33,1.0,1.0,1.0,0.0,0,0.0,1.0,1.0],[1,1,1,34,1.0,1.0,1.0,0.0,0,0.0,1.0,1.0],[1,1,1,35,1.0,1.0,1.0,0.0,0,0.0,1.0,1.0],[1,1,1,36,1.0,1.0,1.0,0.0,0,0.0,1.0,1.0],[1,1,1,37,1.0,1.0,1.0,0.0,0,0.0,1.0,1.0],[1,1,1,38,1.0,1.0,1.0,0.0,0,0.0,1.0,1.0],[1,1,1,39,1.0,1.0,1.0,0.0,0,0.0,1.0,1.0],[1,1,1,40,1.0,1.0,1.0,0.0,0,0.0,1.0,1.0],[1,1,1,41,1.0,1.0,1.0,0.0,0,0.0,1.0,1.0],[1,1,1,42,1.0,1.0,1.0,0.0,0,0.0,1.0,1.0],[1,1,1,43,1.0,1.0,1.0,0.0,0,0.0,1.0,1.0],[1,1,1,44,1.0,1.0,1.0,0.0,0,0.0,1.0,1.0],[1,1,1,45,1.0,1.0,1.0,0.0,0,0.0,1.0,1.0],[1,1,1,46,1.0,1.0,1.0,0.0,0,0.0,1.0,1.0],[1.0,1.0,1.0,-1.0,1.0,1.0,0.0,0.0,32,0.0,1.0,1.0]],"layers":[{"a":"materials/a0.webp","b":"materials/b0.webp","c":"materials/c0.webp"},{"a":"materials/a1.webp","b":"materials/b1.webp","c":"materials/c1.webp"},{"a":"materials/a2.webp","b":"materials/b2.webp","c":"materials/c2.webp"},{"a":"materials/a3.webp","b":"materials/b3.webp","c":"materials/c3.webp"},{"a":"materials/a4.webp","b":"materials/b4.webp","c":"materials/c4.webp"},{"a":"materials/a5.webp","b":"materials/b5.webp","c":"materials/c5.webp"},{"a":"materials/a6.webp","b":"materials/b6.webp","c":"materials/c6.webp"},{"a":"materials/a7.webp","b":"materials/b7.webp","c":"materials/c7.webp"},{"a":"materials/a8.webp","b":"materials/b8.webp","c":"materials/c8.webp"},{"a":"materials/a9.webp","b":"materials/b9.webp","c":"materials/c9.webp"},{"a":"materials/a10.webp","b":"materials/b10.webp","c":"materials/c10.webp"},{"a":"materials/a11.webp","b":"materials/b11.webp","c":"materials/c11.webp"},{"a":"materials/a12.webp","b":"materials/b12.webp","c":"materials/c12.webp"},{"a":"materials/a13.webp","b":"materials/b13.webp","c":"materials/c13.webp"},{"a":"materials/a14.webp","b":"materials/b14.webp","c":"materials/c14.webp"},{"a":"materials/a15.webp","b":"materials/b15.webp","c":"materials/c15.webp"},{"a":"materials/a16.webp","b":"materials/b16.webp","c":"materials/c16.webp"},{"a":"materials/a17.webp","b":"materials/b17.webp","c":"materials/c17.webp"},{"a":"materials/a18.webp","b":"materials/b18.webp","c":"materials/c18.webp"},{"a":"materials/a19.webp","b":"materials/b19.webp","c":"materials/c19.webp"},{"a":"materials/a20.webp","b":"materials/b20.webp","c":"materials/c20.webp"},{"a":"materials/a21.webp","b":"materials/b21.webp","c":"materials/c21.webp"},{"a":"materials/a22.webp","b":"materials/b22.webp","c":"materials/c22.webp"},{"a":"materials/a23.webp","b":"materials/b23.webp","c":"materials/c23.webp"},{"a":"materials/a24.webp","b":"materials/b24.webp","c":"materials/c24.webp"},{"a":"materials/a25.webp","b":"materials/b25.webp","c":"materials/c25.webp"},{"a":"materials/a26.webp","b":"materials/b26.webp","c":"materials/c26.webp"},{"a":"materials/a27.webp","b":"materials/b27.webp","c":"materials/c27.webp"},{"a":"materials/a28.webp","b":"materials/b28.webp","c":"materials/c28.webp"},{"a":"materials/a29.webp","b":"materials/b29.webp","c":"materials/c29.webp"},{"a":"materials/a30.webp","b":"materials/b30.webp","c":"materials/c30.webp"},{"a":"materials/a31.webp","b":"materials/b31.webp","c":"materials/c31.webp"},{"a":"materials/a32.webp","b":"materials/b32.webp","c":"materials/c32.webp"},{"a":"materials/a33.webp","b":"materials/b33.webp","c":"materials/c33.webp"},{"a":"materials/a34.webp","b":"materials/b34.webp","c":"materials/c34.webp"},{"a":"materials/a35.webp","b":"materials/b35.webp","c":"materials/c35.webp"},{"a":"materials/a36.webp","b":"materials/b36.webp","c":"materials/c36.webp"},{"a":"materials/a37.webp","b":"materials/b37.webp","c":"materials/c37.webp"},{"a":"materials/a38.webp","b":"materials/b38.webp","c":"materials/c38.webp"},{"a":"materials/a39.webp","b":"materials/b39.webp","c":"materials/c39.webp"},{"a":"materials/a40.webp","b":"materials/b40.webp","c":"materials/c40.webp"},{"a":"materials/a41.webp","b":"materials/b41.webp","c":"materials/c41.webp"},{"a":"materials/a42.webp","b":"materials/b42.webp","c":"materials/c42.webp"},{"a":"materials/a43.webp","b":"materials/b43.webp","c":"materials/c43.webp"},{"a":"materials/a44.webp","b":"materials/b44.webp","c":"materials/c44.webp"},{"a":"materials/a45.webp","b":"materials/b45.webp","c":"materials/c45.webp"},{"a":"materials/a46.webp","b":"materials/b46.webp","c":"materials/c46.webp"}],"instances":[{"id":1,"rect":[0,0,1,1],"map":0}],"decals":[],"images":[],"lightmaps":["bake/atlas.webp","bake/water.webp"],"auxiliary":["cooked/sky.webp","cooked/weights.webp"],"groundScales":[0.045454545454545456,0.05,0.047619047619047616,0.03333333333333333,0.025],"sea":{"layer":1,"origin":[-508.0,-508.0],"size":1016.0},"environment":{"spin":-1.048012143453867,"strength":0.72,"saturation":1.1,"sh":[[0.3027390111035839,0.3509726905820145,0.5005347848321304],[0.13882731720618877,0.165855831435851,0.226565865128217],[0.14643644095447222,0.16463914306066713,0.22806256340059433],[0.09097560457691886,0.10570996643145103,0.13839957193741131],[0.07073628290186827,0.07878220668556508,0.1019676012103311],[0.04820496274602411,0.05163103643246578,0.06326882663325899],[0.004241051135499161,0.0021208334801473467,-2.0449838195520604e-05],[0.07379735611073639,0.0822962272867158,0.10604507336485147],[0.00584550732473016,0.008941425083670011,0.01563149266413226]],"solarY":0.7418015808069675}},"network":{"sdk":{"wasm":0,"project":1,"textures":{}},"lengths":[77499,17708736,203208,752482,323096,1302316,179746,557688,204476,832482,229112,905540,73474,265530,51888,189622,65688,209902,69640,284712,59988,189940,59450,187756,74780,260236,65664,257098,54920,224554,58908,246874,133554,522122,235692,877010,144048,512336,137274,504952,145308,445262,127694,384790,169000,477406,104342,337492,112946,366222,62154,189028,80232,270602,124510,377156,96726,350562,94594,344560,115982,413332,21618,58108,30888,92854,240294,835334,238704,860540,209792,767336,211214,707218,201052,727536,218650,758828,207028,731312,208904,731012,108820,421124,100410,405392,110550,451678,191158,668824,54182,237916,68322,287038,525426,1955270,512176,2122100,393372,1377826,391136,1667706,492114,2023460,447838,1666118,292680,1015152,291308,1072596,216768,756768,373224,1355032,287048,1110692,216756,908324,356546,1499444,323016,1373454,315592,1226996,453482,1886478,508294,1960460,408230,1591422,402402,1649200,426068,1634088,293194,1115374,323310,1219502,346696,1224206,349704,1145142,231416,843780,182142,596008,294220,983308,370826,1424338,336458,1358344,440940,1642190,54,88,29714,98816,437766,1644190,328694,1377512,326204,1339928,358630,1448848,366920,1529398,268572,1153928,327010,1319950,335286,1463974,33060,152960,37434,157878,43848,181434,326996,1319770,335670,1410512,26058,110072,37918,159578,52,86,1932,3838,85592,271382,56960,168408,80408,269694,7310682,4986614,242214,186816,25749,5304028,757554,523751,2596017,111550,237229,13648960,2626970,879642,9505661,166939,426932],"shared":[["be49ca865c7de52e6f11cc9846b5833c13a25ef7806f41ec8e5d313412ae4617",8013688,[[0,0,77499],[1,0,7936189]]],["269d3dc8e5bc1b245da5be44e84ad7d19b11d05601e819474e29d63d3e028589",8013688,[[1,7936189,8013688]]],["62ca413dac642e825bfaf264e9e21efb53bd00e8e380b471e0c95c6778d21326",8013688,[[1,15949877,1758859],[198,0,6254829]]],["1e02a545d655e6760494b863c79e3c140c3b7bc2dee625b5ee7356d056d7027c",8013688,[[198,6254829,1055853],[199,0,4986614],[200,0,242214],[201,0,186816],[202,0,25749],[203,0,1516442]]],["3e2da011079cbc4c1432703a6ee8ee79ccfa97a113dc09ccb58e964063c207d4",8013687,[[203,1516442,3787586],[204,0,757554],[205,0,523751],[206,0,2596017],[207,0,111550],[208,0,237229]]]],"compact":{"files":{"materials/a0.webp":2,"materials/a1.webp":4,"materials/a2.webp":6,"materials/a3.webp":8,"materials/a4.webp":10,"materials/a5.webp":12,"materials/a6.webp":14,"materials/a7.webp":16,"materials/a8.webp":18,"materials/a9.webp":20,"materials/a10.webp":22,"materials/a11.webp":24,"materials/a12.webp":26,"materials/a13.webp":28,"materials/a14.webp":30,"materials/a15.webp":32,"materials/a16.webp":34,"materials/a17.webp":36,"materials/a18.webp":38,"materials/a19.webp":40,"materials/a20.webp":42,"materials/a21.webp":44,"materials/a22.webp":46,"materials/a23.webp":48,"materials/a24.webp":50,"materials/a25.webp":52,"materials/a26.webp":54,"materials/a27.webp":56,"materials/a28.webp":58,"materials/a29.webp":60,"materials/a30.webp":62,"materials/a31.webp":64,"materials/a32.webp":66,"materials/a33.webp":68,"materials/a34.webp":70,"materials/a35.webp":72,"materials/a36.webp":74,"materials/a37.webp":76,"materials/a38.webp":78,"materials/a39.webp":80,"materials/a40.webp":82,"materials/a41.webp":84,"materials/a42.webp":86,"materials/a43.webp":78,"materials/a44.webp":88,"materials/a45.webp":90,"materials/a46.webp":92,"materials/b0.webp":94,"materials/b1.webp":96,"materials/b2.webp":98,"materials/b3.webp":100,"materials/b4.webp":102,"materials/b5.webp":104,"materials/b6.webp":106,"materials/b7.webp":108,"materials/b8.webp":110,"materials/b9.webp":112,"materials/b10.webp":114,"materials/b11.webp":116,"materials/b12.webp":118,"materials/b13.webp":120,"materials/b14.webp":122,"materials/b15.webp":124,"materials/b16.webp":126,"materials/b17.webp":128,"materials/b18.webp":130,"materials/b19.webp":132,"materials/b20.webp":134,"materials/b21.webp":136,"materials/b22.webp":138,"materials/b23.webp":140,"materials/b24.webp":142,"materials/b25.webp":144,"materials/b26.webp":146,"materials/b27.webp":148,"materials/b28.webp":150,"materials/b29.webp":152,"materials/b30.webp":154,"materials/b31.webp":156,"materials/b32.webp":158,"materials/b33.webp":160,"materials/b34.webp":162,"materials/b35.webp":164,"materials/b36.webp":166,"materials/b37.webp":168,"materials/b38.webp":170,"materials/b39.webp":172,"materials/b40.webp":174,"materials/b41.webp":176,"materials/b42.webp":178,"materials/b43.webp":180,"materials/b44.webp":182,"materials/b45.webp":184,"materials/b46.webp":186,"materials/c0.webp":188,"materials/c1.webp":188,"materials/c2.webp":188,"materials/c3.webp":188,"materials/c4.webp":188,"materials/c5.webp":188,"materials/c6.webp":188,"materials/c7.webp":188,"materials/c8.webp":188,"materials/c9.webp":188,"materials/c10.webp":188,"materials/c11.webp":188,"materials/c12.webp":188,"materials/c13.webp":190,"materials/c14.webp":188,"materials/c15.webp":188,"materials/c16.webp":188,"materials/c17.webp":188,"materials/c18.webp":188,"materials/c19.webp":188,"materials/c20.webp":188,"materials/c21.webp":188,"materials/c22.webp":188,"materials/c23.webp":188,"materials/c24.webp":192,"materials/c25.webp":194,"materials/c26.webp":188,"materials/c27.webp":188,"materials/c28.webp":188,"materials/c29.webp":188,"materials/c30.webp":188,"materials/c31.webp":196,"materials/c32.webp":188,"materials/c33.webp":188,"materials/c34.webp":188,"materials/c35.webp":188,"materials/c36.webp":188,"materials/c37.webp":188,"materials/c38.webp":188,"materials/c39.webp":188,"materials/c40.webp":188,"materials/c41.webp":188,"materials/c42.webp":188,"materials/c43.webp":188,"materials/c44.webp":188,"materials/c45.webp":188,"materials/c46.webp":188,"bake/atlas.webp":198,"bake/water.webp":199,"cooked/sky.webp":200,"cooked/weights.webp":201,"field.bin":202,"tier1_0.scw":203,"tier1_22.scw":204,"tier1_35.scw":205,"tier1_41.scw":206,"tier1_49.scw":207,"tier1_56.scw":208},"chunks":[["de28bc881b31ed1c318727981862c041487b595d41f2e4300814c87a5a453cb7",6908947,[[2,0,203208],[4,0,323096],[6,0,179746],[8,0,204476],[10,0,229112],[12,0,73474],[14,0,51888],[16,0,65688],[18,0,69640],[20,0,59988],[22,0,59450],[24,0,74780],[26,0,65664],[28,0,54920],[30,0,58908],[32,0,133554],[34,0,235692],[36,0,144048],[38,0,137274],[40,0,145308],[42,0,127694],[44,0,169000],[46,0,104342],[48,0,112946],[50,0,62154],[52,0,80232],[54,0,124510],[56,0,96726],[58,0,94594],[60,0,115982],[62,0,21618],[64,0,30888],[66,0,240294],[68,0,238704],[70,0,209792],[72,0,211214],[74,0,201052],[76,0,218650],[78,0,207028],[80,0,208904],[82,0,108820],[84,0,100410],[86,0,110550],[88,0,191158],[90,0,54182],[92,0,68322],[94,0,525426],[96,0,303841]]],["f64200641248d0cb39a16aa8231819e05384c5ba4fbada605811f2f38edf1d8e",6908947,[[96,303841,208335],[98,0,393372],[100,0,391136],[102,0,492114],[104,0,447838],[106,0,292680],[108,0,291308],[110,0,216768],[112,0,373224],[114,0,287048],[116,0,216756],[118,0,356546],[120,0,323016],[122,0,315592],[124,0,453482],[126,0,508294],[128,0,408230],[130,0,402402],[132,0,426068],[134,0,104738]]],["6c63716915a66d5f776279c50dc5b129a33286de40d0fc0e960fb116e1449274",6908946,[[134,104738,188456],[136,0,323310],[138,0,346696],[140,0,349704],[142,0,231416],[144,0,182142],[146,0,294220],[148,0,370826],[150,0,336458],[152,0,440940],[154,0,54],[156,0,29714],[158,0,437766],[160,0,328694],[162,0,326204],[164,0,358630],[166,0,366920],[168,0,268572],[170,0,327010],[172,0,335286],[174,0,33060],[176,0,37434],[178,0,43848],[180,0,326996],[182,0,335670],[184,0,26058],[186,0,37918],[188,0,52],[190,0,1932],[192,0,85592],[194,0,56960],[196,0,80408]]]]},"full":{"files":{"materials/a0.webp":3,"materials/a1.webp":5,"materials/a2.webp":7,"materials/a3.webp":9,"materials/a4.webp":11,"materials/a5.webp":13,"materials/a6.webp":15,"materials/a7.webp":17,"materials/a8.webp":19,"materials/a9.webp":21,"materials/a10.webp":23,"materials/a11.webp":25,"materials/a12.webp":27,"materials/a13.webp":29,"materials/a14.webp":31,"materials/a15.webp":33,"materials/a16.webp":35,"materials/a17.webp":37,"materials/a18.webp":39,"materials/a19.webp":41,"materials/a20.webp":43,"materials/a21.webp":45,"materials/a22.webp":47,"materials/a23.webp":49,"materials/a24.webp":51,"materials/a25.webp":53,"materials/a26.webp":55,"materials/a27.webp":57,"materials/a28.webp":59,"materials/a29.webp":61,"materials/a30.webp":63,"materials/a31.webp":65,"materials/a32.webp":67,"materials/a33.webp":69,"materials/a34.webp":71,"materials/a35.webp":73,"materials/a36.webp":75,"materials/a37.webp":77,"materials/a38.webp":79,"materials/a39.webp":81,"materials/a40.webp":83,"materials/a41.webp":85,"materials/a42.webp":87,"materials/a43.webp":79,"materials/a44.webp":89,"materials/a45.webp":91,"materials/a46.webp":93,"materials/b0.webp":95,"materials/b1.webp":97,"materials/b2.webp":99,"materials/b3.webp":101,"materials/b4.webp":103,"materials/b5.webp":105,"materials/b6.webp":107,"materials/b7.webp":109,"materials/b8.webp":111,"materials/b9.webp":113,"materials/b10.webp":115,"materials/b11.webp":117,"materials/b12.webp":119,"materials/b13.webp":121,"materials/b14.webp":123,"materials/b15.webp":125,"materials/b16.webp":127,"materials/b17.webp":129,"materials/b18.webp":131,"materials/b19.webp":133,"materials/b20.webp":135,"materials/b21.webp":137,"materials/b22.webp":139,"materials/b23.webp":141,"materials/b24.webp":143,"materials/b25.webp":145,"materials/b26.webp":147,"materials/b27.webp":149,"materials/b28.webp":151,"materials/b29.webp":153,"materials/b30.webp":155,"materials/b31.webp":157,"materials/b32.webp":159,"materials/b33.webp":161,"materials/b34.webp":163,"materials/b35.webp":165,"materials/b36.webp":167,"materials/b37.webp":169,"materials/b38.webp":171,"materials/b39.webp":173,"materials/b40.webp":175,"materials/b41.webp":177,"materials/b42.webp":179,"materials/b43.webp":181,"materials/b44.webp":183,"materials/b45.webp":185,"materials/b46.webp":187,"materials/c0.webp":189,"materials/c1.webp":189,"materials/c2.webp":189,"materials/c3.webp":189,"materials/c4.webp":189,"materials/c5.webp":189,"materials/c6.webp":189,"materials/c7.webp":189,"materials/c8.webp":189,"materials/c9.webp":189,"materials/c10.webp":189,"materials/c11.webp":189,"materials/c12.webp":189,"materials/c13.webp":191,"materials/c14.webp":189,"materials/c15.webp":189,"materials/c16.webp":189,"materials/c17.webp":189,"materials/c18.webp":189,"materials/c19.webp":189,"materials/c20.webp":189,"materials/c21.webp":189,"materials/c22.webp":189,"materials/c23.webp":189,"materials/c24.webp":193,"materials/c25.webp":195,"materials/c26.webp":189,"materials/c27.webp":189,"materials/c28.webp":189,"materials/c29.webp":189,"materials/c30.webp":189,"materials/c31.webp":197,"materials/c32.webp":189,"materials/c33.webp":189,"materials/c34.webp":189,"materials/c35.webp":189,"materials/c36.webp":189,"materials/c37.webp":189,"materials/c38.webp":189,"materials/c39.webp":189,"materials/c40.webp":189,"materials/c41.webp":189,"materials/c42.webp":189,"materials/c43.webp":189,"materials/c44.webp":189,"materials/c45.webp":189,"materials/c46.webp":189,"bake/atlas.webp":198,"bake/water.webp":199,"cooked/sky.webp":200,"cooked/weights.webp":201,"field.bin":202,"tier1_0.scw":203,"tier1_22.scw":204,"tier1_35.scw":205,"tier1_41.scw":206,"tier1_49.scw":207,"tier1_56.scw":208,"tier2_0.scw":209,"tier2_22.scw":210,"tier2_35.scw":211,"tier2_41.scw":212,"tier2_49.scw":213,"tier2_56.scw":214},"chunks":[["4d934e493280b657d8ff47f92ec027e0efde0cc6f319d018bb7948db7b7e4cc5",8155673,[[3,0,752482],[5,0,1302316],[7,0,557688],[9,0,832482],[11,0,905540],[13,0,265530],[15,0,189622],[17,0,209902],[19,0,284712],[21,0,189940],[23,0,187756],[25,0,260236],[27,0,257098],[29,0,224554],[31,0,246874],[33,0,522122],[35,0,877010],[37,0,89809]]],["49f0588e845e0b005796f4a3405a813bf3c43abcdc142e63a6642b2dbed11cd7",8155673,[[37,89809,422527],[39,0,504952],[41,0,445262],[43,0,384790],[45,0,477406],[47,0,337492],[49,0,366222],[51,0,189028],[53,0,270602],[55,0,377156],[57,0,350562],[59,0,344560],[61,0,413332],[63,0,58108],[65,0,92854],[67,0,835334],[69,0,860540],[71,0,767336],[73,0,657610]]],["29afae7304f2f07864bdcfed0066de466669786703586432a4061529ea6029eb",8155673,[[73,657610,49608],[75,0,727536],[77,0,758828],[79,0,731312],[81,0,731012],[83,0,421124],[85,0,405392],[87,0,451678],[89,0,668824],[91,0,237916],[93,0,287038],[95,0,1955270],[97,0,730135]]],["694a87e92701be07abc2021b81dcdb38d4523f83299dc3bf6cb497499d8d0106",8155673,[[97,730135,1391965],[99,0,1377826],[101,0,1667706],[103,0,2023460],[105,0,1666118],[107,0,28598]]],["7c5ab6f3f1c0267a5d640c2d4d1382941604d4366a9d422889f2377ebdcc42e3",8155673,[[107,28598,986554],[109,0,1072596],[111,0,756768],[113,0,1355032],[115,0,1110692],[117,0,908324],[119,0,1499444],[121,0,466263]]],["7c5a145dc4f569f0f1e8ee1d9f74638833eddc1a311418d7ff6939ddfbde78b9",8155673,[[121,466263,907191],[123,0,1226996],[125,0,1886478],[127,0,1960460],[129,0,1591422],[131,0,583126]]],["ff58065a612d8efb021cd8381c5f08bfea1943c3802358759200ee4f39dca291",8155673,[[131,583126,1066074],[133,0,1634088],[135,0,1115374],[137,0,1219502],[139,0,1224206],[141,0,1145142],[143,0,751287]]],["c0ba49dd3738e004d04ea960d02c6aeab23b77d1a9ebf018385394c969f3c0b2",8155673,[[143,751287,92493],[145,0,596008],[147,0,983308],[149,0,1424338],[151,0,1358344],[153,0,1642190],[155,0,88],[157,0,98816],[159,0,1644190],[161,0,315898]]],["25f3004623dd400d1300008332f3cc91bb026c969e1b3c3bda8ff4d233c05d26",8155673,[[161,315898,1061614],[163,0,1339928],[165,0,1448848],[167,0,1529398],[169,0,1153928],[171,0,1319950],[173,0,302007]]],["d7f245e10dc1215a76c684f819d1b727477b90f532312f73a423be7c66d4b011",8155673,[[173,302007,1161967],[175,0,152960],[177,0,157878],[179,0,181434],[181,0,1319770],[183,0,1410512],[185,0,110072],[187,0,159578],[189,0,86],[191,0,3838],[193,0,271382],[195,0,168408],[197,0,269694],[209,0,2788094]]],["1d7a18ab67762bef9212bccab0100257c845aba3c3af0d3c91441599c1a8443b",8155673,[[209,2788094,8155673]]],["4efb57d96285b80c8899fca95bb36eeffe44a4bcfdada2995b5acf326bbb3795",8155673,[[209,10943767,2705193],[210,0,2626970],[211,0,879642],[212,0,1943868]]],["4eed863eb7434dc32ee7058c0813b7d64efddd2865f7ec6554ba3ea44b370bea",8155664,[[212,1943868,7561793],[213,0,166939],[214,0,426932]]]]}}}</script>
+<script type="module">function decodeBytes(encoded) {
+    if (encoded instanceof Uint8Array) return encoded;
+    if (Uint8Array.fromBase64) return Uint8Array.fromBase64(encoded);
+    const raw=atob(encoded);
+    const bytes=new Uint8Array(raw.length);
+    for(let i=0;i<raw.length;i++) bytes[i]=raw.charCodeAt(i);
+    return bytes;
+}
+
+async function decodePayload(encoded) {
+    if(typeof DecompressionStream==="undefined"){
+        throw new Error("Compressed bundles require DecompressionStream. Rebuild without --compact for this browser.");
+    }
+    const source=new Blob([decodeBytes(encoded)]).stream().pipeThrough(new DecompressionStream("gzip"));
+    return new Uint8Array(await new Response(source).arrayBuffer());
+}
+
+// A WebGL 2 host for the renderer in src/render.rs. Numeric handles belong to Rust.
+class WebDevice {
+    constructor(canvas) {
+        this.canvas = canvas;
+        const gl = canvas.getContext("webgl2", {
+            antialias: false, depth: false, alpha: false, stencil: false,
+            powerPreference: "high-performance", preserveDrawingBuffer: false
+        });
+        if (!gl) throw new Error("WebGL 2 is unavailable. Enable graphics acceleration in the browser and reload.");
+        this.gl = gl;
+        this.hdr = !!gl.getExtension("EXT_color_buffer_float");
+        this.timer = gl.getExtension("EXT_disjoint_timer_query_webgl2");
+        this.aniso ??= gl.getExtension("EXT_texture_filter_anisotropic");
+        const debug = gl.getExtension("WEBGL_debug_renderer_info");
+        this.name = debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+        this.textures = [];
+        this.programs = [];
+        this.targets = [];
+        this.meshes = [];
+        this.globals = gl.createBuffer();
+        this.instances = gl.createBuffer();
+        this.vertexless = gl.createVertexArray();
+        this.decoder = new TextDecoder();
+        this.queries = [];
+        this.gpuMs = null;
+        this.lastTimer = 0;
+        this.query = null;
+        this.instanceBytes = 0;
+        this.globalBytes = 0;
+        this.imports = {};
+        for (const name of ["program","mesh","release","target","submit","pass","draws","finish"]) {
+            this.imports[name] = this[name].bind(this);
+        }
+    }
+
+    bytes(offset, length) { return new Uint8Array(this.memory.buffer, offset, length); }
+    program(id, vs, vsLength, fs, fsLength) {
+        const gl = this.gl;
+        const prefix = "#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\nprecision highp sampler2DArray;\nprecision highp sampler2DShadow;\n";
+        const handle = gl.createProgram();
+        const shaders = [];
+        for (const [type, start, length] of [[gl.VERTEX_SHADER,vs,vsLength],[gl.FRAGMENT_SHADER,fs,fsLength]]) {
+            const shader = gl.createShader(type);
+            const source = prefix +
+                "#define SC_SURFACES\n" +
+                "#define SC_LANDSCAPES\n" +
+                this.decoder.decode(this.bytes(start,length));
+            gl.shaderSource(shader,source);
+            gl.compileShader(shader);
+            gl.attachShader(handle,shader);
+            shaders.push(shader);
+        }
+        gl.linkProgram(handle);
+        this.programs[id] = {handle,shaders};
+    }
+
+    linkPrograms() {
+        const gl = this.gl;
+        for (const [id,p] of this.programs.entries()) {
+            if (!p || p.samplers) continue;
+            const handle = p.handle;
+            if (!gl.getProgramParameter(handle,gl.LINK_STATUS)) {
+                let error = gl.getProgramInfoLog(handle);
+                for (const shader of p.shaders) {
+                    const log = gl.getShaderInfoLog(shader);
+                    if (log) error += "\n" + log;
+                }
+                throw new Error("Shader pass " + id + " failed to link.\n" + error);
+            }
+            for (const shader of p.shaders) {
+                gl.detachShader(handle,shader);
+                gl.deleteShader(shader);
+            }
+            p.shaders.length=0;
+            gl.useProgram(handle);
+            const block = gl.getUniformBlockIndex(handle,"Globals");
+            if (block !== gl.INVALID_INDEX) gl.uniformBlockBinding(handle,block,0);
+            p.param = gl.getUniformLocation(handle,"uPass");
+            p.samplers = [];
+            const lastSlot=42;
+            for (let slot = 0; slot <= lastSlot; slot++) {
+                const loc = gl.getUniformLocation(handle,"t"+slot);
+                if (loc === null) continue;
+                gl.uniform1i(loc,p.samplers.length);
+                p.samplers.push(slot);
+            }
+        }
+    }
+
+    array(slot, width, height, layers, repeat) {
+        const gl = this.gl;
+        const type = gl.TEXTURE_2D_ARRAY;
+        const texture = gl.createTexture();
+        this.textures[slot] = texture;
+        gl.bindTexture(type, texture);
+        const mipCount = 1+Math.floor(Math.log2(Math.max(width,height)));
+        gl.texStorage3D(type,mipCount,gl.RGBA8,width,height,layers.length);
+        gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);
+        for (const [index,layer] of layers.entries()) {
+            gl.texSubImage3D(type,0,0,0,index,width,height,1,gl.RGBA,gl.UNSIGNED_BYTE,layer);
+        }
+        gl.texParameteri(type,gl.TEXTURE_WRAP_S,repeat || slot===2 ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+        gl.texParameteri(type,gl.TEXTURE_WRAP_T,repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+        gl.texParameteri(type,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(type,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+        if (this.aniso && slot<2) gl.texParameterf(type,this.aniso.TEXTURE_MAX_ANISOTROPY_EXT,4);
+        gl.generateMipmap(type);
+    }
+
+    mesh(id, vertices, bytes, indices, count) {
+        const gl = this.gl;
+        let item = this.meshes[id];
+        if (!item) {
+            item = {array:gl.createVertexArray(),vertex:gl.createBuffer(),index:gl.createBuffer(),first:-1};
+            this.meshes[id] = item;
+            gl.bindVertexArray(item.array);
+            gl.bindBuffer(gl.ARRAY_BUFFER,item.vertex);
+            let offset=0;
+            for (const [loc,size] of [3,3,2,4].entries()) {
+                gl.enableVertexAttribArray(loc);
+                gl.vertexAttribPointer(loc,size,gl.FLOAT,false,48,offset);
+                offset+=size*4;
+            }
+            gl.bindBuffer(gl.ARRAY_BUFFER,this.instances);
+            for (let i=4;i<9;i++) {
+                gl.enableVertexAttribArray(i);
+                gl.vertexAttribDivisor(i,1);
+            }
+        }
+        gl.bindVertexArray(item.array);
+        gl.bindBuffer(gl.ARRAY_BUFFER,item.vertex);
+        if (indices===0&&count===0) {
+            gl.bufferData(gl.ARRAY_BUFFER,this.bytes(vertices,bytes),gl.DYNAMIC_DRAW);
+            return;
+        }
+        gl.bufferData(gl.ARRAY_BUFFER,this.bytes(vertices,bytes),gl.STATIC_DRAW);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,item.index);
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,this.bytes(indices,count*4),gl.STATIC_DRAW);
+    }
+
+    release(id) {
+        const gl = this.gl;
+        const item = this.meshes[id];
+        if (!item) return;
+        gl.deleteBuffer(item.vertex);
+        gl.deleteBuffer(item.index);
+        gl.deleteVertexArray(item.array);
+        this.meshes[id] = null;
+    }
+
+    target(id,width,height,format) {
+        const gl=this.gl;
+        const last=this.targets[id];
+        if (last && last.width===width && last.height===height && last.format===format) return;
+        if (last) {
+            gl.deleteFramebuffer(last.fbo);
+            for (const slot of last.slots) gl.deleteTexture(this.textures[slot]);
+        }
+        const fbo=gl.createFramebuffer();
+        const target={width,height,format,fbo,slots:[]};
+        this.targets[id]=target;
+        gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
+        const attach = (slot,place,internal,filter) => {
+            const t=gl.createTexture();
+            gl.bindTexture(gl.TEXTURE_2D,t);
+            gl.texStorage2D(gl.TEXTURE_2D,1,internal,width,height);
+            gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,filter);
+            gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,filter);
+            gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+            gl.framebufferTexture2D(gl.FRAMEBUFFER,place,gl.TEXTURE_2D,t,0);
+            this.textures[slot]=t;
+            target.slots.push(slot);
+        };
+        if (format===3) {
+            const channels=[gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1,gl.COLOR_ATTACHMENT2];
+            channels.forEach((place,i)=>attach(id+i,place,gl.RGBA8,gl.NEAREST));
+            attach(id+3,gl.DEPTH_ATTACHMENT,gl.DEPTH_COMPONENT24,gl.NEAREST);
+            channels.push(gl.COLOR_ATTACHMENT3);
+            attach(id===6?39:40,gl.COLOR_ATTACHMENT3,gl.RGBA8,gl.NEAREST);
+            gl.drawBuffers(channels);
+        } else if (format===2) {
+            attach(id,gl.DEPTH_ATTACHMENT,gl.DEPTH_COMPONENT24,gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);
+            gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL);
+            gl.drawBuffers([gl.NONE]);
+            gl.readBuffer(gl.NONE);
+        } else {
+            attach(id,gl.COLOR_ATTACHMENT0,this.hdr && format!==4 ? gl.RGBA16F : gl.RGBA8,gl.LINEAR);
+        }
+        const status=gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+        if (status!==gl.FRAMEBUFFER_COMPLETE) throw new Error("Incomplete render target "+id+" ("+status+")");
+        gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    }
+
+    pollTimers() {
+        const gl=this.gl;
+        if (!this.timer) return;
+        const disjoint=gl.getParameter(this.timer.GPU_DISJOINT_EXT);
+        while (this.queries.length) {
+            const query=this.queries[0];
+            if (!disjoint && !gl.getQueryParameter(query,gl.QUERY_RESULT_AVAILABLE)) break;
+            if (!disjoint) this.gpuMs=gl.getQueryParameter(query,gl.QUERY_RESULT)*0.000001;
+            gl.deleteQuery(query);
+            this.queries.shift();
+        }
+    }
+
+    submit(uniforms,bytes,data,instanceBytes) {
+        const gl=this.gl;
+        this.pollTimers();
+        if (this.timer && this.queries.length<4 && performance.now()-this.lastTimer>146) {
+            this.query=gl.createQuery();
+            gl.beginQuery(this.timer.TIME_ELAPSED_EXT,this.query);
+            this.lastTimer=performance.now();
+        }
+        gl.bindBuffer(gl.UNIFORM_BUFFER,this.globals);
+        if (this.globalBytes!==bytes) {
+            gl.bufferData(gl.UNIFORM_BUFFER,bytes,gl.DYNAMIC_DRAW);
+            gl.bindBufferBase(gl.UNIFORM_BUFFER,0,this.globals);
+            this.globalBytes=bytes;
+        }
+        gl.bufferSubData(gl.UNIFORM_BUFFER,0,this.bytes(uniforms,bytes));
+        gl.bindBuffer(gl.ARRAY_BUFFER,this.instances);
+        if (this.instanceBytes<instanceBytes) {
+            this.instanceBytes=Math.max(65536,2**Math.ceil(Math.log2(instanceBytes)));
+            gl.bufferData(gl.ARRAY_BUFFER,this.instanceBytes,gl.DYNAMIC_DRAW);
+        }
+        gl.bufferSubData(gl.ARRAY_BUFFER,0,this.bytes(data,instanceBytes));
+    }
+
+    pass(id,out,flags,x,y,z,w) {
+        const gl=this.gl;
+        const p=this.programs[id];
+        const target=this.targets[out];
+        gl.bindFramebuffer(gl.FRAMEBUFFER,target?.fbo || null);
+        gl.viewport(0,0,target?.width || this.canvas.width,target?.height || this.canvas.height);
+        gl.useProgram(p.handle);
+        if (p.param!==null) gl.uniform4f(p.param,x,y,z,w);
+        for (let unit=0;unit<p.samplers.length;unit++) {
+            let slot=p.samplers[unit];
+            if (slot===30) slot=x;
+            if ((flags&4) && slot>=6 && slot<=9) slot+=16;
+            gl.activeTexture(gl.TEXTURE0+unit);
+            if ((flags&4) && slot===39) slot=40;
+            const array=slot<4 || slot===29 || (slot>=33 && slot<=37) || slot===41 || slot===42;
+            gl.bindTexture(array ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D,this.textures[slot]);
+        }
+        if (flags&1) {
+            gl.enable(gl.DEPTH_TEST);
+            gl.depthMask(true);
+            gl.disable(gl.BLEND);
+            gl.disable(gl.CULL_FACE);
+            if(!(flags&16)){
+                gl.clearColor(0,0,0,0);
+                gl.clear(gl.DEPTH_BUFFER_BIT | ((flags&2)?0:gl.COLOR_BUFFER_BIT));
+            }
+        } else {
+            gl.disable(gl.DEPTH_TEST);
+            gl.bindVertexArray(this.vertexless);
+            if(flags&32){
+                gl.disable(gl.DITHER);
+                gl.disable(gl.BLEND);
+                gl.disable(gl.CULL_FACE);
+                gl.clearColor(0,0,0,1);
+                gl.clear(gl.COLOR_BUFFER_BIT);
+                for(let i=0;i<z;i++)gl.drawArraysInstanced(gl.TRIANGLES,i*x*y,x,y);
+                gl.clearColor(0,0,0,0);
+                gl.enable(gl.DITHER);
+            }else if(flags&8){
+                gl.enable(gl.BLEND);
+                gl.blendFuncSeparate(gl.ONE,gl.ONE,gl.ZERO,gl.ONE);
+                gl.drawArrays(gl.TRIANGLES,0,x);
+                gl.disable(gl.BLEND);
+            }else{
+                gl.drawArrays(gl.TRIANGLES,0,3);
+            }
+        }
+    }
+
+    draws(ptr,count) {
+        const gl=this.gl;
+        const data=new Uint32Array(this.memory.buffer,ptr,count*5);
+        for (let i=0;i<data.length;i+=5) {
+            const mesh=this.meshes[data[i]];
+            gl.bindVertexArray(mesh.array);
+            const first=data[i+1];
+            if (mesh.first!==first) {
+                for (let a=0;a<5;a++) gl.vertexAttribPointer(a+4,4,gl.FLOAT,false,80,first*80+a*16);
+                mesh.first=first;
+            }
+            gl.drawElementsInstanced(gl.TRIANGLES,data[i+3],gl.UNSIGNED_INT,data[i+4]*4,data[i+2]);
+        }
+    }
+
+    finish() {
+        if (this.query) {
+            this.gl.endQuery(this.timer.TIME_ELAPSED_EXT);
+            this.queries.push(this.query);
+            this.query=null;
+        }
+    }
+
+    dispose(){
+        if(this.disposed)return;
+        this.finish();
+        const gl=this.gl;
+        gl.bindVertexArray(null);
+        gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+        gl.useProgram(null);
+        for(const query of this.queries)gl.deleteQuery(query);
+        for(const item of this.programs)if(item){
+            for(const shader of item.shaders)gl.deleteShader(shader);
+            gl.deleteProgram(item.handle);
+        }
+        for(const target of this.targets)if(target)gl.deleteFramebuffer(target.fbo);
+        for(const texture of this.textures)if(texture)gl.deleteTexture(texture);
+        this.meshes.forEach((_,id)=>this.release(id));
+        gl.deleteBuffer(this.globals);
+        gl.deleteBuffer(this.instances);
+        gl.deleteVertexArray(this.vertexless);
+        this.programs.length=this.queries.length=this.targets.length=this.textures.length=this.meshes.length=0;
+        this.memory=null;
+        this.disposed=true;
+    }
+
+    pick(u,v) {
+        const gl=this.gl;
+        const t=this.targets[6];
+        if (!t) return 0;
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER,t.fbo);
+        gl.readBuffer(gl.COLOR_ATTACHMENT2);
+        const p=new Uint8Array(4);
+        const x=Math.max(0,Math.min(t.width-1,Math.floor(t.width*u)));
+        const y=Math.max(0,Math.min(t.height-1,Math.floor(t.height*(1-v))));
+        gl.readPixels(x,y,1,1,gl.RGBA,gl.UNSIGNED_BYTE,p);
+        gl.readBuffer(gl.COLOR_ATTACHMENT0);
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER,null);
+        return p[0]+256*p[1];
+    }
+}
+
+class Schwartz {
+    constructor(canvas) {
+        this.canvas=canvas;
+        this.device=new WebDevice(canvas);
+        this.quality=2;
+        this.resolution=1;
+        this.debug=0;
+        this.selected=0;
+        this.grid=false;
+        this.taa=true;
+        this.cursor=[0,0,0,0];
+        this.reset=true;
+        this.stats=new Float32Array(64);
+        this.waypoint=new Float32Array(4);
+        this.input=new Float32Array(11);
+        this.replay=null;
+        this.fov=0;
+        this.disposed=false;
+    }
+    assertActive(){
+        if(this.disposed)throw new Error("This Schwartz runtime has been disposed.");
+    }
+    async init(preset=0,pack=null,project=null) {
+        if(this.started||this.disposed)throw new Error("Create a fresh Schwartz instance to initialize a new runtime.");
+        this.started=true;
+        const {instance}=await WebAssembly.instantiate(await decodePayload(pack?.wasm??document.getElementById("wasm").textContent),{gpu:this.device.imports});
+        this.assertActive();
+        this.api=instance.exports;
+        const names=new Uint8Array(this.api.memory.buffer,this.api.modules_ptr(),this.api.modules_len());
+        this.modules=Object.freeze(new TextDecoder().decode(names).split(","));
+        this.taa=this.taa&&this.modules.includes("taa");
+        this.device.memory=this.api.memory;
+        if(project?.data){
+            const bytes=await decodePayload(project.data);
+            this.assertActive();
+            this.loadLevel(bytes);
+        } else
+        {
+            this.api.init(preset);
+            this.readScene();
+        }
+        this.device.linkPrograms();
+    }
+    loadLevel(bytes) {
+        const data=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes);
+        if(data.length>64*1024*1024)throw new RangeError("Level larger than 64 MiB.");
+        this.copyBytes(data);
+        if(!this.api.load_level(data.length))throw new Error("Invalid Schwartz level.");
+        this.readScene();
+    }
+    setRenderScale(percent){
+        this.assertActive();
+        if(!Number.isInteger(percent)||percent<50||percent>100)throw new RangeError("Render scale must be an integer from 50 to 100.");
+        this.api.set_render_scale(percent);
+    }
+    lightingStats(){
+        this.assertActive();
+        this.api.lighting_stats();
+        const b=this.buffer();
+        return {width:b[0],height:b[1],outputWidth:b[2]||b[0],outputHeight:b[3]||b[1],scale:b[4]||100,
+            shadowPages:{requested:b[5],resident:b[6],hits:b[7],drawn:b[8],evicted:b[9],refreshed:b[10]},
+            radiance:{active:b[11],occupied:b[12],updates:b[13],bytes:b[14]},
+            motion:{tracked:b[15],moving:b[16],rejected:b[17],history:!!b[18],cut:!!b[19]}};
+    }
+    resources(){
+        const d=this.device;
+        const count=entries=>entries.reduce((n,x)=>n+Number(Boolean(x)),0);
+        return Object.freeze({modules:this.modules,programs:count(d.programs),targets:count(d.targets),
+            textureArrays:count(d.textures.slice(0,4)),meshes:count(d.meshes),
+            wasmMemoryBytes:this.api?.memory.buffer.byteLength??0});
+    }
+    dispose(){
+        if(this.disposed)return;
+        this.device.dispose();
+        this.api=null;
+        this.actors=[];
+        this.disposed=true;
+    }
+    createActor(kind,position=[0,0,0]){
+        if(!Number.isInteger(kind)||kind<0||kind>355||(kind>22&&kind<100)){
+            throw new RangeError("Unknown actor kind");
+        }
+        if((kind>=5&&kind<=7)&&!this.modules.includes("scans"))throw new Error("This rock requires the scans module.");
+        if([8,18,19].includes(kind)&&!this.modules.includes("flora"))throw new Error("This plant requires the flora module.");
+        if(position.length!==3||!Array.from(position).every(Number.isFinite))throw new Error("Invalid actor position.");
+        this.api.make_actor(kind);
+        const row=Array.from(this.buffer().subarray(0,32));
+        row[0]=1+this.actors.reduce((max,a)=>Math.max(max,a[0]),0);
+        row.splice(3,3,...position);
+        if(kind>=100)row.splice(12,3,1,1,1);
+        return row;
+    }
+    addActor(row){
+        if(row.length!==32||!row.every(Number.isFinite))throw new Error("Invalid actor data.");
+        this.actors.push(row);
+        return row[0];
+    }
+    copyBytes(data) {
+        const buffer=this.buffer(Math.max(256,Math.ceil(data.length/4)));
+        new Uint8Array(buffer.buffer,buffer.byteOffset,data.length).set(data);
+    }
+    buffer(n=256) {
+        const ptr=this.api.transfer(n);
+        if (!ptr) throw new Error("Scene data exceeds the transfer buffer.");
+        return new Float32Array(this.api.memory.buffer,ptr,n);
+    }
+    readScene() {
+        const count=this.api.read_scene();
+        const values=this.buffer(46+32*count);
+        this.settings=Array.from(values.subarray(0,40));
+        this.camera=Array.from(values.subarray(40,46));
+        this.actors=Array.from({length:count},(_,i)=>Array.from(values.subarray(46+i*32,78+i*32)));
+        this.reset=true;
+    }
+    mountDetail(first,tier,bytes) {
+        this.assertActive();
+        if(!(bytes instanceof Uint8Array)||!Number.isInteger(first)||first<0||first>=256||
+            (tier!==1&&tier!==2)||!bytes.length||bytes.length>67108864)
+            throw new RangeError("Invalid detail level.");
+        const buf=this.buffer(Math.ceil(bytes.length/4));
+        new Uint8Array(buf.buffer,buf.byteOffset,bytes.length).set(bytes);
+        if(!this.api.load_detail(first,tier,bytes.length)) throw new Error("Missing model or invalid detail level.");
+        this.reset=true;
+    }
+    mountInstances(rows) {
+        this.assertActive();
+        if(!(rows instanceof Float32Array)||rows.length%16||rows.length>262144*16)
+            throw new RangeError("Expected 16 floats per instance.");
+        this.buffer(Math.max(256,rows.length)).set(rows);
+        if(!this.api.set_instances(rows.length)) throw new Error("Invalid placement or mesh slot.");
+        this.reset=true;
+    }
+    updateSettings() {
+        this.buffer().set(this.settings);
+        if (!this.api.settings()) throw new Error("Invalid world settings.");
+    }
+    updateActors() {
+        const values=this.buffer(Math.max(256,this.actors.length*32));
+        this.actors.forEach((a,i)=>values.set(a,i*32));
+        if (!this.api.set_actors(this.actors.length)) throw new Error("Invalid actor data.");
+    }
+    resize() {
+        const w=Math.min(4096,Math.round(this.canvas.clientWidth*devicePixelRatio));
+        const h=Math.min(4096,Math.round(this.canvas.clientHeight*devicePixelRatio));
+        if (w && h && (this.canvas.width!==w || this.canvas.height!==h)) {
+            this.canvas.width=w;
+            this.canvas.height=h;
+            this.reset=true;
+        }
+    }
+    draw(dt) {
+        this.assertActive();
+        const b=this.buffer();
+        b.set([this.canvas.width*this.resolution,this.canvas.height*this.resolution,this.quality,
+            this.debug,this.selected,Number(this.grid),Number(this.taa),...this.cursor,...this.camera,Number(this.reset)]);
+        b.set(this.input,18);
+        b[29]=Number(this.replay!==null);
+        b[30]=this.replay||0;
+        b[31]=this.fov;
+        this.input.fill(0,6);
+        const start=performance.now();
+        const ptr=this.api.frame(dt);
+        this.cpuMs=performance.now()-start;
+        this.stats.set(new Float32Array(this.api.memory.buffer,ptr,64));
+        this.reset=false;
+    }
+}
+
+// WebGL 2 texture staging. Validate the entire table in Rust before doing
+// any asynchronous I/O. Swap all arrays together so a failed load remains
+// recoverable, including during an interactive change of scene.
+Schwartz.prototype.mountSurfaces = async function(pack, read, progress) {
+    this.assertActive();
+    if (this.loadingSurfaces) throw new Error("A surface set is already loading.");
+    const {device,api}=this, gl=device.gl;
+    const {layers, materials, instances=[], decals=[], images=[], lightmaps=[]}=pack;
+    const sources=["a","b","c"].map(key=>layers.map(layer=>layer[key])).concat([images,lightmaps]);
+    if (pack.version!==1 || typeof read!=="function" ||
+        sources.some(files=>files.length>Math.min(256,gl.getParameter(gl.MAX_ARRAY_TEXTURE_LAYERS))) ||
+        !materials.length || materials.length>1024 || instances.length>60000 || decals.length>4096)
+        throw new Error("Unsupported surface set.");
+    const data=[materials.length,instances.length,decals.length,layers.length,images.length,
+        lightmaps.length,instances.reduce((n,x)=>Math.max(n,x.id),0),pack.wetness??0];
+    const record=(a,n)=>{
+        if (!Array.isArray(a) || a.length!==n || !a.every(Number.isFinite))
+            throw new Error("Invalid surface record.");
+        data.push(...a);
+    };
+    for (const m of materials) record(m,12);
+    for (const d of decals) record(d,24);
+    for (const {id,rect=[0,0,0,0],map=-1,local=false,refs=[]} of instances){
+        if(!Array.isArray(refs) || refs.length>64) throw new Error("Too many decals per instance.");
+        data.push(id);
+        record(rect,4);
+        data.push(map,refs.length,+local,...refs);
+    }
+    this.buffer(data.length).set(data);
+    const floats=api.surface_table(data.length);
+    if(!floats) throw new Error("Invalid surface table or layer index.");
+    const {environment,groundScales=[]}=pack;
+    let land=new Float32Array(48);
+    if(environment) {
+        const {spin,strength,saturation,sh,solarY}=environment;
+        if(!Array.isArray(pack.auxiliary)||pack.auxiliary.length!==2 ||
+            ![4,5].includes(groundScales.length) || !Array.isArray(sh) || sh.length!==9 ||
+            !sh.every(row=>Array.isArray(row)&&row.length===3&&row.every(Number.isFinite)))
+            throw new Error("Missing environment or paint data.");
+        land.set([Math.cos(spin),Math.sin(spin),strength,saturation,1,solarY,groundScales.length,
+            groundScales[4]??0,...groundScales.slice(0,4)]);
+        for(let i=0;i<9;i++)land.set(sh[i],12+4*i);
+        // Optional sea-plane irradiance, packed in the unused SH padding.
+        if(pack.sea){
+            const {layer,origin,size}=pack.sea;
+            if(!Number.isInteger(layer)||layer<0||layer>=lightmaps.length||
+                origin?.length!==2||!origin.every(Number.isFinite)||!(size>0))
+                throw new Error("Invalid sea plane lightmap.");
+            land[15]=layer+1;land[19]=origin[0];land[23]=origin[1];land[27]=1/size;
+        }
+        if(!land.every(Number.isFinite))throw new Error("Invalid environment.");
+    }
+    sources.push([],environment?[pack.auxiliary[0]]:[],environment?[pack.auxiliary[1]]:[]);
+    const temp=[], target=gl.TEXTURE_2D_ARRAY;
+    const maxSize=gl.getParameter(gl.MAX_TEXTURE_SIZE);
+    let loaded=0;
+    const total=sources.reduce((n,row)=>n+row.length,0);
+    this.loadingSurfaces=true;
+    try {
+        const table=temp[5]=gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D,table);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,256,floats/1024,0,gl.RGBA,gl.FLOAT,this.buffer(floats));
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+        for (const [i,files] of sources.entries()){
+            if(i===5)continue;
+            const texture=temp[i]=gl.createTexture(), mip=i!==4;
+            const allocate=(w,h)=>{
+                if(w>maxSize || h>maxSize) throw new Error("Surface texture exceeds GPU limits.");
+                gl.bindTexture(target,texture);
+                gl.texStorage3D(target,mip?1+Math.floor(Math.log2(Math.max(w,h))):1,
+                    gl.RGBA8,w,h,Math.max(1,files.length));
+                gl.texParameteri(target,gl.TEXTURE_WRAP_S,i<3||i===6?gl.REPEAT:gl.CLAMP_TO_EDGE);
+                gl.texParameteri(target,gl.TEXTURE_WRAP_T,i<3?gl.REPEAT:gl.CLAMP_TO_EDGE);
+                gl.texParameteri(target,gl.TEXTURE_MIN_FILTER,mip?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
+                gl.texParameteri(target,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+                if (device.aniso && i<3) gl.texParameterf(target,device.aniso.TEXTURE_MAX_ANISOTROPY_EXT,
+                    Math.min(8,gl.getParameter(device.aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+            };
+            if(!files.length) allocate(1,1);
+            let width,height;
+            // Keep at most four decoded images live, even on mobile.
+            for(let start=0;start<files.length;start+=4){
+                const results=await Promise.allSettled(files.slice(start,start+4).map(async file=>{
+                    const bytes=await read(file);
+                    return createImageBitmap(new Blob([bytes],{type:"image/webp"}),
+                        {premultiplyAlpha:"none",colorSpaceConversion:"none"});
+                }));
+                try{
+                    this.assertActive();
+                    for(const [j,result] of results.entries()){
+                        if(result.status==="rejected") throw result.reason;
+                        const bmp=result.value;
+                        if(!width) allocate(width=bmp.width,height=bmp.height);
+                        if(bmp.width!==width || bmp.height!==height)
+                            throw new Error("Mismatched texture sizes within an array.");
+                        gl.bindTexture(target,texture);
+                        gl.texSubImage3D(target,0,0,0,start+j,width,height,1,gl.RGBA,gl.UNSIGNED_BYTE,bmp);
+                        progress?.(++loaded,total);
+                    }
+                }finally{
+                    for(const r of results) if(r.status==="fulfilled") r.value.close();
+                }
+            }
+            gl.bindTexture(target,texture);
+            if(mip)gl.generateMipmap(target);
+            if(gl.getError()!==gl.NO_ERROR)throw new Error("Surface texture upload failed.");
+        }
+        for(const p of device.programs)if(p?.handle) {
+            gl.useProgram(p.handle);
+            for(let i=0;i<12;i++){
+                const loc=gl.getUniformLocation(p.handle,"uLand["+i+"]");
+                if(loc===null)continue;
+                gl.uniform4fv(loc,land.subarray(i*4,i*4+4));
+            }
+        }
+        temp.forEach((tex,i)=>{
+            const slot=i<6?i+33:i+35;
+            gl.deleteTexture(device.textures[slot]??null);
+            device.textures[slot]=tex;
+        });
+        temp.length=0;
+        this.reset=true;
+    }finally{
+        this.loadingSurfaces=false;
+        for(const tex of temp) if(tex)gl.deleteTexture(tex);
+    }
+};
+
+const payload={"project":{"title":"stage","objective":"Explore the world.","model":false}};
+export {Schwartz};
+export const modules=Object.freeze(["bloom","cinematic","culling","geometry","indirect","instancing","landscapes","levels","ocean","renderer","scene","shadows","surfaces","taa","upscale","volumetrics","water"]);
+export async function createEngine(canvas, preset=0) {
+    const engine = new Schwartz(canvas);
+    try {
+        await engine.init(preset, payload, payload.project);
+        engine.resize();
+        return engine;
+    } catch (error) {
+        engine.dispose();
+        throw error;
+    }
+}
+
+
+async function loadHostedStage(node) {
+    const {meta, pack, network} = JSON.parse(node.textContent);
+    const compact = new URLSearchParams(location.search).get("quality") !== "full";
+    const version = network[compact ? "compact" : "full"];
+    const jobs = [...network.shared, ...version.chunks];
+    const total = jobs.reduce((n, job) => n + job[1], 0);
+    const progress = document.getElementById("progress");
+    const state = document.getElementById("state");
+    const buffers = [];
+    const controller = new AbortController();
+    const {signal} = controller;
+    let loaded = 0, pending = 0, index = 0, closing = false;
+    let timer, stalled = false;
+    function resetDeadline() {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+            stalled = true;
+            controller.abort();
+        }, 60000);
+    }
+    function update() {
+        pending = 0;
+        const ratio = loaded / total;
+        progress.value = .80 * ratio;
+        const mb = bytes => (bytes / 1e6).toFixed(1);
+        state.textContent = "Downloading " + Math.floor(ratio * 100) + "% · " +
+            mb(loaded) + " / " + mb(total) + " MB";
+        galleryMessage("progress", {loaded, total});
+    }
+    function cancel() {
+        closing = true;
+        controller.abort();
+    }
+    function receive(event) {
+        if (event.source === parent && event.origin === location.origin &&
+            event.data?.type === "schwartz:dispose") cancel();
+    }
+    function pageHide(event) {
+        if (!event.persisted) cancel();
+    }
+    async function download([hash, size, spans]) {
+        const response = await fetch("./chunks/" + hash + ".bin", {
+            mode: "same-origin", signal
+        });
+        if (!response.ok || !response.body) {
+            throw new Error("Scene download failed (HTTP " + response.status + "). Reload to retry.");
+        }
+        const data = new Uint8Array(size);
+        const reader = response.body.getReader();
+        let cursor = 0;
+        while (true) {
+            const {done, value} = await reader.read();
+            if (done) break;
+            if (signal.aborted) throw new DOMException("Film closed", "AbortError");
+            resetDeadline();
+            if (cursor + value.length > size) throw new Error("Unexpected scene data. Reload to retry.");
+            data.set(value, cursor);
+            cursor += value.length;
+            loaded += value.length;
+            if (!pending) pending = requestAnimationFrame(update);
+        }
+        if (cursor !== size) throw new Error("Scene download was incomplete. Reload to retry.");
+        if (globalThis.crypto?.subtle) {
+            const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", data));
+            const token = Array.from(digest, b => b.toString(16).padStart(2, "0")).join("");
+            if (token !== hash) throw new Error("Scene data is corrupt. Reload to retry.");
+        }
+        // A resource can span several out-of-order chunks. Each span owns
+        // a disjoint range, and repeated textures reuse the same buffer.
+        cursor = 0;
+        for (const [id, offset, length] of spans) {
+            const buffer = buffers[id] ??= new Uint8Array(network.lengths[id]);
+            buffer.set(data.subarray(cursor, cursor + length), offset);
+            cursor += length;
+        }
+    }
+    async function worker() {
+        while (!signal.aborted && index < jobs.length) await download(jobs[index++]);
+    }
+    addEventListener("message", receive);
+    addEventListener("pagehide", pageHide);
+    try {
+        update();
+        resetDeadline();
+        await Promise.all(Array.from({length: Math.min(4, jobs.length)}, worker));
+        if (signal.aborted) throw new DOMException("Film closed", "AbortError");
+        if (pending) cancelAnimationFrame(pending);
+        update();
+        const resolve = entries => Object.fromEntries(
+            Object.entries(entries).map(([key, id]) => [key, buffers[id]])
+        );
+        payload.wasm = buffers[network.sdk.wasm];
+        payload.project.data = buffers[network.sdk.project];
+        payload.textures = resolve(network.sdk.textures);
+        return {meta, pack, compact, blobs: resolve(version.files)};
+    } catch (error) {
+        controller.abort();
+        if (closing) throw new DOMException("Film closed", "AbortError");
+        if (stalled) throw new Error("Scene download timed out. Reload to retry.");
+        if (error instanceof TypeError || error?.name === "AbortError") {
+            throw new Error("Scene download was interrupted. Check the connection and reload.");
+        }
+        throw error;
+    } finally {
+        clearTimeout(timer);
+        if (pending) cancelAnimationFrame(pending);
+        removeEventListener("message", receive);
+        removeEventListener("pagehide", pageHide);
+    }
+}
+
+// Original stereo loops. The film and the offline capture share the same
+// deterministic synth. No audio device is opened until a listener opts in.
+function createScore(name,duration){
+    let context,bus,source,cache;
+    function render(){
+        if(cache)return cache;
+        const rate=24000,n=Math.round(duration*rate), left=new Float32Array(n), right=new Float32Array(n);
+        const city=name==="rain",sea=name==="surf",period=2*Math.PI;
+        let seed=city?0x17edca4:sea?0x321876:0x9ca02;
+        function rand(){return (seed=(1664525*seed+1013904223)>>>0)/4294967296}
+        const osc=Math.sin;
+        function put(i,signal,pan){
+            left[i%n]+=signal*(1-pan);
+            right[i%n]+=signal*(1+pan);
+        }
+        // Wind, surf or a pair of roof drains with slow independent filters.
+        for(let side of [-.68,.68]){
+            let air=0,low=0,last=0;
+            for(let i=0;i<n;++i){
+                const t=i/rate,x=2*rand()-1;
+                const wave=.5+.5*osc(t*period*4/duration+side*.41+1.1*osc(period*t/duration));
+                low+=.005*(x-low);
+                air+=(.045+wave*(sea?.21:.07))*(x-air);
+                const signal=city?.036*(x-.35*last)+.056*air+.41*low:
+                    sea?(.36*air+.2*low+wave*.046*x)*(.16+.84*wave*wave):.06*air+.6*low;
+                last=x;
+                put(i,signal,side);
+            }
+        }
+        function note(time,dur,key,volume,pan,voice){
+            const f=440*2**((key-69)/12),p=period*f,offset=Math.floor(time*rate);
+            const phase=period*rand(),beats=dur*rate;
+            let filtered=0;
+            for(let j=0;j<beats;++j){
+                const t=j/rate,u=j/beats,w=p*t;
+                let signal;
+                if(voice===0){
+                    const drift=.018*osc(3.2*t+phase);
+                    signal=(osc(w+drift+phase)+.52*osc(1.0021*w)+.29*osc(w*2+.32*osc(t*2.7))+
+                        .09*osc(3.003*w+phase))*osc(Math.PI*u)**2;
+                }else if(voice===1){
+                    signal=(osc(w+.35*osc(2.*w)*Math.exp(-4*t))+.37*osc(2.003*w)+.14*osc(4.01*w))*
+                        Math.min(1,t*120)*Math.exp(-4.2*u)*(1-u);
+                }else if(voice===2){
+                    signal=osc(w-6.3*Math.exp(-32*t))*Math.min(t*88,1)*(1-u)**3;
+                }else if(voice===3){
+                    const x=2*rand()-1;
+                    filtered+=.37*(x-filtered);
+                    signal=(x-filtered)*Math.min(1,t*350)*(1-u)**5;
+                }else if(voice===4){
+                    signal=osc(w*(1.-.047*u)+1.4*osc(w*.499))*Math.sin(u*Math.PI)**1.5;
+                }else{
+                    signal=osc(w*(1.+.26*u)+.07*osc(22*t))*Math.min(t*790,1)*Math.exp(-6*u)*(1-u);
+                }
+                put(j+offset,volume*signal,pan);
+            }
+        }
+        const chords=city?[[29,41,48,55,56,60],[25,37,48,53,56,60],[32,39,48,53,58,60],[27,39,46,53,55,58]]:
+            sea?[[26,38,45,50,53,60],[29,36,45,48,55,60],[24,36,43,50,52,55],[31,38,46,50,57,62]]:
+            [[28,40,47,54,55,59],[24,36,47,52,55,62],[31,38,47,50,57,62],[26,38,45,52,54,59]];
+        for(let i=0;i<duration/4;i++){
+            const start=4*i,chord=chords[i%4];
+            for(const [j,key] of chord.entries())
+                note(start+.12*j,6.6,key,[.28,.13,.093,.081,.055,.04][j],.38*osc(i+2*j),0);
+            if(city){
+                for(let b of [0,.5,1.5,2,2.75,3.5])note(start+b,.71,chord[0]+12,b===0?.34:.145,.06,2);
+                for(let b of [1,3])note(start+b,.52,56,.109,-.21,3);
+                for(let j=0;j<16;j++)if(j%2||rand()>.45)note(start+j/4,.069,73,.027*rand(),.32,3);
+                if(i%2===0)note(start+2.35,2.95,chord[1],.08,.61,4);
+            }
+            const pattern=city?[0,1.5,2.75,3.25]:[.5,2,3.5];
+            for(const [j,t] of pattern.entries()){
+                if(j>0 && rand()<.25)continue;
+                const key=chord[2+(i*3+j)%4]+12+(i>3?12:0);
+                note(start+t,city?2.45:3.85,key,(city?.075:.097)*(1-.14*j),rand()-.5,1);
+            }
+            if(!city && !sea && i%3===0){
+                for(let j=0;j<3;j++)note(start+.27*j+.34,.23,87+rand()*3,.031,.75,5);
+            }
+        }
+        if(city)for(let k=0;k<415;k++)note(rand()*duration,.04+rand()*.16,72+23*rand(),.028*rand(),rand()*1.78-.89,5);
+        // Circular cross-delays leave the reverb tails intact at the loop.
+        for(let seconds of [.091,.143,.317,.437,.75,1.125]){
+            const shift=Math.floor(rate*seconds);
+            const l=left.slice(),r=right.slice();
+            for(let i=0;i<n;i++){
+                left[(i+shift)%n]+=r[i]*.167;
+                right[(i+shift)%n]+=l[i]*.157;
+            }
+        }
+        for(const channel of [left,right])for(let i=0;i<n;i++)
+            channel[i]=.79*Math.tanh(channel[i]*.85);
+        return cache={rate,left,right};
+    }
+    function set(enabled,at){
+        if(!context && !enabled)return;
+        if(!context){
+            context=new AudioContext();
+            bus=context.createGain();
+            bus.gain.value=0;
+            bus.connect(context.destination);
+        }
+        const now=context.currentTime;
+        bus.gain.setTargetAtTime(enabled?.78:0,now,.04);
+        if(source){
+            source.stop(now+(enabled?0:.18));
+            source=null;
+        }
+        if(!enabled)return;
+        context.resume().catch(()=>{});
+        const {rate,left,right}=render();
+        const buffer=context.createBuffer(2,left.length,rate);
+        buffer.copyToChannel(left,0);buffer.copyToChannel(right,1);
+        source=context.createBufferSource();source.buffer=buffer;source.loop=true;
+        source.connect(bus);source.start(0,at%duration);
+    }
+    return {set,render,dispose(){source?.stop();context?.close();cache=null}};
+}
+
+function createTour(engine,meta,compact){
+    const shots=[
+        [[-536,10,-143],[-529,15,-166],[-455,18,-117],[-451,18,-114],33.302,32.502,1.08,0,0,[-1.5,-0.5,0.5],[-1,0,0.5]],
+        [[11,5.6,81],[14.5,5.2,84],[8,8,131],[9,8.5,131],40.832,40.292,1.8,18,42,[0.25,0,-0.5],[-0.5,0.05,0]],
+        [[-349,34,135],[-320,25,141],[-246,33,54],[-248,33,57],35.142,34.272,1.31,0,0,[-0.5,-0.5,0],[-1,0,-0.5]],
+        [[328.5,29.4,166],[325.7,28.9,166.5],[296,21,203],[287,21,205],42.442,40.342,3.8,5.3,17,[-0.1,-0.15,-0.25],[-1.5,-1,1]],
+        [[-95,10,182],[-86,15,202],[-8,12,156],[-6,12,158],30.395,30.855,1.11,0,0,[-0.5,-0.5,0],[0,0,2]],
+        [[-246,11,-273],[-255,8.9,-267.5],[-318,6,-243],[-300,7,-243],34.212,33.022,1.88,23,85,[-0.5,0.15,0.25],[5,-0.5,0]],
+        [[-493,10,-189],[-476,7,-196],[-456,18,-123],[-458,18,-124],38.284,37.144,1.45,0,0,[0.5,-0.5,0.5],[0,0,-0.5]],
+        [[245,13,464],[228,9.5,479],[169,13,399],[158,13,396],29.33,28.88,1.22,0,0,[0.5,-0.25,-1.5],[-1.5,0,0.5]]
+    ];
+    Object.assign(engine.settings,{"4":9.1,"6":1.04,"7":0.00089,"10":1.35,"11":1.08,"12":0.28,"13":1.115,"14":1.115,"15":0.12,"16":0.395,"17":1.13,"18":0.83,"19":0.15,"28":0.87,"29":0.72,"32":0.03,"33":0.391,"34":0.443,"37":0.006});
+    return {shots,step:4,score:"surf"};
+}
+
+// The same frame function drives the live browser tour and fixed-step capture.
+const tourUI=id=>document.getElementById(id);
+const queryParams=new URLSearchParams(location.search);
+const captureMode=queryParams.has("capture");
+const mixPose=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+const satTime=x=>Math.min(1,Math.max(0,x));
+const turn=(eye,target,fov)=>{
+    const [x,y,z]=target.map((n,i)=>n-eye[i]);
+    return [...eye,Math.atan2(x,-z),Math.atan2(y,Math.hypot(x,z)),fov];
+};
+const timecode=t=>[Math.floor(t/60),Math.floor(t%60)].map(n=>String(n).padStart(2,"0")).join(":");
+
+const embedded=window.parent!==window;
+const onDisk=location.protocol==="file:";
+const galleryMessage=(name,detail={})=>{
+    if(embedded)parent.postMessage({type:"schwartz:"+name,...detail},onDisk?"*":location.origin);
+};
+function showFailure(error) {
+    if(error?.name==="AbortError" && embedded)return;
+    galleryMessage("error",{message:String(error?.message||error)});
+    console.error(error);
+    const loading=tourUI("loading");
+    loading.hidden=false;
+    loading.style.opacity="1";
+    tourUI("state").textContent=String(error?.message||error);
+    tourUI("progress").hidden=true;
+}
+
+async function startTour(){
+    const node=tourUI("stage");
+    const hosted=typeof loadHostedStage==="function";
+    const {meta,pack,blobs,compact}=hosted ? await loadHostedStage(node) : JSON.parse(node.textContent);
+    node.remove();
+    const progress=tourUI("progress"),state=tourUI("state"),screen=document.querySelector("canvas");
+    const loadingProgress=x=>{progress.value=hosted ? .8+.2*x : x};
+    loadingProgress(.03);
+    const engine=await createEngine(screen);
+    const read=async file=>{
+        if(!Object.hasOwn(blobs,file)) throw new Error("Missing texture "+file);
+        return decodeBytes(blobs[file]);
+    };
+    screen.addEventListener("webglcontextlost",event=>{
+        event.preventDefault();
+        showFailure(new Error("Graphics memory was reset. Reload the page or open the compact edition."));
+    });
+    engine.quality=compact?2:3;
+    engine.setRenderScale?.(100);
+    if(typeof prepareTour==="function")prepareTour(engine,meta,pack);
+    state.textContent="Loading materials";
+    await engine.mountSurfaces(pack,read,(n,total)=>{loadingProgress(.07+.8*n/total)});
+    for(const {file,first,tier} of meta.detail??[]){
+        if(compact && tier===2)continue;
+        state.textContent="Loading geometry";
+        engine.mountDetail(first,tier,await decodePayload(blobs[file]));
+        delete blobs[file];
+    }
+    for(const name of meta.streams??[]){
+        engine.mountInstances(new Float32Array((await decodePayload(blobs[name])).buffer));
+    }
+    const tour=createTour(engine,meta,compact);
+    for(const name in blobs)delete blobs[name];
+    const {shots,step=4}=tour, duration=step*shots.length;
+    const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const about=tourUI("about"),track=tourUI("track"),audio=tourUI("audio"),toggle=tourUI("toggle");
+    const score=createScore(tour.score,duration);
+    let at=0,mode=0,rig=0,last=-1,previous=0,paused=reduced&&!captureMode;
+    let sound=false,drag=null,stopped=false,free=null,timeout=0,scale=1;
+    const keys=new Set();
+    function resize(){
+        if(captureMode)return;
+        const max=compact?1334:2048;
+        const w=screen.clientWidth,h=screen.clientHeight;
+        const factor=Math.min(devicePixelRatio,max/w,(compact?850:1170)/h)*scale;
+        screen.width=Math.max(2,Math.round(w*factor/2)*2);
+        screen.height=Math.max(2,Math.round(h*factor/2)*2);
+        engine.reset=true;
+    }
+    function controls(){
+        const label=mode===0?"Film":mode===1?"Original":"Free flight";
+        const id=mode===0?Math.floor(at/step)+1:rig+1;
+        const count=mode===0?shots.length:meta.cameras.length;
+        tourUI("mode").textContent=label;
+        tourUI("view").setAttribute("aria-label",label+" · Change camera mode");
+        toggle.setAttribute("aria-label",paused?"Play":"Pause");
+        audio.setAttribute("aria-pressed",String(sound));
+        track.hidden=mode!==0;
+        tourUI("status").textContent=mode===2?"Drag to look · WASD to fly":(mode===1?"Original camera ":"Shot ")+id+" / "+count;
+        tourUI("time").textContent=mode===0?timecode(at)+" / "+timecode(duration):label;
+        if(!mode){
+            track.value=at/duration;
+            track.style.setProperty("--progress",(100*at/duration)+"%");
+        }
+    }
+    function reveal(){
+        clearTimeout(timeout);
+        document.body.classList.remove("idle");
+        if(!paused&&!about.open)timeout=setTimeout(()=>{
+            if(!about.open && !document.querySelector("button:focus-visible,input:focus-visible"))
+                document.body.classList.add("idle");
+        },2400);
+    }
+    function fly(dt){
+        const d=(a,b)=>Number(keys.has(a))-Number(keys.has(b));
+        const forward=d("KeyW","KeyS"),side=d("KeyD","KeyA");
+        const speed=(keys.has("ShiftLeft")||keys.has("ShiftRight")?14:3.75)*dt;
+        const y=free[3],p=free[4],f=Math.cos(p)*forward;
+        free[0]+=speed*(Math.sin(y)*f+Math.cos(y)*side);
+        free[1]+=speed*(Math.sin(p)*forward+d("KeyE","KeyQ"));
+        free[2]+=speed*(-Math.cos(y)*f+Math.sin(y)*side);
+    }
+    function draw(delta=0,move=delta){
+        const s=engine.settings;
+        if(!mode){
+            if(at+delta>=duration)galleryMessage("loop");
+            at=(at+delta)%duration;
+        }
+        let index=Math.floor((at+1.e-7)/step)%shots.length;
+        let ratio=screen.width/screen.height;
+        let k=mode===0?index:100+rig+100*mode;
+        let lens=0,focus=12;
+        if(mode===0){
+            let t=satTime((at-index*step)/step);
+            t=t*.78+.22*t*t*(3.-2.*t);
+            const [a,b,c,d,from,to=from,aperture=1.3,near=0,far=near,arc,aimArc]=shots[index];
+            const eye=mixPose(a,b,t), target=mixPose(c,d,t);
+            if(arc)for(let i=0;i<3;i++)eye[i]+=arc[i]*4*t*(1-t);
+            if(aimArc)for(let i=0;i<3;i++)target[i]+=aimArc[i]*4*t*(1-t);
+            const fov=(from+(to-from)*t)*Math.PI/360;
+            const lensAngle=2*Math.atan(Math.tan(fov)*Math.min(1.43,Math.max(.82,(32/15)/ratio)))*180/Math.PI;
+            engine.camera=turn(eye,target,lensAngle);
+            focus=near>0?near+(far-near)*t:Math.hypot(...target.map((x,i)=>x-eye[i]));
+            lens=aperture;
+        }else if(mode===1){
+            engine.camera=meta.cameras[rig].slice();
+        }else{
+            fly(move);engine.camera=free.slice();
+        }
+        s[35]=focus;
+        s[36]=lens*(screen.height/900);
+        tour.update?.(at,index,mode,delta);
+        engine.updateSettings();
+        if(k!==last){last=k;engine.reset=true}
+        engine.draw(delta);
+        if(!captureMode)controls();
+    }
+    function refresh(){
+        engine.reset=true;
+        if(paused || !mode)draw();
+        controls();reveal();
+    }
+    function go(next){
+        if(next===2)free=engine.camera.slice();
+        mode=next;
+        document.body.classList.toggle("original",mode===1);
+        resize();refresh();
+    }
+    function change(offset){
+        if(mode===1)rig=(rig+offset+meta.cameras.length)%meta.cameras.length;
+        else{mode=0;at=((Math.floor(at/step)+offset+shots.length)%shots.length)*step}
+        refresh();
+    }
+    function pause(){
+        paused=!paused;previous=0;
+        score.set(sound&&!paused,at);
+        controls();reveal();
+    }
+    function tick(now){
+        if(stopped)return;
+        const dt=previous?Math.min(.1,Math.max(0,(now-previous)/1000)):0;
+        previous=now;
+        if(!document.hidden&&!about.open&&(!paused||mode===2&&keys.size)){
+            try{draw(paused?0:dt,dt)}catch(err){showFailure(err);return}
+        }
+        requestAnimationFrame(tick);
+    }
+    function soundToggle(){
+        sound=!sound;
+        try{score.set(sound&&!paused,at)}
+        catch{sound=false;audio.title="Audio unavailable"}
+        controls();reveal();
+    }
+    function dialog(){
+        if(about.open)about.close();
+        else{about.showModal();score.set(false,at);reveal()}
+    }
+    function full(){
+        if(embedded){galleryMessage("full");return}
+        if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+        else document.documentElement.requestFullscreen?.().catch(()=>{});
+    }
+    const action={toggle:pause,prev:()=>change(-1),next:()=>change(1),audio:soundToggle,
+        view:()=>go((mode+1)%3),info:dialog,close:dialog,full};
+    for(const [name,fn] of Object.entries(action))tourUI(name).addEventListener("click",fn);
+    if(!document.fullscreenEnabled||embedded)tourUI("full").hidden=true;
+    if(embedded){
+        document.body.classList.add("embedded");
+        document.querySelector("header.hud").hidden=true;
+        tourUI("audio").before(tourUI("view"));
+    }
+    tourUI("notes").textContent=meta.notes;
+    track.oninput=()=>{at=Math.min(duration-1e-4,Number(track.value)*duration);refresh()};
+    track.onchange=()=>score.set(sound&&!paused,at);
+    about.onclose=()=>{previous=0;score.set(sound&&!paused,at);reveal()};
+    const hot={Space:pause,ArrowLeft:action.prev,ArrowRight:action.next,KeyF:full,KeyM:soundToggle,
+        KeyH:dialog,KeyC:action.view,Escape:()=>go(0)};
+    document.addEventListener("keydown",event=>{
+        if(about.open&&event.code==="Escape"){
+            event.preventDefault();
+            about.close();
+            return;
+        }
+        if(event.metaKey||event.ctrlKey||event.altKey||about.open)return;
+        if(embedded && (event.code==="Escape"||event.code==="BracketLeft"||event.code==="BracketRight")){
+            event.preventDefault();
+            if(!event.repeat)galleryMessage(event.code==="Escape"?"back":event.code==="BracketLeft"?"prev":"next");
+            return;
+        }
+        let code=event.code;
+        if(event.target===track && (code==="ArrowLeft"||code==="ArrowRight"))return;
+        if(hot[code]){
+            if(code==="Space"&&event.target.matches("button:focus-visible"))return;
+            event.preventDefault();
+            if(!event.repeat)hot[code]();
+        }else if(["KeyW","KeyA","KeyS","KeyD","KeyQ","KeyE","ShiftLeft","ShiftRight"].includes(code)){
+            if(mode!==2 && !code.startsWith("Shift"))go(2);
+            keys.add(code);
+        }
+    });
+    document.addEventListener("keyup",event=>keys.delete(event.code));
+    window.addEventListener("blur",()=>{drag=null;keys.clear()});
+    document.addEventListener("visibilitychange",()=>{
+        previous=0;score.set(sound&&!paused&&!document.hidden,at);
+    });
+    screen.onpointerdown=event=>{
+        screen.setPointerCapture(event.pointerId);
+        drag={x:event.clientX,y:event.clientY,moved:false};
+    };
+    screen.onpointermove=event=>{
+        if(!drag)return;
+        const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+        if(!drag.moved && Math.abs(dx)+Math.abs(dy)<4)return;
+        if(mode!==2)go(2);
+        drag={x:event.clientX,y:event.clientY,moved:true};
+        free[3]-=dx*.004;
+        free[4]=Math.max(-1.54,Math.min(1.54,free[4]+dy*.004));
+        if(paused)draw();
+    };
+    screen.onpointerup=()=>{if(drag&&!drag.moved)pause();drag=null};
+    screen.onpointercancel=()=>{drag=null};
+    screen.onwheel=event=>{
+        event.preventDefault();
+        if(mode!==2)go(2);
+        free[5]=Math.max(17,Math.min(94,free[5]*Math.exp(.001*event.deltaY)));
+        if(paused)draw();
+    };
+    window.addEventListener("pointermove",reveal);
+    window.addEventListener("pointerdown",reveal);
+    window.addEventListener("resize",()=>{resize();if(paused)draw()});
+    function dispose(){
+        if(stopped)return;
+        stopped=true;
+        clearTimeout(timeout);
+        score.dispose();
+        engine.dispose();
+    }
+    window.addEventListener("pagehide",e=>{if(!e.persisted)dispose()});
+    if(embedded){
+        window.addEventListener("message",e=>{
+            if(e.source!==parent||(!onDisk&&e.origin!==location.origin))return;
+            if(e.data?.type==="schwartz:dispose")dispose();
+        });
+
+    }
+    const original=Number(queryParams.get("camera"));
+    if(Number.isInteger(original)&&original>=1&&original<=meta.cameras.length){
+        mode=1;rig=original-1;document.body.classList.add("original");
+    }
+    resize();state.textContent="Preparing the first shot";loadingProgress(.94);
+    for(let i=0;i<6;i++){draw();await new Promise(r=>setTimeout(r,0))}
+    loadingProgress(1);
+    const cover=tourUI("loading");
+    cover.style.opacity="0";cover.style.pointerEvents="none";
+    setTimeout(()=>cover.hidden=true,600);
+    window.film={e:engine,draw,duration,step,renderAudio:score.render,dispose,
+        get time(){return at},get mode(){return mode},get paused(){return paused},
+        seek(t){at=((t%duration)+duration)%duration;last=-1;draw()},go,change};
+    galleryMessage("ready",{title:meta.title,compact,duration});
+    if(captureMode)document.body.classList.add("idle");
+    else{controls();reveal();requestAnimationFrame(tick)}
+}
+startTour().catch(showFailure);
+</script>
+</body></html>
