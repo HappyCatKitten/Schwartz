@@ -1,0 +1,68 @@
+{
+  "cold": {
+    "requested": 44,
+    "resident": 3,
+    "hits": 0,
+    "drawn": 3,
+    "evicted": 0,
+    "refreshed": 0
+  },
+  "warm": {
+    "requested": 44,
+    "resident": 44,
+    "hits": 44,
+    "drawn": 0,
+    "evicted": 0,
+    "refreshed": 0
+  },
+  "before": [
+    0,
+    255
+  ],
+  "after": [
+    255,
+    0
+  ],
+  "edited": {
+    "requested": 44,
+    "resident": 3,
+    "hits": 0,
+    "drawn": 3,
+    "evicted": 0,
+    "refreshed": 0
+  },
+  "quality": [
+    {
+      "requested": 20,
+      "resident": 20,
+      "hits": 20,
+      "drawn": 0,
+      "evicted": 0,
+      "refreshed": 0
+    },
+    {
+      "requested": 32,
+      "resident": 32,
+      "hits": 32,
+      "drawn": 0,
+      "evicted": 0,
+      "refreshed": 0
+    },
+    {
+      "requested": 44,
+      "resident": 44,
+      "hits": 44,
+      "drawn": 0,
+      "evicted": 0,
+      "refreshed": 0
+    },
+    {
+      "requested": 52,
+      "resident": 52,
+      "hits": 52,
+      "drawn": 0,
+      "evicted": 0,
+      "refreshed": 0
+    }
+  ]
+}

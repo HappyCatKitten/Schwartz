@@ -1,0 +1,19 @@
+[package]
+name = "schwartz-geometry-study"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "geometry-study"
+path = "bench.rs"
+
+[dependencies]
+schwartz = { path = "../..", default-features = false, features = ["desktop","levels","virtual_geometry","models"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+panic = "abort"

@@ -1,0 +1,24 @@
+2026-12-19 15:33:04 UTC
+Linux-7.0.0-43-generic-x86_64-with-glibc2.43
+AMD Ryzen 7 PRO 6850U with Radeon Graphics
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+Release profile, optimization level 3, thin LTO, one codegen unit
+Renderer  AMD Radeon Graphics (radeonsi, rembrandt, ACO, DRM 3.64, 7.0.0-43-generic)
+Modules  bloom,culling,desktop,finishes,geometry,indirect,levels,reflections,renderer,scene,shadow_pages,shadows,skies,taa,upscale
+Output  1280x720   Quality  2   Frames per clip  32   Warmup  24   Timing rounds  3
+
+SHA-256
+3e5171367c3b764f76f53d2c560a21dcaf23b2d1c872189fdaa7f0c72d626577  Sundial.scw
+7a538932371214373abdc670a632eab93240434feaaa4e609d88799529387996  temporal-study
+aa22e9bb9968224f4a5f261a6fb45cf3000c601b6bbcb414359a176f34ca2194  bench.rs
+235bb9edce4849887cf28dff0907525a7a094c732faf545f3510dcad36a518da  quality.rs
+5a7b879f02f6ec2ad29dd6649590eea5f4469b2db7360a15693d3e19c4535214  png.rs
+b4b603073ce9753c6ac9415b20e03f0e5bd6bec3012b2f4b02dfab23a55acd46  Cargo.toml
+cf7c7cac33da151a816368e115c67f2d51525239e175a4efd5ed2f34dc7a1e39  Cargo.lock
+ac8062b875691bbfe4d3fe69e42cd3309767c7b4aad408c6ecbbd4e91cada78b  Schwartz/examples/sundial.rs
+15046c622466195acd6745e72d2f6054aba0ac4f37f20266bab8112505437ca8  Schwartz/src/render.rs
+eda466157bb86235111ef607fe6e51a9a1107e55236cdc94e05c14a156deda5c  Schwartz/src/motion.rs
+57f146dad63e9878fcd030d0971b90f7f0b4246e1d3cab64d96194ee9783acad  Schwartz/shaders/upscale.frag
+cb9c1141f87b65b092d47b016f7df70f772d60fddd2759333c0c47cb9ef879cd  Schwartz/shaders/geometry.frag
+8c9705794cd3b2620f75903a63d83e004914f61867cd12a77a57ebd589824dc2  Schwartz/shaders/mesh.vert
+fdacd8db38d035e308517453dfbd5ea4631f58e10ef394cd3068da37b7d16060  Schwartz/shaders/frame.glsl

@@ -1,0 +1,6 @@
+Scene court
+Modules bloom,culling,desktop,finishes,geometry,indirect,levels,reflections,renderer,scene,shadow_pages,shadows,skies,taa
+Resolution 1280 × 720
+Quality 2
+Actors 188
+Home camera [-0.88, 1.79, 5.6, 0.10821753, 0.046605386, 54.0]

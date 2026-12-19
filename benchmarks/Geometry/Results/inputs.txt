@@ -1,0 +1,11 @@
+Original triangles 943284
+Original vertices 482925
+Smooth vertices 472771
+Pages 4095
+Directory bytes 262144
+Compact file bytes 15294467
+Coarse triangles 2714
+Eye [24.936218, 18.09998, 47.82593, -0.47951928, -0.24349172, 48.0]
+Bounds center [-0.051436424, 4.7987103, -0.17132306]
+Bounds radius 21.511156
+Features clusters,culling,desktop,geometry,levels,models,renderer,scene,virtual_geometry

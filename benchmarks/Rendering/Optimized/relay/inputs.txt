@@ -1,0 +1,6 @@
+Scene relay
+Modules animation,audio,bloom,culling,desktop,flora,gameplay,geometry,indirect,levels,models,particles,physics,radiance,reflections,renderer,scans,scene,shadows,showcase,skies,taa,terrain,textures,volumetrics,water,wildlife,worlds
+Resolution 1280 × 720
+Quality 2
+Actors 45
+Home camera [1.4, 4.828335, 17.4, -0.03518284, 0.038498737, 55.0]

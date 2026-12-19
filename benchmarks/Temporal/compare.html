@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sundial · Temporal reconstruction in Schwartz</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif;background:#191c1e;color:#f8f2e8;--gold:#ffb47c}
+body{max-width:1070px;margin:0 auto;padding:clamp(18px,4vw,48px)}
+header,.toolbar,.links{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font:normal clamp(38px,5vw,62px)/1.08 Georgia,serif;margin:10px 0 0}
+small{color:var(--gold);font:600 12px/1.4 system-ui;letter-spacing:.15em}
+a{color:var(--gold);text-decoration-color:#966e4e;text-underline-offset:4px}
+p{color:#c3c4c6;margin:12px 0 22px}
+.toolbar{border-block:1px solid #49484a;padding:15px 0;align-items:end}
+select,button{font:inherit;color:inherit;background:#282c2f;padding:8px 10px;border:1px solid #55585c;border-radius:4px;cursor:pointer}
+label{color:#cececd;font-size:14px}
+label select{display:block;color:white;min-width:132px;margin-top:3px}
+button{color:var(--gold);font-size:14px}
+:is(button,select):hover{border-color:var(--gold)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+figure{margin:19px auto 0;max-width:100%}
+#stage{position:relative;max-width:100%;margin:auto;background:#272b2e;touch-action:pan-y;cursor:ew-resize}
+img{display:block;width:100%;height:auto;user-select:none;image-rendering:pixelated}
+#first{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+#divider{position:absolute;inset:0 auto 0 var(--x);width:2px;background:#fff9e7;box-shadow:0 0 3px #000b}
+#divider::after{content:"↔";position:absolute;top:50%;transform:translate(-50%,-50%);background:#fff9e7;color:#201c18;border-radius:50%;padding:5px 10px;font-size:18px}
+#position{width:100%;accent-color:var(--gold);cursor:ew-resize;margin:15px 0 0}
+figcaption{display:flex;justify-content:space-between;gap:16px;font-size:14px;margin:0 0 10px}
+#rightlink{text-align:right}
+.links{border-top:1px solid #49484a;padding-top:18px;font-size:14px}
+.note{font-size:14px;max-width:90ch}
+table{width:100%;margin-top:16px;border-collapse:collapse;font:14px/1.5 system-ui;font-variant-numeric:tabular-nums}
+th,td{text-align:right;font-weight:400;padding:4px 12px;border-top:1px solid #49484a}
+th{color:#babec0;font-size:13px}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+td:last-child,th:last-child{padding-right:0}
+caption{text-align:left;color:#c3c4c6;padding-bottom:7px}
+@media(max-width:600px){th,td{font-size:12px;padding:4px}select{max-width:100%}td:first-child{width:28%}}
+@media(max-width:600px){.toolbar label,.toolbar select{width:100%}.toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.toolbar select{min-width:0;font-size:13px;padding:8px 4px}.toolbar label:first-child{grid-column:1/-1}.toolbar button{grid-row:3;grid-column:1}header a{font-size:14px}}
+</style>
+<main>
+<header>
+<div><small>SCHWARTZ &nbsp; / &nbsp; TEMPORAL RECONSTRUCTION</small><h1>Sundial</h1></div>
+<a href="Results/Images/Sundial.png">Open full frame ↗</a>
+</header>
+<p>Move the divider to compare the same pixels on frame 15. Use the arrow keys on the slider for finer adjustments.</p>
+<div class="toolbar">
+<label>Camera and object<select id="clip">
+<option value="object">Moving wheel</option>
+<option value="camera">Camera pan</option>
+<option value="combined">Both moving</option>
+<option value="fixed">Fixed shadows</option>
+</select></label>
+<label>Left image<select id="a"></select></label>
+<button type="button" id="swap">Swap sides ⇄</button>
+<label>Right image<select id="b"></select></label>
+<label>Magnification<select id="zoom"><option value="1">1×</option><option value="2">2×</option></select></label>
+</div>
+<figure>
+<figcaption><a id="leftlink"></a><a id="rightlink"></a></figcaption>
+<div id="stage" style="--x:50%">
+<img id="second" draggable="false" alt="">
+<img id="first" draggable="false" alt="">
+<span id="divider"></span>
+</div>
+<input id="position" type="range" min="0" max="100" step="0.5" value="50" aria-label="Percentage of left image visible">
+</figure>
+<table>
+<caption>Entire 32-frame clip · lower values are better</caption>
+<thead><tr><th>Image</th><th>Median ms</th><th>RGB error</th><th>Change error</th><th>Wheel error</th></tr></thead>
+<tbody id="metrics"></tbody>
+</table>
+<p class="note">These PNG crops come from the native renderer. The reference averages each 2 × 2 block of a 2560 × 1440 spatial frame. Scale is a percentage of the 1280 × 720 output dimensions. “Prior” uses the original resolve shader and jitter sequence. TAA means temporal anti-aliasing. Errors are mean absolute RGB differences out of 255, measured over the full frame, frame-to-frame changes and the wheel. Images shrink to fit small screens. Select a label to open its original pixels.</p>
+<div class="links"><a href="README.md">Study notes</a><a href="Results/summary.csv">Summary CSV</a><a href="Results/comparison.csv">Revision comparison</a><a href="Results/frames.csv">Frame timing</a><a href="Results/pixels.csv">Image measurements</a></div>
+</main>
+<script id="Results" src="Results/metrics.js"></script>
+<script id="Baseline" src="Baseline/metrics.js"></script>
+<script>
+const byId=id=>document.getElementById(id);
+const [a,b,clip,stage,slider,zoom]=["a","b","clip","stage","position","zoom"].map(byId);
+const modes={reference:"2× reference",spatial100:"Spatial 100%",taa100:"Temporal 100%",
+  spatial75:"Spatial 75%",taa75:"Temporal 75%",spatial50:"Spatial 50%",taa50:"Temporal 50%"};
+for (const select of [a,b]){
+  select.add(new Option(modes.reference,"reference"));
+  for (const run of ["Results","Baseline"]){
+    const group=document.createElement("optgroup");
+    group.label=run==="Baseline"?"Earlier renderer":"Current renderer";
+    for (const [value,label] of Object.entries(modes)){
+      if (value==="reference") continue;
+      const prefix=run==="Baseline"?"Previous ":"";
+      const title=prefix?"Prior "+label.replace("Temporal","TAA"):label;
+      group.append(new Option(title,prefix+value));
+    }
+    select.append(group);
+  }
+}
+a.value="spatial75"; b.value="taa75";
+function update() {
+  const title=clip.selectedOptions[0].text;
+  stage.parentElement.style.width=({fixed:800,camera:480,combined:464,object:464}[clip.value]*Number(zoom.value))+"px";
+  const table=byId("metrics");
+  table.replaceChildren();
+  for (const [select,id,label] of [[a,"first","leftlink"],[b,"second","rightlink"]]) {
+    const name=select.selectedOptions[0].text,link=byId(label),image=byId(id);
+    const run=select.value.startsWith("Previous ")?"Baseline":"Results";
+    const mode=select.value.replace("Previous ","");
+    const row=table.insertRow();
+    row.insertCell().textContent=name;
+    const scores=byId(run).metrics[clip.value+"/"+mode] || [null,null,null,null];
+    for (const score of scores) row.insertCell().textContent=score===null?"—":score.toFixed(3);
+    image.alt=name+" · "+title;
+    link.textContent=name+" ↗";
+    link.href=image.src=run+"/Images/"+clip.value+"-"+mode+".png";
+  }
+}
+function position(){stage.style.setProperty("--x",slider.value+"%")}
+for (const control of [a,b,clip,zoom]) control.addEventListener("change",update);
+byId("swap").onclick=()=>{[a.value,b.value]=[b.value,a.value];update()};
+slider.addEventListener("input",position);
+function move(e){
+  const r=stage.getBoundingClientRect();
+  slider.value=(e.clientX-r.left)*100/r.width;
+  position();
+}
+stage.onpointerdown=e=>{stage.setPointerCapture(e.pointerId);move(e)};
+stage.onpointermove=e=>{if(stage.hasPointerCapture(e.pointerId))move(e)};
+update();
+</script>
+</html>

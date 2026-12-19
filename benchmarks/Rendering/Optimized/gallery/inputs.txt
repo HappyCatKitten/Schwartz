@@ -1,0 +1,6 @@
+Scene gallery
+Modules bloom,culling,desktop,geometry,indirect,levels,radiance,reflections,renderer,scene,shadows,taa
+Resolution 1280 × 720
+Quality 2
+Actors 117
+Home camera [0.0, 2.15, 4.4, 0.0, -0.08666761, 54.0]

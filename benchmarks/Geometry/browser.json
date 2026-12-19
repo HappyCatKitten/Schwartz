@@ -1,0 +1,111 @@
+{
+  "lighting": {
+    "lit": {
+      "matte": [
+        127,
+        32,
+        8
+      ],
+      "chrome": [
+        79,
+        30,
+        7
+      ]
+    },
+    "dark": {
+      "matte": [
+        0,
+        0,
+        0
+      ],
+      "chrome": [
+        0,
+        0,
+        0
+      ]
+    },
+    "blue": {
+      "matte": [
+        2,
+        36,
+        56
+      ],
+      "chrome": [
+        3,
+        69,
+        92
+      ]
+    }
+  },
+  "geometry": {
+    "pixels": 1296000,
+    "offline": {
+      "models": 2,
+      "instances": 60,
+      "sourceTriangles": 6598806,
+      "triangles": 165487,
+      "calls": 120,
+      "pages": 226,
+      "tested": 789,
+      "culled": 3,
+      "fallbacks": 0,
+      "limited": 225,
+      "resident": 158,
+      "gpuBytes": 6985140,
+      "requested": 0,
+      "pending": 0,
+      "uploads": 0,
+      "evictions": 0,
+      "uploadedBytes": 0,
+      "totalRead": 1629460,
+      "totalEvictions": 0,
+      "faults": 0,
+      "errorPx": 37.88344192504883,
+      "reads": 74,
+      "received": 1629460,
+      "lastError": null,
+      "budget": {
+        "pages": 384,
+        "bytes": 33554432,
+        "triangles": 280000,
+        "errorPx": 1.75,
+        "uploads": 8,
+        "transferBytes": 1048576
+      }
+    },
+    "streamed": {
+      "models": 2,
+      "instances": 60,
+      "sourceTriangles": 6598806,
+      "triangles": 165487,
+      "calls": 120,
+      "pages": 226,
+      "tested": 789,
+      "culled": 3,
+      "fallbacks": 0,
+      "limited": 225,
+      "resident": 158,
+      "gpuBytes": 6985140,
+      "requested": 0,
+      "pending": 0,
+      "uploads": 0,
+      "evictions": 0,
+      "uploadedBytes": 0,
+      "totalRead": 1629460,
+      "totalEvictions": 0,
+      "faults": 0,
+      "errorPx": 37.88344192504883,
+      "reads": 70,
+      "received": 1629460,
+      "lastError": null,
+      "budget": {
+        "pages": 384,
+        "bytes": 33554432,
+        "triangles": 280000,
+        "errorPx": 1.75,
+        "uploads": 8,
+        "transferBytes": 1048576
+      }
+    }
+  }
+}

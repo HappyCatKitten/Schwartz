@@ -1,0 +1,27 @@
+[package]
+name = "schwartz-rendering-study"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "rendering-study"
+path = "bench.rs"
+
+[features]
+default = ["radiance"]
+radiance = ["schwartz/radiance"]
+relay = ["radiance", "schwartz/showcase"]
+court = ["schwartz/finishes", "schwartz/skies", "schwartz/shadow_pages"]
+
+[dependencies]
+schwartz = { path = "../..", default-features = false, features = [
+    "desktop", "levels", "reflections", "indirect", "shadows", "taa", "bloom"
+] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+panic = "abort"

@@ -1,0 +1,12 @@
+Sat Dec 19 15:16:37 UTC 2026
+Linux 7.0.0-43-generic x86_64
+model name	: AMD Ryzen 7 PRO 6850U with Radeon Graphics
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+Python 3.14.4
+aa878b9275d7b9371832ad20a414aa7ad841b47d8cedd6b7487be0f9aa30443f  gallery.scw
+99cc30d1df8375521cd88803bb2f2d674b673c77533564059229dbb0c9f3842d  optimized-gallery
+49ae098fd490006a99c56d97f534e23398b4c63a8c56f3dd63ed5ea802f7edd4  optimized-relay
+Pre-run GPU busy  0%
+Renderer  AMD Radeon Graphics (radeonsi, rembrandt, ACO, DRM 3.64, 7.0.0-43-generic)
+Renderer  AMD Radeon Graphics (radeonsi, rembrandt, ACO, DRM 3.64, 7.0.0-43-generic)
+Sat Dec 19 15:17:12 UTC 2026

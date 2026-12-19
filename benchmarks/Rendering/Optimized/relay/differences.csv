@@ -1,0 +1,6 @@
+a,b,region,pixels,changed,changed_ge_8,mae,p95_max,max
+orbit-off-000,orbit-on-000,full,921600,213636,29461,0.809336,6,52
+orbit-off-045,orbit-on-045,full,921600,167817,1608,0.303865,3,45
+orbit-off-090,orbit-on-090,full,921600,741,0,0.000402,0,3
+orbit-off-135,orbit-on-135,full,921600,81051,661,0.100340,1,42
+orbit-off-179,orbit-on-179,full,921600,209593,27143,0.778269,6,44

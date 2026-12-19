@@ -1,0 +1,140 @@
+timing 2026-12-19 15:33:04 UTC
+Renderer  AMD Radeon Graphics (radeonsi, rembrandt, ACO, DRM 3.64, 7.0.0-43-generic)
+Modules  bloom,culling,desktop,finishes,geometry,indirect,levels,reflections,renderer,scene,shadow_pages,shadows,skies,taa,upscale
+Output  1280x720   Quality  2   Frames per clip  32   Warmup  24   Timing rounds  3
+Round 1 fixed spatial100 p50 3.395 ms
+Round 1 fixed taa100 p50 3.427 ms
+Round 1 fixed spatial75 p50 2.147 ms
+Round 1 fixed taa75 p50 2.401 ms
+Round 1 fixed spatial50 p50 1.397 ms
+Round 1 fixed taa50 p50 1.508 ms
+Round 1 camera taa100 p50 3.549 ms
+Round 1 camera spatial100 p50 3.265 ms
+Round 1 camera taa50 p50 1.573 ms
+Round 1 camera spatial50 p50 1.469 ms
+Round 1 camera taa75 p50 2.343 ms
+Round 1 camera spatial75 p50 2.354 ms
+Round 1 object spatial50 p50 1.379 ms
+Round 1 object taa50 p50 1.521 ms
+Round 1 object spatial100 p50 3.280 ms
+Round 1 object taa100 p50 3.455 ms
+Round 1 object spatial75 p50 2.326 ms
+Round 1 object taa75 p50 2.314 ms
+Round 1 combined taa50 p50 1.532 ms
+Round 1 combined spatial50 p50 1.421 ms
+Round 1 combined taa75 p50 2.345 ms
+Round 1 combined spatial75 p50 2.218 ms
+Round 1 combined taa100 p50 3.609 ms
+Round 1 combined spatial100 p50 3.295 ms
+Round 1 jump spatial75 p50 2.429 ms
+Round 1 jump taa75 p50 2.434 ms
+Round 1 jump spatial50 p50 1.426 ms
+Round 1 jump taa50 p50 1.501 ms
+Round 1 jump spatial100 p50 3.309 ms
+Round 1 jump taa100 p50 3.544 ms
+Round 2 fixed taa100 p50 3.568 ms
+Round 2 fixed spatial100 p50 3.210 ms
+Round 2 fixed taa50 p50 1.499 ms
+Round 2 fixed spatial50 p50 1.418 ms
+Round 2 fixed taa75 p50 2.490 ms
+Round 2 fixed spatial75 p50 2.242 ms
+Round 2 camera spatial50 p50 1.423 ms
+Round 2 camera taa50 p50 1.650 ms
+Round 2 camera spatial100 p50 3.242 ms
+Round 2 camera taa100 p50 3.590 ms
+Round 2 camera spatial75 p50 2.397 ms
+Round 2 camera taa75 p50 2.391 ms
+Round 2 object taa50 p50 1.511 ms
+Round 2 object spatial50 p50 1.375 ms
+Round 2 object taa75 p50 2.426 ms
+Round 2 object spatial75 p50 2.148 ms
+Round 2 object taa100 p50 3.595 ms
+Round 2 object spatial100 p50 3.214 ms
+Round 2 combined spatial75 p50 2.333 ms
+Round 2 combined taa75 p50 2.409 ms
+Round 2 combined spatial50 p50 1.520 ms
+Round 2 combined taa50 p50 1.785 ms
+Round 2 combined spatial100 p50 3.366 ms
+Round 2 combined taa100 p50 3.634 ms
+Round 2 jump taa75 p50 2.580 ms
+Round 2 jump spatial75 p50 2.359 ms
+Round 2 jump taa100 p50 3.542 ms
+Round 2 jump spatial100 p50 3.548 ms
+Round 2 jump taa50 p50 2.125 ms
+Round 2 jump spatial50 p50 1.812 ms
+Round 3 fixed spatial50 p50 1.424 ms
+Round 3 fixed taa50 p50 3.274 ms
+Round 3 fixed spatial100 p50 3.365 ms
+Round 3 fixed taa100 p50 3.600 ms
+Round 3 fixed spatial75 p50 2.352 ms
+Round 3 fixed taa75 p50 2.536 ms
+Round 3 camera taa50 p50 1.778 ms
+Round 3 camera spatial50 p50 1.605 ms
+Round 3 camera taa75 p50 2.851 ms
+Round 3 camera spatial75 p50 2.763 ms
+Round 3 camera taa100 p50 3.801 ms
+Round 3 camera spatial100 p50 3.345 ms
+Round 3 object spatial75 p50 2.481 ms
+Round 3 object taa75 p50 2.628 ms
+Round 3 object spatial50 p50 1.600 ms
+Round 3 object taa50 p50 1.713 ms
+Round 3 object spatial100 p50 3.299 ms
+Round 3 object taa100 p50 3.564 ms
+Round 3 combined taa75 p50 2.380 ms
+Round 3 combined spatial75 p50 2.401 ms
+Round 3 combined taa100 p50 3.547 ms
+Round 3 combined spatial100 p50 3.491 ms
+Round 3 combined taa50 p50 1.652 ms
+Round 3 combined spatial50 p50 1.511 ms
+Round 3 jump spatial100 p50 3.373 ms
+Round 3 jump taa100 p50 3.455 ms
+Round 3 jump spatial75 p50 2.263 ms
+Round 3 jump taa75 p50 2.638 ms
+Round 3 jump spatial50 p50 1.474 ms
+Round 3 jump taa50 p50 1.536 ms
+quality 2026-12-19 15:33:28 UTC
+Renderer  AMD Radeon Graphics (radeonsi, rembrandt, ACO, DRM 3.64, 7.0.0-43-generic)
+Modules  bloom,culling,desktop,finishes,geometry,indirect,levels,reflections,renderer,scene,shadow_pages,shadows,skies,taa,upscale
+Output  1280x720   Quality  2   Frames per clip  32   Warmup  24   Timing rounds  3
+Evaluating fixed
+fixed    spatial100 MAE 3.035   PSNR 30.81   delta 1.251   wheel 14.69   revealed -
+fixed    taa100     MAE 2.552   PSNR 31.79   delta 1.375   wheel 13.14   revealed -
+fixed    spatial75  MAE 3.692   PSNR 29.25   delta 1.221   wheel 19.84   revealed -
+fixed    taa75      MAE 3.165   PSNR 30.33   delta 1.529   wheel 17.04   revealed -
+fixed    spatial50  MAE 4.688   PSNR 27.36   delta 1.234   wheel 26.89   revealed -
+fixed    taa50      MAE 4.154   PSNR 28.36   delta 1.754   wheel 23.15   revealed -
+Evaluating camera
+camera   spatial100 MAE 3.058   PSNR 30.74   delta 4.043   wheel 15.04   revealed 1.43
+camera   taa100     MAE 3.659   PSNR 30.00   delta 4.472   wheel 18.68   revealed 2.39
+camera   spatial75  MAE 3.714   PSNR 29.18   delta 4.942   wheel 20.07   revealed 5.15
+camera   taa75      MAE 4.100   PSNR 29.00   delta 5.110   wheel 21.35   revealed 4.13
+camera   spatial50  MAE 4.694   PSNR 27.37   delta 6.203   wheel 25.87   revealed 8.39
+camera   taa50      MAE 4.855   PSNR 27.53   delta 6.120   wheel 25.83   revealed 8.41
+Evaluating object
+object   spatial100 MAE 3.060   PSNR 30.77   delta 1.614   wheel 14.14   revealed 1.53
+object   taa100     MAE 2.695   PSNR 31.41   delta 1.690   wheel 18.27   revealed 2.35
+object   spatial75  MAE 3.712   PSNR 29.27   delta 1.708   wheel 18.06   revealed 2.93
+object   taa75      MAE 3.300   PSNR 30.10   delta 1.865   wheel 20.78   revealed 3.54
+object   spatial50  MAE 4.681   PSNR 27.48   delta 1.874   wheel 22.86   revealed 4.59
+object   taa50      MAE 4.268   PSNR 28.26   delta 2.137   wheel 24.35   revealed 5.70
+Evaluating combined
+combined spatial100 MAE 3.087   PSNR 30.69   delta 4.119   wheel 14.20   revealed 1.43
+combined taa100     MAE 3.718   PSNR 29.92   delta 4.601   wheel 18.23   revealed 2.21
+combined spatial75  MAE 3.742   PSNR 29.16   delta 5.036   wheel 18.40   revealed 2.68
+combined taa75      MAE 4.168   PSNR 28.90   delta 5.251   wheel 20.79   revealed 3.23
+combined spatial50  MAE 4.730   PSNR 27.34   delta 6.332   wheel 23.39   revealed 4.35
+combined taa50      MAE 4.929   PSNR 27.45   delta 6.273   wheel 24.58   revealed 5.27
+Evaluating jump
+jump     spatial100 MAE 2.900   PSNR 30.93   delta 1.176   wheel 12.36   revealed -
+jump     taa100     MAE 2.610   PSNR 31.53   delta 1.440   wheel 11.20   revealed -
+jump     spatial75  MAE 3.522   PSNR 29.36   delta 1.141   wheel 15.76   revealed -
+jump     taa75      MAE 3.263   PSNR 29.94   delta 1.616   wheel 14.30   revealed -
+jump     spatial50  MAE 4.527   PSNR 27.41   delta 1.150   wheel 21.05   revealed -
+jump     taa50      MAE 4.216   PSNR 28.00   delta 1.873   wheel 18.83   revealed -
+Evaluating forced
+forced   spatial100 MAE 2.900   PSNR 30.93   delta 1.176   wheel 12.36   revealed -
+forced   taa100     MAE 2.610   PSNR 31.53   delta 1.440   wheel 11.20   revealed -
+forced   spatial75  MAE 3.522   PSNR 29.36   delta 1.141   wheel 15.76   revealed -
+forced   taa75      MAE 3.263   PSNR 29.94   delta 1.616   wheel 14.30   revealed -
+forced   spatial50  MAE 4.527   PSNR 27.41   delta 1.150   wheel 21.05   revealed -
+forced   taa50      MAE 4.216   PSNR 28.00   delta 1.873   wheel 18.83   revealed -
