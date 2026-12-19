@@ -1,4 +1,4 @@
-![Schwartz Engine — orange endurance racer under a neon monorail](docs/media/schwartz.png)
+![Schwartz Engine — graphite widebody coupe under a neon monorail](docs/media/night-drive.png)
 
 # Schwartz Engine
 
@@ -12,7 +12,6 @@ Schwartz is an experimental, editor-free runtime. The WebAssembly and Linux play
 
 The banner is illustrated concept art. These screenshots come directly from the running engine. Select an image to inspect the full frame.
 
-[![Slipstream running at 75% resolution, with the reconstruction inspector open](docs/media/slipstream.png)](docs/media/slipstream.png)
 
 | [Afterglow · indirect light](docs/radiance.md) | [Sundial · shadow tiles](docs/shadow_pages.md) |
 | --- | --- |
