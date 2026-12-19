@@ -9,6 +9,8 @@ use crate::scene::{
 use crate::visibility::{List, View, Visibility};
 
 mod lights;
+#[cfg(feature = "probes")]
+pub mod probes;
 #[cfg(feature = "texture_stream")]
 pub(crate) mod tiles;
 
@@ -34,6 +36,10 @@ macro_rules! shader {
 
 fn setup_programs() {
     let common = shader!("frame.glsl");
+    #[cfg(feature = "weather")]
+    let common_weather = [common, "\n", shader!("weather.glsl"), "\n"].concat();
+    #[cfg(feature = "weather")]
+    let common = common_weather.as_str();
     let sky = [
         #[cfg(feature = "worlds")]
         shader!("aurora.glsl"),
@@ -46,6 +52,18 @@ fn setup_programs() {
     ]
     .concat();
     let environment = sky.as_str();
+    #[cfg(feature = "probes")]
+    let probenv = [environment, "\n", shader!("probe.glsl")].concat();
+    #[cfg(feature = "probes")]
+    let lighting = probenv.as_str();
+    #[cfg(not(feature = "probes"))]
+    let lighting = environment;
+    #[cfg(feature = "contact_shadows")]
+    let contactenv = [lighting, "\n", shader!("contact.glsl")].concat();
+    #[cfg(feature = "contact_shadows")]
+    let compose = contactenv.as_str();
+    #[cfg(not(feature = "contact_shadows"))]
+    let compose = lighting;
     let screen = [common, shader!("screen.vert")].concat();
     #[cfg(feature = "particles")]
     gpu::program(
@@ -53,8 +71,18 @@ fn setup_programs() {
         &[common, shader!("particles.vert")].concat(),
         &[common, shader!("particles.frag")].concat(),
     );
+    #[cfg(feature = "probes")]
+    gpu::program(
+        probes::PROGRAM,
+        &[common, shader!("probe.vert")].concat(),
+        &[common, shader!("probe.frag")].concat(),
+    );
     let mesh = shader!("mesh.vert");
     let material = shader!("geometry.frag");
+    #[cfg(feature = "coatings")]
+    let coated = [shader!("coatings.glsl"), "\n", material].concat();
+    #[cfg(feature = "coatings")]
+    let material = coated.as_str();
     let geometry = |id, variant: &str| {
         gpu::program(
             id,
@@ -76,12 +104,12 @@ fn setup_programs() {
         &[common, shader!("shadow.frag")].concat(),
     );
     for (id, extra, src) in [
-        (LIGHTING, environment, shader!("lighting.frag")),
+        (LIGHTING, lighting, shader!("lighting.frag")),
         #[cfg(feature = "indirect")]
         (INDIRECT, "", shader!("indirect.frag")),
         #[cfg(feature = "volumetrics")]
         (SCATTER, environment, shader!("scatter.frag")),
-        (COMPOSE, environment, shader!("composite.frag")),
+        (COMPOSE, compose, shader!("composite.frag")),
         #[cfg(all(feature = "taa", not(feature = "upscale")))]
         (TEMPORAL, "", shader!("temporal.frag")),
         #[cfg(feature = "upscale")]
@@ -143,6 +171,12 @@ pub struct RenderInput<'a> {
 
 pub struct Renderer {
     pub visibility: Visibility,
+    #[cfg(feature = "weather")]
+    pub weather: crate::weather::Weather,
+    #[cfg(feature = "probes")]
+    pub probe: probes::Capture,
+    #[cfg(feature = "contact_shadows")]
+    pub contacts_enabled: bool,
     #[cfg(feature = "texture_stream")]
     tiles: tiles::State,
     #[cfg(feature = "radiance")]
@@ -304,6 +338,12 @@ impl Renderer {
             #[cfg(feature = "upscale")]
             motion: Default::default(),
             visibility,
+            #[cfg(feature = "weather")]
+            weather: crate::weather::Weather::from_settings(&scene.settings),
+            #[cfg(feature = "probes")]
+            probe: Default::default(),
+            #[cfg(feature = "contact_shadows")]
+            contacts_enabled: true,
             #[cfg(feature = "texture_stream")]
             tiles: Default::default(),
             aurora: scene.preset == Some(4),
@@ -342,6 +382,8 @@ impl Renderer {
     }
     /// Restart the jitter sequence and all amortized refresh intervals.
     pub fn rewind(&mut self) {
+        #[cfg(feature = "weather")]
+        self.weather.rewind();
         #[cfg(feature = "radiance")]
         self.radiance.rewind();
         #[cfg(feature = "shadow_pages")]
@@ -353,9 +395,13 @@ impl Renderer {
     }
     pub fn invalidate(&mut self) {
         self.invalidate_sun = true;
+        #[cfg(feature = "probes")]
+        self.probe.invalidate();
         self.reset = true;
     }
     pub fn update_scene(&mut self, scene: &mut Scene, scatter: bool) {
+        #[cfg(feature = "weather")]
+        self.weather.sync_scene(&scene.settings);
         self.aurora = scene.preset == Some(4);
         #[cfg(feature = "wildlife")]
         if scene.preset == Some(0) {
@@ -541,16 +587,21 @@ impl Renderer {
         } else {
             M4::IDENTITY
         };
+        #[cfg(feature = "upscale")]
+        if self.motion.camera(*camera, o.taa) {
+            self.reset = true;
+        }
+        #[cfg(feature = "weather")]
+        let weather = self.weather.sample(s, time, eye, q, self.reset);
+        #[cfg(feature = "weather")]
+        let water = weather.water;
+        #[cfg(not(feature = "weather"))]
         let water = if cfg!(feature = "water") {
             s[WATER_ON]
         } else {
             0.
         };
         let reflect = water > 0.5 && q > 0 && eye.y > s[WATER] && ahead.y < 0.82;
-        #[cfg(feature = "upscale")]
-        if self.motion.camera(*camera, o.taa) {
-            self.reset = true;
-        }
         let history = if self.reset || !o.taa { 0. } else { 0.875 };
         let mut frame = Frame {
             clip,
@@ -565,6 +616,8 @@ impl Renderer {
                 .with(s[AMBIENT]),
             sky: [s[SKY], s[CLOUDS], s[WIND], 1.],
             air: [s[FOG], s[FOG_HEIGHT], s[HAZE], s[MIST]],
+            #[cfg(feature = "weather")]
+            weather: weather.uniforms,
             lake: [s[WATER], s[WAVES], water, reflect as u32 as f32],
             water_color: [s[WATER_RED], s[WATER_GREEN], s[WATER_BLUE], s[MOTES]],
             grade: [s[EXPOSURE], s[CONTRAST], s[SATURATION], s[VIGNETTE]],
@@ -597,6 +650,8 @@ impl Renderer {
         };
         local_lights(&mut frame, actors, transforms, hidden, time);
         lights::bin(&mut frame);
+        #[cfg(feature = "weather")]
+        crate::weather::bin_mist(&mut frame);
         #[cfg(feature = "radiance")]
         {
             self.radiance.update(actors, transforms, hidden, &mut frame);
@@ -605,6 +660,10 @@ impl Renderer {
             }
         }
         self.visibility.begin(actors, transforms, hidden);
+        #[cfg(feature = "contact_shadows")]
+        if self.contacts_enabled {
+            self.visibility.contacts(&mut frame, eye);
+        }
         #[cfg(feature = "wildlife")]
         if let Some(flock) = self.flock.as_mut() {
             for (slot, mesh, transforms) in flock.sample(time, eye) {
@@ -708,6 +767,8 @@ impl Renderer {
         } else {
             None
         };
+        #[cfg(feature = "probes")]
+        let captures = self.probe.prepare(&mut self.visibility, &mut frame, eye, q);
         self.stats = Stats {
             visible: primary.visible,
             objects: self.visibility.total,
@@ -717,6 +778,10 @@ impl Renderer {
             ..Stats::default()
         };
         gpu::submit(&frame, &self.visibility.instances);
+        #[cfg(feature = "probes")]
+        for (face, list) in captures {
+            self.draw(probes::PROGRAM, 31, 0, face as f32, &list);
+        }
         for (i, list) in shadows.iter().enumerate() {
             if let Some(draws) = list {
                 self.draw(SHADOW, 4 + i as u32, gpu::DEPTH_ONLY, i as f32, draws);
@@ -752,11 +817,7 @@ impl Renderer {
             0
         };
         #[cfg(feature = "weather")]
-        let motes = if water > 1.5 && s[MOTES] > 0. {
-            ([1600., 4200., 8600., 14300.][q as usize] * s[MOTES].min(2.)) as usize
-        } else {
-            motes
-        };
+        let motes = weather.rain_particles.unwrap_or(motes);
         let particles = motes + 28 * self.splash_count;
         if cfg!(feature = "particles") && particles > 0 && o.debug == 0 {
             gpu::pass(

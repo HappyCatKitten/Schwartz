@@ -14,7 +14,12 @@ function makeStudy(e){
     const laneWidth=3.55,course=[0,-1,0,1,1,-1,0,-1,1,0,-1,1];
     const gates=course.map((x,i)=>({x:x*laneWidth,d:(i+.70)*car.total/course.length}));
     const original=e.actors.length;
-    let lastRail=-1;
+    let lastRail=-1,firstWeather=true;
+    const weather=[
+        {rain:.82,wetness:1,clouds:.82,mist:.54,wind:[1.2,.35]},
+        {rain:0,wetness:.96,clouds:.45,mist:.25,wind:[.64,-.42]},
+        {rain:0,wetness:0,clouds:.14,mist:.095,wind:[.2,-.11]}
+    ];
     const trains=e.actors.flatMap((a,i)=>a[0]>=49201&&a[0]<=49248?[[i,a[7]*Math.PI/180]]:[]);
     let elapsed=0,trial=false,done=false,next=0,hits=0,lane=0,light=true,kmh=0,notice=0,miss=false;
     function placeGates(){
@@ -137,9 +142,9 @@ function makeStudy(e){
         modes:['Rain','Wet','Dry'],views,heading:'Night circuit',cta:'Drive',className:'night',
         zoom:[.52,1.55],minY:.22,tilt:[-.78,1.23],maxPixels:2660000,
         mode(i){
-            e.settings[38]=i===2?0:2;
-            e.settings[39]=i===0?1.65:0;
-            e.updateSettings();e.setRenderScale(+scale.value);
+            e.setWeather(weather[i],firstWeather?0:1.6);
+            firstWeather=false;
+            e.setRenderScale(+scale.value);
         },
         play(on){if(done&&on)window.lab.play(false)},
         tick(dt,t,index){

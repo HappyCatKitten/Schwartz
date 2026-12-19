@@ -28,6 +28,16 @@ layout(std140) uniform Globals {
 // @if texture_stream
     vec4 uTiled;
 // @end
+// @if weather
+    vec4 uWeather, uWeatherWind, uWeatherFlow, uWeatherMotion;
+    uvec4 uMistLights[32];
+// @end
+// @if probes
+    vec4 uProbe, uProbeFaces[6];
+// @end
+// @if contact_shadows
+    vec4 uContacts[25];
+// @end
 };
 uniform vec4 uPass;
 const float PI = 3.14159265359;

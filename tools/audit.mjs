@@ -52,6 +52,8 @@ const exportsByModule = {
     renderer: ["init", "frame", "transfer", "read_scene", "make_actor", "set_actor", "set_actors",
         "settings", "elevation", "rewind_effects", "modules_ptr", "modules_len"],
     occlusion: ["set_occlusion", "occlusion_stats"],
+    weather: ["weather_control", "weather_state"], probes: ["set_probe", "probe_stats"],
+    contact_shadows:["set_contact_shadows"],
     partition: ["wp_directory", "wp_mount", "wp_unmount", "wp_config", "wp_requests", "wp_pending",
         "wp_reply", "wp_find", "wp_edit", "wp_save", "wp_restore", "wp_stats"],
     texture_stream: ["vt_directory", "vt_validate", "vt_mount", "vt_unmount", "vt_config",
@@ -304,6 +306,11 @@ async function checkRenderer() {
         DEPTH_BUFFER_BIT: 256, COLOR_BUFFER_BIT: 16384,
         clear(mask) {
             if (!scissorEnabled) return;
+            if (mask===(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)) {
+                assert(has("probes") && framebuffer === engine.device.targets[31].fbo, "Unexpected partial colour clear");
+                assert.deepEqual(scissor,viewport,"Probe clear rectangles");
+                return;
+            }
             assert.equal(mask, gl.DEPTH_BUFFER_BIT, "Atlas clears must touch only depth");
             assert.deepEqual(scissor, viewport, "Shadow atlas viewport/scissor mismatch");
             tileClears.push([framebuffer, scissor]);
@@ -430,7 +437,8 @@ async function checkRenderer() {
         play: "gameplay", loadLevel: "levels", importModel: "models", preset: "worlds",
         mountGeometry: "virtual_geometry", geometryStats: "virtual_geometry", setGeometryBudget: "virtual_geometry",
         setGeometryMode: "virtual_geometry", setRenderScale: "upscale", setRadiance: "radiance",
-        setShadowPages: "shadow_pages",
+        setShadowPages: "shadow_pages", setWeather: "weather", weatherState: "weather",
+        setProbe: "probes", probeStats: "probes", setContactShadows: "contact_shadows",
     })) assert.equal(typeof engine[name] === "function", has(module), "SDK " + name);
 
     assert.equal(typeof engine.lightingStats === "function", advanced, "SDK lightingStats");
@@ -440,14 +448,14 @@ async function checkRenderer() {
         .sort((a, b) => a - b);
     const programIds = expected({
         renderer: [3, 6, 9, 11], water: [1], shadows: [2], indirect: [4], volumetrics: [5],
-        taa: [7], bloom: [8], terrain: [10], flora: [12], particles: [13],
+        taa: [7], bloom: [8], terrain: [10], flora: [12], particles: [13], probes: [14],
     });
     const targetIds = expected({
         renderer: [6, 11, 19], shadows: [4, 5, 20], indirect: [10], volumetrics: [13],
-        bloom: [14, 15, 16], taa: [17, 18], water: [21, 22], shadow_pages: [27],
+        bloom: [14, 15, 16], taa: [17, 18], water: [21, 22], shadow_pages: [27], probes: [31],
     });
     const extraTextures = expected({ textures: [0, 1], skies: [2], flora: [3], renderer: [7, 8, 9],
-        water: [23, 24, 25], radiance: [26], texture_stream: [28, 29] });
+        water: [23, 24, 25], radiance: [26], texture_stream: [28, 29], probes: [32] });
     const textureIds = [...targetIds, ...extraTextures].sort((a, b) => a - b);
     assert.deepEqual(ids(programs), programIds, "Compiled programs");
     const sources = programs.map(p => p.handle.source).join("\n");
@@ -459,14 +467,14 @@ async function checkRenderer() {
         flora: "sampler2DArray t3;", terrain: "#define LAND_ONLY", shadows: "float compareShadow(",
         water: "vec3 waterNormal(", reflections: "vec4 traceReflection(", indirect: "vec4 filterIndirect(",
         volumetrics: "sampler2D t13;", bloom: "sampler2D t16;", taa: "sampler2D t19;", particles: "flat out vec4 vEnergy;",
-        weather: "float pool=",
+        weather: "float pool=", probes: "sampler2D t31;", contact_shadows: "float contactVisibility(", coatings: "void coatSurface(",
     })) {
         assert.equal(sources.includes(needle), has(module), "Submitted GLSL for " + module);
         assert.equal(wasm.includes(needle), has(module), "Embedded GLSL for " + module);
     }
     assert.equal(sources.includes("Sample terrain("), has("textures") && has("terrain"), "Nested terrain shader gate");
 
-    for (const [slot, feature] of [[26, "radiance"], [27, "shadow_pages"]])
+    for (const [slot, feature] of [[26, "radiance"], [27, "shadow_pages"], [31,"probes"]])
         assert.equal(programs[3].samplers.includes(slot), has(feature), "Lighting texture slot " + slot);
     for (const slot of [28, 29])
         assert.equal(programs[11].samplers.includes(slot), has("texture_stream"), "Texture stream sampler " + slot);
@@ -497,7 +505,7 @@ async function checkRenderer() {
     // Keys are program IDs in src/render.rs. Target zero is the visible canvas.
     const outputs = {
         1: [22], 2: [4, 5, 20, 27], 3: [11, 21], 4: [10], 5: [13], 6: [19], 7: [17, 18],
-        8: [14, 15, 16], 9: [0], 10: [6], 11: [6], 12: [6], 13: [19],
+        8: [14, 15, 16], 9: [0], 10: [6], 11: [6], 12: [6], 13: [19], 14: [31],
     };
     let scale = has("upscale") ? 75 : 100;
     function frame() {
@@ -517,6 +525,12 @@ async function checkRenderer() {
             const shadow = [4, 5, 20, 27].includes(id);
             for (const slot of targets[id].slots) {
                 assert.deepEqual(engine.device.textures[slot].storage.slice(2), [width, height], "Attachment " + slot);
+            }
+            if(id===31){
+                assert.equal(format,5);
+                const side=engine.probeStats().side;
+                assert.deepEqual([width,height],[3*side,2*side]);
+                continue;
             }
             assert.equal(format, shadow ? 2 : [6, 22].includes(id) ? 3 : 1, "Target format " + id);
             if (shadow) assert(width === height && width > 0, "Invalid shadow map");
@@ -578,7 +592,7 @@ async function checkRenderer() {
             assert(samplers.length <= 16, "Sampler budget exceeded for pass " + id);
             for (const slot of targets[out]?.slots ?? [])
                 assert(!bindings.includes(engine.device.textures[slot]), "Texture feedback on t" + slot + " in " + id);
-            for (const slot of [26, 27, 28, 29]) {
+            for (const slot of [26, 27, 28, 29, 31]) {
                 const unit = samplers.indexOf(slot);
                 if (unit >= 0) assert.equal(bindings[unit], engine.device.textures[slot], "Wrong sampler " + slot);
             }
@@ -587,6 +601,36 @@ async function checkRenderer() {
         assert(submissions.at(-1)?.[0] === programs[9].handle, "Frame did not reach the canvas");
     }
     if (exercisePages) await checkPages(engine, frame);
+    if(has("weather")){
+        assert.throws(()=>engine.setWeather({rain:-.1}),RangeError);
+        assert.throws(()=>engine.setWeather({wind:[0,Infinity]}),RangeError);
+        assert.throws(()=>engine.setWeather({mist:.5},-1),RangeError);
+        engine.setWeather({rain:0,wetness:1,mist:0,clouds:.25,wind:[-1,2]});
+        frame();
+        assert.equal(engine.weatherState().rain,0);
+        engine.setWeather({rain:1},.05);
+        frame();
+        const rain=engine.weatherState().rain;
+        assert(rain>0&&rain<1,"Weather transition did not advance");
+        engine.setWeather(null);
+    }
+    if(has("contact_shadows")){
+        assert.throws(()=>engine.setContactShadows(1),TypeError);
+        engine.setContactShadows(false); frame(); engine.setContactShadows(true);
+    }
+    if(has("probes")){
+        const a=engine.createActor(0,engine.camera.slice(0,3));
+        a[2]|=8|32;
+        engine.addActor(a); engine.updateActors();
+        assert.throws(()=>engine.setProbe(1),TypeError);
+        engine.setProbe(true);frame();
+        assert.equal(engine.probeStats().faces,6,"Initial probe faces");
+        frame();
+        assert.equal(engine.probeStats().faces,0,"Probe cache reuse");
+        engine.setProbe(false);frame();
+        assert.equal(engine.probeStats().active,false);
+        engine.setProbe(true);
+    }
     frame();
     frame(); // temporal history and cached passes
     if (has("shadow_pages")) {

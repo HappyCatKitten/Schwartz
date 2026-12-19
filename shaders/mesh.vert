@@ -8,6 +8,10 @@ layout(location=6) in vec4 row2;
 layout(location=7) in vec4 tintId;
 layout(location=8) in vec4 params;
 out vec3 worldPos;
+// @if coatings
+out vec3 coatPos;
+out vec3 coatNormal;
+// @end
 out vec3 geometricNormal;
 out vec2 st;
 out vec3 vertexColor;
@@ -26,6 +30,10 @@ void main() {
     gl_Position=uClip*vec4(position,1.);
 #else
     vec4 p=vec4(position,1.);
+// @if coatings
+    coatPos=position;
+    coatNormal=normal;
+// @end
     vec3 wp=vec3(dot(row0,p),dot(row1,p),dot(row2,p));
     style=tintStyle.w;
     st=texcoord;

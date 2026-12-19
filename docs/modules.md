@@ -82,7 +82,10 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `finishes` | renderer | Procedural plaster, limestone, patina and sandstone using [negative texture layers](actors.md) |
 | `skies` | renderer | Two photographic skies |
 | `water` | renderer | Lake, planar reflection and ripples |
-| `weather` | water, particles | [Rain streaks and a reflective film over a flat road](nightshift.md) |
+| `weather` | water, particles | [Controllable rain, clouds, wind, wet pavement and mist](weather.md) |
+| `probes` | renderer | [Cached local scene reflections](local_lighting.md) centred on a moving actor |
+| `contact_shadows` | renderer | [Near-ground occlusion](local_lighting.md) for marked bodies and wheels |
+| `coatings` | renderer | [Paint and tinted glazing](local_lighting.md) with object-space detail and optional rain beads |
 | `shadows` | renderer | Cached static cascades and moving shadow map |
 | `indirect` | renderer | Screen-space ambient occlusion and secondary light approximation |
 | `reflections` | renderer | Screen-space reflections on glossy surfaces |

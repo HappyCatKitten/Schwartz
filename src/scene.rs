@@ -37,6 +37,14 @@ use kind::*;
 pub const HIDDEN: u32 = 1;
 pub const LOCKED: u32 = 2;
 pub const NO_SHADOW: u32 = 4;
+/// Centre a local scene capture on this actor and exclude it from the capture.
+pub const PROBE_ANCHOR: u32 = 8;
+/// Exclude part of a moving assembly from the reflection capture.
+pub const PROBE_OMIT: u32 = 16;
+/// Cast a soft near-ground shadow using the mesh bounds.
+pub const CONTACT_SHADOW: u32 = 32;
+/// Use a narrow contact patch with a local X axle (e.g. a tyre).
+pub const ROLLER: u32 = 64;
 pub const GHOST: u32 = 0;
 pub const FIXED: u32 = 1;
 pub const DYNAMIC: u32 = 2;

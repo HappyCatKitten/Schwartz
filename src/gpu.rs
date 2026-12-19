@@ -50,6 +50,7 @@ pub const COLOR: u32 = 1;
 pub const SHADOW: u32 = 2;
 pub const G_BUFFER: u32 = 3;
 pub const COLOR8: u32 = 4;
+pub const CAPTURE: u32 = 5;
 pub const GEOMETRY: u32 = 1;
 pub const DEPTH_ONLY: u32 = 2;
 pub const MIRROR: u32 = 4;
@@ -101,6 +102,12 @@ pub struct Frame {
     pub shadow_pages: crate::shadow_pages::PageTable,
     #[cfg(feature = "texture_stream")]
     pub tiled: [f32; 4],
+    #[cfg(feature = "weather")]
+    pub weather: crate::weather::Uniforms,
+    #[cfg(feature = "probes")]
+    pub probe: crate::render::probes::Uniforms,
+    #[cfg(feature = "contact_shadows")]
+    pub contacts: [[f32; 4]; 25],
 }
 
 #[repr(C)]

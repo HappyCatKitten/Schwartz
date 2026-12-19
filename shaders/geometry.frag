@@ -231,6 +231,9 @@ void main() {
     if(uLake.z>1.5 && p.y<uLake.x-0.001) discard;
 // @end
 #endif
+// @if coatings
+    vec3 coX=dFdx(coatPos),coY=dFdy(coatPos);
+// @end
     vec3 n=unit(geometricNormal);
     vec3 base=colorId.rgb*vertexColor;
     float rough=surface.x, metal=surface.y, glow=surface.z;
@@ -291,7 +294,8 @@ void main() {
 #endif
 // @end
 #if defined(SOLID_ONLY) || defined(MIRROR_PASS)
-    if(style==0.) {
+    if(style==0. || style==8. || style==9.) {
+        if(style!=0.)glow=0.;
 // @if texture_stream
         if(surface.w == -6. && uTiled.x>0.)
             base*=streamedColor(st,stx,sty);
@@ -323,6 +327,12 @@ void main() {
                 base*=1.-0.32*wet;
                 rough=mix(rough,0.17,wet);
             }
+        }
+// @end
+// @if coatings
+        if(style==9. && any(lessThan(vertexColor,vec3(.999))))base=vertexColor;
+        if(style==8. || style==9.) {
+            coatSurface(style==9.,dx,dy,coX,coY,n,base,rough,metal);
         }
 // @end
     } else if(style>0.) {

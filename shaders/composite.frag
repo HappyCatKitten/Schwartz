@@ -61,10 +61,10 @@ vec3 lake(vec3 ray,float surfaceDistance,float thickness) {
         vec2 st=p.xz;
         float detail=1.-smoothstep(6.,36.,surfaceDistance);
         float pool=.58*noise(st*.73)+.28*noise(st*2.7)+.14*noise(st*9.);
-        float film=smoothstep(.22,.64,pool);
+        float film=weatherFilm(st,pool);
         vec2 micro=slope(st*24.)*.37+slope(st*8.)*.22+slope(st*1.1)*.19;
-        vec2 spatter=slope(st*14.+vec2(0.,uEye.w*3.3));
-        vec2 warp=(micro*(1.-film*.68)+spatter*.086*uWater.w)*uLake.y;
+        vec2 spatter=weatherRipples(st,surfaceDistance);
+        vec2 warp=(micro*(1.-film*.68)+spatter)*uLake.y;
         vec2 q=uv+warp*vec2(.004,.027)*detail;
         vec3 reflected=vec3(0.);
         vec2 stretch=(.0015+.0072*(1.-film))*vec2(.45*warp.x,1.);
@@ -80,7 +80,11 @@ vec3 lake(vec3 ray,float surfaceDistance,float thickness) {
         float f=(.05+.95*pow5(1.-sat(-ray.y)))*(.17+.71*film);
         // Keep the first few metres slightly granular in grazing light.
         float grainy=1.+.38*detail*warp.y;
-        return mix(bed*(1.-.26*film),reflected*grainy,f*border*uLake.w);
+        float drop=dot(spatter,spatter)*film;
+        vec3 wet=mix(bed*(1.-.26*film),reflected*grainy,f*border*uLake.w);
+        // A steep ripple rim briefly catches a glint of the reflected sky.
+        wet+=drop*(.058+min(reflected,vec3(.74))*.42);
+        return mix(bed,wet,uWeather.y);
     }
 // @end
     float froth;
@@ -251,6 +255,9 @@ vec3 reflectedLight(vec3 color,vec3 p,vec3 ray,float dist,float depth) {
 // @if radiance
     if (uRadiance.w>0.)specEnv=radianceSpecular(p,n,r,rough,specEnv);
 // @end
+// @if probes
+    if(uProbe.w>0.)specEnv=localReflection(specEnv,p,r,rough);
+// @end
     return color+weight*envF*(1.-rough*0.53)*base.a*(light-specEnv);
 }
 // @end
@@ -295,6 +302,9 @@ void main() {
     }
 // @end
     if(!background) {
+// @if contact_shadows
+        if(uContacts[0].x>0. && dist<50.) color*=contactVisibility(p);
+// @end
         float transmission=transmittance(uEye.xyz,p);
         color=mix(fogColor(ray),color,transmission);
 // @if water
@@ -306,6 +316,9 @@ void main() {
         vec4 air=texture(t13,uv);
         color=mix(color,fogColor(ray),air.a)+air.rgb;
     }
+// @end
+// @if weather
+    color=weatherAir(color,uv,ray,dist);
 // @end
     if(uDebug.x>0.5) {
         vec4 m=texture(t7,uv);

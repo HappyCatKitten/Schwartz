@@ -177,11 +177,6 @@ fn asphalt() -> Mesh {
                 },
                 f,
             );
-            if j % 3 == 1 {
-                let p = at(s * 7.557, 0.141, a);
-                beam(&mut m, p, p + Y * 0.703, 0.059, TIN);
-                beam(&mut m, p + Y * 0.621, p + Y * 0.732, 0.061, ALLOY);
-            }
         }
     }
     m
@@ -333,8 +328,8 @@ fn lamp(l: &mut Level, p: V3, c: V3, energy: f32, range: f32) -> Result<(), Stri
 }
 pub(super) fn district(l: &mut Level) -> Result<(), String> {
     let mut rng = Rng(88174);
-    l.scene.actors[0].mat = mat(v(1.42, 1.62, 1.77), 0.215, 0.47);
-    l.scene.actors[1].mat = mat(v(0.086, 0.173, 0.263), 0.13, 0.35);
+    l.scene.actors[0].mat = mat(v(1.04, 1.08, 1.14), 0.208, 0.61);
+    l.scene.actors[1].mat = mat(v(0.071, 0.127, 0.173), 0.087, 0.23);
     l.scene.actors[2].mat.glow = 7.15;
     let load = |l: &mut Level, builder: fn(usize) -> Mesh| -> Result<Vec<u32>, String> {
         (0..8).map(|i| l.register(builder(i))).collect()
@@ -342,6 +337,7 @@ pub(super) fn district(l: &mut Level) -> Result<(), String> {
     let signs = load(l, signs::sign)?;
     let blocks = load(l, tower)?;
     let shops = load(l, storefront::shop)?;
+    let curbs = load(l, curb::detail)?;
     let fixtures = load(l, wires)?;
     let bus = l.register(carriage())?;
     let road = l.register(asphalt())?;
@@ -380,6 +376,21 @@ pub(super) fn district(l: &mut Level) -> Result<(), String> {
             let lane = i % 11 == 7;
             if !lane {
                 add(l, shops[x], at(9.78, 0.), bank, density, 3.17)?;
+                add(l, curbs[x], at(9.78, 0.), bank, density, 1.9)?;
+                // Light the interior independently of the street. Tight
+                // radii keep the soffit lamps from illuminating the road.
+                let inside = [
+                    v(1., 0.776, 0.457),
+                    v(0.336, 0.576, 1.),
+                    v(1., 0.67, 0.32),
+                    v(1., 0.592, 0.261),
+                    v(1., 0.81, 0.547),
+                    v(0.902, 0.207, 1.),
+                    v(0.361, 0.79, 1.),
+                    v(1., 0.594, 0.697),
+                ][x];
+                lamp(l, at(10.47, 2.52), inside, 22., 4.7)?;
+                lamp(l, at(8.67, 2.24), inside, 12., 3.91)?;
                 let high = rng.range(0.3, 1.5);
                 add(
                     l,
@@ -417,7 +428,7 @@ pub(super) fn district(l: &mut Level) -> Result<(), String> {
             } else {
                 GLOW[(i * 3 + j * 5) % 8].0
             };
-            lamp(l, at(5.25, 2.75), glow, 82., 11.)?;
+            lamp(l, at(5.75, 2.75), glow, 66., 10.)?;
             lamp(
                 l,
                 at(2.706, 6.169),

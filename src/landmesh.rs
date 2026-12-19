@@ -235,6 +235,8 @@ impl Landscape {
                     }
                     View::SunFar => 3,
                     View::MovingShadow => continue,
+                    #[cfg(feature = "probes")]
+                    View::Probe => 3,
                     View::Reflection => {
                         if dist < 20. || q == 3 {
                             1

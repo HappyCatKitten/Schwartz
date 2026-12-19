@@ -19,6 +19,10 @@ pub struct Mesh {
 #[derive(Clone, Copy)]
 pub struct Finish(pub V3, pub f32);
 pub const BASE: Finish = Finish(ONE, 0.);
+/// Gloss paint and dark, reflective glazing use object-space coordinates.
+/// These reduce to a plain tinted material in builds without coatings.
+pub const PAINT_STYLE: f32 = 8.;
+pub const GLAZING_STYLE: f32 = 9.;
 pub const STEEL: Finish = Finish(v(0.65, 0.68, 0.71), 2.);
 pub const IRON: Finish = Finish(v(0.28, 0.305, 0.325), 2.);
 pub const RUBBER: Finish = Finish(v(0.105, 0.115, 0.125), 5.);

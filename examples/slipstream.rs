@@ -49,6 +49,8 @@ fn section(a: &[[f32; 4]], z: f32) -> [f32; 3] {
 }
 #[path = "slipstream/city.rs"]
 mod city;
+#[path = "slipstream/curb.rs"]
+mod curb;
 #[path = "slipstream/razor.rs"]
 mod razor;
 #[path = "slipstream/signs.rs"]
@@ -240,6 +242,12 @@ fn build(night: bool) -> Result<Level, String> {
     {
         let mut a = Actor::new(kind, p);
         a.id = 49001 + i as u32;
+        use schwartz::scene::{CONTACT_SHADOW, PROBE_ANCHOR, PROBE_OMIT, ROLLER};
+        a.flags |= match i {
+            0 => PROBE_ANCHOR | CONTACT_SHADOW,
+            1 | 2 => PROBE_OMIT,
+            _ => PROBE_OMIT | CONTACT_SHADOW | ROLLER,
+        };
         a.body = GHOST;
         a.mat = finish;
         a.action = HOVER;

@@ -124,6 +124,8 @@ fn help() -> String {
         "  --no-radiance                   Disable world-space lighting",
         #[cfg(feature = "shadow_pages")]
         "  --no-pages                      Use the baseline cascaded shadows",
+        #[cfg(feature = "weather")]
+        "  --weather R,W,C,M,X,Z           Rain, wetness, clouds, mist (0–1) and wind X/Z (m/s)",
         "  --quality 0|1|2|3               Performance through Ultra",
         #[cfg(feature = "occlusion")]
         "  --no-occlusion                  Disable primary visibility tests behind opaque objects",
@@ -204,6 +206,8 @@ struct Config {
     #[cfg(feature = "levels")]
     asset: Option<Asset>,
     quality: u32,
+    #[cfg(feature = "weather")]
+    weather: Option<schwartz::weather::Conditions>,
     #[cfg(feature = "partition")]
     partition: partition::Options,
     #[cfg(feature = "texture_stream")]
@@ -260,6 +264,8 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Config, String> {
         #[cfg(feature = "levels")]
         asset: None,
         quality: 2,
+        #[cfg(feature = "weather")]
+        weather: None,
         #[cfg(feature = "partition")]
         partition: Default::default(),
         #[cfg(feature = "texture_stream")]
@@ -365,6 +371,29 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Config, String> {
             "--no-radiance" => c.radiance = false,
             #[cfg(feature = "shadow_pages")]
             "--no-pages" => c.pages = false,
+            #[cfg(feature = "weather")]
+            "--weather" => {
+                let err = "Expected rain,wetness,clouds,mist (0–1),windX,windZ (−32…32 m/s)";
+                let args = next()?;
+                let [rain, wetness, clouds, mist, x, z]: [f32; 6] = args
+                    .split(',')
+                    .map(str::parse)
+                    .collect::<Result<Vec<_>, _>>()
+                    .map_err(|_| err)?
+                    .try_into()
+                    .map_err(|_| err)?;
+                let weather = schwartz::weather::Conditions {
+                    rain,
+                    wetness,
+                    clouds,
+                    mist,
+                    wind: [x, z],
+                };
+                if weather.sanitized() != weather {
+                    return Err(err.into());
+                }
+                c.weather = Some(weather);
+            }
             "--quality" => {
                 c.quality = next()?
                     .parse::<u32>()
@@ -755,6 +784,10 @@ fn run() -> Result<(), String> {
     }
     e.options.width = c.width as u32;
     e.options.height = c.height as u32;
+    #[cfg(feature = "weather")]
+    if let Some(value) = c.weather {
+        e.renderer.weather.set(value);
+    }
     e.options.quality = c.quality;
     #[cfg(feature = "upscale")]
     e.renderer.set_scale(c.scale);
@@ -945,6 +978,7 @@ mod tests {
             ("--scene relay", cfg!(feature = "worlds")),
             ("--level test.scw", cfg!(feature = "levels")),
             ("--model test.obj", cfg!(feature = "models")),
+            ("--weather 1,0.5,0.45,0.2,0,-1", cfg!(feature = "weather")),
             ("--partition test.scpart", cfg!(feature = "partition")),
             ("--fly", cfg!(feature = "gameplay")),
             ("--mute", cfg!(feature = "audio")),

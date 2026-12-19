@@ -11,6 +11,8 @@ use crate::scene::{
     kind::*, Actor, Scene, Surface, DYNAMIC, HOVER, LIFT, NO_SHADOW, PATROL, PICKUP, SPIN, TARGET,
 };
 
+#[cfg(any(feature = "probes", feature = "contact_shadows"))]
+mod local;
 #[cfg(feature = "occlusion")]
 mod occlusion;
 #[cfg(feature = "occlusion")]
@@ -42,6 +44,8 @@ struct Item {
     kind: u32,
     no_shadow: bool,
     moving: bool,
+    #[cfg(any(feature = "probes", feature = "contact_shadows"))]
+    flags: u32,
     lod_seed: f32,
     #[cfg(feature = "flora")]
     morton: u32,
@@ -53,6 +57,8 @@ pub enum View {
     SunNear,
     SunFar,
     MovingShadow,
+    #[cfg(feature = "probes")]
+    Probe,
 }
 pub struct List {
     pub calls: Vec<Draw>,
@@ -316,6 +322,8 @@ impl Visibility {
             kind,
             no_shadow,
             moving: false,
+            #[cfg(any(feature = "probes", feature = "contact_shadows"))]
+            flags: 0,
             lod_seed: size.max_component(),
             #[cfg(feature = "flora")]
             morton: 0,
@@ -419,6 +427,10 @@ impl Visibility {
                 .unwrap_or_else(|| (a.pos, Quat::euler(a.rot)));
             let m = M4::trs(pos, rot, a.size);
             let mut item = self.item(a.kind, m, a.size, a.mat, a.id, a.flags & NO_SHADOW != 0);
+            #[cfg(any(feature = "probes", feature = "contact_shadows"))]
+            {
+                item.flags = a.flags;
+            }
             item.moving = a.body == DYNAMIC
                 || a.link != 0
                 || a.kind == WIND
@@ -464,6 +476,15 @@ impl Visibility {
             return None;
         }
         let d2 = (item.center - eye).len2();
+        #[cfg(feature = "probes")]
+        if view == View::Probe
+            && (item.moving
+                || item.flags & (crate::scene::PROBE_ANCHOR | crate::scene::PROBE_OMIT) != 0
+                || matches!(item.kind, GRASS | FLOWERS)
+                || d2 > sq(item.radius + 46.))
+        {
+            return None;
+        }
         let size = item.lod_seed;
         let low = quality == 0;
         let bias = match view {
@@ -471,6 +492,8 @@ impl Visibility {
             View::SunNear | View::MovingShadow => 0.52,
             View::SunFar => 0.24,
             View::Reflection => 0.38,
+            #[cfg(feature = "probes")]
+            View::Probe => 0.31,
         };
         let lod = match item.kind {
             GRASS | FLOWERS => {

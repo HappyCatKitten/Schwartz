@@ -78,3 +78,5 @@ pub mod shadow_pages;
 pub mod texture_stream;
 #[cfg(feature = "virtual_geometry")]
 pub mod virtual_geometry;
+#[cfg(feature = "weather")]
+pub mod weather;

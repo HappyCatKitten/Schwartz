@@ -272,6 +272,8 @@ pub extern "C" fn settings() -> u32 {
                 return 0;
             }
             s.copy_from_slice(&b[..WORLD_SIZE]);
+            #[cfg(feature = "weather")]
+            ctx.renderer.weather.sync_scene(s);
             let kind = (s[field::TERRAIN] as u32).min(3);
             let seed = s[field::SEED] as u32;
             let rebuild = kind != ctx.scene.ground.kind || seed != ctx.scene.ground.seed;
@@ -560,4 +562,68 @@ pub extern "C" fn occlusion_stats() {
             );
         })
     });
+}
+#[cfg(feature = "weather")]
+#[no_mangle]
+pub extern "C" fn weather_control(manual: u32, seconds: f32) {
+    with(|ctx| {
+        let w = &mut ctx.renderer.weather;
+        if manual == 0 {
+            w.follow_scene();
+            w.sync_scene(&ctx.scene.settings);
+        } else {
+            let conditions = buffer(|b| crate::weather::Conditions {
+                rain: b[0],
+                wetness: b[1],
+                clouds: b[2],
+                mist: b[3],
+                wind: [b[4], b[5]],
+            });
+            w.transition(conditions, seconds);
+        }
+        ctx.renderer.reset |= manual == 0 || seconds <= 0.;
+    })
+}
+
+#[cfg(feature = "weather")]
+#[no_mangle]
+pub extern "C" fn weather_state() {
+    let c = with(|ctx| ctx.renderer.weather.current());
+    buffer(|b| {
+        b[..6].copy_from_slice(&[c.rain, c.wetness, c.clouds, c.mist, c.wind[0], c.wind[1]])
+    });
+}
+#[cfg(feature = "probes")]
+#[no_mangle]
+pub extern "C" fn set_probe(active: u32) {
+    with(|ctx| {
+        let capture = &mut ctx.renderer.probe;
+        capture.enabled = active != 0;
+        capture.invalidate();
+        ctx.renderer.reset = true;
+    })
+}
+#[cfg(feature = "probes")]
+#[no_mangle]
+pub extern "C" fn probe_stats() {
+    let s = with(|ctx| ctx.renderer.probe.stats());
+    buffer(|b| {
+        b[..7].copy_from_slice(&[
+            s.active as u32 as f32,
+            s.side as f32,
+            s.faces as f32,
+            s.triangles as f32,
+            s.origin.x,
+            s.origin.y,
+            s.origin.z,
+        ])
+    })
+}
+#[cfg(feature = "contact_shadows")]
+#[no_mangle]
+pub extern "C" fn set_contact_shadows(active: u32) {
+    with(|ctx| {
+        ctx.renderer.contacts_enabled = active != 0;
+        ctx.renderer.reset = true;
+    })
 }

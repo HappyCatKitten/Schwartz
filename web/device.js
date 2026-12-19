@@ -249,6 +249,11 @@ class WebDevice {
             channels.forEach((place,i)=>attach(id+i,place,gl.RGBA8,gl.NEAREST));
             attach(id+3,gl.DEPTH_ATTACHMENT,gl.DEPTH_COMPONENT24,gl.NEAREST);
             gl.drawBuffers(channels);
+// @if probes
+        } else if(format===5){
+            attach(id,gl.COLOR_ATTACHMENT0,gl.RGBA8,gl.LINEAR);
+            attach(id+1,gl.DEPTH_ATTACHMENT,gl.DEPTH_COMPONENT24,gl.NEAREST);
+// @end
         } else if (format===2) {
             attach(id,gl.DEPTH_ATTACHMENT,gl.DEPTH_COMPONENT24,gl.LINEAR);
             gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);
@@ -320,6 +325,14 @@ class WebDevice {
             gl.disable(gl.BLEND);
             gl.disable(gl.CULL_FACE);
             if(!(flags&16)){
+// @if probes
+                if(out===31){
+                    const size=target.width/3,left=(x%3)*size,bottom=Math.floor(x/3)*size;
+                    gl.viewport(left,bottom,size,size);
+                    gl.enable(gl.SCISSOR_TEST);
+                    gl.scissor(left,bottom,size,size);
+                }
+// @end
 // @if shadow_pages
                 if(out===27){
                     const tile=x-2, left=(tile%8)*w, bottom=(tile>>3)*w;
@@ -332,6 +345,9 @@ class WebDevice {
                 gl.clear(gl.DEPTH_BUFFER_BIT | ((flags&2)?0:gl.COLOR_BUFFER_BIT));
 // @if shadow_pages
                 if(out===27)gl.disable(gl.SCISSOR_TEST);
+// @end
+// @if probes
+                if(out===31)gl.disable(gl.SCISSOR_TEST);
 // @end
             }
         } else {

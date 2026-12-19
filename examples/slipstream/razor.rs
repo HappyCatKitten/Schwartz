@@ -629,6 +629,11 @@ pub(super) fn shell() -> Mesh {
         Quat::euler(-X * 7.),
         GUN,
     );
+    for vert in &mut m.verts {
+        if vert.style == 0. {
+            vert.style = schwartz::mesh::PAINT_STYLE;
+        }
+    }
     m
 }
 
@@ -738,6 +743,11 @@ pub(super) fn windows() -> Mesh {
             Quat::euler(X * 13.),
             TRIM,
         );
+    }
+    for vert in &mut m.verts {
+        if vert.style == 0. {
+            vert.style = schwartz::mesh::GLAZING_STYLE;
+        }
     }
     m
 }

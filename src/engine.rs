@@ -74,6 +74,10 @@ impl Engine {
         self.unmount_partition();
         #[cfg(feature = "texture_stream")]
         self.unmount_texture();
+        #[cfg(feature = "weather")]
+        {
+            self.renderer.weather = crate::weather::Weather::from_settings(&scene.settings);
+        }
         self.scene = scene;
         self.renderer.visibility.clear_custom();
         #[cfg(feature = "radiance")]

@@ -40,7 +40,11 @@ vec3 skyColor(vec3 ray,float lod) {
     float diskWidth=0.000035+lod*lod*0.00055;
     float disk=smoothstep(1.-diskWidth,1.-0.6*diskWidth,mu);
     sky+=solar()*disk*(6./(1.+lod*lod*3.));
+// @if weather
+    return weatherSky(max(vec3(0.),sky*uSky.w),ray,lod);
+// @else
     return max(vec3(0.),sky*uSky.w);
+// @end
 }
 // @if shadows
 float compareShadow(sampler2DShadow map,vec3 p,float radius) {

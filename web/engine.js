@@ -308,6 +308,47 @@ class Schwartz {
         this.reset=true;
     }
 // @end
+// @if probes
+    setProbe(enabled){
+        this.assertActive();
+        if(typeof enabled!=="boolean")throw new TypeError("Expected a boolean.");
+        this.api.set_probe(+enabled);
+    }
+    probeStats(){
+        this.assertActive();
+        this.api.probe_stats();
+        const [active,side,faces,triangles,x,y,z]=this.buffer();
+        return {active:!!active,side,faces,triangles,origin:[x,y,z]};
+    }
+// @end
+// @if contact_shadows
+    setContactShadows(enabled){
+        this.assertActive();
+        if(typeof enabled!=="boolean")throw new TypeError("Expected a boolean.");
+        this.api.set_contact_shadows(+enabled);
+    }
+// @end
+// @if weather
+    setWeather(conditions,seconds=0) {
+        this.assertActive();
+        if(conditions===null){this.api.weather_control(0,0);return;}
+        if(!conditions||typeof conditions!=="object"||!Number.isFinite(seconds)||seconds<0)
+            throw new RangeError("Expected weather conditions and a nonnegative duration.");
+        const {rain,wetness,clouds,mist,wind}={...this.weatherState(),...conditions};
+        const levels=[rain,wetness,clouds,mist];
+        if(!levels.every(x=>Number.isFinite(x)&&x>=0&&x<=1)||
+           !Array.isArray(wind)||wind.length!==2||!wind.every(x=>Number.isFinite(x)&&Math.abs(x)<=32))
+            throw new RangeError("Use weather levels in 0–1 and [windX, windZ] in −32…32 m/s.");
+        this.buffer().set([...levels,...wind]);
+        this.api.weather_control(1,seconds);
+    }
+    weatherState(){
+        this.assertActive();
+        this.api.weather_state();
+        const [rain,wetness,clouds,mist,x,z]=this.buffer();
+        return {rain,wetness,clouds,mist,wind:[x,z]};
+    }
+// @end
     draw(dt) {
         this.assertActive();
         const b=this.buffer();

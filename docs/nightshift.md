@@ -1,8 +1,10 @@
 # Nightshift
 
-[Download the standalone game](https://github.com/HappyCatKitten/Schwartz/releases/download/v0.1.0/Nightshift.html) · [Gameplay](../examples/lab/night.js) · [Moving parts](../examples/lab/drive.js) · [Circuit generator](../examples/slipstream.rs)
+[Download the original v0.1.0 game](https://github.com/HappyCatKitten/Schwartz/releases/download/v0.1.0/Nightshift.html) · [Gameplay](../examples/lab/night.js) · [Moving parts](../examples/lab/drive.js) · [Circuit generator](../examples/slipstream.rs)
 
 ![Nightshift running in WebGL 2](media/nightshift.png)
+
+These captures show the current source, with revised car paint, street furniture, moving reflections and weather transitions. The rebuild below produces this version.
 
 Select **Drive** for a continuous lap with six cameras, or **Gate run** for a one-lap trial. There are twelve checkpoints on a 408.4 m circuit. Each missed checkpoint adds two seconds. A perfect run at 144 km/h takes 10.21 s. Steering moves between three lanes, with a limited lateral speed. This game uses an arcade motion model. It has no tyre-force or crash simulation.
 
@@ -22,7 +24,7 @@ Select **Drive** for a continuous lap with six cameras, or **Gate run** for a on
 
 JavaScript controls the car, wheels, spill lights, monorail, gates, timing and interface. The renderer consumes the same scene records as the Linux player. The game loop sends new transforms only for the moving parts. Gate scoring interpolates the car's lateral position at the moment it crosses a checkpoint, even if a single frame steps past the line.
 
-Roughness, metal and emissive materials share the same deferred lighting pass. The optional `weather` module adds a thin wet film to the water pass, perturbs the reflected scene and projects the two ends of each rain streak separately. The flat roadway uses a second reflected camera. That camera can see objects outside the main frame. Surface reflections elsewhere have the limits of screen-space tracing. Use **Rain** and **Wet** to compare movement in the droplets and puddles.
+Roughness, metal and emissive materials share a deferred lighting pass. [Weather](weather.md) blends rain, drifting cloud, local mist and pavement wetness. A reflected camera shows the underside of the car on the road. The current source adds a [local capture](local_lighting.md) to pick up signs behind the viewer on glossy paint and glass. Screen-space tracing refines the visible detail, while contact shadows follow the body and tyres. Use **Rain**, **Wet** and **Dry** to compare the droplets and puddles.
 
 ## Rebuild
 
@@ -31,7 +33,7 @@ From the repository root, run
 ```sh
 mkdir -p dist
 cargo run --release --example slipstream --features levels -- dist/night.scw --night
-python3 build.py --compact --modules finishes,weather,indirect,upscale,bloom,reflections \
+python3 build.py --compact --modules finishes,weather,indirect,upscale,bloom,reflections,contact_shadows,probes,coatings \
     --level dist/night.scw --sdk-only --sdk dist/night.mjs
 python3 examples/lab/pack.py night dist/night.mjs dist/Nightshift.html
 ```

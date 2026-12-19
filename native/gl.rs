@@ -125,7 +125,7 @@ extern "C" {
     #[cfg(any(feature = "textures", feature = "skies", feature = "flora"))]
     fn glGenerateMipmap(ty: u32);
     fn glViewport(x: i32, y: i32, w: i32, h: i32);
-    #[cfg(feature = "shadow_pages")]
+    #[cfg(any(feature = "shadow_pages", feature = "probes"))]
     fn glScissor(x: i32, y: i32, w: i32, h: i32);
     #[cfg(any(feature = "texture_stream", feature = "radiance"))]
     fn glTexSubImage2D(
@@ -180,7 +180,7 @@ struct Target {
     format: u32,
 }
 struct Device {
-    textures: [Id; 32],
+    textures: [Id; 33],
     targets: [Target; 32],
     programs: [Program; 16],
     meshes: Vec<Geometry>,
@@ -191,7 +191,7 @@ struct Device {
 impl Device {
     fn new() -> Self {
         Self {
-            textures: [0; 32],
+            textures: [0; 33],
             targets: [Target::default(); 32],
             programs: Default::default(),
             meshes: Vec::new(),
@@ -481,13 +481,17 @@ pub(crate) unsafe fn target(id: u32, width: u32, height: u32, format: u32) {
         f.width = w;
         f.height = h;
         f.format = format;
-        assert!(slot + if format == super::G_BUFFER { 4 } else { 1 } <= d.textures.len());
-        f.count = if format == super::G_BUFFER { 4 } else { 1 };
+        f.count = match format {
+            super::G_BUFFER => 4,
+            super::CAPTURE => 2,
+            _ => 1,
+        };
+        assert!(slot + f.count <= d.textures.len());
         glGenFramebuffers(1, &mut f.name);
         glBindFramebuffer(FRAMEBUFFER, f.name);
         glGenTextures(f.count as i32, d.textures[slot..].as_mut_ptr());
         for i in 0..f.count {
-            let depth = format == super::SHADOW || i == 3;
+            let depth = format == super::SHADOW || i == 3 || (format == super::CAPTURE && i == 1);
             let name = d.textures[slot + i];
             glBindTexture(TEXTURE, name);
             let (internal, external, ty, place) = if depth {
@@ -631,6 +635,15 @@ pub(crate) unsafe fn pass(shader: u32, target: u32, flags: u32, x: f32, y: f32, 
             glEnable(0x0C11); // GL_SCISSOR_TEST protects other cached pages.
             glScissor(left, bottom, side, side);
         }
+        #[cfg(feature = "probes")]
+        if target == 31 {
+            let face = x as i32;
+            let side = f.width / 3;
+            let (left, bottom) = (face % 3 * side, face / 3 * side);
+            glViewport(left, bottom, side, side);
+            glEnable(0x0C11);
+            glScissor(left, bottom, side, side);
+        }
         let p = &d.programs[shader as usize];
         glUseProgram(p.name);
         glUniform4f(p.param, x, y, z, w);
@@ -658,8 +671,8 @@ pub(crate) unsafe fn pass(shader: u32, target: u32, flags: u32, x: f32, y: f32, 
                     0x4100
                 });
             }
-            #[cfg(feature = "shadow_pages")]
-            if target == 27 {
+            #[cfg(any(feature = "shadow_pages", feature = "probes"))]
+            if target == 27 || target == 31 {
                 glDisable(0x0C11);
             }
         } else {

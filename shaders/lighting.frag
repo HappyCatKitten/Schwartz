@@ -53,6 +53,9 @@ void main() {
     float a2=sq(sq(max(0.08,rough)));
     bool foliage=abs(meta.a*255.-1.)<0.5;
     float vis=shadow(p,n);
+// @if weather
+    vis*=weatherShadow(p);
+// @end
     vec3 sun=solar();
     vec3 lit=direct(n,view,uSun.xyz,diffuse,f0,a2,nv,foliage)*sun*vis;
     float up=n.y*0.5+0.5;
@@ -76,6 +79,10 @@ void main() {
         ambient=diffuse*radianceDiffuse(p,n,hemisphere);
         if(metal>0.03 || rough<0.54)specEnv=radianceSpecular(p,n,refl,rough,specEnv);
     }
+// @end
+// @if probes
+    if(uProbe.w>0. && rough<.54)
+        specEnv=localReflection(specEnv,p,refl,rough);
 // @end
     ambient+=envF*specEnv*(1.-rough*0.53);
     lit+=ambient*a.a;
