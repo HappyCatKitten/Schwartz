@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Meridian · Schwartz streaming benchmark</title>
+<style>
+  body{max-width:854px;margin:6vh auto;padding:0 20px;background:#102123;color:#f6ebd6;font:16px/1.5 system-ui,sans-serif}
+  h1{font-size:clamp(28px,5vw,46px);margin:0;letter-spacing:-.04em}
+  canvas,img{display:block;width:100%;height:auto;background:#182e30;margin:24px 0}
+  .label{font-size:12px;font-weight:650;letter-spacing:.13em;text-transform:uppercase;color:#fac993}
+  button,a{display:inline-block;font:inherit;font-weight:600;background:#fac993;color:#162727;padding:10px 18px;border:0;border-radius:6px;cursor:pointer;text-decoration:none}
+  [hidden]{display:none} button:disabled{opacity:.5;cursor:default}
+  pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:40vh;overflow:auto}
+</style>
+<p class="label">Schwartz &nbsp; / &nbsp; WebGL2</p>
+<h1>Meridian streaming benchmark</h1>
+<p>Keep this tab visible during the run. The check compares two renders, flies along the canal, then tests recovery from delayed and damaged cell data.</p>
+<button id="start" disabled>Start benchmark</button>
+<a id="download" download="browser.json" hidden>Save results</a>
+<p role="status" id="status">Loading both local SDKs…</p>
+<img id="cover" src="Harbor.jpg" alt="The clock tower, domed palace and tram reflected in Meridian harbor">
+<canvas id="city" width="854" height="480" aria-label="Meridian canal flythrough" hidden></canvas>
+<pre id="result"></pre>
+<script type="module">
+const start=document.querySelector("#start"),download=document.querySelector("#download");
+const city=document.querySelector("#city"),cover=document.querySelector("#cover");
+const message=(text,flying=false)=>{
+    document.querySelector("#status").textContent=text;
+    cover.hidden=flying;
+    city.hidden=!flying;
+};
+const output=document.querySelector("#result");
+try{
+    const {measure}=await import("./measure.mjs");
+    start.disabled=false;
+    message("Ready");
+    start.onclick=async()=>{
+        start.disabled=true;
+        try{
+            const data=await measure(city,message);
+            const text=JSON.stringify(data,null,2);
+            output.textContent=text;
+            download.href=URL.createObjectURL(new Blob([text+"\n"],{type:"application/json"}));
+            download.hidden=false;
+            start.hidden=true;
+            message("Passed · "+data.parity.pixels.toLocaleString()+" identical pixels · "+
+                data.flight.end.totalEvictions+" cell evictions · "+data.flight.end.received.toLocaleString()+" bytes read during the flight");
+        }catch(error){message("Failed · "+error.message);}
+    };
+}catch(error){message("Failed to load · "+error.message);}
+</script>
+</html>

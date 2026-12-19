@@ -54,6 +54,35 @@ vec3 waterNormal(vec2 p,float dist,out float froth) {
 }
 vec3 lake(vec3 ray,float surfaceDistance,float thickness) {
     vec3 p=uEye.xyz+ray*surfaceDistance;
+// @if weather
+    if(uLake.z>1.5){
+        // A shallow film over a visible surface. Vary coverage with the
+        // ground, then stretch reflected lights along the surface normal.
+        vec2 st=p.xz;
+        float detail=1.-smoothstep(6.,36.,surfaceDistance);
+        float pool=.58*noise(st*.73)+.28*noise(st*2.7)+.14*noise(st*9.);
+        float film=smoothstep(.22,.64,pool);
+        vec2 micro=slope(st*24.)*.37+slope(st*8.)*.22+slope(st*1.1)*.19;
+        vec2 spatter=slope(st*14.+vec2(0.,uEye.w*3.3));
+        vec2 warp=(micro*(1.-film*.68)+spatter*.086*uWater.w)*uLake.y;
+        vec2 q=uv+warp*vec2(.004,.027)*detail;
+        vec3 reflected=vec3(0.);
+        vec2 stretch=(.0015+.0072*(1.-film))*vec2(.45*warp.x,1.);
+        float border=smoothstep(.0,.018,min(min(q.x,1.-q.x),min(q.y,1.-q.y)));
+        if(uLake.w>.5){
+            reflected=texture(t21,clamp(q,0.,1.)).rgb*.34;
+            reflected+=texture(t21,clamp(q+stretch,0.,1.)).rgb*.24;
+            reflected+=texture(t21,clamp(q-stretch,0.,1.)).rgb*.24;
+            reflected+=texture(t21,clamp(q+stretch*2.,0.,1.)).rgb*.09;
+            reflected+=texture(t21,clamp(q-stretch*2.,0.,1.)).rgb*.09;
+        }
+        vec3 bed=texture(t11,uv).rgb;
+        float f=(.05+.95*pow5(1.-sat(-ray.y)))*(.17+.71*film);
+        // Keep the first few metres slightly granular in grazing light.
+        float grainy=1.+.38*detail*warp.y;
+        return mix(bed*(1.-.26*film),reflected*grainy,f*border*uLake.w);
+    }
+// @end
     float froth;
     vec3 n=waterNormal(p.xz,surfaceDistance,froth);
     float nv=sat(dot(n,-ray));

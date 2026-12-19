@@ -19,6 +19,9 @@ class Schwartz {
 // @if virtual_geometry
         this.virtual=new GeometryPages(this);
 // @end
+// @if partition
+        this.partition=new PartitionPages(this);
+// @end
 // @if audio
         this.outputs=new Set();
 // @end
@@ -70,6 +73,12 @@ class Schwartz {
             this.readScene();
         }
         this.device.linkPrograms();
+// @if partition
+        if(project?.partition){
+            const item=project.partition;
+            await this.mountPartition(item.url??PageSource.embedded(item.data));
+        }
+// @end
 // @if virtual_geometry
         if(project?.geometry) {
             for(const item of project.geometry){
@@ -87,6 +96,9 @@ class Schwartz {
 // @if virtual_geometry
         this.virtual.reset();
 // @end
+// @if partition
+        this.partition.reset();
+// @end
         this.readScene();
     }
 // @end
@@ -100,6 +112,9 @@ class Schwartz {
         if(!kind)throw new Error("Cannot import this model. Expected static GLB or OBJ geometry.");
 // @if virtual_geometry
         if(showcase)this.virtual.reset();else this.virtual.remove(slot);
+// @end
+// @if partition
+        if(showcase)this.partition.reset();
 // @end
         if(showcase)this.readScene();
         return kind;
@@ -143,6 +158,15 @@ class Schwartz {
     setGeometryBudget(options){this.virtual.configure(options);}
     setGeometryMode(enabled,colors=false,flush=false){this.virtual.mode(enabled,colors,flush);}
 // @end
+// @if partition
+    mountPartition(source){return this.partition.mount(source);}
+    partitionStats(){return this.partition.stats();}
+    setPartitionBudget(options){return this.partition.configure(options);}
+    editCell(cell,local,opts){return this.partition.edit(cell,local,opts);}
+    savePartition(){return this.partition.save();}
+    restorePartition(bytes){return this.partition.restore(bytes);}
+    findCell(x,z){return this.partition.find(x,z);}
+// @end
     resources(){
         const d=this.device;
         const count=entries=>entries.reduce((n,x)=>n+Number(Boolean(x)),0);
@@ -157,6 +181,9 @@ class Schwartz {
 // @end
 // @if virtual_geometry
         this.virtual.reset();
+// @end
+// @if partition
+        this.partition.reset();
 // @end
         this.device.dispose();
         this.api=null;
@@ -192,6 +219,9 @@ class Schwartz {
     preset(index){
 // @if virtual_geometry
         this.virtual.reset();
+// @end
+// @if partition
+        this.partition.reset();
 // @end
         this.api.preset(index);
         this.readScene();
@@ -254,6 +284,9 @@ class Schwartz {
         this.stats.set(new Float32Array(this.api.memory.buffer,ptr,64));
 // @if virtual_geometry
         this.virtual.service();
+// @end
+// @if partition
+        this.partition.pump();
 // @end
 // @if gameplay
         if(this.stats[63]&&this.api.waypoint())this.waypoint.set(this.buffer().subarray(0,4));

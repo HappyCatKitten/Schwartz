@@ -98,6 +98,7 @@ def check_plans(path):
     sdk = ["--sdk", path / "sim.mjs"]
     plan([*sdk, "--sdk-only", "--modules", "physics"], {"physics"}, {"physics_api"}, renderer=False)
     plan([*sdk, "--modules", "renderer,physics"], {"renderer", "physics"}, {"physics_api"})
+    plan([*sdk, "--modules", "physics,physics_api,renderer"], {"physics", "physics_api", "renderer"}, {"physics_api"})
     plan([*sdk, "--sdk-only", "--modules", "audio"], {"audio"}, renderer=False)
     plan([*sdk, "--sdk-only", "--modules", "audio,physics"], {"audio", "physics"}, {"physics_api"}, renderer=False)
     plan([*sdk, "--sdk-only", "--modules", "renderer,audio"], {"renderer", "audio"})
@@ -313,8 +314,9 @@ def check_packages(path, args):
         headless = label in {"physics", "audio-only", "audio+physics"}
         if headless:
             options.append("--sdk-only")
-            if "physics" in selection:
-                required.add("physics_api")
+        # Explicit physics also exports the simulator in a graphical SDK.
+        if "physics" in (selection or "").split(","):
+            required.add("physics_api")
         if label == "gameplay+levels":
             options += ["--level", path / "box.scw"]
             required.add("levels")

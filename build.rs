@@ -24,6 +24,23 @@ fn specialize(src: &str, modules: &BTreeSet<String>) -> String {
     result
 }
 
+// Embedded packs keep their original byte ranges. External packs resolve
+// relative to the installed executable even when launched from another dir.
+fn attachment(spec: &str) -> String {
+    if let Some(path) = spec.strip_prefix("embed:") {
+        let path = PathBuf::from(path).canonicalize().expect("bundled pack");
+        println!("cargo:rerun-if-changed={}", path.display());
+        format!("Some(include_bytes!({path:?})),\"\"")
+    } else {
+        let filename = spec.strip_prefix("file:").expect("external pack path");
+        assert_eq!(
+            PathBuf::from(filename).file_name().and_then(|n| n.to_str()),
+            Some(filename)
+        );
+        format!("None,{filename:?}")
+    }
+}
+
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     let modules: BTreeSet<_> = env::vars_os()
@@ -86,21 +103,22 @@ fn main() {
                 assert!(index < 256, "custom mesh out of range");
                 let key = format!("SCHWARTZ_MESH_{index}");
                 println!("cargo:rerun-if-env-changed={key}");
-                let val = env::var(key).expect("mesh attachment");
-                if let Some(path) = val.strip_prefix("embed:") {
-                    let path = PathBuf::from(path).canonicalize().expect("virtual mesh");
-                    println!("cargo:rerun-if-changed={}", path.display());
-                    bundle += &format!("({index},Some(include_bytes!({path:?})),\"\"),\n");
-                } else {
-                    let filename = val.strip_prefix("file:").expect("external mesh path");
-                    assert_eq!(
-                        PathBuf::from(filename).file_name().and_then(|n| n.to_str()),
-                        Some(filename)
-                    );
-                    bundle += &format!("({index},None,{filename:?}),\n");
-                }
+                let source = attachment(&env::var(key).expect("mesh attachment"));
+                bundle += &format!("({index},{source}),\n");
             }
             bundle += "];\n";
+        }
+        if modules.contains("partition") {
+            println!("cargo:rerun-if-env-changed=SCHWARTZ_PARTITION");
+            let source = env::var("SCHWARTZ_PARTITION")
+                .ok()
+                .filter(|s| !s.is_empty())
+                .map_or_else(
+                    || "None".to_owned(),
+                    |s| format!("Some(({}))", attachment(&s)),
+                );
+            bundle +=
+                &format!("pub const BUNDLED_PARTITION:Option<(Option<&[u8]>,&str)>={source};\n");
         }
         fs::write(output.join("bundle.rs"), bundle).unwrap();
     }

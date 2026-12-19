@@ -19,6 +19,10 @@ impl Engine {
         let stream = Stream::with_budget(asset, budget)?;
         let generation = stream.generation();
         self.unmount_partition();
+        #[cfg(feature = "gameplay")]
+        if let Some(game) = &mut self.game {
+            game.sync_partition(&stream);
+        }
         self.world = Some(stream);
         self.renderer.invalidate();
         Ok(generation)
@@ -30,6 +34,10 @@ impl Engine {
         self.world_detail = 0;
         self.world_advanced = false;
         self.renderer.visibility.clear_partition();
+        #[cfg(feature = "gameplay")]
+        if let Some(game) = &mut self.game {
+            game.set_partition(&[]);
+        }
         #[cfg(feature = "radiance")]
         self.renderer.radiance.set_partition(&[]);
         self.renderer.invalidate();
@@ -55,6 +63,12 @@ impl Engine {
         let detail = self.world_detail != world.detail_revision();
         self.world_detail = world.detail_revision();
         self.renderer.visibility.sync_partition(world, detail);
+        #[cfg(feature = "gameplay")]
+        if detail {
+            if let Some(game) = &mut self.game {
+                game.sync_partition(world);
+            }
+        }
         #[cfg(feature = "radiance")]
         if detail {
             self.renderer.radiance.set_partition(world.actors());

@@ -11,6 +11,33 @@ void main(){
     vec3 rnd=vec3(hash(vec2(seed,1.)),hash(vec2(seed,4.)),hash(vec2(seed,9.)));
     float radius;
     vec3 p;
+// @if weather
+    if(uLake.z>1.5 && float(id)<uPass.y){
+        // A camera-centred tile of drops. Each streak spans a 1/78 s
+        // exposure, with near and far endpoints projected independently.
+        vec3 span=vec3(19.,12.,19.);
+        vec3 wind=vec3(.62*uSky.z,-7.3-rnd.z*3.,.18*uSky.z);
+        vec3 off=mod(rnd*span+wind*uEye.w-uEye.xyz+span*.5,span)-span*.5;
+        float fade=(1.-smoothstep(.31,.50,length(off/span)))*
+            smoothstep(.44,2.4,length(off))*smoothstep(uLake.x,uLake.x+.16,off.y+uEye.y);
+        vec4 head=uClip*vec4(uEye.xyz+off,1.);
+        vec4 tail=uClip*vec4(uEye.xyz+off-wind*(.011+.008*rnd.y),1.);
+        float intensity=fade*(.103+.58*pow(rnd.x,4.));
+        vEnergy=vec4(vec3(.62,.86,1.)*intensity,0.);
+        vDepth=length(off);
+        vOffset=corner;
+        if(head.w<.14||tail.w<.14||intensity<.001){
+            gl_Position=vec4(3.,3.,1.,1.);
+        }else{
+            vec2 dir=(head.xy/head.w-tail.xy/tail.w)*uSize.xy;
+            vec2 normal=vec2(-dir.y,dir.x)/max(.001,length(dir));
+            vec4 endpoint=corner.y>0.?head:tail;
+            endpoint.xy+=normal*corner.x*max(1.85,4./head.w)*endpoint.w*uSize.zw;
+            gl_Position=endpoint;
+        }
+        return;
+    }
+// @end
     if(float(id)<uPass.y){
         // A periodic volume fixed in world coordinates with a faded boundary.
         vec3 span=vec3(19.,11.,19.);

@@ -82,8 +82,11 @@ impl Bounds {
     }
     pub fn contains(self, b: Self) -> bool {
         // Sine and cosine need not give identical last bits across native
-        // and Wasm targets. Keep the tolerance relative to object extent.
-        let eps = 0.0001 + 0.000002 * (b.max - b.min).max_component();
+        // and Wasm targets. At a distant origin, rounding the translation
+        // alone can move an otherwise identical bound by a whole float step.
+        let extent = (b.max - b.min).max_component();
+        let position = b.min.abs().max(b.max.abs()).max_component();
+        let eps = 0.0001 + 0.000002 * extent + 2. * f32::EPSILON * position;
         (b.min - self.min).min_component() >= -eps && (self.max - b.max).min_component() >= -eps
     }
     pub fn actor(a: &Actor, meshes: &[MeshInfo]) -> Result<Self, String> {
@@ -101,12 +104,19 @@ impl Bounds {
                 | kind::SPHERE
                 | kind::CYLINDER
                 | kind::CONE
-                | kind::CRATE
+                | kind::RING
+                | kind::CHARGE
+                | kind::BEAM => 0.5,
+                // Include trim, end caps and the outermost scan vertices
+                // even in headless builds that do not link the meshes.
+                kind::CRATE
                 | kind::PLATFORM
+                | kind::BOULDER
+                | kind::CLIFF
                 | kind::SLAB
-                | kind::BEAM
+                | kind::GATE
                 | kind::BARREL
-                | kind::STAIR => 0.5,
+                | kind::STAIR => 0.55,
                 _ => 1.5,
             };
             (ZERO, ONE * r)

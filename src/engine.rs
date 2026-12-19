@@ -86,6 +86,10 @@ impl Engine {
             &self.renderer.visibility.environment,
             fly,
         ));
+        #[cfg(feature = "partition")]
+        if let (Some(world), Some(game)) = (&self.world, &mut self.game) {
+            game.sync_partition(world);
+        }
         let c = self.camera();
         self.input = Input {
             yaw: c.yaw,

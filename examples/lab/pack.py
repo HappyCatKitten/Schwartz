@@ -11,6 +11,8 @@ STUDIES = {
     "radiance": ("02", "Afterglow", "Global illumination"),
     "shadow": ("03", "Sundial", "Virtual shadows"),
     "temporal": ("04", "Slipstream", "Temporal reconstruction"),
+    "night": ("04B", "Nightshift", "Neon circuit"),
+    "partition": ("05", "Meridian", "World streaming"),
 }
 
 
@@ -31,6 +33,8 @@ def pack(study, sdk, out):
         "STUDY": (HERE / (study + ".js")).read_text(),
         "MODULE": sdk.read_text(),
     }
+    if study in ("night", "temporal"):
+        parts["STUDY"] = (HERE / "drive.js").read_text() + "\n" + parts["STUDY"]
     for key in ("MODULE", "STUDY", "HOST"):
         # Protect the raw text boundary even when the SDK contains a string
         # supplied in a game's title or description.

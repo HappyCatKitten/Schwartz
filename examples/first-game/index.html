@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Relay · Schwartz</title>
+<link rel="icon" href="data:,">
+<style>
+    body{margin:0;color:#f1fbff;background:#060b11;text-align:center;font:500 16px system-ui;overflow:hidden}
+    canvas{display:block;width:100vw;height:100dvh}
+    main,footer{position:fixed;inset:10% 12px auto;text-shadow:0 2px 6px #0005}
+    footer{inset:auto 12px 10%}small{color:#77f2e4;text-transform:uppercase;letter-spacing:.18em;font-weight:700}
+    h1{font-size:clamp(34px,6vw,64px);letter-spacing:-.05em;margin:.2em 0}
+    button{border:0;font:700 16px system-ui;border-radius:36px;padding:14px 28px;background:#a5fff2;color:#041319;cursor:pointer}
+    button:focus-visible{outline:2px solid white;outline-offset:4px}
+    p{margin:14px auto;color:#d4dfe8}noscript{position:fixed;inset:50% 20px auto}
+    @media(max-height:520px){main{top:3%}footer{bottom:4%}p{font-size:13px;margin:6px auto}button{padding:9px 23px}}
+</style>
+<canvas aria-label="A gold ball moving left to right across a line of pads"></canvas>
+<main><small>Schwartz &nbsp; / &nbsp; JavaScript</small><h1>Relay</h1><p id="score" role="status">Loading</p></main>
+<footer><button disabled>Play</button><p>Press Space or tap when the ball is over the green pad.</p></footer>
+<noscript>Enable JavaScript to play.</noscript>
+<script type="module" src="game.js"></script>
+</html>

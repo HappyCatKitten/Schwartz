@@ -92,7 +92,7 @@ async function startLab(){
     }
     function aim(dt){
         if(playing)elapsed+=dt;
-        const [,pos,target,fov]=scene.views[index];
+        const [,pos,target,fov]=scene.pose?.(elapsed,index)??scene.views[index];
         const move=scene.motion?.(elapsed,index)||[0,0,1,0];
         const p=pos.map((v,i)=>v-target[i]);
         const ratio=canvas.width/canvas.height;

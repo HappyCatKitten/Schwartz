@@ -197,6 +197,9 @@ void main() {
     vec3 dx=dFdx(p),dy=dFdy(p);
 #ifdef MIRROR_PASS
     if(p.y<uLake.x-0.04) discard;
+// @if weather
+    if(uLake.z>1.5 && p.y<uLake.x-0.001) discard;
+// @end
 #endif
     vec3 n=unit(geometricNormal);
     vec3 base=colorId.rgb*vertexColor;

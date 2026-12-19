@@ -661,6 +661,46 @@ fn primitive_manifest_covers_near_and_far_but_cannot_be_bypassed() {
     sign(&mut bytes);
     assert!(Catalog::parse(&bytes).is_err());
 }
+#[cfg(all(feature = "renderer", feature = "flora", feature = "scans"))]
+#[test]
+fn cooked_bounds_cover_every_builtin_detail_level() {
+    use crate::{flora, mesh, prefabs, scene::kind::*};
+    let scans = mesh::formations();
+    for kind in 0..=BARREL {
+        if matches!(kind, SPAWN | POINT) {
+            continue;
+        }
+        let mut a = block(0., 0.);
+        a.kind = kind;
+        a.size = v(3., 1., 0.2);
+        for lod in 0..3 {
+            let generated;
+            let mesh = match kind {
+                BOULDER | SLAB | CLIFF => &scans[((kind - BOULDER) * 3 + lod) as usize],
+                _ => {
+                    generated = match kind {
+                        FIR => flora::fir(lod),
+                        GRASS | FLOWERS => flora::tufts(lod, kind == FLOWERS),
+                        _ => prefabs::prop(kind, lod),
+                    };
+                    &generated
+                }
+            };
+            for rotation in [ZERO, v(11., 18., 49.)] {
+                a.rot = rotation;
+                let q = crate::math::Quat::euler(rotation);
+                let bounds = bounds::Bounds::actor(&a, &[]).unwrap();
+                for vertex in &mesh.verts {
+                    let p = a.pos + q.rotate(vertex.p * a.size);
+                    assert!(
+                        bounds.contains(bounds::Bounds { min: p, max: p }),
+                        "kind {kind} lod {lod}"
+                    );
+                }
+            }
+        }
+    }
+}
 #[cfg(feature = "levels")]
 #[test]
 fn custom_geometry_is_shared_and_checked_against_the_level() {

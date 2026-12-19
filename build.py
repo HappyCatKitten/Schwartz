@@ -45,14 +45,18 @@ def load_manifest(file, virtual):
     project, engine = data.get("game", {}), data.get("engine", {})
     if not isinstance(project, dict) or not isinstance(engine, dict):
         raise ValueError("Expected [game] and [engine] sections")
-    for group, keys in [(data, {"game", "engine", "geometry"}), (project, {"title", "objective", "level", "model"}),
+    if "partition" in data:
+        if "partition" in project:
+            raise ValueError("Specify a single partition file in the manifest")
+        project["partition"] = data.pop("partition")
+    for group, keys in [(data, {"game", "engine", "geometry"}), (project, {"title", "objective", "level", "model", "partition"}),
                         (engine, {"modules", "exclude"})]:
         if unknown := group.keys() - keys:
             raise ValueError(f"Unrecognized manifest keys {', '.join(sorted(unknown))}")
     for key, value in project.items():
         if not isinstance(value, str) or "\0" in value:
             raise ValueError(f"game.{key} must be a string")
-        if key in ("level", "model"):
+        if key in ("level", "model", "partition"):
             project[key] = file.parent / value
     for key, items in engine.items():
         if not isinstance(items, list) or not all(isinstance(s, str) for s in items):
@@ -62,7 +66,7 @@ def load_manifest(file, virtual):
     return project, engine.get("modules"), engine.get("exclude", []), meshes
 
 
-def level_requires(path, attachments=()):
+def level_requires(path, attachments=(), partition_meshes=()):
     """Validate SCWORLD v1 and select the modules required to load the level."""
     data = path.read_bytes()
     if len(data) < 204 or data[:8] != b"SCWORLD\x01":
@@ -71,6 +75,11 @@ def level_requires(path, attachments=()):
     end = 204 + actors * 128 + strokes * 24
     if actors > 4096 or strokes > 2048 or meshes > 256 or len(data) < end:
         raise ValueError(f"{path} contains an invalid level header")
+    for slot in partition_meshes:
+        if slot >= meshes:
+            raise ValueError(f"Missing partition mesh slot {slot} in {path}")
+        if slot in attachments:
+            raise ValueError(f"Mesh slot {slot} is shared by the partition and virtual geometry")
     settings = struct.unpack_from("<40f", data, 20)
     terrain, seed = settings[:2]
     camera = struct.unpack_from("<6f", data, 180)
@@ -109,6 +118,8 @@ def level_requires(path, attachments=()):
                 raise ValueError(f"{path} contains an invalid vertex in mesh {i + 1}")
         if any(index >= n for index, in struct.iter_unpack("<I", buf[split:end])):
             raise ValueError(f"{path} contains an invalid index in mesh {i + 1}")
+        if i in partition_meshes:
+            paged.check_mesh(i, buf[first:split], buf[split:end], partition_meshes)
     if end != len(data):
         raise ValueError(f"{path} contains unexpected trailing data")
     required = {"levels"}
@@ -121,11 +132,13 @@ def level_requires(path, attachments=()):
     return required
 
 
-def explain(requested, required, project, enabled):
+def explain(requested, required, project, enabled, from_partition=()):
     """Keep a shortest path from a request, target, or authored asset to every module."""
     paths = {name: ["selected", name] for name in sorted(requested)}
     for name in sorted(required - requested):
         source = {"renderer": "player", "physics_api": "physics SDK", "models": "model", "virtual_geometry": "geometry"}
+        if name in from_partition:
+            source[name] = "world pack" if name == "partition" else "partition"
         paths[name] = [source.get(name, "level" if "level" in project else "host"), name]
     pending = list(paths)
     while pending:
@@ -159,7 +172,7 @@ def validate_destinations(args, project):
         outputs.extend([args.sdk, args.native])
         if not args.native_only and not args.sdk_only:
             outputs.append(args.out)
-    inputs = [p for p in (args.game, project.get("level"), project.get("model")) if p]
+    inputs = [p for p in (args.game, args.partition, project.get("level"), project.get("model")) if p]
     inputs += list(args.geometry.values())
     inputs += [ROOT / f for f in ("Cargo.toml", "Cargo.lock", "build.py", "build.rs")]
     for folder in ("src", "native", "web", "shaders", "assets"):
@@ -176,6 +189,8 @@ def validate_destinations(args, project):
 
 def configuration(args):
     project, selected, excluded, args.geometry = load_manifest(args.game, args.virtual)
+    inherited = project.pop("partition", None)
+    args.partition = args.partition or inherited
     if args.modules is not None:
         selected = args.modules.replace(",", " ").split()
     if args.level or args.model:
@@ -186,8 +201,10 @@ def configuration(args):
         raise ValueError("Specify one game.level or game.model")
     if args.geometry and "level" not in project:
         raise ValueError("Virtual geometry needs a .scw level with corresponding custom slots")
-    if args.stream and not args.geometry:
-        raise ValueError("--stream requires a virtual geometry attachment")
+    if args.partition and "level" not in project:
+        raise ValueError("A partition needs a .scw level for its persistent scene and shared meshes")
+    if args.stream and not (args.geometry or args.partition):
+        raise ValueError("--stream requires a virtual geometry or partition attachment")
     if selected is None:
         if args.game:
             selected = [] if "model" in project else ["gameplay"]
@@ -206,19 +223,31 @@ def configuration(args):
     if headless and args.native:
         raise ValueError("This SDK is headless. Build the graphical --native player in a separate invocation.")
     required = set() if headless else {"renderer"}
+    from_partition = set()
     if args.sdk and "physics" in requested:
         required.add("physics_api")
     if path:
         if not path.is_file() or not (0 < path.stat().st_size <= 64 * 1024 * 1024):
             raise ValueError(f"Expected a nonempty file of at most 64 MiB at {path}")
         if "level" in project:
-            required |= level_requires(path, args.geometry)
+            shared = {}
+            if args.partition:
+                args.partition_info, shared = paged.scan_partition(args.partition)
+                from_partition.add("partition")
+                mask = args.partition_info["primitive_mask"]
+                if mask & ((1 << 5) | (1 << 6) | (1 << 7)):
+                    from_partition.add("scans")
+                if mask & ((1 << 8) | (1 << 18) | (1 << 19)):
+                    from_partition.add("flora")
+            required |= level_requires(path, args.geometry, shared)
+            from_partition -= required
+            required |= from_partition
             if args.geometry:
                 required.add("virtual_geometry")
         else:
             required.add("models")
     enabled = resolve(requested | required)
-    reasons = explain(requested, required, project, enabled)
+    reasons = explain(requested, required, project, enabled, from_partition)
     forbidden = set(excluded) & enabled
     if forbidden:
         detail = ", ".join(" -> ".join(reasons[name]) for name in sorted(forbidden))
@@ -290,11 +319,13 @@ def build(args, modules, project, native=False):
     target = Path(env["CARGO_TARGET_DIR"])
     command = ["cargo", "build", "--no-default-features", "--profile", profile]
     selected = modules.copy()
-    for key in ("LEVEL", "MODEL", "OBJECTIVE", "TITLE"):
+    for key in ("LEVEL", "MODEL", "OBJECTIVE", "TITLE", "GEOMETRY", "PARTITION"):
         env.pop("SCHWARTZ_" + key, None)
-    env.pop("SCHWARTZ_GEOMETRY", None)
     if native:
         selected.add("desktop")
+        if args.partition:
+            env["SCHWARTZ_PARTITION"] = ("file:" + args.partition_info["filename"] if args.stream
+                                         else "embed:" + str(args.partition.resolve()))
         if args.geometry:
             env["SCHWARTZ_GEOMETRY"] = ",".join(map(str, args.geometry))
             for rec in args.geometry_info:
@@ -328,6 +359,8 @@ def build(args, modules, project, native=False):
     if native:
         domain += [env.get("SCHWARTZ_" + k, "") for k in ("TITLE", "OBJECTIVE", "LEVEL", "MODEL")]
         domain += [env["SCHWARTZ_MESH_" + str(k)] for k in args.geometry]
+        if args.partition:
+            domain.append(env["SCHWARTZ_PARTITION"])
     else:
         domain += [key, env[key]]
     product = hashlib.sha256(json.dumps(domain).encode()).hexdigest()[:24]
@@ -392,9 +425,16 @@ def package(args, project, enabled, catalog, assets, wasm, report):
             {"slot":item["slot"], "url":item["filename"]} if args.stream else
             {"slot":item["slot"], "data":encode(args.geometry[item["slot"]])}
             for item in args.geometry_info]
+    if args.partition:
+        project_json["partition"] = ({"url": args.partition_info["filename"]} if args.stream
+                                     else {"data": encode(args.partition)})
     scripts = ["bytes.js"]
+    if {"virtual_geometry", "partition"} & enabled:
+        scripts.append("pages.js")
     if "virtual_geometry" in enabled:
-        scripts += ["pages.js","geometry.js"]
+        scripts.append("geometry.js")
+    if "partition" in enabled:
+        scripts.append("partition.js")
     if "renderer" in enabled:
         scripts += ["device.js", "engine.js"]
     if "audio" in enabled:
@@ -430,8 +470,10 @@ def package(args, project, enabled, catalog, assets, wasm, report):
     }
 }
 """
-        if args.stream:
+        if args.stream and args.geometry:
             module += "\nfor(const item of payload.project.geometry) item.url=new URL(item.url,import.meta.url).href;\n"
+        if args.stream and args.partition:
+            module += "\npayload.project.partition.url=new URL(payload.project.partition.url,import.meta.url).href;\n"
         report["sdk_bytes"] = write(args.sdk, module)
     if args.sdk_only:
         return
@@ -475,7 +517,8 @@ def main():
     custom.add_argument("--model", type=Path, help="Bundle a static .glb or .obj model")
     custom.add_argument("--level", type=Path, help="Bundle a .scw level")
     parser.add_argument("--virtual", action="append", default=[], metavar="N=FILE", help="Attach a .scmesh to custom mesh slot N")
-    parser.add_argument("--stream", action="store_true", help="Write virtual meshes separately for HTTP range requests or native file reads")
+    parser.add_argument("--partition", type=Path, help="Attach a static .scpart world to a .scw level")
+    parser.add_argument("--stream", action="store_true", help="Write mesh and world packs separately for HTTP ranges or native file reads")
     parser.add_argument("--title")
     parser.add_argument("--objective")
     args = parser.parse_args()
@@ -495,6 +538,9 @@ def main():
         args.geometry_info = [paged.scan(i, p) for i, p in args.geometry.items()]
         if args.geometry:
             report["geometry"] = args.geometry_info
+        if args.partition:
+            report["partition"] = args.partition_info
+        if args.geometry or args.partition:
             report["external"] = args.stream
         if args.native:
             report["native_modules"] = sorted(enabled | {"desktop"})
@@ -511,7 +557,12 @@ def main():
                 outputs = [p for p in (args.native,args.sdk) if p]
                 if not args.native_only and not args.sdk_only:
                     outputs.append(args.out)
-                paged.stage(args.geometry, args.geometry_info, outputs, args.report)
+                attachments = dict(args.geometry)
+                records = list(args.geometry_info)
+                if args.partition:
+                    attachments[None] = args.partition
+                    records.append(args.partition_info)
+                paged.stage(attachments, records, outputs, args.report)
             print("Modules  " + ", ".join(sorted(enabled)), flush=True)
             if not args.native_only:
                 wasm = build(args, roots, project)

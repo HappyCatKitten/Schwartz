@@ -2,15 +2,27 @@
 
 # Schwartz Engine
 
-Build a game in Rust. Run it in a browser or on Linux. Pick the systems your game needs and let Cargo omit the rest.
+Write gameplay in JavaScript for the browser or use the engine directly from Rust. Pick the systems your game needs and let Cargo omit the rest.
 
 **[Download the demos](https://github.com/HappyCatKitten/Schwartz/releases/latest)** · [Build a game](#build-a-game) · [Choose modules](docs/modules.md) · [View the roadmap](ROADMAP.md)
 
 Schwartz is an experimental, editor-free runtime. The WebAssembly and Linux players share the same simulation, geometry, animation and rendering code. A small JavaScript host connects the browser to WebGL 2, input and Web Audio. The native host uses OpenGL, X11 and EGL. The engine has no third-party Rust crates or npm runtime dependencies.
 
+## Drive Nightshift
+
+[**Download Nightshift for the browser**](https://github.com/HappyCatKitten/Schwartz/releases/download/v0.1.0/Nightshift.html) · [Game source](examples/lab/night.js) · [Build guide](docs/nightshift.md)
+
+Open the downloaded HTML file in a browser with WebGL 2. Choose **Gate run** and steer through twelve green gates. Use **A** and **D** or the touch arrows to change lanes. **W** and **S** adjust speed. For a closer look, select **Drive**, pause to orbit the car and switch between rain, wet asphalt and dry pavement.
+
+[![Nightshift in Schwartz, photographed from the circuit](docs/media/circuit.png)](docs/media/circuit.png)
+
 ## Captured in Schwartz
 
-The banner is illustrated concept art. These screenshots come directly from the running engine. Select an image to inspect the full frame.
+The banner above the title is concept art. The coupe on the street and all the frames below are real-time captures from the engine. Select an image to inspect the full frame.
+
+| [Nightshift · gate run](docs/nightshift.md) | [Meridian · streamed city](docs/partition.md) |
+| --- | --- |
+| [![Neon gates in third-person pursuit](docs/media/gates.png)](docs/media/gates.png) | [![Coastal city with a tram and canal](docs/media/meridian.png)](docs/media/meridian.png) |
 
 
 | [Afterglow · indirect light](docs/radiance.md) | [Sundial · shadow tiles](docs/shadow_pages.md) |
@@ -27,6 +39,7 @@ In [Slipstream](docs/upscale.md), select **Drive**, switch between temporal and 
 | [Global illumination](docs/radiance.md) | A light behind the camera illuminates matte and reflective surfaces. |
 | [Shadow pages](docs/shadow_pages.md) | A moving shadow crosses fine, cached shadows under a slatted roof. |
 | [Temporal reconstruction](docs/upscale.md) | The engine renders at 50–100% on each axis and reuses a display-resolution image. |
+| [World streaming](docs/partition.md) | [Meridian](https://github.com/HappyCatKitten/Schwartz/releases/download/v0.1.0/Meridian.html) keeps nearby districts in a bounded cache and replaces the rest with distant silhouettes. |
 
 The [benchmarks](benchmarks) include reproducible scenes, timings and image comparisons. On the tested AMD Linux machine at 1280 × 720, the temporal study measured a 2.46 ms median at 75% versus 3.61 ms at 100%. See the [method and quality measurements](benchmarks/Temporal/README.md) before comparing hardware or scenes.
 
@@ -52,6 +65,10 @@ Click **Play** to enter a world or **Free flight** to inspect it. Use **WASD** a
 On the web, **P** pauses, **M** toggles sound if included, **G** changes quality, **V** steps through render views and **K** saves a screenshot. Use the statistics button to see CPU, GPU and frame counts. The settings panel can benchmark a camera path and export a JSON record. Touch controls and a gamepad are also supported. The native player prints its controls and build-specific options with `--help`.
 
 ## Build a game
+
+If you want to get started in JavaScript, download [Relay with its source and prebuilt SDK](https://github.com/HappyCatKitten/Schwartz/releases/download/v0.1.0/JavaScript-Starter.zip). Follow the [JavaScript quick start](docs/javascript.md) or inspect the [Nightshift game](examples/lab/night.js) to see how to write controls, cameras and scoring. No Rust toolchain is needed to run a prebuilt game or use the prebuilt SDK.
+
+### Build from source
 
 Use current stable Rust with Cargo, Python 3.11+ and the Wasm standard library. The project was tested with Rust 1.99.1. From this directory, run
 

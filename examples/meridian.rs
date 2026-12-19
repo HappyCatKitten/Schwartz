@@ -52,3 +52,71 @@ fn main() -> Result<(), String> {
     );
     Ok(())
 }
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use schwartz::partition::{Asset, Stream};
+
+    #[test]
+    fn tour_and_restore_landmarks() -> Result<(), String> {
+        let (level, cells) = build()?;
+        let base = Level::decode(&level.encode()?)?;
+        let asset = Asset::from_bytes(cook_with_level(PITCH, &cells, &base)?)?;
+        asset.catalog().validate_level(&base)?;
+        let mut world = Stream::new(asset);
+        let mut landmarks = Vec::new();
+        for (x, z) in [(-1, 0), (0, 0), (0, 1), (1, 1)] {
+            landmarks.push(world.catalog().find(x, z).ok_or("missing landmark")?);
+        }
+        let visible = |world: &Stream, target, close| {
+            let (actors, owners) = if close {
+                (world.actors(), world.actor_cells())
+            } else {
+                (world.proxies(), world.proxy_cells())
+            };
+            actors
+                .iter()
+                .zip(owners)
+                .any(|(a, &cell)| cell == target && a.id == 1)
+        };
+        let harbor = v(0., 8., 48.);
+        let offshore = v(0., 8., 330.);
+        // The streaming budget allows four requests per update.
+        for _ in 0..world.budget().cells {
+            world.update(harbor);
+            if world.stats().resident == world.stats().wanted {
+                break;
+            }
+        }
+        for &cell in &landmarks {
+            assert!(visible(&world, cell, true));
+            world.set_hidden(cell, 1, true)?;
+        }
+        for eye in [harbor, offshore] {
+            world.update(eye);
+            for &cell in &landmarks {
+                assert!(!visible(&world, cell, true) && !visible(&world, cell, false));
+            }
+        }
+        for &cell in &landmarks {
+            world.clear_override(cell, 1)?;
+        }
+        world.update(offshore);
+        for &cell in &landmarks {
+            assert!(visible(&world, cell, false));
+        }
+        for eye in VIEWS
+            .map(|view| view.0)
+            .into_iter()
+            .chain((0..=40).map(|k| v(0., 6., 128. - k as f32 * 32.)))
+        {
+            world.update(eye);
+            let s = world.stats();
+            assert!(s.proxies > 0 && s.proxies <= world.budget().proxies);
+            assert!(s.actors <= world.budget().actors);
+            assert_eq!(s.total_faults, 0);
+        }
+        assert!(world.stats().total_evictions > 0);
+        Ok(())
+    }
+}

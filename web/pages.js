@@ -27,11 +27,22 @@ class PageSource {
         }});
     }
     close(){this.controller.abort();}
-    async get(start,length){
+    async get(start,length,externalSignal){
+        const local=this.controller.signal;
+        if(!externalSignal)return this.readRange(start,length,local);
+        if(AbortSignal.any)return this.readRange(start,length,AbortSignal.any([local,externalSignal]));
+        const both=new AbortController();
+        const abort=()=>both.abort();
+        local.throwIfAborted();externalSignal.throwIfAborted();
+        local.addEventListener("abort",abort,{once:true});
+        externalSignal.addEventListener("abort",abort,{once:true});
+        try{return await this.readRange(start,length,both.signal)}
+        finally{for(const signal of [local,externalSignal])signal.removeEventListener("abort",abort)}
+    }
+    async readRange(start,length,signal){
         if(!Number.isSafeInteger(start)||start<0||!Number.isInteger(length)||length<=0||
             length>24*1024*1024||start+length>Number.MAX_SAFE_INTEGER||
             (this.size!==undefined&&start+length>this.size))throw new RangeError("Invalid asset range.");
-        const signal=this.controller.signal;
         signal.throwIfAborted();
         this.reads++;
         let result;

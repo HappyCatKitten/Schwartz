@@ -113,3 +113,40 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;background:#fff;borde
 .lighting main{background:linear-gradient(180deg,#0c101580,transparent 23%,transparent 55%,#050a0ec7),radial-gradient(ellipse 52% 43% at 0% 100%,#02070bc9,transparent)}
 @media(max-height:760px) and (min-width:741px){.lighting .note{display:none}.lighting #panel{width:255px;padding:13px 15px}.lighting #controls{gap:7px;margin-top:8px}.lighting #readout{padding-bottom:10px}}
 @media(max-width:980px) and (min-width:741px){.lighting #panel{width:258px}}
+/* Nightshift's time trial is optional. Hide the large title while racing. */
+.night{--amber:#9aefef}
+.night #tour:hover{background:#c4fcfc}
+.night #race{color:white;min-width:122px;background:#0b1528db;border:1px solid #d5faff80}
+.night #race:hover{background:#274364ed}
+.night main{background:linear-gradient(180deg,#040a1b99,transparent 23%,transparent 55%,#010415bd),radial-gradient(ellipse 52% 43% at 0% 100%,#02070bc9,transparent)}
+.night .extra[aria-pressed=true]{border-color:#9aefef70;background:#9aefef12}
+.night #panel{background:#071226df}
+.trial :is(h1,.tag,.hint,.cameras){display:none}
+.trial .hero{left:50%;transform:translateX(-50%)}
+.racing .dash{position:absolute;left:50%;top:clamp(97px,12vh,141px);transform:translateX(-50%);display:flex;align-items:center;padding:11px 20px;gap:15px;white-space:nowrap;border-radius:26px;font:13px Plex,monospace}
+#nextGate{font:650 15px Inter,sans-serif;letter-spacing:-.03em;color:var(--amber);min-width:110px;text-align:center}
+#chrono{text-align:right;min-width:61px}
+.steer{position:absolute;bottom:var(--edge);left:var(--g);right:var(--g);display:flex;justify-content:space-between}
+.steer button{width:63px;height:63px;border-radius:50%;font:400 44px/1 Inter;touch-action:manipulation}
+.trial #panel{bottom:calc(var(--edge) + 77px)}
+@media(max-width:980px){
+ .night #race{min-width:96px}
+ .night .controls{gap:7px}.night .action{min-width:100px}
+}
+@media(max-width:740px),(max-height:540px){
+ .night .controls{flex-wrap:wrap}
+ .night #race,.night #tour{min-width:99px;min-height:44px}
+ .racing .dash{top:128px;width:max-content;max-width:95vw;font-size:12px;padding:10px 12px;gap:8px}
+ .steer button{width:48px;height:48px;font-size:36px}
+ .trial #panel{bottom:var(--edge)}
+ .trial main:has(#panel:not([hidden])) .racing{visibility:hidden}
+ .trial .controls{flex-wrap:nowrap}
+ .trial .hero{width:max-content}
+}
+@media(max-width:445px){
+ .night .cameras{flex-basis:100%;max-width:208px;justify-content:space-between}
+ .night .controls{width:215px}
+ .trial .controls{width:auto}
+}
+@media(max-width:360px){.trial .steer{bottom:calc(var(--edge) + 60px)}}
+@media(max-height:540px) and (min-width:600px){.racing .dash{top:76px}}

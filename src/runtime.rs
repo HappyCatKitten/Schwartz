@@ -14,6 +14,8 @@ mod course;
 #[cfg(all(test, feature = "worlds"))]
 mod missions;
 mod objectives;
+#[cfg(feature = "partition")]
+mod partition;
 use objectives::{Gallery, GateLights};
 
 #[derive(Default, Clone, Copy)]
@@ -56,6 +58,8 @@ pub struct Game {
     kinematic: Vec<usize>,
     poses: Vec<(V3, Quat)>,
     old_feet: V3,
+    #[cfg(feature = "partition")]
+    streamed_last_step: bool,
     previous: Vec<(V3, Quat)>,
 }
 impl Game {
@@ -146,6 +150,8 @@ impl Game {
             throw_timer: 0.,
             projectiles: Vec::new(),
             old_feet: cam.pos - Y * 1.61,
+            #[cfg(feature = "partition")]
+            streamed_last_step: false,
         };
         if course {
             game.light_route(scene);
@@ -167,6 +173,10 @@ impl Game {
         }
         let dir = -self.player.camera.axes()[2];
         let p = self.player.camera.pos + dir * 0.68 - Y * 0.074;
+        #[cfg(feature = "partition")]
+        if self.physics.partition_active() && (!p.finite() || !self.player.velocity.finite()) {
+            return;
+        }
         let mut a = Actor::new(SPHERE, p);
         a.size = ONE * 0.42;
         a.body = DYNAMIC;
@@ -189,6 +199,11 @@ impl Game {
             self.previous.push((p, Quat::IDENTITY));
             self.hidden.push(false);
             let b = self.physics.add(Body::from_actor(id, &a));
+            #[cfg(feature = "partition")]
+            if self.player.support == Some(b) {
+                // Inserting a projectile moves the first streamed part to the end.
+                self.player.support = Some(self.physics.bodies.len() - 1);
+            }
             self.projectiles.push(b);
             (id, b)
         } else {
@@ -350,7 +365,15 @@ impl Game {
         }
         self.time_remaining += dt.clamp(0., 0.125);
         let mut previous_feet = self.old_feet;
+        #[cfg(feature = "partition")]
+        let partitioned = self.physics.partition_active();
+        #[cfg(feature = "partition")]
+        let streamed = partitioned || self.streamed_last_step;
         while self.time_remaining >= STEP {
+            #[cfg(feature = "partition")]
+            {
+                self.streamed_last_step = partitioned;
+            }
             self.state.time += STEP;
             self.time_remaining -= STEP;
             self.throw_timer -= STEP;
@@ -359,6 +382,12 @@ impl Game {
             self.update_behaviors(scene);
             self.physics
                 .step(&scene.ground, scene.settings[field::GRAVITY]);
+            #[cfg(feature = "partition")]
+            for &id in self.physics.invalid_partition_actors() {
+                if let Some(hidden) = self.hidden.get_mut(id) {
+                    *hidden = true;
+                }
+            }
             self.gallery
                 .score(&self.physics, &self.projectiles, &mut self.state);
             if self.state.completed {
@@ -391,7 +420,10 @@ impl Game {
                     continue;
                 }
                 let id = b.actor;
-                if b.p.y < -130. || b.p.horiz().len() > 2800. {
+                let distant = b.p.horiz().len() > 2800.;
+                #[cfg(feature = "partition")]
+                let distant = !partitioned && distant;
+                if b.p.y < -130. || distant {
                     b.enabled = false;
                     self.hidden[id] = true;
                     continue;
@@ -415,6 +447,12 @@ impl Game {
                     self.splash(self.poses[id].0, speed);
                 }
             }
+        }
+        #[cfg(feature = "partition")]
+        if streamed && (!previous_feet.finite() || (previous_feet - self.player.feet).len2() > 100.)
+        {
+            // Respawns and teleports must not interpolate across distant cells.
+            previous_feet = self.player.feet;
         }
         self.old_feet = previous_feet;
         let alpha = self.time_remaining / STEP;

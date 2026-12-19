@@ -127,9 +127,10 @@ pub fn sloop() -> Mesh {
                     pt(u, t + 0.163),
                 ];
                 let paint = if j == 1 && sign > 0. { PEACH } else { CREAM };
-                m.panel(pts, paint);
+                // Split the two fabric faces so their opposing normals never z-fight.
+                m.panel(pts.map(|p| p - X * (0.014 * sign)), paint);
                 pts.reverse();
-                m.panel(pts, paint);
+                m.panel(pts.map(|p| p + X * (0.014 * sign)), paint);
             }
         }
         m.rod(Z * (sign * 6.37) + Y * 1.1, Y * 15.99, 0.029, 4, BRONZE);
@@ -141,8 +142,8 @@ pub fn sloop() -> Mesh {
         Y * 16.03 + Z * 1.89,
         Y * 15.96 + Z * 1.89,
     ];
-    m.panel(pennant, PEACH);
+    m.panel(pennant.map(|p| p + X * 0.014), PEACH);
     pennant.reverse();
-    m.panel(pennant, PEACH);
+    m.panel(pennant.map(|p| p - X * 0.014), PEACH);
     m
 }

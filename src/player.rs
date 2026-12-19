@@ -96,8 +96,23 @@ impl Player {
             self.jump_buffer = 0.13;
         }
     }
+    #[cfg(feature = "partition")]
+    fn outside_partition(&self) -> bool {
+        !self.feet.finite()
+            || self.feet.abs().max_component() > crate::scene::PARTITION_LIMIT
+            || !self.velocity.len2().is_finite()
+            || !self.camera.yaw.is_finite()
+            || !self.camera.pitch.is_finite()
+    }
     pub fn step(&mut self, world: &mut Physics, ground: &Ground, s: &Settings, input: Input) {
         self.jumped = false;
+        #[cfg(feature = "partition")]
+        let partitioned = world.partition_active();
+        #[cfg(feature = "partition")]
+        if partitioned && (self.outside_partition() || (!self.flying && self.feet.y < -130.)) {
+            self.respawn();
+            return;
+        }
         let [right, _, back] = self.camera.axes();
         let ahead = if self.flying {
             -back
@@ -116,6 +131,10 @@ impl Player {
             self.feet += self.velocity * STEP;
             self.camera.pos = self.feet + Y * EYE;
             self.visual_y = self.camera.pos.y;
+            #[cfg(feature = "partition")]
+            if partitioned && self.outside_partition() {
+                self.respawn();
+            }
             return;
         }
         let (bodies, candidates) = world.for_player(self.feet);
@@ -146,6 +165,11 @@ impl Player {
         let last_support = self.support;
         self.velocity.y = (self.velocity.y - s[GRAVITY] * STEP).max(-23.);
         self.feet += self.velocity * STEP;
+        #[cfg(feature = "partition")]
+        if partitioned && self.outside_partition() {
+            self.respawn();
+            return;
+        }
         self.grounded = false;
         self.support = None;
         let floor = ground.height(self.feet.x, self.feet.z);
@@ -240,7 +264,14 @@ impl Player {
                 }
             }
         }
-        if self.feet.y < -130. || self.feet.horiz().len() > 2750. {
+        let escaped = self.feet.horiz().len() > 2750.;
+        #[cfg(feature = "partition")]
+        let escaped = if partitioned {
+            self.outside_partition()
+        } else {
+            escaped
+        };
+        if self.feet.y < -130. || escaped {
             self.respawn();
             return;
         }

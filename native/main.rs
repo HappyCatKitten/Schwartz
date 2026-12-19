@@ -1,5 +1,7 @@
 #[cfg(feature = "gameplay")]
 mod hud;
+#[cfg(feature = "partition")]
+mod partition;
 #[cfg(feature = "audio")]
 mod sound;
 mod window;
@@ -100,6 +102,8 @@ fn help() -> String {
         "  --level file.scw                Load a Schwartz level",
         #[cfg(feature = "models")]
         "  --model file.glb                Display a GLB or OBJ in free flight",
+        #[cfg(feature = "partition")]
+        partition::HELP,
         #[cfg(feature = "virtual_geometry")]
         "  --virtual N=file.scmesh         Stream detail for custom mesh slot N",
         #[cfg(feature = "virtual_geometry")]
@@ -194,6 +198,8 @@ struct Config {
     #[cfg(feature = "levels")]
     asset: Option<Asset>,
     quality: u32,
+    #[cfg(feature = "partition")]
+    partition: partition::Options,
     #[cfg(feature = "virtual_geometry")]
     geometry: Vec<(u32, String)>,
     #[cfg(feature = "virtual_geometry")]
@@ -244,6 +250,8 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Config, String> {
         #[cfg(feature = "levels")]
         asset: None,
         quality: 2,
+        #[cfg(feature = "partition")]
+        partition: Default::default(),
         #[cfg(feature = "virtual_geometry")]
         geometry: Vec::new(),
         #[cfg(feature = "virtual_geometry")]
@@ -285,6 +293,10 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Config, String> {
             "--level" => c.asset = Some(Asset::Level(next()?)),
             #[cfg(feature = "models")]
             "--model" => c.asset = Some(Asset::Model(next()?)),
+            #[cfg(feature = "partition")]
+            "--partition" | "--cell-near" | "--cell-far" | "--cell-limit" | "--cell-requests" => {
+                c.partition.set(&arg, next()?)?;
+            }
             #[cfg(feature = "worlds")]
             "--scene" => {
                 c.scene = Some(match next()?.as_str() {
@@ -371,6 +383,8 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Config, String> {
             _ => return Err(format!("Unknown option {arg}")),
         }
     }
+    #[cfg(feature = "partition")]
+    c.partition.budget.validate()?;
     if c.frames == 0 && c.benchmark {
         c.frames = 360;
     }
@@ -669,6 +683,8 @@ fn run() -> Result<(), String> {
     };
     gl::init(c.width, c.height);
     let (mut e, caption) = c.launch()?;
+    #[cfg(feature = "partition")]
+    c.mount_partition(&mut e)?;
     #[cfg(feature = "virtual_geometry")]
     {
         e.renderer
@@ -807,6 +823,8 @@ fn run() -> Result<(), String> {
         frames += 1;
         window_frames += 1;
         if frames == c.frames {
+            #[cfg(feature = "partition")]
+            partition::report(&e);
             #[cfg(feature = "virtual_geometry")]
             {
                 let s = e.renderer.visibility.virtual_geometry.stats();
@@ -894,6 +912,7 @@ mod tests {
             ("--scene relay", cfg!(feature = "worlds")),
             ("--level test.scw", cfg!(feature = "levels")),
             ("--model test.obj", cfg!(feature = "models")),
+            ("--partition test.scpart", cfg!(feature = "partition")),
             ("--fly", cfg!(feature = "gameplay")),
             ("--mute", cfg!(feature = "audio")),
         ] {

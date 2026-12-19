@@ -527,3 +527,5 @@ pub extern "C" fn lighting_stats() {
 }
 #[cfg(feature = "virtual_geometry")]
 mod geometry;
+#[cfg(feature = "partition")]
+mod partition;

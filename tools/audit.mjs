@@ -51,6 +51,8 @@ const exported = new Set(WebAssembly.Module.exports(binary).filter(e => e.kind =
 const exportsByModule = {
     renderer: ["init", "frame", "transfer", "read_scene", "make_actor", "set_actor", "set_actors",
         "settings", "elevation", "rewind_effects", "modules_ptr", "modules_len"],
+    partition: ["wp_directory", "wp_mount", "wp_unmount", "wp_config", "wp_requests", "wp_pending",
+        "wp_reply", "wp_find", "wp_edit", "wp_save", "wp_restore", "wp_stats"],
     gameplay: ["play", "waypoint"], levels: ["load_level"], models: ["load_model"],
     upscale: ["set_render_scale"], radiance: ["set_radiance"], shadow_pages: ["set_shadow_pages"],
     virtual_geometry: ["vg_directory", "vg_mount", "vg_config", "vg_mode", "vg_requests", "vg_reply", "vg_stats"],
@@ -372,6 +374,8 @@ async function checkRenderer() {
     assert.equal(engine.taa, has("taa"));
     if (has("physics_api")) checkPhysics(new api.PhysicsWorld(engine.api));
     for (const [name, module] of Object.entries({
+        mountPartition: "partition", partitionStats: "partition", setPartitionBudget: "partition",
+        editCell: "partition", savePartition: "partition", restorePartition: "partition", findCell: "partition",
         play: "gameplay", loadLevel: "levels", importModel: "models", preset: "worlds",
         mountGeometry: "virtual_geometry", geometryStats: "virtual_geometry", setGeometryBudget: "virtual_geometry",
         setGeometryMode: "virtual_geometry", setRenderScale: "upscale", setRadiance: "radiance",
@@ -402,6 +406,7 @@ async function checkRenderer() {
         flora: "sampler2DArray t3;", terrain: "#define LAND_ONLY", shadows: "float compareShadow(",
         water: "vec3 waterNormal(", reflections: "vec4 traceReflection(", indirect: "vec4 filterIndirect(",
         volumetrics: "sampler2D t13;", bloom: "sampler2D t16;", taa: "sampler2D t19;", particles: "flat out vec4 vEnergy;",
+        weather: "float pool=",
     })) {
         assert.equal(sources.includes(needle), has(module), "Submitted GLSL for " + module);
         assert.equal(wasm.includes(needle), has(module), "Embedded GLSL for " + module);

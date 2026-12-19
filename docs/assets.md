@@ -32,4 +32,4 @@ The browser player embeds [Inter](../web/inter-license.txt) and [IBM Plex Mono](
 
 ## Engine code
 
-Schwartz and the Unreal measurements are separate. The Schwartz source and playable packages contain no Unreal Engine code. The banner is original AI-generated key art based on the [Slipstream capture](media/slipstream.png). The stills in the screenshot gallery are rendered by Schwartz.
+Schwartz and the Unreal measurements are separate. The Schwartz source and playable packages contain no Unreal Engine code. The banner is original AI-generated key art. The [coupe](../examples/slipstream/razor.rs), [signs](../examples/slipstream/signs.rs) and [streets](../examples/slipstream/city.rs) are models generated with Rust code. Its stills for [Nightshift](media/nightshift.png) and [Slipstream](media/slipstream.png) were captured directly in the browser.

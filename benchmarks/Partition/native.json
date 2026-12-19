@@ -1,0 +1,304 @@
+{
+  "cpu": "AMD Ryzen 7 PRO 6850U with Radeon Graphics",
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "inputs": {
+    "meridian.scw": {
+      "bytes": 3980956,
+      "sha256": "038db9232d08f4588c1ba1a02ea5c6f0c185fa742ed68670e4776fa5b264b487"
+    },
+    "meridian.scpart": {
+      "bytes": 5127208,
+      "sha256": "19651773892b31d023df5c16aa6027537e3577d52b1e265c3f459f8fed6f55af"
+    }
+  },
+  "tour": [
+    {
+      "round": 1,
+      "frame": 4,
+      "z": 48,
+      "candidates": 217,
+      "wanted": 13,
+      "resident": 13,
+      "actors": 1309,
+      "proxies": 1045,
+      "proxy_cells": 204,
+      "fallbacks": 0,
+      "limited": 0,
+      "bytes": 178024,
+      "bytes_read": 9660,
+      "loaded": 1,
+      "evicted": 0,
+      "total_evictions": 0,
+      "total_read": 396328,
+      "total_requests": 13
+    },
+    {
+      "round": 2,
+      "frame": 1,
+      "z": 330,
+      "candidates": 125,
+      "wanted": 0,
+      "resident": 0,
+      "actors": 0,
+      "proxies": 640,
+      "proxy_cells": 125,
+      "fallbacks": 0,
+      "limited": 0,
+      "bytes": 0,
+      "bytes_read": 0,
+      "loaded": 0,
+      "evicted": 13,
+      "total_evictions": 13,
+      "total_read": 396328,
+      "total_requests": 13
+    },
+    {
+      "round": 3,
+      "frame": 2,
+      "z": -1273,
+      "candidates": 172,
+      "wanted": 6,
+      "resident": 6,
+      "actors": 533,
+      "proxies": 838,
+      "proxy_cells": 166,
+      "fallbacks": 0,
+      "limited": 0,
+      "bytes": 72488,
+      "bytes_read": 16212,
+      "loaded": 2,
+      "evicted": 0,
+      "total_evictions": 13,
+      "total_read": 441100,
+      "total_requests": 19
+    },
+    {
+      "round": 4,
+      "frame": 4,
+      "z": 48,
+      "candidates": 217,
+      "wanted": 13,
+      "resident": 13,
+      "actors": 1309,
+      "proxies": 1045,
+      "proxy_cells": 204,
+      "fallbacks": 0,
+      "limited": 0,
+      "bytes": 178024,
+      "bytes_read": 9660,
+      "loaded": 1,
+      "evicted": 0,
+      "total_evictions": 19,
+      "total_read": 551056,
+      "total_requests": 32
+    }
+  ],
+  "traverse": {
+    "per_pass": {
+      "total_read": 2011816,
+      "total_evictions": 189,
+      "total_requests": 202
+    },
+    "peaks": {
+      "resident": 21,
+      "actors": 2160,
+      "proxies": 1770,
+      "bytes": 293760,
+      "bytes_read": 36876,
+      "loaded": 4,
+      "fallbacks": 9
+    },
+    "timings": {
+      "file": {
+        "all": {
+          "updates": 2052,
+          "median_us": 45.8615,
+          "p95_us": 125.807,
+          "max_us": 250.092
+        },
+        "with_reads": {
+          "updates": 384,
+          "median_us": 116.079,
+          "p95_us": 146.827,
+          "max_us": 250.092
+        },
+        "rounds": [
+          {
+            "updates": 513,
+            "median_us": 46.288,
+            "p95_us": 125.887,
+            "max_us": 250.092
+          },
+          {
+            "updates": 513,
+            "median_us": 45.185,
+            "p95_us": 126.709,
+            "max_us": 156.805
+          },
+          {
+            "updates": 513,
+            "median_us": 45.897,
+            "p95_us": 127.841,
+            "max_us": 234.933
+          },
+          {
+            "updates": 513,
+            "median_us": 45.996,
+            "p95_us": 123.763,
+            "max_us": 159.851
+          }
+        ]
+      },
+      "memory": {
+        "all": {
+          "updates": 2052,
+          "median_us": 45.39,
+          "p95_us": 120.457,
+          "max_us": 283.344
+        },
+        "with_reads": {
+          "updates": 384,
+          "median_us": 111.861,
+          "p95_us": 136.367,
+          "max_us": 283.344
+        },
+        "rounds": [
+          {
+            "updates": 513,
+            "median_us": 45.205,
+            "p95_us": 121.048,
+            "max_us": 283.344
+          },
+          {
+            "updates": 513,
+            "median_us": 45.205,
+            "p95_us": 121.819,
+            "max_us": 252.195
+          },
+          {
+            "updates": 513,
+            "median_us": 45.456,
+            "p95_us": 119.866,
+            "max_us": 226.747
+          },
+          {
+            "updates": 513,
+            "median_us": 45.555,
+            "p95_us": 118.753,
+            "max_us": 141.115
+          }
+        ]
+      }
+    }
+  },
+  "captures": {
+    "renderer": "AMD Radeon Graphics (radeonsi, rembrandt, ACO, DRM 3.64, 7.0.0-43-generic)",
+    "modules": [
+      "bloom",
+      "culling",
+      "desktop",
+      "geometry",
+      "indirect",
+      "levels",
+      "partition",
+      "reflections",
+      "renderer",
+      "scene",
+      "shadows",
+      "skies",
+      "taa",
+      "water"
+    ],
+    "binary_bytes": {
+      "file": {
+        "executable": 5010728,
+        "external_archive": 5127208
+      },
+      "embedded": {
+        "executable": 10136792,
+        "external_archive": 0
+      }
+    },
+    "size": [
+      960,
+      540
+    ],
+    "quality": 2,
+    "frames": 12,
+    "images": {
+      "file": {
+        "rgb_sha256": "c4442ab4d8340fe5090f480023dbfa5e077343e47ddd7a3bf99e9a631420251b",
+        "draws": 56,
+        "visible_triangles": 321166,
+        "resident": 4,
+        "cells": 575,
+        "actors": 359,
+        "source_actors": 57629,
+        "proxies": 870,
+        "fallbacks": 0,
+        "limited": 0,
+        "bytes": 48824,
+        "total_read": 316528,
+        "evictions": 0,
+        "faults": 0,
+        "requests": 4
+      },
+      "embedded": {
+        "rgb_sha256": "c4442ab4d8340fe5090f480023dbfa5e077343e47ddd7a3bf99e9a631420251b",
+        "draws": 56,
+        "visible_triangles": 321166,
+        "resident": 4,
+        "cells": 575,
+        "actors": 359,
+        "source_actors": 57629,
+        "proxies": 870,
+        "fallbacks": 0,
+        "limited": 0,
+        "bytes": 48824,
+        "total_read": 316528,
+        "evictions": 0,
+        "faults": 0,
+        "requests": 4
+      },
+      "override": {
+        "rgb_sha256": "c4442ab4d8340fe5090f480023dbfa5e077343e47ddd7a3bf99e9a631420251b",
+        "draws": 56,
+        "visible_triangles": 321166,
+        "resident": 4,
+        "cells": 575,
+        "actors": 359,
+        "source_actors": 57629,
+        "proxies": 870,
+        "fallbacks": 0,
+        "limited": 0,
+        "bytes": 48824,
+        "total_read": 316528,
+        "evictions": 0,
+        "faults": 0,
+        "requests": 4
+      },
+      "base": {
+        "rgb_sha256": "0a1424bea3d5bfd56788737761104aba9e7bf232df24cd65313ddfc5ed71b54c",
+        "draws": 8,
+        "visible_triangles": 0
+      },
+      "limited": {
+        "rgb_sha256": "c4c40cea08ac6649266f2249c88df097343a99ec6713198cffb1f9d14662936b",
+        "draws": 53,
+        "visible_triangles": 129660,
+        "resident": 2,
+        "cells": 575,
+        "actors": 162,
+        "source_actors": 57629,
+        "proxies": 218,
+        "fallbacks": 8,
+        "limited": 8,
+        "bytes": 22032,
+        "total_read": 299980,
+        "evictions": 0,
+        "faults": 0,
+        "requests": 2
+      }
+    }
+  }
+}

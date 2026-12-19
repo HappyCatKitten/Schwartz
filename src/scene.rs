@@ -56,6 +56,8 @@ pub const WORLD_SIZE: usize = 40;
 pub const CAMERA_SIZE: usize = 6;
 pub const MAX_ACTORS: usize = 4096;
 pub const MAX_LIGHTS: usize = 32;
+/// Allow a margin for collider extents and cameras beyond the last world cell.
+pub const PARTITION_LIMIT: f32 = 1_002_000.;
 pub const SPLASH_COUNT: usize = 8;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -364,8 +366,13 @@ impl Camera {
         ]
     }
     pub fn decode(s: &[f32]) -> Self {
+        let limit = if cfg!(feature = "partition") {
+            PARTITION_LIMIT
+        } else {
+            6000.
+        };
         Self {
-            pos: V3::from(s).max(ONE * (-6000.)).min(ONE * 6000.),
+            pos: V3::from(s).max(ONE * (-limit)).min(ONE * limit),
             yaw: s[3] % TAU,
             pitch: s[4].clamp(-1.567, 1.567),
             fov: s[5].clamp(15., 110.),

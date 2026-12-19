@@ -85,7 +85,7 @@ pub extern "C" fn vg_requests() -> u32 {
         if b.len() < requests.len() * 5 {
             b.resize(requests.len() * 5, 0.);
         }
-        for (row, r) in b.chunks_exact_mut(5).zip(requests.iter()) {
+        for (row, r) in b.as_chunks_mut::<5>().0.iter_mut().zip(requests.iter()) {
             row.copy_from_slice(
                 &[r.slot, r.generation, r.page, r.offset, r.length].map(f32::from_bits),
             );

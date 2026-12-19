@@ -735,6 +735,12 @@ impl Renderer {
         } else {
             0
         };
+        #[cfg(feature = "weather")]
+        let motes = if water > 1.5 && s[MOTES] > 0. {
+            ([1600., 4200., 8600., 14300.][q as usize] * s[MOTES].min(2.)) as usize
+        } else {
+            motes
+        };
         let particles = motes + 28 * self.splash_count;
         if cfg!(feature = "particles") && particles > 0 && o.debug == 0 {
             gpu::pass(
