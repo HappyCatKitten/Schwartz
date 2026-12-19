@@ -1,6 +1,6 @@
 # World-space lighting
 
-Enable `radiance` for diffuse colour bleed, emissive lighting and coarse glossy reflections from nearby geometry, including objects behind the camera. It requires only `renderer` and its prerequisites. Remove it from the build to omit the transport code, shaders and atlas. Both the browser and the Linux renderer use the same Rust solver and GLSL sampling functions.
+Enable `radiance` for diffuse colour bleed, emissive lighting and coarse glossy reflections from nearby geometry, including objects behind the camera. It requires only `renderer` and its prerequisites. Remove it from the build to omit the transport code, shaders and atlas. Both browser backends and the Linux renderer use the same Rust solver and atlas layout. [WebGPU](webgpu.md) samples the atlas with [WGSL](../web/gpu/radiance.wgsl). WebGL 2 and desktop OpenGL use [GLSL](../shaders/radiance.glsl).
 
 The separate `indirect` module adds short-range screen-space occlusion and light. The `reflections` module adds sharper screen-space hits on top of the local reflection fallback. All three can be selected independently.
 
@@ -52,7 +52,7 @@ Set both calls to `false` for a control. The panel stays off screen and neither 
 1. The [surface grid](../src/radiance/grid.rs) covers 48 × 24 × 48 cells. At the default 0.5 m pitch, it spans 24 × 12 × 24 metres. It samples the terrain, rasterizes static geometry and adds moving actors from the current poses. Mesh instances share a quantized triangle representation. An invisible actor contributes no surface. `NO_SHADOW` disables direct shadow casting while keeping the surface visible to bounce and reflection rays.
 2. The [transport solver](../src/radiance/trace.rs) walks the grid to test sun and local light visibility. It computes the radiance leaving both sides of each surface independently. Linear diffuse reflectance, metalness and emission determine how much light returns.
 3. Each unoccupied probe integrates 32 deterministic rays into six cosine-weighted directions. A second diffuse pass samples those results in front of nearby surfaces, checks visibility and returns a fraction of the reflected energy. Both passes reuse cached ray intersections. A point light changing colour or intensity requires no new probe rays when geometry is unchanged.
-4. The [shader](../shaders/radiance.glsl) blends up to eight nearby probes and combines the three signed directions facing the receiver. It rejects occupied probes, favours probes on the front side and fades contributions through nearby walls. Sky visibility controls ambient fill. `BOUNCE` scales the diffuse return and `AMBIENT` controls sky strength. Setting `AMBIENT` to zero preserves local light and emissive contributions. Near the grid boundary lighting fades back to the environment.
+4. The lighting shader blends up to eight nearby probes and combines the three signed directions facing the receiver. It rejects occupied probes, favours probes on the front side and fades contributions through nearby walls. Sky visibility controls ambient fill. `BOUNCE` scales the diffuse return and `AMBIENT` controls sky strength. Setting `AMBIENT` to zero preserves local light and emissive contributions. Near the grid boundary lighting fades back to the environment.
 5. On glossy surfaces the shader walks a reflected ray through the same world cells. It filters hits on higher settings and blends distant or rough reflections back to the environment. Screen-space reflections, if enabled, can supply finer visible detail.
 
 ## Frame cost and memory
@@ -104,6 +104,38 @@ The [browser test](../tests/radiance_web.mjs) turns off the sun, ambient light, 
 | Chrome | 79, 30, 7 | 0, 0, 0 | 3, 69, 92 |
 
 In a matching native OpenGL capture with the same room and the same three panel states, the matte readings were identical and the chrome values differed by at most three units per channel. The browser test checks the light response without requiring exact RGB values across drivers.
+
+## Compare WebGPU with WebGL 2
+
+With `dist/gallery.scw` from the first example, build a second SDK and serve the project root. Use a browser with WebGPU and WebGL 2 floating-point render targets. Include only [modules supported by WebGPU](webgpu.md) for this comparison. Selecting an unsupported effect causes the packager to omit the WebGPU code.
+
+```sh
+python3 build.py --compact --modules webgpu,radiance --level dist/gallery.scw \
+    --sdk-only --sdk dist/gallery-gpu.mjs
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+Open [the server root](http://127.0.0.1:8000/) and run this in the console.
+
+```js
+const {verifyRadianceGPU} = await import("./tests/radiance_gpu.mjs");
+const report = await verifyRadianceGPU(await import("./dist/gallery-gpu.mjs"));
+console.table(report.errors);
+```
+
+The [test](../tests/radiance_gpu.mjs) forces separate WebGPU and WebGL 2 canvases. It measures scene-linear RGB in 640 × 360 half-float targets before exposure and tone mapping. An opaque shutter behind the camera blocks the panel without changing the visible geometry. Other checks cover all four quality settings, diffuse and glossy energy in isolation, the roughness cutoff, the **Bounce** diagnostic (`engine.debug = 4`), a moving source and sky occlusion. Pixel readback is confined to the test.
+
+On an AMD Radeon Rembrandt, the two APIs gave these region averages to four decimal places. A value of zero in the shutter column means that both the diffuse return and the reflected panel disappeared.
+
+| Region | Warm panel, red | Shutter closed, red | Reopened, red | Diffuse only, red | Glossy only, red | Cool panel, blue |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Matte | 0.2124 | 0 | 0.2124 | 0.2124 | 0 | 0.0621 |
+| Chrome | 0.2762 | 0 | 0.2762 | 0.0076 | 0.2686 | 0.5462 |
+| Brass | 0.1049 | 0 | 0.1049 | 0.0189 | 0.0860 | 0.0444 |
+
+Across all 16 cases the largest whole-frame mean absolute RGB difference was 0.0000021 or less. Repeating the test with `shadows,bloom,skies,spotlights,terrain,textures,occlusion,virtual_geometry,profiling` added to the modules gave a worst mean below 0.000080. Individual pixels can differ more. At most 44 of 230,400 pixels in a frame differed by over 0.02 in any channel in these runs.
+
+## Measure frame cost
 
 For timing, use the same camera path with and without the module active. Run both commands several times on an idle GPU. Compare synchronized frame-time percentiles since recentering can be more expensive than the median frame.
 

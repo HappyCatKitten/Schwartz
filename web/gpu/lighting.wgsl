@@ -192,20 +192,29 @@ fn localLighting(m: Surface, point: vec3f, uv: vec2f) -> vec3f {
     }
     return result;
 }
-fn environment(m: Surface, roughness: f32, metal: f32) -> vec3f {
+fn environment(m: Surface, roughness: f32, metal: f32, point: vec3f) -> vec3f {
     let up = m.normal.y * 0.5 + 0.5;
     let day = smoothstep(-0.2, 0.18, g.sun.y);
     let hemisphere = mix(vec3f(0.218, 0.187, 0.15), vec3f(0.51, 0.65, 0.84), up)
                    * mix(vec3f(0.048, 0.067, 0.135), vec3f(1), day) * g.sunlight.w;
+    var irradiance = hemisphere;
     var reflection = hemisphere;
     if (metal > 0.03 || roughness < 0.54) {
         let ray = reflect(-m.view, m.normal);
         let weight = smoothstep(-0.14 - 0.68 * roughness, 0.04 + 0.44 * roughness, ray.y);
         reflection = mix(vec3f(0.09, 0.097, 0.1) * day, skyColor(ray, 8.2 * roughness), weight)
                    * g.sunlight.w;
+// @if radiance
+        if g.radiance.w > 0.0 {
+            reflection = radianceSpecular(point, m.normal, ray, roughness, reflection);
+        }
+// @end
     }
+// @if radiance
+    if g.radiance.w > 0.0 {irradiance = radianceDiffuse(point, m.normal, hemisphere);}
+// @end
     let fresnel = mix(m.f0, max(vec3f(1.0 - roughness), m.f0), fifthPower(1.0 - m.nv));
-    return m.diffuse * hemisphere + fresnel * reflection * (1.0 - 0.53 * roughness);
+    return m.diffuse * irradiance + fresnel * reflection * (1.0 - 0.53 * roughness);
 }
 
 @fragment fn lighting(s: Screen) -> @location(0) vec4f {
@@ -232,6 +241,12 @@ fn environment(m: Surface, roughness: f32, metal: f32) -> vec3f {
     switch mode {
         case 1u: { return vec4f(color, alpha); }
         case 2u: { return vec4f(linearize(n * 0.5 + vec3f(0.5)), alpha); }
+// @if radiance
+        case 4u: {
+            if g.radiance.w > 0.0 {return vec4f(radianceDiffuse(point,n,vec3f(0)),alpha);}
+            return vec4f(vec3f(0),alpha);
+        }
+// @end
         case 5u: { return vec4f(vec3f(1.0 - exp(-dist * 0.023)), alpha); }
         case 6u: { return vec4f(vec3f(shadowVisibility(point, n)), alpha); }
         case 7u: { return vec4f(roughness, metal, 0.0, alpha); }
@@ -242,7 +257,7 @@ fn environment(m: Surface, roughness: f32, metal: f32) -> vec3f {
                           square(square(max(0.08, roughness))), max(0.023, dot(n, view)),
                           abs(properties.a * 255.0 - 1.0) < 0.5);
     var lit = directLight(surface, g.sun.xyz) * sunlight() * shadowVisibility(point, n);
-    lit += environment(surface, roughness, metal) * base.a;
+    lit += environment(surface, roughness, metal, point) * base.a;
     lit += localLighting(surface, point, s.uv);
     lit += color * (exp2(8.0 * properties.b) - 1.0);
     let fogged = mix(fogColor(-view), min(lit, vec3f(120.0)), transmission(point.y, dist));

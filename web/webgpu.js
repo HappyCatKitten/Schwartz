@@ -52,6 +52,9 @@ class WebGpuDevice {
         this.imports={};
         for(const name of ["program","mesh","release","target","submit","pass","draws","finish"])
             this.imports[name]=this[name].bind(this);
+// @if rgba_upload
+        this.imports.upload_rgba8=this.upload_rgba8.bind(this);
+// @end
         gpu.onuncapturederror=event=>{
             if(!this.disposed&&!this.error)this.error=new Error("WebGPU: "+event.error.message);
         };
@@ -194,6 +197,20 @@ class WebGpuDevice {
         this.bindings=Object.create(null);
     }
 // @end
+// @if rgba_upload
+    upload_rgba8(slot,width,height,data){
+        let t=this.textures[slot];
+        if(!t||t.tex.width!==width||t.tex.height!==height){
+            t?.tex.destroy();
+            const tex=this.gpu.createTexture({label:"atlas "+slot,size:[width,height],format:"rgba8unorm",
+                usage:GPUTextureUsage.COPY_DST|GPUTextureUsage.TEXTURE_BINDING});
+            t=this.textures[slot]={tex,view:tex.createView()};
+            this.bindings=Object.create(null);
+        }
+        if(data)this.gpu.queue.writeTexture({texture:t.tex},this.bytes(data,width*height*4),
+            {bytesPerRow:width*4},[width,height]);
+    }
+// @end
     target(id,width,height,format){
         const old=this.targets[id];
         if(old&&old.width===width&&old.height===height&&old.format===format)return;
@@ -201,7 +218,8 @@ class WebGpuDevice {
         const t={width,height,format,colors:[],slots:[]};
         const storage=(slot,fmt)=>{
             const tex=this.gpu.createTexture({label:"target "+slot,size:[width,height],format:fmt,
-                usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.TEXTURE_BINDING});
+                usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.TEXTURE_BINDING|
+                    (slot===11?GPUTextureUsage.COPY_SRC:0)});
             const view=tex.createView();
             this.textures[slot]={tex,view};
             t.slots.push(slot);
@@ -218,6 +236,9 @@ class WebGpuDevice {
 
     submit(uniforms,bytes,data,instanceBytes){
         if(this.error)throw this.error;
+// @if radiance
+        if(!this.textures[26])this.upload_rgba8(26,1,1,0);
+// @end
         const prev=this.globals;
         this.globals=this.write(prev,GPUBufferUsage.UNIFORM,uniforms,bytes,"frame");
         if(prev!==this.globals)this.bindings=Object.create(null);
@@ -243,6 +264,9 @@ class WebGpuDevice {
 // @end
 // @if skies
                 bind(9,view(2));bind(10,this.sky);
+// @end
+// @if radiance
+                bind(11,view(26));
 // @end
                 break;
             case "resolve":frame();image(11);break;

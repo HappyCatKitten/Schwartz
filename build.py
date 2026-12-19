@@ -27,7 +27,7 @@ MODULES = set(FEATURES) - {"default", "desktop", "mesh_replay", "lifecycle"}
 WEBGPU_MODULES = set(("webgpu renderer culling geometry scene levels models gameplay physics "
                       "audio navigation multiplayer checkpoint constraints physics_api jobs "
                       "profiling partition clusters virtual_geometry occlusion spotlights "
-                      "shadows bloom terrain skies textures scans animation").split())
+                      "shadows bloom terrain skies textures scans animation radiance").split())
 
 
 def resolve(roots):
@@ -489,6 +489,8 @@ def package(args, project, enabled, catalog, assets, wasm, report):
             if "webp" in flags:
                 names.append("mipmap")
             code = {name: specialize(WEB / "gpu" / (name + ".wgsl"), flags) for name in names}
+            if "radiance" in flags:
+                code["lighting"] = specialize(WEB / "gpu" / "radiance.wgsl", flags) + code["lighting"]
             runtime = f"const WGSL={inline_json(code)};\n" + runtime
         runtime = f"const GPU_FALLBACK={unsupported};\n" + runtime
     if "profiling" in enabled:

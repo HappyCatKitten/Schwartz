@@ -31,6 +31,9 @@ struct Frame {
     lights: array<Light, 32>, // 560
     splashes: array<vec4f, 8>,
     tileLights: array<vec4u, 64>,
+// @if radiance
+    radiance: vec4f,
+// @end
 }
 @group(0) @binding(0) var<uniform> g: Frame;
 
