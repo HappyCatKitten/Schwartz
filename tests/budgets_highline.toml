@@ -1,0 +1,26 @@
+# Browser regression fixture. Build with --compact --sdk-only and --sdk.
+[game]
+title = "Highline"
+level = "../games/highline/mini.scw"
+objective = "Collect all three cyan cells, then enter the orange gate."
+
+[engine]
+modules = ["gameplay", "profiling"]
+
+[budget]
+modules = 8
+require_modules = ["gameplay", "profiling"]
+forbid_modules = ["worlds", "textures", "shadows"]
+wasm_bytes = 300000
+embedded_wasm_bytes = 120000
+sdk_host_js_bytes = 40000
+sdk_bytes = 260000
+min_frames = 90
+cpu_ms_p95 = 16.67
+draw_calls = 20
+triangles = 70000
+wasm_memory_bytes = 8388608
+
+# Enable both on a WebGL 2 lab device with timer query support.
+# min_gpu_samples = 80
+# gpu_ms_p95 = 16.67

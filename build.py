@@ -14,7 +14,7 @@ import shutil
 import struct
 import subprocess
 import tomllib
-from tools import paged
+from tools import budgets, paged
 
 ROOT = Path(__file__).resolve().parent
 WEB = ROOT / "web"
@@ -50,7 +50,7 @@ def load_manifest(file, virtual):
             if key in project:
                 raise ValueError(f"Specify a single {key} file in the manifest")
             project[key] = data.pop(key)
-    for group, keys in [(data, {"game", "engine", "geometry"}),
+    for group, keys in [(data, {"game", "engine", "geometry", "budget"}),
                         (project, {"title", "objective", "level", "model", "partition", "texture"}),
                         (engine, {"modules", "exclude"})]:
         if unknown := group.keys() - keys:
@@ -64,6 +64,7 @@ def load_manifest(file, virtual):
         if not isinstance(items, list) or not all(isinstance(s, str) for s in items):
             raise ValueError(f"engine.{key} must be an array of module names")
         resolve(items)
+    project["_budget"] = budgets.validate(data.get("budget", {}), MODULES)
     meshes = paged.attachments(data.get("geometry", {}), file.parent, virtual)
     return project, engine.get("modules"), engine.get("exclude", []), meshes
 
@@ -463,7 +464,12 @@ def package(args, project, enabled, catalog, assets, wasm, report):
         scripts.append("mixer.js")
         if "renderer" in enabled:
             scripts.append("audio.js")
+    if "profiling" in enabled:
+        scripts.append("profile.js")
     runtime = "\n".join(specialize(WEB / name, flags) for name in scripts)
+    if "profiling" in enabled:
+        limits = inline_json(budgets.runtime(args.budget))
+        runtime = f"const SCHWARTZ_BUDGET=Object.freeze({limits});\n" + runtime
     report["host_js_bytes"] = len(runtime.encode())
     if args.sdk:
         audio_type = "Sound" if "renderer" in enabled else "Mixer"
@@ -563,6 +569,7 @@ def main():
         parser.error("--sdk-only needs --sdk")
     try:
         project, requested, required, enabled, catalog, reasons = configuration(args)
+        args.budget = project.pop("_budget", {})
         validate_destinations(args, project)
         roots = requested | required
         assets = asset_files(enabled)
@@ -581,6 +588,8 @@ def main():
             report["external"] = args.stream
         if args.native:
             report["native_modules"] = sorted(enabled | {"desktop"})
+        if args.budget and (args.plan or args.explain):
+            report["budget"] = budgets.evaluate(args.budget, report)
         if args.explain:
             for name in sorted(reasons):
                 print(f"{name:16} {' -> '.join(reasons[name])}")
@@ -613,8 +622,11 @@ def main():
                 path = build(args, roots, project, native=True)
                 report["native_bytes"] = path.stat().st_size
                 print(f"{path}  {report['native_bytes']:,} bytes")
+        if args.budget:
+            report["budget"] = budgets.evaluate(args.budget, report)
         if args.report:
             write(args.report, json.dumps(report, indent=2) + "\n", quiet=args.plan or args.explain)
+        budgets.enforce(report)
     except (ValueError, OSError, subprocess.CalledProcessError) as error:
         parser.error(str(error))
 

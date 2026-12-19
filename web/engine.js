@@ -219,6 +219,20 @@ class Schwartz {
 // @if jobs
     jobStats(){this.assertActive();return this.jobs.stats();}
 // @end
+// @if profiling
+    startProfile(options) {
+        this.assertActive();
+        if(this.profiler)throw new Error("Already profiling.");
+        this.profiler=new GameProfiler(this,options);
+    }
+    profileReport(){this.assertActive();return this.profiler?.report()??null;}
+    stopProfile(){
+        this.assertActive();
+        const result=this.profiler?.stop()??null;
+        this.profiler=null;
+        return result;
+    }
+// @end
     resources(){
         const d=this.device;
         const count=entries=>entries.reduce((n,x)=>n+Number(Boolean(x)),0);
@@ -242,6 +256,10 @@ class Schwartz {
 // @end
 // @if jobs
         this.jobs.close();
+// @end
+// @if profiling
+        this.profiler?.dispose();
+        this.profiler=null;
 // @end
         this.device.dispose();
         this.api=null;
@@ -415,6 +433,11 @@ class Schwartz {
 // @end
     draw(dt) {
         this.assertActive();
+// @if profiling
+        const profiler=this.profiler;
+        profiler?.begin();
+        try {
+// @end
         const b=this.buffer();
         b.set([this.canvas.width*this.resolution,this.canvas.height*this.resolution,this.quality,
             this.debug,this.selected,Number(this.grid),Number(this.taa),...this.cursor,...this.camera,Number(this.reset)]);
@@ -444,5 +467,9 @@ class Schwartz {
         }
 // @end
         this.reset=false;
+// @if profiling
+        profiler?.sample();
+        }finally{profiler?.end();}
+// @end
     }
 }

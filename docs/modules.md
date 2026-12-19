@@ -69,6 +69,7 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `upscale` | taa | [Display-resolution temporal history and reprojection](upscale.md) |
 | `physics` | scene | Fixed-step rigid bodies, collision tests, contacts and spatial queries |
 | `constraints` | physics | [Joints, impact breakage, raycasts, suspension, cloth](constraints.md) and optional JavaScript bindings |
+| `profiling` | renderer | [Bounded browser frame records and game-specific limits](budgets.md) for time and streaming residency |
 | `jobs` | — | [Priority jobs and cancellation](jobs.md) for native threads, cooperative tasks and streamed data in web workers |
 | `checkpoint` | gameplay, partition | [Versioned game saves](checkpoint.md) with physics, user data and unloaded region edits |
 | `multiplayer` | — | [Authoritative simulation and prediction](multiplayer.md) with a [Wasm client and server](multiplayer-web.md) |

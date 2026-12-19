@@ -488,6 +488,7 @@ async function checkRenderer() {
     if (has("physics_api")) checkPhysics(new api.PhysicsWorld(engine.api));
     for (const [name, module] of Object.entries({
         setOcclusion: "occlusion", occlusionStats: "occlusion",
+        startProfile: "profiling", stopProfile: "profiling", profileReport: "profiling",
         jobStats: "jobs",
         mountPartition: "partition", partitionStats: "partition", setPartitionBudget: "partition",
         mountTexture: "texture_stream", textureStats: "texture_stream", setTextureBudget: "texture_stream",
