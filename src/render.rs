@@ -630,6 +630,13 @@ impl Renderer {
                 visible_clip.0[i + 1] = (clip.0[i + 1] + jitter[1] * z) / (1. + 2. / h);
             }
         }
+        #[cfg(feature = "occlusion")]
+        self.visibility.prepare_occlusion(
+            camera.matrices(aspect, [0., 0.]).0,
+            visible_clip,
+            width,
+            height,
+        );
         let primary = self.visibility.collect(visible_clip, View::Primary, eye, q);
         #[cfg(feature = "upscale")]
         self.motion

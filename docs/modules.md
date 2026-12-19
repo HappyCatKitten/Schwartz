@@ -57,6 +57,8 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `geometry` | — | Indexed meshes, primitives, vertex contract |
 | `scene` | — | Camera, actors, materials, settings, flat floor or void |
 | `culling` | — | Spatially sorted bounds, grouped rejection and SIMD paths |
+| `partition` | scene | [World packs, cell streaming, sparse edits and distant proxies](partition.md) |
+| `occlusion` | renderer | [Current-frame visibility behind opaque boxes](occlusion.md) |
 | `clusters` | geometry, culling | [Build, decode and select mesh pages](clusters.md) |
 | `virtual_geometry` | renderer, clusters | [Bounded GPU cache, network range reads and fallback meshes](virtual_geometry.md) |
 | `radiance` | renderer | [Diffuse bounce and reflections from a nearby 3D grid](radiance.md) |
@@ -79,6 +81,7 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `finishes` | renderer | Procedural plaster, limestone, patina and sandstone using [negative texture layers](actors.md) |
 | `skies` | renderer | Two photographic skies |
 | `water` | renderer | Lake, planar reflection and ripples |
+| `weather` | water, particles | [Rain streaks and a reflective film over a flat road](nightshift.md) |
 | `shadows` | renderer | Cached static cascades and moving shadow map |
 | `indirect` | renderer | Screen-space ambient occlusion and secondary light approximation |
 | `reflections` | renderer | Screen-space reflections on glossy surfaces |

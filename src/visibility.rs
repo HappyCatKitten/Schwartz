@@ -11,6 +11,10 @@ use crate::scene::{
     kind::*, Actor, Scene, Surface, DYNAMIC, HOVER, LIFT, NO_SHADOW, PATROL, PICKUP, SPIN, TARGET,
 };
 
+#[cfg(feature = "occlusion")]
+mod occlusion;
+#[cfg(feature = "occlusion")]
+pub use occlusion::OcclusionStats;
 #[cfg(feature = "partition")]
 mod partition;
 #[cfg(feature = "partition")]
@@ -24,6 +28,8 @@ pub const OWNER_ROCKS: u32 = 60003;
 
 #[derive(Default, Clone, Copy)]
 struct Geometry {
+    #[cfg(feature = "occlusion")]
+    deformed: bool,
     center: V3,
     extent: V3,
     index_count: u32,
@@ -90,6 +96,8 @@ impl List {
 }
 #[derive(Default)]
 pub struct Visibility {
+    #[cfg(feature = "occlusion")]
+    occlusion: occlusion::State,
     geometry: Vec<Geometry>,
     #[cfg(feature = "terrain")]
     land: Landscape,
@@ -167,6 +175,8 @@ impl Visibility {
     fn upload(&mut self, id: usize, m: &Mesh) {
         let (center, extent) = m.bounds();
         self.geometry[id] = Geometry {
+            #[cfg(feature = "occlusion")]
+            deformed: m.verts.iter().any(|v| v.style <= -2.),
             center,
             extent,
             index_count: m.indices.len() as u32,
@@ -222,6 +232,8 @@ impl Visibility {
             gpu::stream(geometry_id as u32, &mesh.verts);
         }
         *geometry = Geometry {
+            #[cfg(feature = "occlusion")]
+            deformed: true,
             center,
             extent,
             index_count: mesh.indices.len() as u32,
@@ -370,6 +382,8 @@ impl Visibility {
         })
     }
     pub fn begin(&mut self, actors: &[Actor], transforms: &[(V3, Quat)], hidden: &[bool]) {
+        #[cfg(feature = "occlusion")]
+        self.occlusion.clear();
         self.instances.clear();
         self.instances.push(Instance::new(
             M4::IDENTITY,
@@ -518,7 +532,12 @@ impl Visibility {
             self.index.visit(&f, |i| {
                 let item = &self.static_items[i];
                 if let Some(lod) = Self::choose(item, view, eye, quality) {
-                    self.batches[slot(item.kind, lod)].push(item.data);
+                    let index = slot(item.kind, lod);
+                    #[cfg(feature = "occlusion")]
+                    if view == View::Primary && self.occlusion.object(item, &self.geometry[index]) {
+                        return;
+                    }
+                    self.batches[index].push(item.data);
                 }
             });
         }
@@ -531,7 +550,14 @@ impl Visibility {
                 group.index.visit(&f, |idx| {
                     let item = &group.items[idx];
                     if let Some(lod) = Self::choose(item, view, eye, quality) {
-                        self.batches[slot(item.kind, lod)].push(item.data);
+                        let index = slot(item.kind, lod);
+                        #[cfg(feature = "occlusion")]
+                        if view == View::Primary
+                            && self.occlusion.object(item, &self.geometry[index])
+                        {
+                            return;
+                        }
+                        self.batches[index].push(item.data);
                     }
                 });
             }
@@ -558,13 +584,31 @@ impl Visibility {
                 continue;
             }
             if let Some(lod) = Self::choose(item, view, eye, quality) {
-                self.batches[slot(item.kind, lod)].push(item.data);
+                let index = slot(item.kind, lod);
+                #[cfg(feature = "occlusion")]
+                if view == View::Primary && self.occlusion.object(item, &self.geometry[index]) {
+                    continue;
+                }
+                self.batches[index].push(item.data);
             }
         }
         #[cfg(feature = "virtual_geometry")]
         if view == View::Primary {
             self.virtual_geometry
-                .collect(&mut list, &mut self.instances, |_, _| false);
+                .collect(&mut list, &mut self.instances, |_data, _node| {
+                    #[cfg(feature = "occlusion")]
+                    {
+                        self.occlusion.node(_data, _node)
+                    }
+                    #[cfg(not(feature = "occlusion"))]
+                    {
+                        false
+                    }
+                });
+        }
+        #[cfg(feature = "occlusion")]
+        if view == View::Primary {
+            self.occlusion.prepared = false;
         }
         for (index, batch) in self.batches.iter_mut().enumerate() {
             if batch.is_empty() {

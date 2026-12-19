@@ -121,6 +121,8 @@ fn help() -> String {
         #[cfg(feature = "shadow_pages")]
         "  --no-pages                      Use the baseline cascaded shadows",
         "  --quality 0|1|2|3               Performance through Ultra",
+        #[cfg(feature = "occlusion")]
+        "  --no-occlusion                  Disable primary visibility tests behind opaque objects",
         "  --size 1280x720                 Set framebuffer dimensions",
         "  --headless                      Render offscreen using EGL",
         "  --frames N                      Exit after N frames",
@@ -214,6 +216,8 @@ struct Config {
     pages: bool,
     width: i32,
     height: i32,
+    #[cfg(feature = "occlusion")]
+    occlusion: bool,
     headless: bool,
     frames: u32,
     capture: Option<String>,
@@ -266,6 +270,8 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Config, String> {
         pages: true,
         width: 1280,
         height: 720,
+        #[cfg(feature = "occlusion")]
+        occlusion: true,
         headless: false,
         frames: 0,
         capture: None,
@@ -374,6 +380,8 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Config, String> {
                     .ok_or("Expected a positive frame count")?
             }
             "--capture" => c.capture = Some(next()?),
+            #[cfg(feature = "occlusion")]
+            "--no-occlusion" => c.occlusion = false,
             "--headless" => c.headless = true,
             "--benchmark" => c.benchmark = true,
             #[cfg(feature = "gameplay")]
@@ -734,6 +742,8 @@ fn run() -> Result<(), String> {
     e.options.quality = c.quality;
     #[cfg(feature = "upscale")]
     e.renderer.set_scale(c.scale);
+    #[cfg(feature = "occlusion")]
+    e.renderer.visibility.set_occlusion(c.occlusion);
     #[cfg(feature = "radiance")]
     {
         e.renderer.radiance.enabled = c.radiance;
@@ -857,6 +867,11 @@ fn run() -> Result<(), String> {
                     "Shadow pages requested {}, hits {}, resident {}, drawn {}, evicted {}",
                     s.requested, s.hits, s.resident, s.drawn, s.evicted
                 );
+            }
+            #[cfg(feature = "occlusion")]
+            {
+                let s = e.renderer.visibility.occlusion_stats();
+                println!("Occlusion {} x {}, covered {}, occluders {}, tested {}, hidden {}, clusters {}, hidden clusters {}",s.raster.width,s.raster.height,s.raster.covered,s.raster.occluders,s.tested,s.hidden,s.cluster_tests,s.hidden_clusters);
             }
             if let Some(path) = &c.capture {
                 save(path).map_err(|e| e.to_string())?;

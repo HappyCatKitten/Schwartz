@@ -529,3 +529,33 @@ pub extern "C" fn lighting_stats() {
 mod geometry;
 #[cfg(feature = "partition")]
 mod partition;
+#[cfg(feature = "occlusion")]
+#[no_mangle]
+pub extern "C" fn set_occlusion(enabled: u32) {
+    with(|ctx| ctx.renderer.visibility.set_occlusion(enabled != 0));
+}
+#[cfg(feature = "occlusion")]
+#[no_mangle]
+pub extern "C" fn occlusion_stats() {
+    with(|ctx| {
+        buffer(|b| {
+            let s = ctx.renderer.visibility.occlusion_stats();
+            let r = s.raster;
+            b[..10].copy_from_slice(
+                &[
+                    s.enabled as u32,
+                    r.width,
+                    r.height,
+                    r.levels,
+                    r.covered,
+                    r.occluders,
+                    s.tested,
+                    s.hidden,
+                    s.cluster_tests,
+                    s.hidden_clusters,
+                ]
+                .map(|v| v as f32),
+            );
+        })
+    });
+}

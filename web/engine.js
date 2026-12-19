@@ -120,6 +120,20 @@ class Schwartz {
         return kind;
     }
 // @end
+// @if occlusion
+    setOcclusion(value){
+        this.assertActive();
+        if(typeof value!=="boolean")throw new TypeError("Expected a boolean.");
+        this.api.set_occlusion(+value);
+    }
+    occlusionStats(){
+        this.assertActive();
+        this.api.occlusion_stats();
+        const b=this.buffer();
+        return {enabled:!!b[0],width:b[1],height:b[2],levels:b[3],covered:b[4],occluders:b[5],
+            tested:b[6],hidden:b[7],clusterTests:b[8],hiddenClusters:b[9]};
+    }
+// @end
 // @if upscale
     setRenderScale(percent){
         this.assertActive();

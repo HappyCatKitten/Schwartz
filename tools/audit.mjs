@@ -51,6 +51,7 @@ const exported = new Set(WebAssembly.Module.exports(binary).filter(e => e.kind =
 const exportsByModule = {
     renderer: ["init", "frame", "transfer", "read_scene", "make_actor", "set_actor", "set_actors",
         "settings", "elevation", "rewind_effects", "modules_ptr", "modules_len"],
+    occlusion: ["set_occlusion", "occlusion_stats"],
     partition: ["wp_directory", "wp_mount", "wp_unmount", "wp_config", "wp_requests", "wp_pending",
         "wp_reply", "wp_find", "wp_edit", "wp_save", "wp_restore", "wp_stats"],
     gameplay: ["play", "waypoint"], levels: ["load_level"], models: ["load_model"],
@@ -374,6 +375,7 @@ async function checkRenderer() {
     assert.equal(engine.taa, has("taa"));
     if (has("physics_api")) checkPhysics(new api.PhysicsWorld(engine.api));
     for (const [name, module] of Object.entries({
+        setOcclusion: "occlusion", occlusionStats: "occlusion",
         mountPartition: "partition", partitionStats: "partition", setPartitionBudget: "partition",
         editCell: "partition", savePartition: "partition", restorePartition: "partition", findCell: "partition",
         play: "gameplay", loadLevel: "levels", importModel: "models", preset: "worlds",

@@ -68,7 +68,7 @@ impl Cache {
     }
     // Reserve a complete coarse cover first. Divide the remaining cache and
     // triangle budget across instances according to apparent screen footprint.
-    fn plan(&mut self, mut hidden: impl FnMut(M4, &crate::cluster::Node) -> bool) {
+    fn plan(&mut self, mut hidden: impl FnMut(&Instance, &crate::cluster::Node) -> bool) {
         let roots = self.models.len() as u32;
         let mut coarse = 0u64;
         let mut weights = 0.;
@@ -109,7 +109,7 @@ impl Cache {
             };
             if pages == 1 {
                 if !frustum.box_visible(nodes[0].center, nodes[0].extent)
-                    || hidden(t.clip, &nodes[0])
+                    || hidden(&t.data, &nodes[0])
                 {
                     self.stats.culled += 1;
                     self.stats.tested += 1;
@@ -135,7 +135,7 @@ impl Cache {
                 &model.catalog,
                 v,
                 |i| model.handles[i as usize] != 0,
-                |i| hidden(t.clip, &nodes[i as usize]),
+                |i| hidden(&t.data, &nodes[i as usize]),
                 bytes,
             );
             self.stats.tested += cut.tested;
@@ -228,7 +228,7 @@ impl Cache {
         &mut self,
         list: &mut List,
         instances: &mut Vec<Instance>,
-        hidden: impl FnMut(M4, &crate::cluster::Node) -> bool,
+        hidden: impl FnMut(&Instance, &crate::cluster::Node) -> bool,
     ) {
         if self.models.is_empty() || !self.active {
             return;
