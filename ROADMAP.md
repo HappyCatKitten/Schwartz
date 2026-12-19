@@ -33,7 +33,7 @@ The runtime is written in Rust and targets the browser and Linux. Every system s
 
 | # | System | Current evidence | Next acceptance check |
 | --- | --- | --- | --- |
-| 16 | Background jobs | Partial. Headless simulation and the audio mixer run in browser workers. | Schedule and cancel streamed work while the main thread continues drawing. |
+| 16 | Background jobs | Working for [priority queues](docs/jobs.md), native threads and browser workers. [Browser tests](tests/jobs_web.mjs) verify drawing while a range request is held, cancellation and offline reads. | Move mesh and texture decoding to workers. Measure time on the rendering thread under heavy streaming. |
 | 17 | Asset preparation | Partial. The packager reads game manifests, specialises shaders and produces compressed standalone builds. | Cook high-detail meshes and streamed cells into independently accessible data. |
 | 18 | Profiling and budgets | Partial. The runtime exposes timings, draws, triangles, resources and build sizes. | Record page residency and enforce per-game budgets with repeatable tests. |
 | 19 | WebGPU | Planned. WebGL 2 is the current browser backend. | Render a scene through WebGPU and verify fallback when unavailable. |

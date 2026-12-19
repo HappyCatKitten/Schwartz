@@ -65,6 +65,8 @@ pub mod lifecycle;
 pub mod checkpoint;
 #[cfg(feature = "clusters")]
 pub mod cluster;
+#[cfg(feature = "jobs")]
+pub mod jobs;
 #[cfg(all(feature = "audio", target_arch = "wasm32", not(feature = "renderer")))]
 #[path = "audio/wasm.rs"]
 mod mixer_bridge;

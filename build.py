@@ -224,7 +224,7 @@ def configuration(args):
     requested = set(selected)
     path = project.get("level") or project.get("model")
     headless = (args.sdk_only and not path and not args.texture and bool(requested)
-                and requested <= {"physics", "physics_api", "scene", "audio", "constraints", "navigation", "multiplayer"} and requested != {"scene"})
+                and requested <= {"physics", "physics_api", "scene", "audio", "constraints", "navigation", "multiplayer", "jobs"} and requested != {"scene"})
     if headless and args.native:
         raise ValueError("This SDK is headless. Build the graphical --native player in a separate invocation.")
     required = set() if headless else {"renderer"}
@@ -447,8 +447,10 @@ def package(args, project, enabled, catalog, assets, wasm, report):
         project_json["texture"] = ({"url": args.texture_info["filename"]} if args.stream
                                    else {"data": encode(args.texture)})
     scripts = ["bytes.js"]
-    if {"virtual_geometry", "partition", "texture_stream"} & enabled:
+    if {"virtual_geometry", "partition", "texture_stream", "jobs"} & enabled:
         scripts.append("pages.js")
+    if "jobs" in enabled:
+        scripts.append("jobs.js")
     if "virtual_geometry" in enabled:
         scripts.append("geometry.js")
     if "partition" in enabled:
@@ -467,7 +469,8 @@ def package(args, project, enabled, catalog, assets, wasm, report):
         audio_type = "Sound" if "renderer" in enabled else "Mixer"
         exports = [symbol for key, symbol in (("renderer", "Schwartz"), ("audio", audio_type),
                    ("physics_api", "PhysicsWorld"), ("navigation", "Navigation"),
-                   ("multiplayer", "MatchServer"), ("multiplayer", "MatchClient")) if key in enabled]
+                   ("multiplayer", "MatchServer"), ("multiplayer", "MatchClient"),
+                   ("jobs", "PageSource"), ("jobs", "PageJobs")) if key in enabled]
         module = runtime
         for feature, source in (("physics_api", "physics.js"), ("navigation", "navigation.js"),
                                 ("multiplayer", "multiplayer.js")):

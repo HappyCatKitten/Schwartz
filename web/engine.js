@@ -16,6 +16,9 @@ class Schwartz {
         this.replay=null;
         this.fov=0;
         this.disposed=false;
+// @if jobs
+        this.jobs=new PageJobs();
+// @end
 // @if virtual_geometry
         this.virtual=new GeometryPages(this);
 // @end
@@ -182,24 +185,39 @@ class Schwartz {
     }
 // @end
 // @if virtual_geometry
+// @if jobs
+    async mountGeometry(slot,input){return this.virtual.mount(slot,this.jobs.source(input));}
+// @else
     mountGeometry(slot,input){return this.virtual.mount(slot,input);}
+// @end
     geometryStats(){return this.virtual.stats();}
     setGeometryBudget(options){this.virtual.configure(options);}
     setGeometryMode(enabled,colors=false,flush=false){this.virtual.mode(enabled,colors,flush);}
 // @end
 // @if texture_stream
+// @if jobs
+    async mountTexture(source,options){return this.texturePages.mount(this.jobs.source(source),options);}
+// @else
     mountTexture(source,options){return this.texturePages.mount(source,options);}
+// @end
     textureStats(){return this.texturePages.stats();}
     setTextureBudget(options){return this.texturePages.configure(options);}
 // @end
 // @if partition
+// @if jobs
+    async mountPartition(source){return this.partition.mount(this.jobs.source(source));}
+// @else
     mountPartition(source){return this.partition.mount(source);}
+// @end
     partitionStats(){return this.partition.stats();}
     setPartitionBudget(options){return this.partition.configure(options);}
     editCell(cell,local,opts){return this.partition.edit(cell,local,opts);}
     savePartition(){return this.partition.save();}
     restorePartition(bytes){return this.partition.restore(bytes);}
     findCell(x,z){return this.partition.find(x,z);}
+// @end
+// @if jobs
+    jobStats(){this.assertActive();return this.jobs.stats();}
 // @end
     resources(){
         const d=this.device;
@@ -221,6 +239,9 @@ class Schwartz {
 // @end
 // @if texture_stream
         this.texturePages.reset();
+// @end
+// @if jobs
+        this.jobs.close();
 // @end
         this.device.dispose();
         this.api=null;

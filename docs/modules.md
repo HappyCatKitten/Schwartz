@@ -31,6 +31,7 @@ The manifest paths are relative to the manifest. Command-line paths are relative
 - `--compact` embeds gzip-compressed Wasm and level data, decoded once by the platform. WebP layers stay in their original form. Omit the flag if the target has no `DecompressionStream`. `--small` changes the compiler optimization goal to size. `--scalar` disables explicit Wasm SIMD. Use `--skip-build` to iterate on the host with an existing matching Wasm binary. It checks the feature set, compiler flags, Rust source, shaders and packed rocks. Rebuild normally after changing the Rust toolchain.
 - `--sdk-only --sdk file.mjs` omits the HTML shell. Specifying a level or model embeds it into the SDK, and `createEngine(canvas)` starts in that asset. Omit the asset for a reusable library. `--native-only --native path` skips Wasm and requires no Wasm target. Native adds `desktop`.
 - `--sdk-only --modules physics --sdk simulation.mjs` uses a standalone, import-free Wasm module. Its `PhysicsWorld.create()` works in a worker or Node with no canvas. To run both a renderer and a separate simulation through the same instance, explicitly request `renderer,physics`, then use `new PhysicsWorld(engine.api)`. A headless SDK and graphical Linux host need separate build commands.
+- Use `--sdk-only --modules jobs --sdk jobs.mjs` for standalone range reads in browser workers. Add `jobs` to a graphical game to put streamed geometry, regions and texture reads on a shared queue.
 - Use `--sdk-only --modules audio --sdk audio.mjs` to get only the [standalone mixer](audio.md#standalone-webassembly-mixer). A selection of `audio,physics` provides both `Mixer` and `PhysicsWorld`. These SDKs need no canvas, device, world or audio context at import time. Use `renderer,audio` for the integrated Web Audio player.
 
 ### How it works
@@ -66,6 +67,7 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `upscale` | taa | [Display-resolution temporal history and reprojection](upscale.md) |
 | `physics` | scene | Fixed-step rigid bodies, collision tests, contacts and spatial queries |
 | `constraints` | physics | [Joints, impact breakage, raycasts, suspension, cloth](constraints.md) and optional JavaScript bindings |
+| `jobs` | — | [Priority jobs and cancellation](jobs.md) for native threads, cooperative tasks and streamed data in web workers |
 | `checkpoint` | gameplay, partition | [Versioned game saves](checkpoint.md) with physics, user data and unloaded region edits |
 | `multiplayer` | — | [Authoritative simulation and prediction](multiplayer.md) with a [Wasm client and server](multiplayer-web.md) |
 | `navigation` | — | [A* routing, waypoint following and disc contact prediction](navigation.md) with a headless Wasm SDK |
@@ -123,7 +125,7 @@ python3 tools/check_modules.py --extended --cargo --compact
 python3 tools/check_modules.py --small --scalar
 ```
 
-Only the latter two commands need Cargo, the Wasm target and Node.js 20+. They check binary exports, shader presence, asset inclusion, initialization, cancellation and cleanup in real Wasm with a recording graphics host. A browser or native host is needed to compile GLSL and check pixels. For a build-specific audit, generate `demo.html`, `demo.mjs` and `demo.json` with the same stem, then run `node tools/audit.mjs demo`. The audit expects a graphical SDK with its matching player or a headless audio, physics or combined SDK.
+Only the latter two commands need Cargo, the Wasm target and Node.js 20+. They check binary exports, shader presence, asset inclusion, initialization, cancellation and cleanup in real Wasm with a recording graphics host. A browser or native host is needed to compile GLSL and check pixels. For a build-specific audit, generate `demo.html`, `demo.mjs` and `demo.json` with the same stem, then run `node tools/audit.mjs demo`. The audit expects a graphical SDK with its matching player or a headless SDK.
 
 ### Build products and shared targets
 

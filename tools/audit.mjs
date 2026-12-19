@@ -49,6 +49,17 @@ assert.equal(typeof api.PhysicsWorld === "function", has("physics_api"));
 assert.equal(typeof api.MatchServer === "function", has("multiplayer"));
 assert.equal(typeof api.MatchClient === "function", has("multiplayer"));
 assert.equal(typeof api.Navigation === "function", has("navigation"));
+for (const name of ["PageJobs", "PageSource"]) assert.equal(typeof api[name] === "function", has("jobs"), name);
+if (has("jobs")) {
+    const pool = new api.PageJobs({workers:0});
+    try {
+        const file = pool.embedded("AAECAwQF");
+        assert(file instanceof api.PageSource);
+        assert.deepEqual([...await file.get(2, 3)], [2,3,4]);
+        assert.equal(pool.stats().completed, 1);
+    } finally { pool.close(); }
+    assert.equal(pool.stats().mode, "closed");
+}
 const binary = await WebAssembly.compile(wasm);
 const exported = new Set(WebAssembly.Module.exports(binary).filter(e => e.kind === "function").map(e => e.name));
 const exportsByModule = {
@@ -131,8 +142,8 @@ function checkPhysics(world) {
 
 if (!has("renderer")) {
     assert.deepEqual(WebAssembly.Module.imports(binary), []);
-    assert(has("audio") || has("physics_api") || has("navigation") || has("multiplayer"));
-    assert.deepEqual(api.modules, ["audio", "constraints", "multiplayer", "navigation", "physics", "physics_api", "scene"].filter(has));
+    assert(has("audio") || has("jobs") || has("physics_api") || has("navigation") || has("multiplayer"));
+    assert.deepEqual(api.modules, ["audio", "constraints", "jobs", "multiplayer", "navigation", "physics", "physics_api", "scene"].filter(has));
     assert(!exported.has("init") && !exported.has("frame"));
     assert.equal(report.host_js_bytes, report.sdk_host_js_bytes);
     assert(!wasm.includes("void main(") && !sdk.includes("WebDevice") && !sdk.includes("AudioContext"),
@@ -477,6 +488,7 @@ async function checkRenderer() {
     if (has("physics_api")) checkPhysics(new api.PhysicsWorld(engine.api));
     for (const [name, module] of Object.entries({
         setOcclusion: "occlusion", occlusionStats: "occlusion",
+        jobStats: "jobs",
         mountPartition: "partition", partitionStats: "partition", setPartitionBudget: "partition",
         mountTexture: "texture_stream", textureStats: "texture_stream", setTextureBudget: "texture_stream",
         editCell: "partition", savePartition: "partition", restorePartition: "partition", findCell: "partition",
