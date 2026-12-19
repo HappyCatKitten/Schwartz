@@ -8,6 +8,14 @@ Write gameplay in JavaScript for the browser or use the engine directly from Rus
 
 Schwartz is an experimental, editor-free runtime. The WebAssembly, Linux and Windows players share the Rust simulation, geometry, animation and rendering logic. A small JavaScript host connects the browser to WebGL 2, optional [WebGPU](docs/webgpu.md), input and Web Audio. The native players use OpenGL with X11 or EGL on Linux and WGL on Windows. The engine has no third-party Rust crates or npm runtime dependencies.
 
+## Watch Neon Run
+
+[**Download the real-time short**](https://github.com/HappyCatKitten/Schwartz/releases/download/neon-run/Neon-Run.html) · [Release and video](https://github.com/HappyCatKitten/Schwartz/releases/tag/neon-run) · [How it works](examples/neon/README.md)
+
+Eight shots through a rainy night circuit. Open the downloaded HTML in a WebGL 2 browser and press **M** for sound. The engine draws the film on your device.
+
+[![Neon Run captured in Schwartz](docs/media/neon-run.png)](https://github.com/HappyCatKitten/Schwartz/releases/tag/neon-run)
+
 ## Drive Nightshift
 
 [**Download Nightshift for the browser**](https://github.com/HappyCatKitten/Schwartz/releases/download/v0.1.0/Nightshift.html) · [Game source](examples/lab/night.js) · [Build guide](docs/nightshift.md)

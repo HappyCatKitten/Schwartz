@@ -58,6 +58,7 @@ coatings = ["renderer"]
 spotlights = ["renderer"]
 taa = ["renderer"]
 upscale = ["taa"]
+cinematic = ["upscale", "bloom"]
 volumetrics = ["renderer"]
 desktop = ["renderer"]
 mesh_replay = ["desktop"]
@@ -130,6 +131,9 @@ required-features=["levels"]
 [[example]]
 name="slipstream"
 required-features=["levels"]
+[[example]]
+name = "neon"
+required-features = ["clusters", "levels"]
 [[example]]
 name="meridian"
 required-features=["partition","levels"]

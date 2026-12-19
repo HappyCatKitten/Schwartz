@@ -286,9 +286,13 @@ pub extern "C" fn settings() -> u32 {
             } else if old[field::WIND] != s[field::WIND] {
                 ctx.renderer.invalidate();
             } else {
-                // Time-of-day changes are tracked directly by the shadow
-                // matrices. Exposure, bloom or fog do not alter caster depth.
-                ctx.renderer.reset = true;
+                // Lens focus and aperture operate after temporal accumulation.
+                // Keep the frame history during a rack focus or dolly zoom.
+                ctx.renderer.reset |= old
+                    .iter()
+                    .zip(s.iter())
+                    .enumerate()
+                    .any(|(i, (a, b))| a != b && !matches!(i, field::FOCUS | field::APERTURE));
             }
             1
         })

@@ -25,6 +25,56 @@ float gridLine(vec2 p,float stepSize) {
     vec2 line=abs(fract(cell-0.5)-0.5)/max(fwidth(cell),vec2(1.e-6));
     return 1.-min(1.,min(line.x,line.y));
 }
+// @if cinematic
+// Estimate a shutter path from the previous camera and rigid poses. The
+// previous camera is reset on cuts. Reject mismatched depths at silhouettes.
+vec3 shutter(vec4 current, float dist, vec2 px) {
+    vec2 spread=vec2(0.);
+    if(uLens.z>0.) {
+        vec3 p=uEye.xyz+viewRay(uv)*dist;
+        int label=int(texture(t8,uv).a*255.+.5);
+        if(label>=3 && label<=194 && (uLake.z<.5||abs(p.y-uLake.x)>.02)){
+            int i=3*(label-3);
+            vec4 r=vec4(p,1.);
+            p=vec3(dot(uMotion[i],r),dot(uMotion[i+1],r),dot(uMotion[i+2],r));
+        }
+        vec4 old=uPrevious*vec4(p,1.);
+        if(old.w>0.)spread=(.5*old.xy/old.w+.5-uv-uResolve.zw)*.44;
+    }
+    float travel=length(spread/px);
+    spread*=min(1.,.026/max(1.e-6,length(spread)));
+    float radius=clamp(uFocus.y*abs(1.-uFocus.x/max(.35,dist)),0.,16.);
+    if(travel+radius<.6)return current.rgb;
+    vec3 sum=current.rgb;
+    float amount=1.;
+    float rnd=grain(gl_FragCoord.xy);
+    vec2 phase=vec2(cos(rnd*TAU),sin(rnd*TAU));
+    for(int i=0;i<20;i++) {
+        float t=(float(i)+rnd)*.05;
+        // Decouple aperture radius from shutter time.
+        float r=sqrt(fract(t*7.+.23));
+        vec2 shift=phase*r*radius*px*vec2(.84,1.08)+spread*(t-.5);
+        vec4 value=texture(t30,uv+shift);
+        float w=1.-smoothstep(.005,.04,abs(value.a-current.a));
+        w=mix(.022,1.,w);
+        sum+=w*value.rgb;
+        amount+=w;
+        phase=mat2(-.73737,.67549,-.67549,-.73737)*phase;
+    }
+    return sum/amount;
+}
+// Horizontal glare travels further than the small, soft two-axis halo.
+vec3 streak(vec2 st) {
+    vec3 beam=vec3(0.);
+    for(int i=0;i<11;i++) {
+        float x=(.5+float(i))/11.;
+        vec2 dx=vec2(.0013+.108*x*x,0.);
+        vec3 light=texture(t14,st-dx).rgb+texture(t14,st+dx).rgb;
+        beam+=min(light,vec3(8.))*(1.-x*x);
+    }
+    return beam*vec3(.034,.051,.081);
+}
+// @else
 vec3 focusBlur(vec4 c,float dist) {
     float radius=min(13.,uFocus.y*abs(1.-uFocus.x/max(0.35,dist)));
     if(radius<0.65)return c.rgb;
@@ -40,6 +90,7 @@ vec3 focusBlur(vec4 c,float dist) {
     }
     return sum/amount;
 }
+// @end
 void main() {
     vec4 src=texture(t30,uv);
     vec3 color=src.rgb;
@@ -49,6 +100,10 @@ void main() {
 // @end
     float dist=exp2(src.a*13.)-1.;
     if(uDebug.x<0.5) {
+// @if cinematic
+        color=shutter(src,dist,px);
+        if(uLens.x>0.)color+=streak(uv)*uLens.x;
+// @else
         if(uFocus.y>0.01) color=focusBlur(src,dist);
         if(uLens.y>0. && uFocus.y<0.01) {
             vec3 blur=0.25*(texture(t30,uv+vec2(px.x,0)).rgb+texture(t30,uv-vec2(px.x,0)).rgb+
@@ -56,6 +111,7 @@ void main() {
             vec3 diff=clamp(color-blur,-0.37*color,0.48*color);
             color=max(vec3(0.),color+diff*uLens.y);
         }
+// @end
 // @if bloom
         if(uLens.x>0.) color+=(0.86*texture(t16,uv).rgb+0.14*texture(t14,uv).rgb)*uLens.x;
 // @end
@@ -64,7 +120,14 @@ void main() {
         color=filmic(color*exp2(uGrade.x)*vignette);
         color=mix(vec3(luminance(color)),color,uGrade.z);
         color=pow(max(color,vec3(0)),vec3(uGrade.y));
+// @if cinematic
+        // Cold film shadows, warm shoulder and a soft black point.
+        float l=smoothstep(.03,.78,luminance(color));
+        color*=mix(vec3(.82,.99,1.075),vec3(1.068,1.013,.938),l);
+        color+=vec3(.0013,.0018,.0038)*(1.-l);
+// @else
         color*=vec3(1.015,1.005,0.987);
+// @end
     }
     color=pow(clamp(color,0.,1.),vec3(1./2.2));
     if(uDebug.z>0. || uCursor.w>0.) {

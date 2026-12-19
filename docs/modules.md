@@ -67,6 +67,7 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `radiance` | renderer | [Diffuse bounce and reflections from a nearby 3D grid](radiance.md) |
 | `shadow_pages` | shadows | [Cached fine shadows in tiles](shadow_pages.md) |
 | `upscale` | taa | [Display-resolution temporal history and reprojection](upscale.md) |
+| `cinematic` | upscale, bloom | [Combined shutter, lens blur and glare](../examples/neon/README.md) |
 | `physics` | scene | Fixed-step rigid bodies, collision tests, contacts and spatial queries |
 | `constraints` | physics | [Joints, impact breakage, raycasts, suspension, cloth](constraints.md) and optional JavaScript bindings |
 | `profiling` | renderer | [Bounded browser frame records and game-specific limits](budgets.md) for time and streaming residency |
