@@ -99,7 +99,7 @@ impl Body {
     pub fn dynamic(&self) -> bool {
         self.inv_mass > 0.
     }
-    fn inertia(&self, v: V3) -> V3 {
+    pub(crate) fn inertia(&self, v: V3) -> V3 {
         self.q
             .rotate(self.inv_tensor * self.q.conjugate().rotate(v))
     }
@@ -121,7 +121,7 @@ impl Body {
             + h.y * axis.dot(self.axes[1]).abs()
             + h.z * axis.dot(self.axes[2]).abs()
     }
-    fn radius_mass(&self, offset: V3, dir: V3) -> f32 {
+    pub(crate) fn radius_mass(&self, offset: V3, dir: V3) -> f32 {
         self.inv_mass + self.inertia(offset.cross(dir)).cross(offset).dot(dir)
     }
 }
@@ -488,6 +488,8 @@ impl FixedGrid {
 }
 
 pub struct Physics {
+    #[cfg(feature = "constraints")]
+    pub constraints: crate::constraints::System,
     pub bodies: Vec<Body>,
     pub moving: Vec<usize>,
     contacts: Vec<Contact>,
@@ -507,6 +509,8 @@ impl Physics {
         anchor.friction = 0.83;
         Self {
             bodies: vec![anchor],
+            #[cfg(feature = "constraints")]
+            constraints: Default::default(),
             moving: Vec::new(),
             contacts: Vec::new(),
             order: Vec::new(),
@@ -573,6 +577,8 @@ impl Physics {
         self.contacts.clear();
         #[cfg(all(feature = "partition", feature = "gameplay"))]
         self.fixed.partition.invalid.clear();
+        #[cfg(feature = "constraints")]
+        self.constraints.wake(&mut self.bodies);
         for &idx in &self.moving {
             let b = &mut self.bodies[idx];
             if !b.enabled {
@@ -667,10 +673,14 @@ impl Physics {
                 self.impact_position = a.p + c.ra;
             }
         }
+        #[cfg(feature = "constraints")]
+        crate::constraints::prepare(self, ground, gravity);
         for _ in 0..10 {
             for c in &mut self.contacts {
                 c.solve(&mut self.bodies);
             }
+            #[cfg(feature = "constraints")]
+            self.constraints.solve(&mut self.bodies);
         }
         for &idx in &self.moving {
             let b = &mut self.bodies[idx];
@@ -687,6 +697,8 @@ impl Physics {
                 b.sleep = 0;
             }
         }
+        #[cfg(feature = "constraints")]
+        crate::constraints::finish(self, ground, gravity);
     }
 }
 impl Default for Physics {

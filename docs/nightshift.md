@@ -33,7 +33,7 @@ From the repository root, run
 ```sh
 mkdir -p dist
 cargo run --release --example slipstream --features levels -- dist/night.scw --night
-python3 build.py --compact --modules finishes,weather,indirect,upscale,bloom,reflections,contact_shadows,probes,coatings \
+python3 build.py --compact --modules finishes,weather,indirect,upscale,bloom,reflections,contact_shadows,probes,coatings,spotlights \
     --level dist/night.scw --sdk-only --sdk dist/night.mjs
 python3 examples/lab/pack.py night dist/night.mjs dist/Nightshift.html
 ```

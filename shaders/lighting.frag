@@ -100,6 +100,9 @@ void main() {
         float d2=dot(l,l);
         if(d2>=range*range)continue;
         float falloff=sq(sat(1.-sq(d2/(range*range))))/(0.18+d2);
+// @if spotlights
+        falloff*=coneGain(i,-l);
+// @end
         lit+=direct(n,view,unit(l),diffuse,f0,a2,nv,foliage)*lights[i].power.rgb*falloff;
     }
     float glow=exp2(8.*meta.b)-1.;

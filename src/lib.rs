@@ -8,6 +8,8 @@ pub mod audio;
 mod bridge;
 #[cfg(feature = "physics")]
 pub mod colliders;
+#[cfg(feature = "constraints")]
+pub mod constraints;
 #[cfg(feature = "culling")]
 pub mod culling;
 #[cfg(feature = "renderer")]

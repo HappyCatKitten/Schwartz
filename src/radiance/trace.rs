@@ -17,6 +17,8 @@ struct Local {
     position: V3,
     range: f32,
     power: V3,
+    #[cfg(feature = "spotlights")]
+    cone: [f32; 4],
 }
 #[derive(Clone, PartialEq)]
 pub(super) struct Lighting {
@@ -43,6 +45,10 @@ impl Lighting {
             dst.position = V3::from(&src.pos_radius);
             dst.range = src.pos_radius[3];
             dst.power = V3::from(&src.power) / PI;
+            #[cfg(feature = "spotlights")]
+            {
+                dst.cone = src.cone;
+            }
         }
         // The renderer reorders its light heap according to the eye. A
         // change in heap order alone must not trigger relighting.
@@ -51,6 +57,8 @@ impl Lighting {
                 l.position.array().map(f32::to_bits),
                 l.range.to_bits(),
                 l.power.array().map(f32::to_bits),
+                #[cfg(feature = "spotlights")]
+                l.cone.map(f32::to_bits),
             )
         });
         Self {
@@ -404,6 +412,8 @@ impl Transport {
                 position: p,
                 range: (l.range * basis.inv).powi(2),
                 power: l.power,
+                #[cfg(feature = "spotlights")]
+                cone: l.cone,
             };
             count += 1;
         }
@@ -430,6 +440,16 @@ impl Transport {
                 let nl = n.dot(d) / d2.sqrt();
                 let fall =
                     (1. - (d2 / l.range).powi(2)).powi(2) / (0.18 + d2 / (basis.inv * basis.inv));
+                #[cfg(feature = "spotlights")]
+                let fall = if l.cone[3] > 0. {
+                    fall * smooth(
+                        l.cone[3],
+                        0.72 + 0.28 * l.cone[3],
+                        -V3::from(&l.cone).dot(d) / d2.sqrt(),
+                    )
+                } else {
+                    fall
+                };
                 incident[(nl < 0.) as usize] += l.power * (nl.abs() * fall);
             }
             let sides = incident.map(|e| {

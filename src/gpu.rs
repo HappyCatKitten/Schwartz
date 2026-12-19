@@ -63,6 +63,8 @@ pub const PROCEDURAL: u32 = 32;
 pub struct Light {
     pub pos_radius: [f32; 4],
     pub power: [f32; 4],
+    #[cfg(feature = "spotlights")]
+    pub cone: [f32; 4],
 }
 
 /// std140 layout, mirrored in shaders/frame.glsl.

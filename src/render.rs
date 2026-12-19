@@ -270,7 +270,13 @@ fn local_lights(
             _ => (p, a.mat.color, a.mat.glow * 2., a.range),
         };
         let reach = range * range;
-        let weight = energy * reach / (0.1 + reach + (pos - eye).len2());
+        let distance2 = (pos - eye).len2();
+        let mut weight = energy * reach / (0.1 + reach + distance2);
+        // Keep authored local accents in a neon-heavy scene. The extra score
+        // fades to zero by 32 m and never affects the actual light energy.
+        if a.flags & crate::scene::PRIORITY_LIGHT != 0 && weight >= 0.0002 {
+            weight += 48. * (1. - distance2 / 1024.).max(0.).powi(2);
+        }
         if weight < 0.0002 || (count == MAX_LIGHTS && weight <= weights[0]) {
             continue;
         }
@@ -307,6 +313,13 @@ fn local_lights(
         weights[slot] = weight;
         frame.lights[slot] = Light {
             pos_radius: pos.with(range),
+            #[cfg(feature = "spotlights")]
+            cone: if a.flags & crate::scene::SPOT_LIGHT != 0 && a.kind == POINT {
+                q.rotate(-Z)
+                    .with(a.size.x.clamp(1., 89.).to_radians().cos())
+            } else {
+                [0.; 4]
+            },
             power: ((color * color) * (energy * pulse)).with(0.),
         };
     }
@@ -867,6 +880,27 @@ pub fn need_scatter(before: &Settings, after: &Settings) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn priority_is_local_and_never_changes_brightness() {
+        let mut f = Frame::default();
+        let mut objects = vec![Actor::new(POINT, Z); MAX_LIGHTS];
+        for obj in &mut objects {
+            obj.mat.glow = 18.;
+        }
+        let mut lamp = Actor::new(POINT, 10. * X);
+        lamp.mat.glow = 0.8;
+        lamp.flags |= crate::scene::PRIORITY_LIGHT;
+        objects.push(lamp);
+        local_lights(&mut f, &objects, &[], &[], 0.);
+        let selected = f.lights.iter().find(|l| l.pos_radius[0] == 10.).unwrap();
+        let mut reference = Frame::default();
+        lamp.flags = 0;
+        local_lights(&mut reference, &[lamp], &[], &[], 0.);
+        assert_eq!(selected.power, reference.lights[0].power);
+        objects[MAX_LIGHTS].pos = 40. * X;
+        local_lights(&mut f, &objects, &[], &[], 0.);
+        assert!(f.lights.iter().all(|l| l.pos_radius[0] == 0.));
+    }
     #[test]
     fn closest_emitters_win_even_in_reverse_order() {
         let mut f = Frame::default();

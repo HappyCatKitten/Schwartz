@@ -224,7 +224,7 @@ def configuration(args):
     requested = set(selected)
     path = project.get("level") or project.get("model")
     headless = (args.sdk_only and not path and not args.texture and bool(requested)
-                and requested <= {"physics", "physics_api", "scene", "audio"} and requested != {"scene"})
+                and requested <= {"physics", "physics_api", "scene", "audio", "constraints"} and requested != {"scene"})
     if headless and args.native:
         raise ValueError("This SDK is headless. Build the graphical --native player in a separate invocation.")
     required = set() if headless else {"renderer"}
@@ -232,7 +232,7 @@ def configuration(args):
         args.texture_info = paged.scan_texture(args.texture)
         required.add("texture_stream")
     from_partition = set()
-    if args.sdk and "physics" in requested:
+    if args.sdk and {"physics", "constraints"} & requested:
         required.add("physics_api")
     if path:
         if not path.is_file() or not (0 < path.stat().st_size <= 64 * 1024 * 1024):

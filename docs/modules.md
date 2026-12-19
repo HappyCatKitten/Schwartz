@@ -65,6 +65,7 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `shadow_pages` | shadows | [Cached fine shadows in tiles](shadow_pages.md) |
 | `upscale` | taa | [Display-resolution temporal history and reprojection](upscale.md) |
 | `physics` | scene | Fixed-step rigid bodies, collision tests, contacts and spatial queries |
+| `constraints` | physics | [Joints, impact breakage, raycasts, suspension, cloth](constraints.md) and optional JavaScript bindings |
 | `physics_api` | physics | Raw simulation exports on Wasm, enabled by the physics SDK |
 | `gameplay` | physics | Player movement, projectiles, simple actions, scoring, event flags and goals |
 | `levels` | scene, geometry | SCWORLD v1 encoding, validation and loading |
@@ -85,6 +86,7 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `weather` | water, particles | [Controllable rain, clouds, wind, wet pavement and mist](weather.md) |
 | `probes` | renderer | [Cached local scene reflections](local_lighting.md) centred on a moving actor |
 | `contact_shadows` | renderer | [Near-ground occlusion](local_lighting.md) for marked bodies and wheels |
+| `spotlights` | renderer | [Soft cone lights](local_lighting.md) for surfaces, rain and mist |
 | `coatings` | renderer | [Paint and tinted glazing](local_lighting.md) with object-space detail and optional rain beads |
 | `shadows` | renderer | Cached static cascades and moving shadow map |
 | `indirect` | renderer | Screen-space ambient occlusion and secondary light approximation |

@@ -1,0 +1,457 @@
+use super::*;
+use crate::physics::sphere_test;
+
+/// Link compliance is inverse stiffness in metres per newton. Zero
+/// compliance requests a rigid link subject to the iteration budget.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ClothConfig {
+    pub point_mass: f32,
+    pub radius: f32,
+    pub stretch: f32,
+    pub shear: f32,
+    pub bend: f32,
+    /// Velocity decay coefficient in 1/s.
+    pub damping: f32,
+    pub friction: f32,
+    pub substeps: u32,
+    pub iterations: u32,
+}
+
+impl Default for ClothConfig {
+    fn default() -> Self {
+        Self {
+            point_mass: 0.02,
+            radius: 0.025,
+            stretch: 2.0e-5,
+            shear: 1.0e-4,
+            bend: 0.018,
+            damping: 1.6,
+            friction: 0.5,
+            substeps: 2,
+            iterations: 5,
+        }
+    }
+}
+
+impl ClothConfig {
+    pub fn validate(&self) -> Result<(), String> {
+        if !(0.00001..=100.0).contains(&self.point_mass)
+            || !(0.001..=5.0).contains(&self.radius)
+            || ![self.stretch, self.shear, self.bend]
+                .iter()
+                .all(|n| (0.0..=1000.0).contains(n))
+            || !(0.0..=500.0).contains(&self.damping)
+            || !(0.0..=4.0).contains(&self.friction)
+            || !(1..=8).contains(&self.substeps)
+            || !(1..=16).contains(&self.iterations)
+        {
+            return Err("invalid cloth mass, radius, compliance or solver parameters".into());
+        }
+        Ok(())
+    }
+}
+
+struct Link {
+    a: usize,
+    b: usize,
+    rest: f32,
+    alpha: f32,
+    lambda: f32,
+}
+
+impl Link {
+    fn project(&mut self, p: &mut [V3], pins: &[Option<Anchor>]) {
+        let a_free = pins[self.a].is_none();
+        let b_free = pins[self.b].is_none();
+        if !a_free && !b_free {
+            return;
+        }
+        let delta = p[self.a] - p[self.b];
+        let length = delta.len();
+        if length < 1e-8 {
+            return;
+        }
+        // XPBD with equal particle masses. Multiply numerator and denominator
+        // by the mass so free and pinned endpoints have weights 1 and 0.
+        let w = if a_free && b_free { 2. } else { 1. };
+        let dl = (self.rest - length - self.alpha * self.lambda) / (w + self.alpha);
+        self.lambda += dl;
+        let correction = delta * (dl / length);
+        if a_free {
+            p[self.a] += correction;
+        }
+        if b_free {
+            p[self.b] -= correction;
+        }
+    }
+}
+
+/// A rectangular cloth grid, with positions in world space and row-major
+/// indices. Collision moves the cloth only. Pins may follow moving bodies.
+pub struct Cloth {
+    config: ClothConfig,
+    columns: usize,
+    rows: usize,
+    positions: Vec<V3>,
+    velocities: Vec<V3>,
+    previous: Vec<V3>,
+    pins: Vec<Option<Anchor>>,
+    normals: Vec<V3>,
+    indices: Vec<u32>,
+    links: Vec<Link>,
+    stretch_links: usize,
+    candidates: Vec<usize>,
+    contacts: usize,
+    max_strain: f32,
+    wind: V3,
+}
+
+impl Cloth {
+    /// Build a grid whose first vertex is origin. The two step vectors
+    /// control spacing and winding. At most 16,384 vertices in one cloth.
+    pub fn grid(
+        origin: V3,
+        column_step: V3,
+        row_step: V3,
+        columns: usize,
+        rows: usize,
+        config: ClothConfig,
+    ) -> Result<Self, String> {
+        config.validate()?;
+        if columns < 2 || rows < 2 || columns.saturating_mul(rows) > 16384 {
+            return Err("cloth requires at least 2 by 2 and at most 16384 vertices".into());
+        }
+        if !valid_vec(origin)
+            || !valid_vec(column_step)
+            || !valid_vec(row_step)
+            || column_step.len() < 0.001
+            || row_step.len() < 0.001
+            || column_step.norm().cross(row_step.norm()).len2() < 1e-6
+        {
+            return Err(
+                "cloth needs finite, nonparallel step vectors at least one millimetre long".into(),
+            );
+        }
+        let count = columns * rows;
+        let mut positions = Vec::with_capacity(count);
+        let mut indices = Vec::with_capacity((columns - 1) * (rows - 1) * 6);
+        for y in 0..rows {
+            for x in 0..columns {
+                let p = origin + column_step * x as f32 + row_step * y as f32;
+                if !valid_vec(p) {
+                    return Err("cloth extends outside the supported coordinate range".into());
+                }
+                positions.push(p);
+                if x + 1 < columns && y + 1 < rows {
+                    let i = (x + y * columns) as u32;
+                    let j = i + columns as u32;
+                    indices.extend_from_slice(&[i, i + 1, j + 1, i, j + 1, j]);
+                }
+            }
+        }
+        let dt = STEP / config.substeps as f32;
+        let mut links = Vec::with_capacity(6 * count);
+        let mut stretch_links = 0;
+        // Direct neighbours resist stretch, diagonals resist shear and
+        // second neighbours approximate resistance to folding.
+        for (dx, dy, compliance) in [
+            (1, 0, config.stretch),
+            (0, 1, config.stretch),
+            (1, 1, config.shear),
+            (2, 0, config.bend),
+            (0, 2, config.bend),
+        ] {
+            let alpha = config.point_mass * compliance / (dt * dt);
+            for y in 0..rows - dy {
+                for x in 0..columns - dx {
+                    let i = x + y * columns;
+                    let mut link = |a: usize, b: usize| -> Result<(), String> {
+                        let rest = (positions[a] - positions[b]).len();
+                        if rest < 1e-6 {
+                            return Err("cloth spacing collapses at this world position".into());
+                        }
+                        links.push(Link {
+                            a,
+                            b,
+                            rest,
+                            alpha,
+                            lambda: 0.,
+                        });
+                        Ok(())
+                    };
+                    link(i, i + dx + columns * dy)?;
+                    if dx == 1 && dy == 1 {
+                        link(i + 1, i + columns)?;
+                    }
+                }
+            }
+            if dx + dy == 1 {
+                stretch_links = links.len();
+            }
+        }
+        Ok(Self {
+            config,
+            columns,
+            rows,
+            velocities: vec![ZERO; count],
+            previous: positions.clone(),
+            pins: vec![None; count],
+            normals: vec![column_step.cross(row_step).norm(); count],
+            positions,
+            indices,
+            links,
+            stretch_links,
+            candidates: Vec::new(),
+            contacts: 0,
+            max_strain: 0.,
+            wind: ZERO,
+        })
+    }
+
+    pub fn config(&self) -> ClothConfig {
+        self.config
+    }
+    pub fn columns(&self) -> usize {
+        self.columns
+    }
+    pub fn rows(&self) -> usize {
+        self.rows
+    }
+    pub fn positions(&self) -> &[V3] {
+        &self.positions
+    }
+    pub fn velocities(&self) -> &[V3] {
+        &self.velocities
+    }
+    pub fn normals(&self) -> &[V3] {
+        &self.normals
+    }
+    pub fn indices(&self) -> &[u32] {
+        &self.indices
+    }
+    pub fn anchors(&self) -> &[Option<Anchor>] {
+        &self.pins
+    }
+    /// Number of free particles touching a surface on the last substep.
+    pub fn contacts(&self) -> usize {
+        self.contacts
+    }
+    /// Largest absolute fractional length change of an edge link.
+    pub fn max_strain(&self) -> f32 {
+        self.max_strain
+    }
+    pub fn wind(&self) -> V3 {
+        self.wind
+    }
+
+    /// Apply a constant acceleration in world axes alongside gravity.
+    pub fn set_wind(&mut self, acceleration: V3) -> Result<(), String> {
+        if !acceleration.finite() || acceleration.abs().max_component() > 1000. {
+            return Err("wind acceleration outside [-1000,1000] m/s²".into());
+        }
+        self.wind = acceleration;
+        Ok(())
+    }
+
+    /// Apply a world-space impulse to one free vertex.
+    pub fn impulse(&mut self, vertex: usize, impulse: V3) -> Result<(), String> {
+        if !matches!(self.pins.get(vertex), Some(None)) {
+            return Err("select a free cloth vertex".into());
+        }
+        let v = self.velocities[vertex] + impulse / self.config.point_mass;
+        if !v.finite() || v.len() > 1000. {
+            return Err("excessive cloth impulse".into());
+        }
+        self.velocities[vertex] = v;
+        Ok(())
+    }
+
+    #[cfg(feature = "geometry")]
+    /// Reuse a mesh buffer for CPU-side rendering. Vertex positions and
+    /// normals are in world space, with UVs over the complete grid.
+    pub fn write_mesh(&self, mesh: &mut crate::mesh::Mesh, finish: crate::mesh::Finish) {
+        mesh.verts.clear();
+        mesh.indices.clear();
+        mesh.indices.extend_from_slice(&self.indices);
+        for (i, &p) in self.positions.iter().enumerate() {
+            let u = (i % self.columns) as f32 / (self.columns - 1) as f32;
+            let v = (i / self.columns) as f32 / (self.rows - 1) as f32;
+            mesh.vertex(p, self.normals[i], [u, v], finish);
+        }
+    }
+
+    pub(super) fn step(&mut self, world: &Physics, ground: &Ground, gravity: f32) {
+        let c = self.config;
+        let dt = STEP / c.substeps as f32;
+        let decay = (-c.damping * dt).exp();
+        let accel = self.wind - Y * gravity;
+        for sub in 0..c.substeps {
+            self.previous.copy_from_slice(&self.positions);
+            for (i, p) in self.positions.iter_mut().enumerate() {
+                if let Some(anchor) = self.pins[i] {
+                    if let Some(target) = anchor.position(world) {
+                        let left = c.substeps - sub;
+                        *p = if left == 1 {
+                            target
+                        } else {
+                            p.lerp(target, 1. / left as f32)
+                        };
+                    }
+                } else {
+                    *p += (self.velocities[i] * decay + accel * dt) * dt;
+                }
+            }
+            for link in &mut self.links {
+                link.lambda = 0.;
+            }
+            for iteration in 0..c.iterations {
+                if iteration & 1 == 0 {
+                    for link in &mut self.links {
+                        link.project(&mut self.positions, &self.pins);
+                    }
+                } else {
+                    for link in self.links.iter_mut().rev() {
+                        link.project(&mut self.positions, &self.pins);
+                    }
+                }
+            }
+            self.collide(world, ground, dt);
+            for (i, velocity) in self.velocities.iter_mut().enumerate() {
+                *velocity = (self.positions[i] - self.previous[i]) / dt;
+            }
+        }
+        self.update_surface();
+    }
+
+    fn update_surface(&mut self) {
+        self.max_strain = 0.;
+        for link in &self.links[..self.stretch_links] {
+            let length = (self.positions[link.a] - self.positions[link.b]).len();
+            self.max_strain = self.max_strain.max((length / link.rest - 1.).abs());
+        }
+        self.normals.fill(ZERO);
+        for &[a, b, c] in self.indices.as_chunks::<3>().0 {
+            let a = a as usize;
+            let b = b as usize;
+            let c = c as usize;
+            let n = (self.positions[b] - self.positions[a])
+                .cross(self.positions[c] - self.positions[a]);
+            self.normals[a] += n;
+            self.normals[b] += n;
+            self.normals[c] += n;
+        }
+        for n in &mut self.normals {
+            *n = n.norm();
+        }
+    }
+
+    fn collide(&mut self, world: &Physics, ground: &Ground, dt: f32) {
+        self.contacts = 0;
+        self.candidates.clear();
+        let mut lo = ONE * f32::INFINITY;
+        let mut hi = -lo;
+        for &p in self.positions.iter().chain(&self.previous) {
+            lo = lo.min(p);
+            hi = hi.max(p);
+        }
+        let r = self.config.radius;
+        let friction = self.config.friction;
+        world.area_query((lo + hi) * 0.5, (hi - lo).len() * 0.5 + r, |id| {
+            self.candidates.push(id)
+        });
+        let flat = ground.is_flat();
+        for (i, p) in self.positions.iter_mut().enumerate() {
+            if self.pins[i].is_some() {
+                continue;
+            }
+            let mut touching = false;
+            let old = self.previous[i];
+            for &id in &self.candidates {
+                let body = &world.bodies[id];
+                let extent = body.extent + ONE * r;
+                if p.min(old).x > body.p.x + extent.x
+                    || p.max(old).x < body.p.x - extent.x
+                    || p.min(old).y > body.p.y + extent.y
+                    || p.max(old).y < body.p.y - extent.y
+                    || p.min(old).z > body.p.z + extent.z
+                    || p.max(old).z < body.p.z - extent.z
+                {
+                    continue;
+                }
+                let segment = *p - old;
+                let travel = segment.len();
+                // Catch the entry face even if the particle crosses a thin
+                // obstacle completely. Otherwise resolve the finite radius.
+                let sweep = if travel > r {
+                    query::body_ray(body, old, segment / travel, travel)
+                        .filter(|(distance, _)| *distance > 0.)
+                        .map(|(distance, n)| (n, r - (travel - distance) * n.dot(segment / travel)))
+                } else {
+                    None
+                };
+                if let Some((n, depth)) =
+                    sweep.or_else(|| sphere_test(*p, r, body).map(|h| (h.normal, h.depth)))
+                {
+                    if depth >= 0. {
+                        let surface = body.point_speed(*p - body.p) * dt;
+                        depenetrate(p, old + surface, n, depth, friction * body.friction);
+                        touching = true;
+                    }
+                }
+            }
+            if ground.kind != VOID {
+                let floor = ground.height(p.x, p.z);
+                let normal = if flat {
+                    Y
+                } else {
+                    ground.normal(p.x, p.z, 0.12)
+                };
+                let depth = (floor - p.y) * normal.y + r;
+                if depth >= 0. {
+                    depenetrate(p, old, normal, depth, friction);
+                    touching = true;
+                }
+            }
+            self.contacts += usize::from(touching);
+        }
+    }
+}
+
+fn depenetrate(p: &mut V3, old: V3, n: V3, depth: f32, friction: f32) {
+    let displacement = *p - old;
+    let slip = displacement - n * displacement.dot(n);
+    let tangent = (friction * depth / slip.len().max(1e-8)).min(1.);
+    *p += n * depth - slip * tangent;
+}
+
+impl Physics {
+    pub fn add_cloth(&mut self, cloth: Cloth) -> Result<u32, String> {
+        for &anchor in cloth.pins.iter().flatten() {
+            anchor.validate(self)?;
+        }
+        self.constraints.cloths.insert(cloth)
+    }
+
+    pub fn pin_cloth(&mut self, id: u32, vertex: usize, anchor: Anchor) -> Result<(), String> {
+        anchor.validate(self)?;
+        let position = anchor.position(self);
+        let cloth = self.constraints.cloths.get_mut(id).ok_or("missing cloth")?;
+        let pin = cloth.pins.get_mut(vertex).ok_or("missing cloth vertex")?;
+        *pin = Some(anchor);
+        if let Some(p) = position {
+            cloth.positions[vertex] = p;
+        }
+        cloth.velocities[vertex] = ZERO;
+        cloth.update_surface();
+        Ok(())
+    }
+
+    pub fn unpin_cloth(&mut self, id: u32, vertex: usize) -> Result<(), String> {
+        let cloth = self.constraints.cloths.get_mut(id).ok_or("missing cloth")?;
+        let pin = cloth.pins.get_mut(vertex).ok_or("missing cloth vertex")?;
+        if pin.take().is_some() {
+            cloth.velocities[vertex] = ZERO;
+        }
+        Ok(())
+    }
+}

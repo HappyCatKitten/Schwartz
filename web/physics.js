@@ -165,8 +165,20 @@ class PhysicsWorld {
         if (contacts < 0) throw new Error("Simulation failed.");
         this.#tick += ticks;
         const [lastContacts, strongestImpact, x, y, z] = this.#buffer(5);
-        return {tick: this.#tick, ticks, contacts, lastContacts, strongestImpact,
+        const report = {tick: this.#tick, ticks, contacts, lastContacts, strongestImpact,
             impactPosition: strongestImpact > 0 ? [x, y, z] : null};
+// @if constraints
+        const count = this.#buffer(6)[5];
+        report.breaks = [];
+        if (count) {
+            const data = this.#buffer(6+count*7);
+            const ids = new Uint32Array(data.buffer,data.byteOffset,data.length);
+            for (let i=6; i<data.length; i+=7)
+                report.breaks.push({joint:ids[i],tick:this.#tick-ticks+1+data[i+1],
+                    point:Array.from(data.subarray(i+2,i+5)),impulse:data[i+5],angularImpulse:data[i+6]});
+        }
+// @end
+        return report;
     }
 
     querySphere(center, radius) {
@@ -176,7 +188,162 @@ class PhysicsWorld {
         return Array.from(this.#buffer(n));
     }
 
+// @if constraints
+    #integer(n, name, min = 1, max = 0xffffffff) {
+        if (!Number.isInteger(n) || n < min || n > max) throw new RangeError("Invalid " + name);
+        return n;
+    }
+
+    #anchor({body = 0, local = [0,0,0]} = {}) {
+        if (body !== 0) this.#check(body);
+        return [body, simVector(local, "local")];
+    }
+
+    #config(options, defaults) {
+        for (const key of Object.keys(options))
+            if (!Object.hasOwn(defaults, key)) throw new TypeError("Unknown field " + key);
+        return Object.keys(defaults).map(key => simNumber(
+            options[key] === undefined ? defaults[key] : options[key], key, -1e8, 1e8));
+    }
+
+    #hit(row) {
+        return row[0] < 0 ? null : {body:row[0], point:Array.from(row.subarray(1,4)),
+            normal:Array.from(row.subarray(4,7)), distance:row[7]};
+    }
+
+    castRay(origin, direction, limit, ignore = null) {
+        const d = simVector(direction, "direction");
+        if (Math.hypot(...d) < 1e-8) throw new RangeError("Ray needs a nonzero direction.");
+        if (ignore !== null && ignore !== 0) this.#check(ignore);
+        const row = [...simVector(origin, "origin"), ...d, simNumber(limit,"limit",0)];
+        this.#buffer(7).set(row);
+        if (!this.#live().sim_cast(this.#handle, ignore ?? -1)) throw new Error("Ray unavailable.");
+        return this.#hit(this.#buffer(8));
+    }
+
+    addJoint({kind = "ball", a, b, length = 0, axis = [0,1,0],
+        breakImpulse = Infinity, breakAngularImpulse = Infinity}) {
+        const type = ["ball","distance","rope","hinge","weld"].indexOf(kind);
+        if (type < 0) throw new TypeError("Unknown joint kind.");
+        const [i, x] = this.#anchor(a), [j, y] = this.#anchor(b);
+        const threshold = t => t === Infinity ? t : simNumber(t, "break threshold", 0, 3.4e38);
+        const data = [...x, ...y, simNumber(length, "length", 0), ...simVector(axis, "axis"),
+            threshold(breakImpulse), threshold(breakAngularImpulse)];
+        this.#buffer(12).set(data);
+        const id = this.#live().sim_joint(this.#handle, type, i, j) >>> 0;
+        if (!id) throw new RangeError("Invalid joint, anchors or capacity.");
+        return id;
+    }
+
+    #connection(id, repair) {
+        if (!this.#live().sim_connection(this.#handle, this.#integer(id,"joint"), repair))
+            throw new RangeError("Unknown joint.");
+        const [broken, impulse, angularImpulse] = this.#buffer(3);
+        return {broken:!!broken, impulse, angularImpulse};
+    }
+
+    joint(id) { return this.#connection(id, 0); }
+    repairJoint(id) { return this.#connection(id, 1); }
+
+    addVehicle(body, options = {}) {
+        this.#check(body);
+        const data = this.#config(options, {track:1.55, wheelbase:2.68, mountY:0, radius:0.33,
+            restLength:0.35, stiffness:36000, damping:3700, grip:1.15, driveForce:9500,
+            brakeForce:16500, maxSpeed:34, maxSteer:0.48});
+        this.#buffer(12).set(data);
+        const id = this.#live().sim_vehicle(this.#handle, body) >>> 0;
+        if (!id) throw new RangeError("Invalid chassis, suspension or drive parameters.");
+        return id;
+    }
+
+    drive(id, {throttle = 0, brake = 0, steer = 0} = {}) {
+        const args = [this.#integer(id,"vehicle"), simNumber(throttle,"throttle",-1,1),
+            simNumber(brake,"brake",0,1), simNumber(steer,"steer",-1,1)];
+        if (!this.#live().sim_drive(this.#handle, ...args)) throw new RangeError("Unknown vehicle.");
+    }
+
+    vehicle(id) {
+        if (!this.#live().sim_ride(this.#handle, this.#integer(id,"vehicle")))
+            throw new RangeError("Unknown vehicle.");
+        const r = this.#buffer(82);
+        return {body:r[0], speed:r[1], wheels:Array.from({length:4}, (_, i) => {
+            const w = r.subarray(2+i*20);
+            return {center:Array.from(w.subarray(0,3)), rotation:Array.from(w.subarray(3,7)),
+                compression:w[7], load:w[8], steer:w[9], spin:w[10], angle:w[11], contact:this.#hit(w.subarray(12))};
+        })};
+    }
+
+    addCloth({origin, columnStep, rowStep, columns, rows, substeps = 2, iterations = 5, ...config}) {
+        this.#integer(columns,"columns",2,8192);
+        this.#integer(rows,"rows",2,8192);
+        this.#integer(substeps,"substeps",1,8);
+        this.#integer(iterations,"iterations",1,16);
+        const data = [...simVector(origin,"origin"), ...simVector(columnStep,"columnStep"),
+            ...simVector(rowStep,"rowStep"), ...this.#config(config, {pointMass:0.02, radius:0.025,
+            stretch:2e-5, shear:1e-4, bend:0.018, damping:1.6, friction:0.5})];
+        this.#buffer(16).set(data);
+        const id = this.#live().sim_cloth(this.#handle, columns, rows, substeps, iterations) >>> 0;
+        if (!id) throw new RangeError("Invalid cloth geometry, settings or capacity.");
+        return id;
+    }
+
+    #clothOp(id, op, vertex, v, body = 0) {
+        this.#integer(id,"cloth");
+        this.#integer(vertex,"vertex",0,16383);
+        const row = simVector(v,"vector");
+        this.#buffer(3).set(row);
+        if (!this.#live().sim_cloth_op(this.#handle,id,op,vertex,body))
+            throw new RangeError("Invalid cloth, vertex or vector.");
+    }
+
+    pinCloth(id, vertex, anchor) {
+        const [body, v] = this.#anchor(anchor);
+        this.#clothOp(id,0,vertex,v,body);
+    }
+    unpinCloth(id, vertex) { this.#clothOp(id,1,vertex,[0,0,0]); }
+    setClothWind(id, acceleration) { this.#clothOp(id,2,0,acceleration); }
+    impulseCloth(id, vertex, impulse) { this.#clothOp(id,3,vertex,impulse); }
+
+    cloth(id) {
+        this.#integer(id,"cloth");
+        const page = offset => {
+            const count = this.#live().sim_fabric(this.#handle, id, offset);
+            if (!count) throw new RangeError("Unknown cloth or offset.");
+            return count;
+        };
+        let n = page(0);
+        const [columns,rows,contacts,maxStrain] = this.#buffer(4);
+        const size = columns * rows;
+        const arrays = Array.from({length:3}, () => new Float32Array(size*3));
+        for (let offset=0; offset<size; ) {
+            if (offset > 0) n = page(offset);
+            const data = this.#buffer(4+9*n);
+            for (let k=0;k<3;k++) arrays[k].set(data.subarray(4+3*n*k,4+3*n*(k+1)),3*offset);
+            offset += n;
+        }
+        const indices = new Uint32Array(6*(columns-1)*(rows-1));
+        for (let y=0,k=0; y<rows-1; y++) for (let x=0; x<columns-1; x++) {
+            const i=x+y*columns, j=i+columns;
+            indices.set([i,i+1,j+1,i,j+1,j],k);
+            k+=6;
+        }
+        return {columns, rows, contacts, maxStrain, indices, positions:arrays[0],
+            velocities:arrays[1], normals:arrays[2]};
+    }
+
+    #remove(kind,id) {
+        return !!this.#live().sim_constraint(this.#handle,kind,this.#integer(id,"constraint"));
+    }
+    removeJoint(id) { return this.#remove(1,id); }
+    removeVehicle(id) { return this.#remove(2,id); }
+    removeCloth(id) { return this.#remove(3,id); }
+// @end
+
     snapshot() {
+// @if constraints
+        if (this.#live().sim_constraint(this.#handle,0,0))
+            throw new Error("Version 1 snapshots only support unconstrained rigid bodies.");
+// @end
         const n = this.#live().sim_read(this.#handle, 0);
         if (n !== this.#count) throw new Error("World unavailable.");
         const rows = this.#buffer(n * simWidth);

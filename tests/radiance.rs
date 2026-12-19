@@ -136,6 +136,8 @@ fn local_light_reuses_geometry_after_an_illumination_change() {
     let rasters = field.stats.rasterizations;
     frame.options[2] = 1.;
     frame.lights[0] = Light {
+        #[cfg(feature = "spotlights")]
+        cone: [0.; 4],
         pos_radius: v(0., 1.8, 0.).with(7.),
         power: Z.with(0.).map(|x| x * 42.),
     };
@@ -323,6 +325,8 @@ fn point_light_visibility_and_the_two_sides_of_a_thin_wall_are_distinct() {
     let p = v(0., 2., 0.);
     frame.options[2] = 1.;
     frame.lights[0] = Light {
+        #[cfg(feature = "spotlights")]
+        cone: [0.; 4],
         pos_radius: v(3., 1.8, 0.).with(10.),
         power: v(0., 0., 45.).with(0.),
     };

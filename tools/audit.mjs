@@ -70,6 +70,9 @@ for (const [module, names] of Object.entries(exportsByModule)) {
     for (const name of names) assert.equal(exported.has(name), has(module), "Wasm " + name);
 }
 
+for (const name of ["cast", "constraint", "joint", "connection", "vehicle", "drive", "ride", "cloth", "cloth_op", "fabric"])
+    assert.equal(exported.has("sim_" + name), has("constraints") && has("physics_api"), "sim_" + name);
+
 assert.equal(exported.has("lighting_stats"), advanced, "Wasm lighting_stats");
 const imports = WebAssembly.Module.imports(binary);
 assert.equal(imports.some(i => i.module === "gpu" && i.name === "upload_rgba8"),
@@ -90,7 +93,7 @@ function checkPhysics(world) {
 if (!has("renderer")) {
     assert.deepEqual(WebAssembly.Module.imports(binary), []);
     assert(has("audio") || has("physics_api"));
-    assert.deepEqual(api.modules, ["audio", "physics", "physics_api", "scene"].filter(has));
+    assert.deepEqual(api.modules, ["audio", "constraints", "physics", "physics_api", "scene"].filter(has));
     assert(!exported.has("init") && !exported.has("frame"));
     assert.equal(report.host_js_bytes, report.sdk_host_js_bytes);
     assert(!wasm.includes("void main(") && !sdk.includes("WebDevice") && !sdk.includes("AudioContext"),
@@ -467,7 +470,7 @@ async function checkRenderer() {
         flora: "sampler2DArray t3;", terrain: "#define LAND_ONLY", shadows: "float compareShadow(",
         water: "vec3 waterNormal(", reflections: "vec4 traceReflection(", indirect: "vec4 filterIndirect(",
         volumetrics: "sampler2D t13;", bloom: "sampler2D t16;", taa: "sampler2D t19;", particles: "flat out vec4 vEnergy;",
-        weather: "float pool=", probes: "sampler2D t31;", contact_shadows: "float contactVisibility(", coatings: "void coatSurface(",
+        weather: "float pool=", probes: "sampler2D t31;", contact_shadows: "float contactVisibility(", coatings: "void coatSurface(", spotlights: "float coneGain(",
     })) {
         assert.equal(sources.includes(needle), has(module), "Submitted GLSL for " + module);
         assert.equal(wasm.includes(needle), has(module), "Embedded GLSL for " + module);

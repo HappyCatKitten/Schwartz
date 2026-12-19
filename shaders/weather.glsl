@@ -79,6 +79,9 @@ vec3 weatherDropLight(vec3 off,vec2 ndc) {
         if(r2>=range*range)continue;
         float facing=sat(dot(ray,unit(delta)));
         float weight=sq(sat(1.-r2/(range*range)))/(.81+r2);
+// @if spotlights
+        weight*=coneGain(i,-delta);
+// @end
         light+=lights[i].power.rgb*weight*(.062+.39*sq(facing));
     }
     // Compress very close emitters without clipping their hue.
@@ -235,6 +238,14 @@ vec3 weatherAir(vec3 color,vec2 uv,vec3 ray,float dist) {
         float path=min(reach,along+halfChord)-max(0.,along-halfChord);
         if(path<=0.)continue;
         float falloff=sq(1.-r2/(radius*radius))/(1.+1.2*r2);
+// @if spotlights
+        // Integrate three points within the unoccluded part of the mist.
+        if(lights[i].cone.w>0.) {
+            vec3 mid=uEye.xyz-light+ray*(max(0.,along-halfChord)+path*.5);
+            vec3 spread=ray*path*.38;
+            falloff*=(coneGain(i,mid-spread)+2.*coneGain(i,mid)+coneGain(i,mid+spread))*.25;
+        }
+// @end
         glow+=lights[i].power.rgb*(path*falloff);
     }
     glow*=.00043*drift*uWeather.w;

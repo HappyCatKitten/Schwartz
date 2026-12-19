@@ -35,7 +35,7 @@ function circuitRig(e,night=false){
                 const a=e.actors[i];
                 const pos=arc(x*u+z*v+lateral,y,z*u-x*v);
                 a[3]=pos[0];a[4]=pos[1];a[5]=pos[2];
-                a[7]=(angle+slip)*rad;
+                a[7]=(angle+slip)*rad+(i===10?180:0);
                 if(i>=3&&i<7){
                     a[6]=-distance/tyre*(1+x/R)*rad%360;
                     if(i<5)a[7]+=(Math.atan2(2.704,R+x)+slip*.45)*rad;

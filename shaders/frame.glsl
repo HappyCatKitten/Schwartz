@@ -2,6 +2,9 @@
 struct PointLight {
     vec4 posRadius;
     vec4 power;
+// @if spotlights
+    vec4 cone;
+// @end
 };
 layout(std140) uniform Globals {
     mat4 uClip, uWorld, uPrevious, uShadow0, uShadow1;
@@ -47,6 +50,13 @@ float sq(float v) { return v*v; }
 float pow5(float x) { float x2=x*x; return x2*x2*x; }
 float luminance(vec3 c) { return dot(c,vec3(0.2126,0.7152,0.0722)); }
 vec3 unit(vec3 v) { return v*inversesqrt(max(dot(v,v),1.e-14)); }
+// @if spotlights
+float coneGain(int i,vec3 fromSource) {
+    vec4 cone=lights[i].cone;
+    if(cone.w==0.)return 1.;
+    return smoothstep(cone.w,mix(cone.w,1.,.72),dot(cone.xyz,unit(fromSource)));
+}
+// @end
 float hash(vec2 p) {
     vec3 p3=fract(p.xyx*vec3(0.1031,0.1030,0.0973));
     p3+=dot(p3,p3.yzx+33.33);

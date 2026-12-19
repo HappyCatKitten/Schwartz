@@ -352,7 +352,14 @@ pub(super) fn district(l: &mut Level) -> Result<(), String> {
     .enumerate()
     {
         lamp(l, p, c, 2. * e, r)?;
-        l.scene.actors.last_mut().unwrap().id = 49101 + i as u32;
+        let light = l.scene.actors.last_mut().unwrap();
+        light.id = 49101 + i as u32;
+        light.flags |= schwartz::scene::PRIORITY_LIGHT;
+        if i > 0 {
+            light.flags |= schwartz::scene::SPOT_LIGHT;
+            light.rot = v(-9., if i == 3 { 180. } else { 0. }, 0.);
+            light.size.x = if i == 3 { 80. } else { 58. };
+        }
     }
     for i in 0..SECTORS {
         let deg = 360. * i as f32 / SECTORS as f32;

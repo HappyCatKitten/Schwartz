@@ -45,6 +45,10 @@ pub const PROBE_OMIT: u32 = 16;
 pub const CONTACT_SHADOW: u32 = 32;
 /// Use a narrow contact patch with a local X axle (e.g. a tyre).
 pub const ROLLER: u32 = 64;
+/// Prefer this local light near the camera without multiplying its radiance.
+pub const PRIORITY_LIGHT: u32 = 128;
+/// A local -Z cone for a point emitter. size.x is the outer half-angle in degrees.
+pub const SPOT_LIGHT: u32 = 256;
 pub const GHOST: u32 = 0;
 pub const FIXED: u32 = 1;
 pub const DYNAMIC: u32 = 2;

@@ -38,6 +38,28 @@ export async function verifyNightshift({createEngine}){
             assert(value.changed<c.width*c.height*.4,name+" affected distant surfaces");
         }
         e.setProbe(true);frame();
+        const lamps=[];
+        for (const i of [8,9,10]) {
+            const lamp=e.actors[i];
+            assert(lamp[0]===49094+i && (lamp[2]&384)===384,"Expected priority spotlight");
+            lamps.push(lamp[7]);
+            lamp[7]+=180;
+            e.buffer().set(lamp);
+            assert(e.api.set_actor(i),"Rotate lamp");
+        }
+        frame();const reversed=diff(main,read());
+        assert(reversed.changed>control.changed+1000,"Lamp orientation did not change lighting");
+        for (const i of [8,9,10]){
+            const lamp=e.actors[i];
+            lamp[7]=lamps[i-8];
+            e.buffer().set(lamp);
+            assert(e.api.set_actor(i),"Restore lamp");
+        }
+        frame();
+        const restored=diff(main,read());
+        // Screen-space sampling varies slightly on a stationary frame. Measure the excess over the control.
+        assert(restored.changed-control.changed < (reversed.changed-control.changed)*.1 &&
+            restored.mean-control.mean < (reversed.mean-control.mean)*.1,"Reversing the rotation did not restore the surface light");
         const car=e.actors[0];
         const move=x=>{
             car[3]=x;e.buffer().set(car);
@@ -59,6 +81,6 @@ export async function verifyNightshift({createEngine}){
         assert(!final.rain&&!final.wetness,"Weather could not be redirected");
         e.setWeather(null);frame();
         assert(e.weatherState().rain>.8,"Weather lost the authored settings");
-        return {size:[c.width,c.height],start,control,contact,probe,steps,initial,middle,final};
+        return {size:[c.width,c.height],start,control,contact,probe,reversed,restored,steps,initial,middle,final};
     }finally{e.dispose()}
 }

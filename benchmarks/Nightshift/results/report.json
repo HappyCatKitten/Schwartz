@@ -1,0 +1,774 @@
+{
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "driverSHA256": "61979fbf6d90c11dc55a366523342a2baa2f5ed1e53daf98b4fc1ff6ff232da5",
+  "engines": {
+    "baseline": {
+      "modules": [
+        "bloom",
+        "culling",
+        "desktop",
+        "finishes",
+        "geometry",
+        "indirect",
+        "levels",
+        "particles",
+        "reflections",
+        "renderer",
+        "scene",
+        "taa",
+        "upscale",
+        "water",
+        "weather"
+      ],
+      "railcars": 15,
+      "levelBytes": 8041180,
+      "levelSHA256": "faf01dfa9da209c1badcf9f421da166075c5ed2f34dedc5854f7cf575cab956a",
+      "sourceSHA256": "4a0d0f067b815ac4a5816e546ee94ee977d4dde945e2aad592978509637e8fe6",
+      "trajectorySHA256": "4c8977d4aae17a20e9cab15e1975fa9ad2cf6cdc1f9bbef72922e3511e2c7417"
+    },
+    "current": {
+      "modules": [
+        "bloom",
+        "coatings",
+        "contact_shadows",
+        "culling",
+        "desktop",
+        "finishes",
+        "geometry",
+        "indirect",
+        "levels",
+        "particles",
+        "probes",
+        "reflections",
+        "renderer",
+        "scene",
+        "spotlights",
+        "taa",
+        "upscale",
+        "water",
+        "weather"
+      ],
+      "railcars": 15,
+      "levelBytes": 8991668,
+      "levelSHA256": "53c48fd3edd228763428ff0b9f363bb5512bf4c7204b3ee13aa77b495ec2ac38",
+      "sourceSHA256": "483949605badf57d8d7cfb89275fb086b91461319a610c0d6b4c314538952c4a",
+      "trajectorySHA256": "4c8977d4aae17a20e9cab15e1975fa9ad2cf6cdc1f9bbef72922e3511e2c7417"
+    }
+  },
+  "width": 1440,
+  "height": 900,
+  "quality": 2,
+  "kmh": 72,
+  "simulationHz": 60,
+  "warmup": 36,
+  "frames": 180,
+  "imageFrames": [
+    1,
+    90,
+    180
+  ],
+  "timing": {
+    "variants": {
+      "baseline100": {
+        "frames": 540,
+        "internal": [
+          1440,
+          900
+        ],
+        "rig": {
+          "medianMs": 0.0031,
+          "p95Ms": 0.0049,
+          "p99Ms": 0.0062
+        },
+        "submit": {
+          "medianMs": 0.2357,
+          "p95Ms": 0.3285,
+          "p99Ms": 0.3821
+        },
+        "synchronized": {
+          "medianMs": 6.478,
+          "p95Ms": 6.9485,
+          "p99Ms": 9.199
+        },
+        "framesOver16_67ms": 0,
+        "movingRecords": [
+          9,
+          12
+        ],
+        "mainTriangles": [
+          378152,
+          399053
+        ],
+        "drawCalls": [
+          86,
+          86
+        ],
+        "probeSide": [
+          0,
+          0
+        ],
+        "probeFaces": [
+          0,
+          0
+        ],
+        "probeTriangles": [
+          0,
+          0
+        ],
+        "maxProbeCenterErrorM": 0.0
+      },
+      "current100": {
+        "frames": 540,
+        "internal": [
+          1440,
+          900
+        ],
+        "rig": {
+          "medianMs": 0.0021,
+          "p95Ms": 0.0037,
+          "p99Ms": 0.0044
+        },
+        "submit": {
+          "medianMs": 0.2832,
+          "p95Ms": 0.3639,
+          "p99Ms": 0.4151
+        },
+        "synchronized": {
+          "medianMs": 8.3392,
+          "p95Ms": 8.6333,
+          "p99Ms": 8.7919
+        },
+        "framesOver16_67ms": 0,
+        "movingRecords": [
+          9,
+          12
+        ],
+        "mainTriangles": [
+          403846,
+          429140
+        ],
+        "drawCalls": [
+          130,
+          179
+        ],
+        "probeSide": [
+          224,
+          224
+        ],
+        "probeFaces": [
+          2,
+          2
+        ],
+        "probeTriangles": [
+          150638,
+          306025
+        ],
+        "maxProbeCenterErrorM": 0.0
+      },
+      "current75": {
+        "frames": 540,
+        "internal": [
+          1080,
+          676
+        ],
+        "rig": {
+          "medianMs": 0.0029,
+          "p95Ms": 0.0055,
+          "p99Ms": 0.0075
+        },
+        "submit": {
+          "medianMs": 0.3071,
+          "p95Ms": 0.4247,
+          "p99Ms": 0.501
+        },
+        "synchronized": {
+          "medianMs": 5.8401,
+          "p95Ms": 6.3197,
+          "p99Ms": 7.7388
+        },
+        "framesOver16_67ms": 0,
+        "movingRecords": [
+          9,
+          12
+        ],
+        "mainTriangles": [
+          403846,
+          429140
+        ],
+        "drawCalls": [
+          130,
+          179
+        ],
+        "probeSide": [
+          224,
+          224
+        ],
+        "probeFaces": [
+          2,
+          2
+        ],
+        "probeTriangles": [
+          150638,
+          306025
+        ],
+        "maxProbeCenterErrorM": 0.0
+      }
+    },
+    "runs": [
+      {
+        "round": 1,
+        "order": 1,
+        "variant": "baseline100",
+        "medianMs": 6.5995,
+        "p95Ms": 7.0121,
+        "p99Ms": 9.8566
+      },
+      {
+        "round": 1,
+        "order": 2,
+        "variant": "current100",
+        "medianMs": 8.3323,
+        "p95Ms": 8.6127,
+        "p99Ms": 8.7087
+      },
+      {
+        "round": 1,
+        "order": 3,
+        "variant": "current75",
+        "medianMs": 5.7571,
+        "p95Ms": 6.039,
+        "p99Ms": 6.3721
+      },
+      {
+        "round": 2,
+        "order": 1,
+        "variant": "current100",
+        "medianMs": 8.3581,
+        "p95Ms": 8.6268,
+        "p99Ms": 8.7884
+      },
+      {
+        "round": 2,
+        "order": 2,
+        "variant": "current75",
+        "medianMs": 5.7663,
+        "p95Ms": 6.1353,
+        "p99Ms": 6.3504
+      },
+      {
+        "round": 2,
+        "order": 3,
+        "variant": "baseline100",
+        "medianMs": 6.4336,
+        "p95Ms": 6.8484,
+        "p99Ms": 7.0033
+      },
+      {
+        "round": 3,
+        "order": 1,
+        "variant": "current75",
+        "medianMs": 5.9826,
+        "p95Ms": 7.1808,
+        "p99Ms": 8.9999
+      },
+      {
+        "round": 3,
+        "order": 2,
+        "variant": "baseline100",
+        "medianMs": 6.3723,
+        "p95Ms": 7.0209,
+        "p99Ms": 9.6837
+      },
+      {
+        "round": 3,
+        "order": 3,
+        "variant": "current100",
+        "medianMs": 8.3139,
+        "p95Ms": 8.7313,
+        "p99Ms": 8.8615
+      }
+    ]
+  },
+  "images": {
+    "samples": {
+      "baseline100": {
+        "captures": [
+          {
+            "frame": 1,
+            "rgbaCRC32": "081dd714",
+            "highlightPixels": 80890,
+            "shadowPixels": 445313,
+            "visiblePartPixels": [
+              51265,
+              19063,
+              2124,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "frame": 90,
+            "rgbaCRC32": "0562b9a6",
+            "highlightPixels": 66494,
+            "shadowPixels": 530304,
+            "visiblePartPixels": [
+              51277,
+              19086,
+              2130,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "frame": 180,
+            "rgbaCRC32": "b365c9cc",
+            "highlightPixels": 83002,
+            "shadowPixels": 444224,
+            "visiblePartPixels": [
+              51271,
+              19060,
+              2128,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ],
+        "pngSHA256": "d3360f5cc4107ff63ef9e6d3e3b43a7540f77c2e34682d4db3be6342437effe3",
+        "identicalReplayPixels": 3888000
+      },
+      "current100": {
+        "captures": [
+          {
+            "frame": 1,
+            "rgbaCRC32": "651af4ae",
+            "highlightPixels": 63857,
+            "shadowPixels": 269871,
+            "visiblePartPixels": [
+              51265,
+              19063,
+              2124,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "frame": 90,
+            "rgbaCRC32": "30069a6e",
+            "highlightPixels": 48155,
+            "shadowPixels": 275308,
+            "visiblePartPixels": [
+              51277,
+              19086,
+              2130,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "frame": 180,
+            "rgbaCRC32": "dc81c3f4",
+            "highlightPixels": 69770,
+            "shadowPixels": 238480,
+            "visiblePartPixels": [
+              51271,
+              19060,
+              2128,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ],
+        "pngSHA256": "fe19feda067a9c4a3e281902a97795b5e9a9b02444ff463cc3e7ab8190de6588",
+        "identicalReplayPixels": 3888000
+      },
+      "current75": {
+        "captures": [
+          {
+            "frame": 1,
+            "rgbaCRC32": "b3c51737",
+            "highlightPixels": 63207,
+            "shadowPixels": 262699,
+            "visiblePartPixels": [
+              28869,
+              10755,
+              1201,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "frame": 90,
+            "rgbaCRC32": "a3f089a3",
+            "highlightPixels": 47786,
+            "shadowPixels": 271202,
+            "visiblePartPixels": [
+              28905,
+              10711,
+              1204,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "frame": 180,
+            "rgbaCRC32": "1f8807cd",
+            "highlightPixels": 69903,
+            "shadowPixels": 229122,
+            "visiblePartPixels": [
+              28851,
+              10751,
+              1209,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ],
+        "pngSHA256": "3364eb96d338fad3bb342001fafcf53f5d67d35e5ed8cada3b939058d7ecbff0",
+        "identicalReplayPixels": 3888000
+      },
+      "probe-off": {
+        "captures": [
+          {
+            "frame": 1,
+            "rgbaCRC32": "6865c965",
+            "highlightPixels": 63761,
+            "shadowPixels": 270413,
+            "visiblePartPixels": [
+              51265,
+              19063,
+              2124,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "frame": 90,
+            "rgbaCRC32": "a358e2df",
+            "highlightPixels": 48100,
+            "shadowPixels": 275518,
+            "visiblePartPixels": [
+              51277,
+              19086,
+              2130,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "frame": 180,
+            "rgbaCRC32": "5b0e23d6",
+            "highlightPixels": 69653,
+            "shadowPixels": 241482,
+            "visiblePartPixels": [
+              51271,
+              19060,
+              2128,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      "contacts-off": {
+        "captures": [
+          {
+            "frame": 1,
+            "rgbaCRC32": "67160024",
+            "highlightPixels": 63872,
+            "shadowPixels": 264312,
+            "visiblePartPixels": [
+              51265,
+              19063,
+              2124,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "frame": 90,
+            "rgbaCRC32": "4e643779",
+            "highlightPixels": 48153,
+            "shadowPixels": 265504,
+            "visiblePartPixels": [
+              51277,
+              19086,
+              2130,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "frame": 180,
+            "rgbaCRC32": "e846a02d",
+            "highlightPixels": 69796,
+            "shadowPixels": 233131,
+            "visiblePartPixels": [
+              51271,
+              19060,
+              2128,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      "lamps-off": {
+        "captures": [
+          {
+            "frame": 1,
+            "rgbaCRC32": "c48508b1",
+            "highlightPixels": 61837,
+            "shadowPixels": 268615,
+            "visiblePartPixels": [
+              51265,
+              19063,
+              2124,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "frame": 90,
+            "rgbaCRC32": "5339df9b",
+            "highlightPixels": 49247,
+            "shadowPixels": 262171,
+            "visiblePartPixels": [
+              51277,
+              19086,
+              2130,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "frame": 180,
+            "rgbaCRC32": "f7b2f583",
+            "highlightPixels": 67674,
+            "shadowPixels": 237161,
+            "visiblePartPixels": [
+              51271,
+              19060,
+              2128,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      }
+    },
+    "comparedWithCurrent100": {
+      "baseline100": [
+        {
+          "frame": 1,
+          "changedPixels": 1292208,
+          "maxChannelDelta": 255,
+          "meanAbsError": 20.671499,
+          "rmsError": 28.91109,
+          "sharedCarPixels": 72452,
+          "changedCarPixels": 69852,
+          "carMeanAbsError": 17.644008,
+          "carMaskIoU": 1.0
+        },
+        {
+          "frame": 90,
+          "changedPixels": 1293159,
+          "maxChannelDelta": 255,
+          "meanAbsError": 20.740942,
+          "rmsError": 30.63291,
+          "sharedCarPixels": 72493,
+          "changedCarPixels": 70759,
+          "carMeanAbsError": 16.406219,
+          "carMaskIoU": 1.0
+        },
+        {
+          "frame": 180,
+          "changedPixels": 1292568,
+          "maxChannelDelta": 255,
+          "meanAbsError": 22.854638,
+          "rmsError": 31.795298,
+          "sharedCarPixels": 72459,
+          "changedCarPixels": 70023,
+          "carMeanAbsError": 17.627095,
+          "carMaskIoU": 1.0
+        }
+      ],
+      "current75": [
+        {
+          "frame": 1,
+          "changedPixels": 1120590,
+          "maxChannelDelta": 227,
+          "meanAbsError": 3.127521,
+          "rmsError": 8.392901,
+          "sharedCarPixels": 72281,
+          "changedCarPixels": 63535,
+          "carMeanAbsError": 5.794967,
+          "carMaskIoU": 0.995332
+        },
+        {
+          "frame": 90,
+          "changedPixels": 1105074,
+          "maxChannelDelta": 223,
+          "meanAbsError": 2.86544,
+          "rmsError": 7.848725,
+          "sharedCarPixels": 72264,
+          "changedCarPixels": 63605,
+          "carMeanAbsError": 5.563425,
+          "carMaskIoU": 0.994454
+        },
+        {
+          "frame": 180,
+          "changedPixels": 1120306,
+          "maxChannelDelta": 219,
+          "meanAbsError": 3.15028,
+          "rmsError": 8.337352,
+          "sharedCarPixels": 72273,
+          "changedCarPixels": 63483,
+          "carMeanAbsError": 5.449006,
+          "carMaskIoU": 0.994948
+        }
+      ],
+      "probe-off": [
+        {
+          "frame": 1,
+          "changedPixels": 323335,
+          "maxChannelDelta": 91,
+          "meanAbsError": 0.332284,
+          "rmsError": 1.535609,
+          "sharedCarPixels": 72452,
+          "changedCarPixels": 43871,
+          "carMeanAbsError": 1.213751,
+          "carMaskIoU": 1.0
+        },
+        {
+          "frame": 90,
+          "changedPixels": 319585,
+          "maxChannelDelta": 99,
+          "meanAbsError": 0.323298,
+          "rmsError": 1.528583,
+          "sharedCarPixels": 72493,
+          "changedCarPixels": 41025,
+          "carMeanAbsError": 1.011371,
+          "carMaskIoU": 1.0
+        },
+        {
+          "frame": 180,
+          "changedPixels": 339781,
+          "maxChannelDelta": 128,
+          "meanAbsError": 0.330892,
+          "rmsError": 1.469012,
+          "sharedCarPixels": 72459,
+          "changedCarPixels": 42727,
+          "carMeanAbsError": 1.08811,
+          "carMaskIoU": 1.0
+        }
+      ],
+      "contacts-off": [
+        {
+          "frame": 1,
+          "changedPixels": 60826,
+          "maxChannelDelta": 69,
+          "meanAbsError": 0.289268,
+          "rmsError": 2.540702,
+          "sharedCarPixels": 72452,
+          "changedCarPixels": 728,
+          "carMeanAbsError": 0.064553,
+          "carMaskIoU": 1.0
+        },
+        {
+          "frame": 90,
+          "changedPixels": 61285,
+          "maxChannelDelta": 65,
+          "meanAbsError": 0.250662,
+          "rmsError": 2.085021,
+          "sharedCarPixels": 72493,
+          "changedCarPixels": 672,
+          "carMeanAbsError": 0.019933,
+          "carMaskIoU": 1.0
+        },
+        {
+          "frame": 180,
+          "changedPixels": 63170,
+          "maxChannelDelta": 81,
+          "meanAbsError": 0.338808,
+          "rmsError": 2.915999,
+          "sharedCarPixels": 72459,
+          "changedCarPixels": 685,
+          "carMeanAbsError": 0.04989,
+          "carMaskIoU": 1.0
+        }
+      ],
+      "lamps-off": [
+        {
+          "frame": 1,
+          "changedPixels": 251485,
+          "maxChannelDelta": 220,
+          "meanAbsError": 0.862539,
+          "rmsError": 6.840758,
+          "sharedCarPixels": 72452,
+          "changedCarPixels": 7366,
+          "carMeanAbsError": 0.060965,
+          "carMaskIoU": 1.0
+        },
+        {
+          "frame": 90,
+          "changedPixels": 597797,
+          "maxChannelDelta": 218,
+          "meanAbsError": 1.857034,
+          "rmsError": 9.171921,
+          "sharedCarPixels": 72493,
+          "changedCarPixels": 8478,
+          "carMeanAbsError": 0.070844,
+          "carMaskIoU": 1.0
+        },
+        {
+          "frame": 180,
+          "changedPixels": 247805,
+          "maxChannelDelta": 200,
+          "meanAbsError": 0.844926,
+          "rmsError": 6.704607,
+          "sharedCarPixels": 72459,
+          "changedCarPixels": 6932,
+          "carMeanAbsError": 0.064777,
+          "carMaskIoU": 1.0
+        }
+      ]
+    }
+  },
+  "renderer": "AMD Radeon Graphics (radeonsi, rembrandt, ACO, DRM 3.64, 7.0.0-43-generic)"
+}

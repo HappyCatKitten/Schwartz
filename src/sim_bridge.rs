@@ -6,6 +6,9 @@ use crate::terrain::{Ground, STAGE, VOID};
 use std::cell::RefCell;
 use std::rc::Rc;
 
+#[cfg(feature = "constraints")]
+mod constraints;
+
 const MAX_BODIES: usize = 512;
 const MAX_WORLDS: usize = 64;
 const WIDTH: usize = 22;
@@ -210,8 +213,14 @@ pub extern "C" fn sim_step(handle: u32, ticks: u32) -> i32 {
         let mut total = 0;
         let mut peak = 0.;
         let mut at = ZERO;
-        for _ in 0..ticks {
+        #[cfg(feature = "constraints")]
+        let mut events = 0;
+        for substep in 0..ticks {
+            #[cfg(not(feature = "constraints"))]
+            let _ = substep;
             w.physics.step(&w.floor, w.gravity);
+            #[cfg(feature = "constraints")]
+            constraints::collect_breaks(&w.physics, substep, &mut events);
             total += w.physics.contact_count();
             if w.physics.strongest_impact > peak {
                 peak = w.physics.strongest_impact;
@@ -219,6 +228,10 @@ pub extern "C" fn sim_step(handle: u32, ticks: u32) -> i32 {
             }
         }
         ROWS.with_borrow_mut(|rows| {
+            #[cfg(feature = "constraints")]
+            {
+                rows[0][5] = events as f32;
+            }
             rows[0][..5].copy_from_slice(&[
                 w.physics.contact_count() as f32,
                 peak,

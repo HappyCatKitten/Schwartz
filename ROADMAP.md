@@ -21,7 +21,7 @@ The runtime is written in Rust and targets the browser and Linux. Every system s
 
 | # | System | Current evidence | Next acceptance check |
 | --- | --- | --- | --- |
-| 9 | Physics and destruction | Partial. Sphere and oriented-box collisions, contacts, queries and fixed time steps work. | Constrain bodies, suspend a vehicle, break a joint and simulate cloth. |
+| 9 | Physics and destruction | Working for [breakable joints, raycast suspension and cloth](docs/constraints.md). Tested on Rust and [WebAssembly](tests/constraints.mjs) with a 1,200 kg vehicle, a cable snapping under load and a 1,230-point sheet. | Add fracture of solid meshes, swept tyre volumes and two-way cloth contacts. |
 | 10 | Character animation | Partial. Hierarchies, clip blending, CPU skinning and a flying flock work. OBJ and GLB import currently support static geometry. | Load an animated skeleton, blend motion, plant feet and switch to ragdoll. |
 | 11 | Navigation and AI | Planned. | Find and follow a route around obstacles and replan after a path closes. |
 | 12 | Multiplayer | Planned. Headless simulation is available. | Run a local authoritative server and two clients with interpolation, prediction and correction. |
