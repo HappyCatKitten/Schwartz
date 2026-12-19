@@ -24,10 +24,11 @@ MODULES = set(FEATURES) - {"default", "desktop", "mesh_replay", "lifecycle"}
 
 # The whole frame must be supported. A selected effect must not disappear
 # silently when the packager includes the second rendering backend.
-WEBGPU_MODULES = set(("webgpu renderer culling geometry scene levels models gameplay physics "
+WEBGPU_MODULES = set(("webgpu gpu_geometry renderer culling geometry scene levels models gameplay physics "
                       "audio navigation multiplayer checkpoint constraints physics_api jobs "
                       "profiling partition clusters virtual_geometry occlusion spotlights "
-                      "shadows bloom terrain skies textures scans animation radiance shadow_pages").split())
+                      "shadows bloom terrain skies textures scans animation radiance shadow_pages indirect reflections "
+                      "taa upscale texture_stream").split())
 
 
 def resolve(roots):
@@ -460,6 +461,10 @@ def package(args, project, enabled, catalog, assets, wasm, report):
     scripts = ["bytes.js"]
     if "webgpu" in enabled and not report["webgpu_unsupported"]:
         flags.add("wgsl")
+        if enabled & {"indirect", "reflections"}:
+            flags.add("screen_effects")
+        if "gpu_geometry" in flags:
+            scripts.append("gpu-geometry.js")
         scripts.append("webgpu.js")
     if {"virtual_geometry", "partition", "texture_stream", "jobs"} & enabled:
         scripts.append("pages.js")
@@ -486,13 +491,24 @@ def package(args, project, enabled, catalog, assets, wasm, report):
         unsupported = inline_json(report["webgpu_unsupported"])
         if "wgsl" in flags:
             names = ["frame", "geometry", "lighting", "compose", "present"]
+            if "gpu_geometry" in flags:
+                names.append("geometry-jobs")
+            if "taa" in flags:
+                names.append("temporal")
             if "webp" in flags:
                 names.append("mipmap")
             code = {name: specialize(WEB / "gpu" / (name + ".wgsl"), flags) for name in names}
+            if "texture_stream" in flags:
+                code["geometry"] += specialize(WEB / "gpu" / "texture_stream.wgsl", flags)
             if "radiance" in flags:
                 code["lighting"] = specialize(WEB / "gpu" / "radiance.wgsl", flags) + code["lighting"]
             if "shadow_pages" in flags:
                 code["lighting"] += specialize(WEB / "gpu" / "shadow_pages.wgsl", flags)
+            if "screen_effects" in flags:
+                for effect in ("indirect", "reflections", "screen_light"):
+                    if effect == "screen_light" or effect in flags:
+                        code["lighting"] += specialize(WEB / "gpu" / (effect + ".wgsl"), flags)
+                code["lighting"] += code.pop("compose")
             runtime = f"const WGSL={inline_json(code)};\n" + runtime
         runtime = f"const GPU_FALLBACK={unsupported};\n" + runtime
     if "profiling" in enabled:

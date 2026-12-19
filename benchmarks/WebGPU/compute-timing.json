@@ -1,0 +1,836 @@
+[
+  {
+    "size": [
+      1024,
+      576
+    ],
+    "quality": 2,
+    "warm": 24,
+    "batches": 12,
+    "frames": 24,
+    "cases": [
+      {
+        "errorPx": 1.75,
+        "runs": [
+          {
+            "path": "direct",
+            "adapter": "WebGPU amd rdna-2",
+            "resident": 158,
+            "sourceBytes": 1629460,
+            "pageCalls": 120,
+            "nonempty": 120,
+            "pages": 226,
+            "triangles": 165490,
+            "workspaceBytes": 0,
+            "uploadBytes": 0,
+            "samples": [
+              {
+                "submitMs": 0.125,
+                "elapsedMs": 1.1791666746139526
+              },
+              {
+                "submitMs": 0.15000001589457193,
+                "elapsedMs": 1.0083333452542622
+              },
+              {
+                "submitMs": 0.16250000397364298,
+                "elapsedMs": 0.9791666666666666
+              },
+              {
+                "submitMs": 0.13333332538604736,
+                "elapsedMs": 1.0916666587193806
+              },
+              {
+                "submitMs": 0.1541666785875956,
+                "elapsedMs": 1.0083333452542622
+              },
+              {
+                "submitMs": 0.1875,
+                "elapsedMs": 0.9958333373069763
+              },
+              {
+                "submitMs": 0.17083332935969034,
+                "elapsedMs": 0.987499992052714
+              },
+              {
+                "submitMs": 0.18333333730697632,
+                "elapsedMs": 1
+              },
+              {
+                "submitMs": 0.14999999602635702,
+                "elapsedMs": 0.9708333412806193
+              },
+              {
+                "submitMs": 0.2416666547457377,
+                "elapsedMs": 1.0083333253860474
+              },
+              {
+                "submitMs": 0.26666667064030963,
+                "elapsedMs": 1.012500007947286
+              },
+              {
+                "submitMs": 0.17083332935969034,
+                "elapsedMs": 1.024999996026357
+              }
+            ],
+            "medianSubmitMs": 0.16666666666666666,
+            "medianElapsedMs": 1.0083333353201547
+          },
+          {
+            "path": "indirect",
+            "adapter": "WebGPU amd rdna-2",
+            "resident": 158,
+            "sourceBytes": 1629460,
+            "pageCalls": 159,
+            "nonempty": 121,
+            "pages": 227,
+            "triangles": 166131,
+            "workspaceBytes": 94224,
+            "uploadBytes": 23456,
+            "samples": [
+              {
+                "submitMs": 0.19583332538604736,
+                "elapsedMs": 1.137499988079071
+              },
+              {
+                "submitMs": 0.26250000794728595,
+                "elapsedMs": 1.0666666626930237
+              },
+              {
+                "submitMs": 0.28333332141240436,
+                "elapsedMs": 1.0541666547457378
+              },
+              {
+                "submitMs": 0.2208333412806193,
+                "elapsedMs": 1.0708333452542622
+              },
+              {
+                "submitMs": 0.17083332935969034,
+                "elapsedMs": 1.1333333253860474
+              },
+              {
+                "submitMs": 0.42499999205271405,
+                "elapsedMs": 1.0625
+              },
+              {
+                "submitMs": 0.20833333333333334,
+                "elapsedMs": 1.0291666785875957
+              },
+              {
+                "submitMs": 0.39166667064030963,
+                "elapsedMs": 1.049999992052714
+              },
+              {
+                "submitMs": 0.2541666626930237,
+                "elapsedMs": 1.0583333373069763
+              },
+              {
+                "submitMs": 0.375,
+                "elapsedMs": 1.0416666666666667
+              },
+              {
+                "submitMs": 0.20416665077209473,
+                "elapsedMs": 1.0666666626930237
+              },
+              {
+                "submitMs": 0.2791666587193807,
+                "elapsedMs": 1.0458333293596904
+              }
+            ],
+            "medianSubmitMs": 0.2583333353201548,
+            "medianElapsedMs": 1.0604166686534882
+          }
+        ]
+      },
+      {
+        "errorPx": 12,
+        "runs": [
+          {
+            "path": "direct",
+            "adapter": "WebGPU amd rdna-2",
+            "resident": 58,
+            "sourceBytes": 877322,
+            "pageCalls": 51,
+            "nonempty": 51,
+            "pages": 140,
+            "triangles": 106516,
+            "workspaceBytes": 0,
+            "uploadBytes": 0,
+            "samples": [
+              {
+                "submitMs": 0.14583333333333334,
+                "elapsedMs": 1.0041666626930237
+              },
+              {
+                "submitMs": 0.10833332935969035,
+                "elapsedMs": 0.9666666587193807
+              },
+              {
+                "submitMs": 0.125,
+                "elapsedMs": 0.9916666746139526
+              },
+              {
+                "submitMs": 0.11250001192092896,
+                "elapsedMs": 0.9708333412806193
+              },
+              {
+                "submitMs": 0.11666667461395264,
+                "elapsedMs": 0.962499996026357
+              },
+              {
+                "submitMs": 0.09583334128061931,
+                "elapsedMs": 1
+              },
+              {
+                "submitMs": 0.10416666666666667,
+                "elapsedMs": 1.0041666626930237
+              },
+              {
+                "submitMs": 0.13333332538604736,
+                "elapsedMs": 0.9958333373069763
+              },
+              {
+                "submitMs": 0.10000000397364299,
+                "elapsedMs": 0.9708333214124044
+              },
+              {
+                "submitMs": 0.11250001192092896,
+                "elapsedMs": 0.9958333373069763
+              },
+              {
+                "submitMs": 0.10416666666666667,
+                "elapsedMs": 1.0333333412806194
+              },
+              {
+                "submitMs": 0.09166665871938069,
+                "elapsedMs": 0.987499992052714
+              }
+            ],
+            "medianSubmitMs": 0.11041667064030966,
+            "medianElapsedMs": 0.9937500059604645
+          },
+          {
+            "path": "indirect",
+            "adapter": "WebGPU amd rdna-2",
+            "resident": 74,
+            "sourceBytes": 1025211,
+            "pageCalls": 75,
+            "nonempty": 52,
+            "pages": 140,
+            "triangles": 106535,
+            "workspaceBytes": 48144,
+            "uploadBytes": 15392,
+            "samples": [
+              {
+                "submitMs": 0.3125,
+                "elapsedMs": 1.0708333253860474
+              },
+              {
+                "submitMs": 0.17083334922790527,
+                "elapsedMs": 1.0083333452542622
+              },
+              {
+                "submitMs": 0.14166667064030966,
+                "elapsedMs": 1.075000007947286
+              },
+              {
+                "submitMs": 0.13749998807907104,
+                "elapsedMs": 0.9958333174387614
+              },
+              {
+                "submitMs": 0.17500001192092896,
+                "elapsedMs": 0.9958333373069763
+              },
+              {
+                "submitMs": 0.17083334922790527,
+                "elapsedMs": 1.012500007947286
+              },
+              {
+                "submitMs": 0.17083332935969034,
+                "elapsedMs": 1.0083333452542622
+              },
+              {
+                "submitMs": 0.16666666666666666,
+                "elapsedMs": 1.0291666587193806
+              },
+              {
+                "submitMs": 0.25,
+                "elapsedMs": 1.037500003973643
+              },
+              {
+                "submitMs": 0.1333333452542623,
+                "elapsedMs": 0.9833333293596903
+              },
+              {
+                "submitMs": 0.1875,
+                "elapsedMs": 1.012499988079071
+              },
+              {
+                "submitMs": 0.15000001589457193,
+                "elapsedMs": 1.0291666785875957
+              }
+            ],
+            "medianSubmitMs": 0.1708333392937978,
+            "medianElapsedMs": 1.0124999980131784
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "size": [
+      1024,
+      576
+    ],
+    "quality": 2,
+    "warm": 24,
+    "batches": 12,
+    "frames": 24,
+    "cases": [
+      {
+        "errorPx": 1.75,
+        "runs": [
+          {
+            "path": "direct",
+            "adapter": "WebGPU amd rdna-2",
+            "resident": 158,
+            "sourceBytes": 1629460,
+            "pageCalls": 120,
+            "nonempty": 120,
+            "pages": 226,
+            "triangles": 165490,
+            "workspaceBytes": 0,
+            "uploadBytes": 0,
+            "samples": [
+              {
+                "submitMs": 0.16249998410542807,
+                "elapsedMs": 1.0458333293596904
+              },
+              {
+                "submitMs": 0.22500000397364298,
+                "elapsedMs": 1.0583333373069763
+              },
+              {
+                "submitMs": 0.17499999205271402,
+                "elapsedMs": 1.0208333333333333
+              },
+              {
+                "submitMs": 0.25,
+                "elapsedMs": 1.0583333373069763
+              },
+              {
+                "submitMs": 0.18333333730697632,
+                "elapsedMs": 1.0416666666666667
+              },
+              {
+                "submitMs": 0.14583333333333334,
+                "elapsedMs": 1.0833333333333333
+              },
+              {
+                "submitMs": 0.1875,
+                "elapsedMs": 1.0583333174387615
+              },
+              {
+                "submitMs": 0.2958333492279053,
+                "elapsedMs": 1.0416666666666667
+              },
+              {
+                "submitMs": 0.16250000397364298,
+                "elapsedMs": 1.0416666666666667
+              },
+              {
+                "submitMs": 0.16250000397364298,
+                "elapsedMs": 1.0458333293596904
+              },
+              {
+                "submitMs": 0.16250000397364298,
+                "elapsedMs": 1.0541666746139526
+              },
+              {
+                "submitMs": 0.13750000794728598,
+                "elapsedMs": 1.087499996026357
+              }
+            ],
+            "medianSubmitMs": 0.1687499980131785,
+            "medianElapsedMs": 1.0500000019868216
+          },
+          {
+            "path": "indirect",
+            "adapter": "WebGPU amd rdna-2",
+            "resident": 158,
+            "sourceBytes": 1629460,
+            "pageCalls": 159,
+            "nonempty": 121,
+            "pages": 227,
+            "triangles": 166131,
+            "workspaceBytes": 94224,
+            "uploadBytes": 23456,
+            "samples": [
+              {
+                "submitMs": 0.20833333333333334,
+                "elapsedMs": 1.074999988079071
+              },
+              {
+                "submitMs": 0.2708333333333333,
+                "elapsedMs": 1.0666666626930237
+              },
+              {
+                "submitMs": 0.287500003973643,
+                "elapsedMs": 1.074999988079071
+              },
+              {
+                "submitMs": 0.27916667858759564,
+                "elapsedMs": 1.0541666746139526
+              },
+              {
+                "submitMs": 0.20416667064030966,
+                "elapsedMs": 1.100000003973643
+              },
+              {
+                "submitMs": 0.23749999205271402,
+                "elapsedMs": 1.1041666666666667
+              },
+              {
+                "submitMs": 0.26666667064030963,
+                "elapsedMs": 1.075000007947286
+              },
+              {
+                "submitMs": 0.2541666626930237,
+                "elapsedMs": 1.0458333293596904
+              },
+              {
+                "submitMs": 0.32083332538604736,
+                "elapsedMs": 1.0708333253860474
+              },
+              {
+                "submitMs": 0.375,
+                "elapsedMs": 1.0625
+              },
+              {
+                "submitMs": 0.19583332538604736,
+                "elapsedMs": 1.112499992052714
+              },
+              {
+                "submitMs": 0.337499996026357,
+                "elapsedMs": 1.0791666706403096
+              }
+            ],
+            "medianSubmitMs": 0.2687500019868215,
+            "medianElapsedMs": 1.074999988079071
+          }
+        ]
+      },
+      {
+        "errorPx": 12,
+        "runs": [
+          {
+            "path": "direct",
+            "adapter": "WebGPU amd rdna-2",
+            "resident": 58,
+            "sourceBytes": 877322,
+            "pageCalls": 51,
+            "nonempty": 51,
+            "pages": 140,
+            "triangles": 106516,
+            "workspaceBytes": 0,
+            "uploadBytes": 0,
+            "samples": [
+              {
+                "submitMs": 0.10833334922790527,
+                "elapsedMs": 0.975000003973643
+              },
+              {
+                "submitMs": 0.11666667461395264,
+                "elapsedMs": 0.975000003973643
+              },
+              {
+                "submitMs": 0.09583334128061931,
+                "elapsedMs": 0.9791666666666666
+              },
+              {
+                "submitMs": 0.10000000397364299,
+                "elapsedMs": 0.9833333293596903
+              },
+              {
+                "submitMs": 0.10000000397364299,
+                "elapsedMs": 0.9958333373069763
+              },
+              {
+                "submitMs": 0.12083333730697632,
+                "elapsedMs": 1.050000011920929
+              },
+              {
+                "submitMs": 0.13333332538604736,
+                "elapsedMs": 1
+              },
+              {
+                "submitMs": 0.12916666269302368,
+                "elapsedMs": 1.0666666626930237
+              },
+              {
+                "submitMs": 0.19999998807907104,
+                "elapsedMs": 1
+              },
+              {
+                "submitMs": 0.11666665474573772,
+                "elapsedMs": 0.987499992052714
+              },
+              {
+                "submitMs": 0.09583334128061931,
+                "elapsedMs": 0.9666666785875956
+              },
+              {
+                "submitMs": 0.09166665871938069,
+                "elapsedMs": 0.975000003973643
+              }
+            ],
+            "medianSubmitMs": 0.1125000019868215,
+            "medianElapsedMs": 0.9854166607062022
+          },
+          {
+            "path": "indirect",
+            "adapter": "WebGPU amd rdna-2",
+            "resident": 74,
+            "sourceBytes": 1025211,
+            "pageCalls": 75,
+            "nonempty": 52,
+            "pages": 140,
+            "triangles": 106535,
+            "workspaceBytes": 48144,
+            "uploadBytes": 15392,
+            "samples": [
+              {
+                "submitMs": 0.14999999602635702,
+                "elapsedMs": 1.024999996026357
+              },
+              {
+                "submitMs": 0.16666666666666666,
+                "elapsedMs": 0.9958333373069763
+              },
+              {
+                "submitMs": 0.17499999205271402,
+                "elapsedMs": 1.0041666626930237
+              },
+              {
+                "submitMs": 0.14583333333333334,
+                "elapsedMs": 1.012500007947286
+              },
+              {
+                "submitMs": 0.16666666666666666,
+                "elapsedMs": 0.9791666666666666
+              },
+              {
+                "submitMs": 0.1791666547457377,
+                "elapsedMs": 1.0083333253860474
+              },
+              {
+                "submitMs": 0.1208333174387614,
+                "elapsedMs": 1.0083333253860474
+              },
+              {
+                "submitMs": 0.20000000794728598,
+                "elapsedMs": 1.024999996026357
+              },
+              {
+                "submitMs": 0.16666666666666666,
+                "elapsedMs": 1.0083333253860474
+              },
+              {
+                "submitMs": 0.2833333412806193,
+                "elapsedMs": 1.012500007947286
+              },
+              {
+                "submitMs": 0.19583332538604736,
+                "elapsedMs": 1.0208333333333333
+              },
+              {
+                "submitMs": 0.16250000397364298,
+                "elapsedMs": 0.9833333293596903
+              }
+            ],
+            "medianSubmitMs": 0.16666666666666666,
+            "medianElapsedMs": 1.0083333253860474
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "size": [
+      1024,
+      576
+    ],
+    "quality": 2,
+    "warm": 24,
+    "batches": 12,
+    "frames": 24,
+    "cases": [
+      {
+        "errorPx": 1.75,
+        "runs": [
+          {
+            "path": "direct",
+            "adapter": "WebGPU amd rdna-2",
+            "resident": 158,
+            "sourceBytes": 1629460,
+            "pageCalls": 120,
+            "nonempty": 120,
+            "pages": 226,
+            "triangles": 165490,
+            "workspaceBytes": 0,
+            "uploadBytes": 0,
+            "samples": [
+              {
+                "submitMs": 0.1541666587193807,
+                "elapsedMs": 1.0583333373069763
+              },
+              {
+                "submitMs": 0.17916667461395264,
+                "elapsedMs": 1.0416666666666667
+              },
+              {
+                "submitMs": 0.1583333412806193,
+                "elapsedMs": 1.050000011920929
+              },
+              {
+                "submitMs": 0.23750001192092896,
+                "elapsedMs": 1.0333333412806194
+              },
+              {
+                "submitMs": 0.26249998807907104,
+                "elapsedMs": 1.0291666587193806
+              },
+              {
+                "submitMs": 0.19999998807907104,
+                "elapsedMs": 1.024999996026357
+              },
+              {
+                "submitMs": 0.17916667461395264,
+                "elapsedMs": 1.024999996026357
+              },
+              {
+                "submitMs": 0.1583333412806193,
+                "elapsedMs": 1.0416666666666667
+              },
+              {
+                "submitMs": 0.20416667064030966,
+                "elapsedMs": 1.0333333412806194
+              },
+              {
+                "submitMs": 0.22916666666666666,
+                "elapsedMs": 1.050000011920929
+              },
+              {
+                "submitMs": 0.19583332538604736,
+                "elapsedMs": 1.0208333333333333
+              },
+              {
+                "submitMs": 0.25833334525426227,
+                "elapsedMs": 1.0625
+              }
+            ],
+            "medianSubmitMs": 0.1979166567325592,
+            "medianElapsedMs": 1.037500003973643
+          },
+          {
+            "path": "indirect",
+            "adapter": "WebGPU amd rdna-2",
+            "resident": 158,
+            "sourceBytes": 1629460,
+            "pageCalls": 159,
+            "nonempty": 121,
+            "pages": 227,
+            "triangles": 166131,
+            "workspaceBytes": 94224,
+            "uploadBytes": 23456,
+            "samples": [
+              {
+                "submitMs": 0.19999998807907104,
+                "elapsedMs": 1.1083333293596904
+              },
+              {
+                "submitMs": 0.26250000794728595,
+                "elapsedMs": 1.0708333253860474
+              },
+              {
+                "submitMs": 0.2166666587193807,
+                "elapsedMs": 1.0666666626930237
+              },
+              {
+                "submitMs": 0.18333333730697632,
+                "elapsedMs": 1.1041666666666667
+              },
+              {
+                "submitMs": 0.34166667858759564,
+                "elapsedMs": 1.0666666626930237
+              },
+              {
+                "submitMs": 0.2208333412806193,
+                "elapsedMs": 1.0708333452542622
+              },
+              {
+                "submitMs": 0.22916666666666666,
+                "elapsedMs": 1.1166666746139526
+              },
+              {
+                "submitMs": 0.21249999602635702,
+                "elapsedMs": 1.0708333253860474
+              },
+              {
+                "submitMs": 0.24583333730697632,
+                "elapsedMs": 1.0666666626930237
+              },
+              {
+                "submitMs": 0.3333333333333333,
+                "elapsedMs": 1.0625
+              },
+              {
+                "submitMs": 0.2916666666666667,
+                "elapsedMs": 1.0708333253860474
+              },
+              {
+                "submitMs": 0.2166666785875956,
+                "elapsedMs": 1.0208333333333333
+              }
+            ],
+            "medianSubmitMs": 0.22500000397364298,
+            "medianElapsedMs": 1.0708333253860474
+          }
+        ]
+      },
+      {
+        "errorPx": 12,
+        "runs": [
+          {
+            "path": "direct",
+            "adapter": "WebGPU amd rdna-2",
+            "resident": 58,
+            "sourceBytes": 877322,
+            "pageCalls": 51,
+            "nonempty": 51,
+            "pages": 140,
+            "triangles": 106516,
+            "workspaceBytes": 0,
+            "uploadBytes": 0,
+            "samples": [
+              {
+                "submitMs": 0.11249999205271403,
+                "elapsedMs": 0.9916666746139526
+              },
+              {
+                "submitMs": 0.12083333730697632,
+                "elapsedMs": 0.962499996026357
+              },
+              {
+                "submitMs": 0.20416667064030966,
+                "elapsedMs": 0.9625000158945719
+              },
+              {
+                "submitMs": 0.16666666666666666,
+                "elapsedMs": 1.0083333253860474
+              },
+              {
+                "submitMs": 0.13750000794728598,
+                "elapsedMs": 0.9916666746139526
+              },
+              {
+                "submitMs": 0.10416666666666667,
+                "elapsedMs": 0.9791666666666666
+              },
+              {
+                "submitMs": 0.11666665474573772,
+                "elapsedMs": 1.0083333253860474
+              },
+              {
+                "submitMs": 0.13750000794728598,
+                "elapsedMs": 1.0041666825612385
+              },
+              {
+                "submitMs": 0.28749998410542804,
+                "elapsedMs": 1
+              },
+              {
+                "submitMs": 0.25,
+                "elapsedMs": 1.0291666785875957
+              },
+              {
+                "submitMs": 0.11666665474573772,
+                "elapsedMs": 0.9666666587193807
+              },
+              {
+                "submitMs": 0.12083333730697632,
+                "elapsedMs": 0.987499992052714
+              }
+            ],
+            "medianSubmitMs": 0.12916667262713116,
+            "medianElapsedMs": 0.9916666746139526
+          },
+          {
+            "path": "indirect",
+            "adapter": "WebGPU amd rdna-2",
+            "resident": 74,
+            "sourceBytes": 1025211,
+            "pageCalls": 75,
+            "nonempty": 52,
+            "pages": 140,
+            "triangles": 106535,
+            "workspaceBytes": 48144,
+            "uploadBytes": 15392,
+            "samples": [
+              {
+                "submitMs": 0.13333332538604736,
+                "elapsedMs": 0.9916666547457377
+              },
+              {
+                "submitMs": 0.17500001192092896,
+                "elapsedMs": 0.9791666666666666
+              },
+              {
+                "submitMs": 0.14999999602635702,
+                "elapsedMs": 1.099999984105428
+              },
+              {
+                "submitMs": 0.21250001589457193,
+                "elapsedMs": 0.9833333492279053
+              },
+              {
+                "submitMs": 0.18333331743876138,
+                "elapsedMs": 1.0041666626930237
+              },
+              {
+                "submitMs": 0.17499999205271402,
+                "elapsedMs": 1.012499988079071
+              },
+              {
+                "submitMs": 0.1583333412806193,
+                "elapsedMs": 1.0416666666666667
+              },
+              {
+                "submitMs": 0.13333332538604736,
+                "elapsedMs": 1.024999996026357
+              },
+              {
+                "submitMs": 0.20833333333333334,
+                "elapsedMs": 1
+              },
+              {
+                "submitMs": 0.1791666547457377,
+                "elapsedMs": 1.012499988079071
+              },
+              {
+                "submitMs": 0.17500001192092896,
+                "elapsedMs": 1.0458333293596904
+              },
+              {
+                "submitMs": 0.12083333730697632,
+                "elapsedMs": 1.075000007947286
+              }
+            ],
+            "medianSubmitMs": 0.17500000198682147,
+            "medianElapsedMs": 1.012499988079071
+          }
+        ]
+      }
+    ]
+  }
+]

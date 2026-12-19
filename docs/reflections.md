@@ -1,4 +1,8 @@
-# Reflections
+# Reflections and screen-space indirect lighting
+
+Choose `reflections` for nearby glossy reflections, `indirect` for ambient occlusion and diffuse colour transfer, or both. Each requires only the renderer and its prerequisites. Desktop OpenGL, WebGL 2 and [WebGPU](webgpu.md) support them. The independent [radiance](radiance.md) module supplies light from outside the camera view.
+
+## Try a polished surface
 
 The [material example](../examples/reflections.rs) places gold, silver and copper spheres on a polished deck above the lake. Generate the level and open it in the Linux player from the engine directory.
 
@@ -22,7 +26,7 @@ The spheres use a metalness of 0.94. From left to right, their roughness values 
 
 ## What the renderer can see
 
-The [composite shader](../shaders/composite.frag) traces one reflected ray for nearby glossy pixels. It samples the existing depth and HDR lighting buffers before fog, bloom and temporal accumulation. A valid hit replaces the corresponding share of sky lighting. The lake keeps its separate planar reflection.
+The [GLSL](../shaders/composite.frag) and [WGSL](../web/gpu/reflections.wgsl) shaders trace one reflected ray per eligible glossy pixel. Projecting the ray into screen coordinates and hardware depth allows a direct depth comparison at each step. After a crossing, the shader narrows the interval and checks the depth error in metres to reject false hits at silhouettes. It filters the original HDR lighting around a hit according to roughness, then replaces the corresponding share of the environment reflection. The `water` module, when available, handles the lake separately.
 
 | Quality | Screen-space depth samples per ray | Maximum ray length |
 |---|---|---|
@@ -30,4 +34,64 @@ The [composite shader](../shaders/composite.frag) traces one reflected ray for n
 | High | Up to 11 steps and 4 refinements | 33 m |
 | Ultra | Up to 18 steps and 5 refinements | 54 m |
 
-Only the frontmost visible surfaces are available. Thin geometry can be missed, and hidden or off-screen objects can disappear from a reflection. Hits fade toward the screen edge and at long distances. The shader uses the sky when it cannot find a reliable hit. Reflections are single bounce, so a mirror inside another mirror cannot show a second reflected scene.
+Only the frontmost visible surfaces are available. Thin geometry can be missed, and hidden or off-screen objects can disappear from a reflection. Hits fade toward the screen edge and at long distances. A miss leaves the environment lighting intact, including a world-space reflection if `radiance` is active. The pass reads the original lighting buffer, so it cannot trace a mirror inside a mirror. With temporal history the filter orientation follows an eight-frame sequence. The first frame after a cut uses a fixed orientation.
+
+## Diffuse return and occlusion
+
+The half-resolution pass spans half the render width and height, so a 1280 × 720 frame uses a 640 × 360 buffer. [GLSL](../shaders/indirect.frag) and [WGSL](../web/gpu/indirect.wgsl) gather nearby depth and lighting on a rotating spiral. Low takes six samples per pixel, Medium ten and High or Ultra sixteen. The radius ranges from 0.55 to 3.8 metres. Geometry above the receiver's tangent plane can occlude light. A surface facing the receiver can also transfer colour.
+
+The [compositor](../web/gpu/screen_light.wgsl) reconstructs each full-resolution pixel from four neighbouring samples, reducing their influence across depth discontinuities. It applies the occlusion and diffuse terms after reflections, before atmospheric attenuation. The WebGPU path bypasses its spatial edge filter for these effects. Add `taa` or `upscale` for temporal smoothing. Thin objects, image edges and disocclusions may still show noise or light loss.
+
+Use the SDK to inspect the contributions. The gather pass is skipped when both strengths are zero. `BOUNCE` also controls the diffuse return from `radiance`.
+
+```js
+engine.settings[17] = 0.72; // AO
+engine.settings[18] = 0.9;  // BOUNCE
+engine.updateSettings();
+engine.debug = 3;           // Occlusion
+engine.draw(0);
+engine.setRadiance?.(false);
+engine.debug = 4;           // Screen-space bounce
+engine.draw(0);
+engine.debug = 0;           // Composited view
+```
+
+With `radiance` active the **Bounce** diagnostic displays the world-space volume. The example switches that volume off to show the screen-space contribution.
+
+## Compare the browser backends
+
+The [test](../tests/indirect_gpu.mjs) forces separate WebGPU and WebGL 2 contexts with half-float HDR targets. Generate Afterglow and the two circuit levels, then serve the repository from its root.
+
+```sh
+mkdir -p dist
+cargo run --release --example radiance_gallery --features levels,radiance -- dist/afterglow.scw
+cargo run --release --example slipstream --features levels -- dist/slipstream.scw
+cargo run --release --example slipstream --features levels -- dist/nightshift.scw --night
+for scene in afterglow slipstream nightshift; do
+    python3 build.py --compact --modules webgpu,indirect,reflections \
+        --level "dist/$scene.scw" --sdk-only --sdk "dist/$scene.mjs"
+done
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+With [the project root](http://127.0.0.1:8000/) open in the browser, run this in the console.
+
+```js
+const {verifyIndirectGPU} = await import("./tests/indirect_gpu.mjs");
+for (const scene of ["afterglow", "slipstream", "nightshift"]) {
+    const report = await verifyIndirectGPU(await import("./dist/" + scene + ".mjs"));
+    console.log(scene, report.results.combined);
+}
+```
+
+The test reads the half-size buffer, the original lighting pass and the composited HDR frame before tone mapping. It verifies that occlusion darkens the scene, diffuse transfer adds light, High and Ultra produce reflections, and turning effects off removes their contribution. It also checks diagnostic views, fog, resize, and temporal sampling when enabled. The two circuit levels here use their starting cameras with the selected rendering modules only.
+
+These measurements come from an AMD Radeon Rembrandt at 640 × 360, High quality, AO 0.72, bounce 0.9 and fog disabled. Each number is a mean absolute difference per linear RGB channel. The first two columns compare each backend against its own original lighting. The last two compare WebGPU with WebGL 2, first on the full frame and then on just the change from the original lighting.
+
+| Scene | WebGPU change | WebGL 2 change | Full frame difference | Effect difference |
+|---|---:|---:|---:|---:|
+| Afterglow | 0.033282 | 0.033284 | 0.000012 | 0.000008 |
+| Slipstream | 0.004994 | 0.005130 | 0.001488 | 0.000255 |
+| Nightshift | 0.010027 | 0.010029 | 0.000043 | 0.000011 |
+
+Small differences can arise from half-texel depth sampling, surface shading and the geometry visible in the original buffers. To exercise each module independently, repeat with `webgpu,indirect` and `webgpu,reflections`. The test selects the applicable cases from the SDK's module list.

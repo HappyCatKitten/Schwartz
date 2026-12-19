@@ -47,4 +47,14 @@ The transform table adds 9 KiB to the frame uniform when enabled. Instances beyo
 
 ## Verification
 
-The [WebGL 2 fixture](../tests/upscale_web.mjs) moves a red object four metres across a blue wall, checks identity and motion encoding, reads the newly exposed and covered regions, tests history invalidation and exercises 100%, 75%, 60%, 50% and 100% in sequence. The [Linux benchmark](../benchmarks/Temporal/README.md) compares motion against supersampled reference frames from the Sundial scene. Its timings apply to that workload and hardware. Epic's renderer was outside this comparison.
+The [paired browser fixture](../tests/upscale_web.mjs) moves a red object four metres across a blue wall, checks identity and motion encoding, reads the newly exposed and covered regions, tests history invalidation and exercises 100%, 75%, 60%, 50% and 100% in sequence. Both renderers returned the expected actor and motion key with zero mean patch colour error in [this run](../benchmarks/WebGPU/temporal.json). This measurement covers the flat-colour patches, not all edges of the frame.
+
+Build `python3 build.py --compact --modules webgpu,upscale --sdk-only --sdk dist/temporal.mjs`. Serve the repository with `python3 tools/serve.py . --port 8000` and run the following in the browser console.
+
+```js
+const {verifyReconstruction} = await import("/tests/upscale_web.mjs");
+const sdk = await import("/dist/temporal.mjs");
+for (const backend of ["webgpu","webgl2"]) console.table(await verifyReconstruction(sdk, backend));
+```
+
+The [Linux benchmark](../benchmarks/Temporal/README.md) compares motion against supersampled reference frames from the Sundial scene. Its timings apply to that workload and hardware. Epic's renderer was outside this comparison.

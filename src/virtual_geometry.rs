@@ -12,6 +12,11 @@ use crate::{
 use std::collections::{BTreeMap, BTreeSet};
 
 mod draw;
+#[cfg(all(
+    feature = "gpu_geometry",
+    any(all(test, not(feature = "desktop")), target_arch = "wasm32")
+))]
+mod jobs;
 
 const BASE: u32 = 2048; // Above custom meshes, skinned characters and terrain patches.
 const MAX_SLOTS: u32 = 4096;
@@ -272,6 +277,8 @@ pub struct Cache {
     wanted: BTreeSet<Key>,
     work: Vec<Placement>,
     draws: Vec<PageDraw>,
+    #[cfg(all(feature = "gpu_geometry", target_arch = "wasm32"))]
+    jobs: jobs::Plan,
     todo: Vec<(f32, Key)>,
     active: bool,
     pub debug_clusters: bool,

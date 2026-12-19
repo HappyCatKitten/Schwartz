@@ -89,6 +89,9 @@ class Schwartz {
     }
     async prepare(preset,pack,project){
 // @end
+// @if gpu_geometry
+        this.device.imports.geometry_jobs??=()=>0;
+// @end
         const {instance}=await WebAssembly.instantiate(await decodePayload(pack?.wasm??document.getElementById("wasm").textContent),{gpu:this.device.imports});
         this.assertActive();
         this.api=instance.exports;
@@ -229,6 +232,21 @@ class Schwartz {
     mountGeometry(slot,input){return this.virtual.mount(slot,input);}
 // @end
     geometryStats(){return this.virtual.stats();}
+// @if gpu_geometry
+    setGpuGeometry(enabled=true){
+        this.assertActive();
+        if(typeof enabled!=="boolean")throw new TypeError("Expected boolean mode.");
+        this.device.geometryJobs?.setEnabled(enabled);
+    }
+    gpuGeometryStats(){
+        this.assertActive();
+        return this.device.geometryJobs?.stats()??{enabled:false};
+    }
+    async readGpuGeometry(){
+        this.assertActive();
+        return this.device.geometryJobs?.read()??null;
+    }
+// @end
     setGeometryBudget(options){this.virtual.configure(options);}
     setGeometryMode(enabled,colors=false,flush=false){this.virtual.mode(enabled,colors,flush);}
 // @end

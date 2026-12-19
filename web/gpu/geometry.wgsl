@@ -19,6 +19,9 @@ struct Varyings {
     @location(3) @interpolate(flat) style: f32,
     @location(4) @interpolate(flat) tintID: vec4f,
     @location(5) @interpolate(flat) surface: vec4f,
+// @if texture_stream
+    @location(6) uv: vec2f,
+// @end
 }
 fn worldPosition(v: Vertex) -> vec3f {
     let p = vec4f(v.position,1);
@@ -40,11 +43,19 @@ fn project(matrix: mat4x4f, p: vec3f) -> vec4f {
 @vertex fn mesh(v: Vertex) -> Varyings {
     let p = worldPosition(v);
     let cofactors = mat3x3f(cross(v.r1.xyz,v.r2.xyz), cross(v.r2.xyz,v.r0.xyz), cross(v.r0.xyz,v.r1.xyz));
-    return Varyings(project(g.clip,p),p,safeUnit(v.normal*cofactors),v.tint.rgb,v.tint.w,v.tintID,v.surface);
+    return Varyings(project(g.clip,p),p,safeUnit(v.normal*cofactors),v.tint.rgb,v.tint.w,v.tintID,v.surface,
+// @if texture_stream
+        v.uv,
+// @end
+    );
 }
 // @if terrain
 @vertex fn ground(v: Vertex) -> Varyings {
-    return Varyings(project(g.clip,v.position),v.position,v.normal,v.tint.rgb,-1,vec4f(0),vec4f(0));
+    return Varyings(project(g.clip,v.position),v.position,v.normal,v.tint.rgb,-1,vec4f(0),vec4f(0),
+// @if texture_stream
+        v.uv,
+// @end
+    );
 }
 // @end
 // @if shadows
@@ -113,6 +124,13 @@ struct GBuffer {
     var metal = v.surface.y;
     var glow = v.surface.z;
     var ao = 1.0;
+// @if texture_stream
+    let stx = dpdx(v.uv);
+    let sty = dpdy(v.uv);
+    if (v.style==0.0 || v.style==8.0 || v.style==9.0) && v.surface.w == -6.0 && g.tiled.x>0.0 {
+        base *= streamedColor(v.uv,stx,sty);
+    }
+// @end
 // @if textures
     let dx = dpdx(v.world);
     let dy = dpdy(v.world);
@@ -162,8 +180,16 @@ struct GBuffer {
             default: {}
         }
     }
-    let id = u32(v.tintID.a);
+    let id = u32(v.tintID.a) & 65535u;
+    var materialClass = 0.0;
+// @if terrain
+    if v.style == -1.0 && g.options.y > 1.5 {materialClass=2.0;}
+// @end
+// @if upscale
+    let record = u32(v.tintID.a) >> 16u;
+    if record>2u {materialClass=f32(record);}
+// @end
     return GBuffer(vec4f(base,ao),
         vec4f(packNormal(n),clamp(rough,0.045,1.0),metal),
-        vec4f(f32(id & 255u)/255.0,f32(id >> 8u)/255.0,log2(1.0+max(glow,0.0))*0.125,0));
+        vec4f(f32(id & 255u)/255.0,f32(id >> 8u)/255.0,log2(1.0+max(glow,0.0))*0.125,materialClass/255.0));
 }

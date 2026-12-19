@@ -20,12 +20,12 @@
       },
       "5": {
         "mean": 0.36091435185185183,
-        "large": 0.000004340277777777778,
+        "large": 4.340277777777778e-06,
         "maximum": 192
       },
       "6": {
         "mean": 0.13051938657407408,
-        "large": 0.000008680555555555556,
+        "large": 8.680555555555556e-06,
         "maximum": 117
       },
       "7": {
@@ -46,7 +46,7 @@
   },
   "fallback": {
     "backend": "webgl2",
-    "reason": "WebGL 2 required for taa, upscale.",
-    "draws": 15
+    "reason": "WebGL 2 required for cinematic.",
+    "draws": 18
   }
 }

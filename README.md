@@ -48,7 +48,7 @@ In [Slipstream](docs/upscale.md), select **Drive**, switch between temporal and 
 
 | Study | What to look for |
 | --- | --- |
-| [Virtual geometry](docs/virtual_geometry.md) | Coarse meshes cover missing detail while higher-resolution pages stream into a bounded GPU cache. |
+| [Virtual geometry](docs/virtual_geometry.md) | Coarse meshes cover missing detail while higher-resolution pages stream into a bounded cache. Optional [WebGPU compute](docs/gpu_geometry.md) selects pages and generates draw arguments. |
 | [Global illumination](docs/radiance.md) | A light behind the camera illuminates matte and reflective surfaces. |
 | [Shadow pages](docs/shadow_pages.md) | A moving shadow crosses fine, cached shadows under a slatted roof. |
 | [Temporal reconstruction](docs/upscale.md) | The engine renders at 50–100% on each axis and reuses a display-resolution image. |

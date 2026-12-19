@@ -1,6 +1,6 @@
 # Tiled virtual textures
 
-Enable `texture_stream` to cook and page large RGBA8 images in Rust without a renderer or third-party crates. Add `renderer` to share one streamed base-color image across surfaces on desktop GL and WebGL 2. A verified 128 × 128 overview stays in slot zero throughout a mount. Zooming into a sign or map fetches the visible detail, while missing tiles display the nearest resident ancestor.
+Enable `texture_stream` to cook and page large RGBA8 images in Rust without a renderer or third-party crates. Add `renderer` to share one streamed base-color image across surfaces on desktop GL and WebGL 2. Add `webgpu` for a browser game with both WebGPU and WebGL 2. A verified 128 × 128 overview stays in slot zero throughout a mount. Zooming into a sign or map fetches the visible detail, while missing tiles display the nearest resident ancestor.
 
 ## Author a material
 
@@ -75,6 +75,45 @@ For a custom range host, use `Catalog::prefix_len(&header)?` to bound the direct
 Upload dirty slots **before** publishing changed mappings. `replay()` marks all resident tiles and the table dirty. `lookup(mip, x, y)` returns the resolved page, physical slot and resident mip. `tile(slot)` exposes the actual pixel bytes. The table at sampler 28 is nearest-filtered RGBA8. For finest-level tile dimensions `W × H`, its dimensions are `W × H * (max_mip + 1)`. Texel `(x, y + mip * H)` contains `[slot_low, slot_high, resident_mip, 255]`. Unused space is zero. Recompute the fractional UV using the **resident** mip's tile count before indexing sampler 29. Within one physical tile, sample `(2 + 128 * local_uv) / 132`.
 
 Schwartz estimates demand by clipping visible meshes up to 512 triangles, with 8,192 triangles of work per frame. Larger surfaces and exhausted budgets use bounding data. Virtual geometry pages request the penultimate mip. Reflections reuse main-view residency and the pinned root. The fragment shader selects an integer mip from UV derivatives and bilinearly samples a single tile. Current limits include no cross-mip blending, anisotropic filter or separate streamed normal channel.
+
+## WebGPU
+
+Use `createEngine(canvas, 0, {backend: "webgpu"})` to require WebGPU or `{backend: "webgl2"}` to force the WebGL 2 path. Both draw from the same Rust cache and accept the same SDK budgets. The WebGPU host writes changed 132 × 132 RGBA8 tiles into an array, followed by the page table. The [WGSL sampler](../web/gpu/texture_stream.wgsl) measures UV derivatives before applying repeat or clamp, then looks up the physical slot and resident mip. Row zero of an uploaded texture stays at `v = 0`. Keep that convention even though the two framebuffers use different origins.
+
+### Compare delivery paths
+
+The [paired browser test](../tests/texture_stream_gpu.mjs) uses a generated 4-metre checker panel and a separate in-memory range reader for large slot counts. These commands assume the standard Cargo target directory and a browser with both APIs.
+
+```sh
+mkdir -p target/texture-gpu
+cargo build --release --no-default-features --lib --features levels,texture_stream
+rustc --edition 2021 -C panic=abort tools/texture_fixture.rs \
+    --extern schwartz=target/release/libschwartz.rlib -o target/texture-gpu/fixture
+target/texture-gpu/fixture target/texture-gpu/panel.scw target/texture-gpu/panel.sctex
+python3 build.py --compact --modules webgpu --level target/texture-gpu/panel.scw \
+    --texture target/texture-gpu/panel.sctex --sdk-only --sdk target/texture-gpu/embedded.mjs
+python3 build.py --compact --modules webgpu --level target/texture-gpu/panel.scw \
+    --texture target/texture-gpu/panel.sctex --stream --sdk-only --sdk target/texture-gpu/streamed.mjs
+python3 tools/serve.py .
+```
+
+Open the localhost origin and run the test in the browser console. The `--texture` argument enables `texture_stream` automatically.
+
+```js
+const {verifyTextureStreamGpu} = await import("/tests/texture_stream_gpu.mjs");
+const result = await verifyTextureStreamGpu(
+    await import("/target/texture-gpu/embedded.mjs"),
+    await import("/target/texture-gpu/streamed.mjs")
+);
+console.table(result.comparisons);
+console.log(result.webgpu, result.streamed);
+```
+
+In Brave on AMD Radeon RDNA 2 hardware, embedded and HTTP WebGPU rendering matched pixel for pixel in all nine 640 × 360 captures. The stream received 70,100 bytes on mount, 1,185,236 bytes in total to resolve the opening view, then 2,648,852 bytes in total after the close-up pan and return. The pan recycled 12 slots. The test also checks the filtered result across a four-tile junction.
+
+Between WebGL 2 and WebGPU, base-color views differed by at most two channel values on a 0–255 scale. The illuminated checker had a mean absolute RGB difference of 4.71 at quality 2, where the WebGPU spatial edge filter smooths the fine checker pattern. At quality 0 with the filter off, the mean difference was 0.30. The columns `peak` and `large` report the largest channel difference and the count of pixels with any channel more than 16 levels apart.
+
+A separate linear-color test generated 4096 × 2048 image ranges on demand. It checked the centers of 384 distinct tiles with 385 slots resident, including slot indices above 255. Reducing the budget from 513 to 257 and then 64 slots changed the packing from four to two to one tile per layer. Once detail returned, the displayed pixels were identical at each budget. This test also exercises a delayed reader whose expired replies arrive after a replacement mount.
 
 ## SCTILE version 1
 

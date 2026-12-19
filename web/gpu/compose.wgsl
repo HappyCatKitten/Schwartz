@@ -1,5 +1,5 @@
-@group(0) @binding(1) var source: texture_2d<f32>;
-@group(0) @binding(2) var linearFilter: sampler;
+@group(0) @binding(13) var source: texture_2d<f32>;
+@group(0) @binding(14) var linearFilter: sampler;
 
 fn tap(uv: vec2f) -> vec3f {
     return textureSampleLevel(source, linearFilter, uv, 0).rgb;
@@ -11,7 +11,16 @@ fn contrastSignal(v: vec3f) -> f32 {
 }
 @fragment fn resolve(s: Screen) -> @location(0) vec4f {
     let center = textureLoad(source,vec2i(s.pos.xy),0);
+// @if screen_effects
+    return screenLight(s,center);
+// @else
     if g.debug.x > 0.5 || g.options.x < 0.5 {return center;}
+// @if taa
+    if g.lens.z > 0.0 {return center;}
+// @if upscale
+    if any(g.outputGrid.zw != vec2f(0)) || any(abs(g.outputGrid.xy*g.size.xy-1.0)>vec2f(0.0001)) {return center;}
+// @end
+// @end
     // Edge-directed spatial filter in the HDR buffer. Keep the centre
     // pixel's distance for the lens pass and avoid smoothing flat interiors.
     let px = g.size.zw;
@@ -32,6 +41,7 @@ fn contrastSignal(v: vec3f) -> f32 {
     let outside = contrastSignal(outer);
     let estimate = select(outer,inner,outside<dark || outside>bright);
     return vec4f(mix(center.rgb,estimate,0.85),center.a);
+// @end
 }
 
 // @if bloom

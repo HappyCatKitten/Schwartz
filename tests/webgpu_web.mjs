@@ -10,6 +10,11 @@ function canvas(width=640,height=360) {
 async function draw(e,mode=0){
     e.debug=mode;
     e.draw(0);
+    return readFrame(e);
+}
+// Call synchronously after draw() so the swapchain is still current.
+export async function readFrame(e){
+    const mode=e.debug;
     const {width,height}=e.canvas;
     const bytes=new Uint8Array(width*height*4);
     if(e.backend==="webgpu"){

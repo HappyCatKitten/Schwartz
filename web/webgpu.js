@@ -52,8 +52,16 @@ class WebGpuDevice {
         this.imports={};
         for(const name of ["program","mesh","release","target","submit","pass","draws","finish"])
             this.imports[name]=this[name].bind(this);
+// @if texture_stream
+        this.imports.tile_field=this.tile_field.bind(this);
+        this.imports.tile_upload=this.tile_upload.bind(this);
+// @end
 // @if rgba_upload
         this.imports.upload_rgba8=this.upload_rgba8.bind(this);
+// @end
+// @if gpu_geometry
+        this.geometryJobs=new GpuGeometryJobs(this);
+        this.imports.geometry_jobs=this.geometryJobs.stage.bind(this.geometryJobs);
 // @end
         gpu.onuncapturederror=event=>{
             if(!this.disposed&&!this.error)this.error=new Error("WebGPU: "+event.error.message);
@@ -138,7 +146,16 @@ class WebGpuDevice {
             fragment:{module,entryPoint,targets:[{format}]}
         });
         screen(src.lighting,"lighting");
+// @if screen_effects
+        src.compose=src.lighting;
+// @end
+// @if indirect
+        screen(src.lighting,"indirect");
+// @end
         screen(src.compose,"resolve");
+// @if taa
+        screen(src.temporal,"temporal");
+// @end
 // @if bloom
         for(const name of ["brightPass","blurX","blurY"])screen(src.compose,name);
 // @end
@@ -146,11 +163,14 @@ class WebGpuDevice {
         screen(src.mipmap,"downsample","rgba8unorm");
 // @end
         screen(src.present,"present",this.format);
+// @if gpu_geometry
+        work.push(this.geometryJobs.prepare(src["geometry-jobs"]));
+// @end
         await Promise.all(work);
     }
 
     program(id){
-        const name=({2:"nearDepth",3:"lighting",6:"resolve",8:"brightPass",9:"present",10:"ground",11:"mesh"})[id];
+        const name=({2:"nearDepth",3:"lighting",4:"indirect",6:"resolve",7:"temporal",8:"brightPass",9:"present",10:"ground",11:"mesh"})[id];
         const pipeline=this.pipelines[name];
         if(!pipeline)throw new Error("Missing WebGPU program "+id);
         this.programs[id]=pipeline;
@@ -208,6 +228,20 @@ class WebGpuDevice {
         this.bindings=Object.create(null);
     }
 // @end
+// @if texture_stream
+    tile_field(width,height,layers){
+        this.textures[29]?.tex.destroy();
+        const tex=this.gpu.createTexture({label:"texture tiles",size:[width,height,layers],format:"rgba8unorm",
+            usage:GPUTextureUsage.COPY_DST|GPUTextureUsage.TEXTURE_BINDING});
+        this.textures[29]={tex,view:tex.createView({dimension:"2d-array"})};
+        this.bindings=Object.create(null);
+    }
+    tile_upload(x,y,layer,data){
+        const edge=132;
+        this.gpu.queue.writeTexture({texture:this.textures[29].tex,origin:[x,y,layer]},
+            this.bytes(data,edge*edge*4),{bytesPerRow:edge*4},[edge,edge,1]);
+    }
+// @end
 // @if rgba_upload
     upload_rgba8(slot,width,height,data){
         let t=this.textures[slot];
@@ -230,7 +264,7 @@ class WebGpuDevice {
         const storage=(slot,fmt)=>{
             const tex=this.gpu.createTexture({label:"target "+slot,size:[width,height],format:fmt,
                 usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.TEXTURE_BINDING|
-                    (slot===11?GPUTextureUsage.COPY_SRC:0)});
+                    ([8,10,11,17,18,19].includes(slot)?GPUTextureUsage.COPY_SRC:0)});
             const view=tex.createView();
             this.textures[slot]={tex,view};
             t.slots.push(slot);
@@ -250,16 +284,27 @@ class WebGpuDevice {
 // @if radiance
         if(!this.textures[26])this.upload_rgba8(26,1,1,0);
 // @end
+// @if texture_stream
+        if(!this.textures[28])this.upload_rgba8(28,1,1,0);
+        if(!this.textures[29])this.tile_field(1,1,1);
+// @end
         const prev=this.globals;
         this.globals=this.write(prev,GPUBufferUsage.UNIFORM,uniforms,bytes,"frame");
         if(prev!==this.globals)this.bindings=Object.create(null);
+// @if gpu_geometry
+        this.instances=this.write(this.instances,GPUBufferUsage.VERTEX|GPUBufferUsage.STORAGE,data,instanceBytes,"instances");
+// @else
         this.instances=this.write(this.instances,GPUBufferUsage.VERTEX,data,instanceBytes,"instances");
+// @end
         this.encoder=this.gpu.createCommandEncoder({label:"frame "+this.frames});
         this.calls=0;
         this.triangles=0;
+// @if gpu_geometry
+        this.geometryJobs.encode();
+// @end
     }
-    group(key,offset=0){
-        const index=offset?key+offset:key;
+    group(key,offset=0,input=0){
+        const index=offset?key+offset:input?key+"_"+input:key;
         let binding=this.bindings[index];
         if(binding)return binding;
         const entries=[];
@@ -267,6 +312,7 @@ class WebGpuDevice {
         const view=slot=>this.textures[slot].view;
         const frame=()=>bind(0,{buffer:this.globals});
         const image=slot=>{bind(1,view(slot));bind(2,this.linear);};
+        const source=slot=>{bind(13,view(slot));bind(14,this.linear);};
         switch(key){
             case "lighting":
                 frame();
@@ -284,22 +330,55 @@ class WebGpuDevice {
                 bind(12,view(27));
 // @end
                 break;
-            case "resolve":frame();image(11);break;
+// @if indirect
+            case "indirect":frame();bind(2,view(7));bind(4,view(9));source(11);break;
+// @end
+            case "resolve":
+                frame();source(11);
+// @if screen_effects
+                bind(1,view(6));bind(4,view(9));
+// @if indirect
+                bind(15,view(10));
+// @end
+// @if reflections
+                bind(2,view(7));
+// @if skies
+                bind(9,view(2));bind(10,this.sky);
+// @end
+// @if radiance
+                bind(11,view(26));
+// @end
+// @end
+// @end
+                break;
+// @if taa
+            case "temporal":
+                frame();image(19);bind(3,view(input));
+// @if upscale
+                bind(4,view(8));
+// @end
+                break;
+// @end
 // @if bloom
-            case "brightPass":image(19);break;
-            case "blurX":image(14);break;
-            case "blurY":image(15);break;
+            case "brightPass":source(input);break;
+            case "blurX":source(14);break;
+            case "blurY":source(15);break;
 // @end
             case "present":
-                frame();image(19);bind(3,view(8));bind(4,view(9));
+                frame();image(input);bind(3,view(8));bind(4,view(9));
 // @if bloom
                 bind(5,view(14));bind(6,view(16));
 // @end
                 break;
-// @if textures
             case "mesh":case "ground":
-                frame();bind(1,view(0));bind(2,view(1));bind(3,this.material);break;
+                frame();
+// @if textures
+                bind(1,view(0));bind(2,view(1));bind(3,this.material);
 // @end
+// @if texture_stream
+                bind(5,view(28));bind(6,view(29));bind(7,this.linear);
+// @end
+                break;
 // @if shadow_pages
             case "pageDepth":frame();bind(4,{buffer:this.pageBuffer,offset,size:16});break;
 // @end
@@ -316,7 +395,9 @@ class WebGpuDevice {
         switch(id){
             case 2:key=x<0.5?"nearDepth":"farDepth";break;
             case 3:key="lighting";break;
+            case 4:key="indirect";break;
             case 6:key="resolve";break;
+            case 7:key="temporal";break;
             case 8:key=y===0?"brightPass":y===1?"blurX":"blurY";break;
             case 9:key="present";break;
             case 10:key="ground";break;
@@ -358,7 +439,7 @@ class WebGpuDevice {
         }
 // @end
         pass.setPipeline(this.pipelines[key]);
-        pass.setBindGroup(0,this.group(key,offset));
+        pass.setBindGroup(0,this.group(key,offset,id>=7&&id<=9?x:0));
         if(flags&1)pass.setVertexBuffer(1,this.instances);
         else{pass.draw(3);this.calls++;}
     }
@@ -366,6 +447,13 @@ class WebGpuDevice {
         const cmd=new Uint32Array(this.memory.buffer,ptr,count*5);
         let last=null;
         for(let i=0;i<cmd.length;i+=5){
+// @if gpu_geometry
+            if(cmd[i]===0xffffffff){
+                this.geometryJobs.draw();
+                last=null;
+                continue;
+            }
+// @end
             const mesh=this.meshes[cmd[i]];
             if(mesh!==last){
                 this.open.setVertexBuffer(0,mesh.vertices);
@@ -397,6 +485,9 @@ class WebGpuDevice {
         for(const item of this.textures)item?.tex.destroy();
 // @if shadow_pages
         this.pageBuffer?.destroy();
+// @end
+// @if gpu_geometry
+        this.geometryJobs.dispose();
 // @end
         this.instances?.destroy();
         this.globals?.destroy();

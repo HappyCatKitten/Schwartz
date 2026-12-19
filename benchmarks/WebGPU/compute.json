@@ -1,0 +1,332 @@
+{
+  "windward": {
+    "size": [
+      1024,
+      576
+    ],
+    "difference": {
+      "mean": 0,
+      "maximum": 0,
+      "changed": 0
+    },
+    "embedded": {
+      "device": "WebGPU amd rdna-2",
+      "settled": {
+        "enabled": true,
+        "active": true,
+        "frame": 16,
+        "views": 61,
+        "candidates": 395,
+        "indirectCalls": 159,
+        "triangleLimit": 166766,
+        "uploadBytes": 23456,
+        "workspaceBytes": 94224,
+        "rejected": 0,
+        "reason": null,
+        "pages": 227,
+        "triangles": 166131,
+        "nonempty": 121,
+        "culled": 1,
+        "splits": 167,
+        "coarsened": 0
+      },
+      "cache": {
+        "models": 2,
+        "instances": 61,
+        "sourceTriangles": 6664928,
+        "triangles": 166766,
+        "calls": 159,
+        "pages": 228,
+        "tested": 793,
+        "culled": 2,
+        "fallbacks": 0,
+        "limited": 227,
+        "resident": 158,
+        "gpuBytes": 6985140,
+        "requested": 0,
+        "pending": 0,
+        "uploads": 0,
+        "evictions": 0,
+        "uploadedBytes": 0,
+        "totalRead": 1629460,
+        "totalEvictions": 0,
+        "faults": 0,
+        "errorPx": 24.29928207397461,
+        "reads": 62,
+        "received": 1629460,
+        "lastError": null,
+        "budget": {
+          "pages": 384,
+          "bytes": 33554432,
+          "triangles": 280000,
+          "errorPx": 1.75,
+          "uploads": 16,
+          "transferBytes": 1048576
+        }
+      },
+      "oracle": [
+        {
+          "label": "reflected nonuniform boxes and six boundary planes",
+          "nodes": 186,
+          "draws": 7,
+          "selected": 89,
+          "culled": 97,
+          "pixels": 90
+        },
+        {
+          "label": "near plane and eye crossing",
+          "nodes": 7,
+          "draws": 1,
+          "selected": 5,
+          "culled": 2,
+          "pixels": 6
+        },
+        {
+          "label": "interleaved instance cuts",
+          "nodes": 225,
+          "draws": 9,
+          "selected": 112,
+          "culled": 0,
+          "pixels": 76
+        },
+        {
+          "label": "hysteresis after reordering",
+          "nodes": 9,
+          "draws": 3,
+          "selected": 4,
+          "culled": 0,
+          "pixels": 4
+        },
+        {
+          "label": "collapse below lower band",
+          "nodes": 3,
+          "draws": 3,
+          "selected": 1,
+          "culled": 0,
+          "pixels": 2
+        },
+        {
+          "label": "deepest legal cut",
+          "nodes": 49,
+          "draws": 49,
+          "selected": 1,
+          "culled": 0,
+          "pixels": 2
+        },
+        {
+          "label": "stopped ancestor suppresses refinable descendants",
+          "nodes": 49,
+          "draws": 49,
+          "selected": 1,
+          "culled": 0,
+          "pixels": 2
+        },
+        {
+          "label": "terminal coarse fallback",
+          "nodes": 1,
+          "draws": 1,
+          "selected": 1,
+          "culled": 0,
+          "pixels": 2
+        }
+      ],
+      "directDifference": {
+        "mean": 0,
+        "maximum": 0,
+        "changed": 0
+      },
+      "reduced": {
+        "enabled": true,
+        "active": true,
+        "frame": 23,
+        "views": 61,
+        "candidates": 295,
+        "indirectCalls": 97,
+        "triangleLimit": 136960,
+        "uploadBytes": 17664,
+        "workspaceBytes": 94224,
+        "rejected": 0,
+        "reason": null,
+        "pages": 140,
+        "triangles": 106535,
+        "nonempty": 52,
+        "culled": 1,
+        "splits": 80,
+        "coarsened": 25
+      },
+      "motion": {
+        "frames": 24,
+        "fallbacks": 17,
+        "culled": 11
+      },
+      "coarse": {
+        "enabled": true,
+        "active": true,
+        "frame": 51,
+        "views": 61,
+        "candidates": 61,
+        "indirectCalls": 3,
+        "triangleLimit": 45146,
+        "uploadBytes": 4928,
+        "workspaceBytes": 94224,
+        "rejected": 0,
+        "reason": null,
+        "pages": 61,
+        "triangles": 45146,
+        "nonempty": 3,
+        "culled": 0,
+        "splits": 0,
+        "coarsened": 0
+      }
+    },
+    "streamed": {
+      "device": "WebGPU amd rdna-2",
+      "settled": {
+        "enabled": true,
+        "active": true,
+        "frame": 74,
+        "views": 61,
+        "candidates": 395,
+        "indirectCalls": 159,
+        "triangleLimit": 166766,
+        "uploadBytes": 23456,
+        "workspaceBytes": 94224,
+        "rejected": 0,
+        "reason": null,
+        "pages": 227,
+        "triangles": 166131,
+        "nonempty": 121,
+        "culled": 1,
+        "splits": 167,
+        "coarsened": 0
+      },
+      "cache": {
+        "models": 2,
+        "instances": 61,
+        "sourceTriangles": 6664928,
+        "triangles": 166766,
+        "calls": 159,
+        "pages": 228,
+        "tested": 793,
+        "culled": 2,
+        "fallbacks": 0,
+        "limited": 227,
+        "resident": 158,
+        "gpuBytes": 6985140,
+        "requested": 0,
+        "pending": 0,
+        "uploads": 0,
+        "evictions": 0,
+        "uploadedBytes": 0,
+        "totalRead": 1629460,
+        "totalEvictions": 0,
+        "faults": 0,
+        "errorPx": 24.29928207397461,
+        "reads": 61,
+        "received": 1629460,
+        "lastError": null,
+        "budget": {
+          "pages": 384,
+          "bytes": 33554432,
+          "triangles": 280000,
+          "errorPx": 1.75,
+          "uploads": 16,
+          "transferBytes": 1048576
+        }
+      },
+      "directDifference": {
+        "mean": 0,
+        "maximum": 0,
+        "changed": 0
+      },
+      "reduced": {
+        "enabled": true,
+        "active": true,
+        "frame": 81,
+        "views": 61,
+        "candidates": 295,
+        "indirectCalls": 97,
+        "triangleLimit": 136960,
+        "uploadBytes": 17664,
+        "workspaceBytes": 94224,
+        "rejected": 0,
+        "reason": null,
+        "pages": 140,
+        "triangles": 106535,
+        "nonempty": 52,
+        "culled": 1,
+        "splits": 80,
+        "coarsened": 25
+      },
+      "motion": {
+        "frames": 24,
+        "fallbacks": 31,
+        "culled": 12
+      },
+      "coarse": {
+        "enabled": true,
+        "active": true,
+        "frame": 109,
+        "views": 61,
+        "candidates": 61,
+        "indirectCalls": 3,
+        "triangleLimit": 45146,
+        "uploadBytes": 4928,
+        "workspaceBytes": 94224,
+        "rejected": 0,
+        "reason": null,
+        "pages": 61,
+        "triangles": 45146,
+        "nonempty": 3,
+        "culled": 0,
+        "splits": 0,
+        "coarsened": 0
+      }
+    },
+    "webgl": {
+      "models": 2,
+      "instances": 60,
+      "sourceTriangles": 6598806,
+      "triangles": 165490,
+      "calls": 120,
+      "pages": 226,
+      "tested": 789,
+      "culled": 4,
+      "fallbacks": 0,
+      "limited": 223,
+      "resident": 158,
+      "gpuBytes": 6985140,
+      "requested": 0,
+      "pending": 0,
+      "uploads": 0,
+      "evictions": 0,
+      "uploadedBytes": 0,
+      "totalRead": 1629460,
+      "totalEvictions": 0,
+      "faults": 0,
+      "errorPx": 24.29928207397461,
+      "reads": 62,
+      "received": 1629460,
+      "lastError": null,
+      "budget": {
+        "pages": 384,
+        "bytes": 33554432,
+        "triangles": 280000,
+        "errorPx": 1.75,
+        "uploads": 16,
+        "transferBytes": 1048576
+      }
+    }
+  },
+  "variants": {
+    "profile": {
+      "frames": 24,
+      "gpuSamples": 24,
+      "movingFrames": 23,
+      "candidates": 395,
+      "triangles": 166131
+    },
+    "directCalls": 2,
+    "idleBytes": 0
+  }
+}

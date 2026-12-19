@@ -1,11 +1,12 @@
 // Reprojection, disocclusion and camera cut checks for an upscale-enabled SDK.
-export async function verifyReconstruction({createEngine}){
+export async function verifyReconstruction({createEngine},backend="webgl2"){
     const c=document.createElement("canvas");
     c.width=960;c.height=540;
-    const e=await createEngine(c);
+    const e=await createEngine(c,0,{backend});
     try{
         const gl=e.device.gl;
         const assert=(test,why)=>{if(!test)throw Error(why)};
+        assert((e.backend??"webgl2")===backend,"Unexpected renderer");
         e.quality=2;e.actors=[];
         e.camera=[0,0,8,0,0,60];
         for(const [key,value] of [[4,0],[6,1],[7,0],[11,0],[12,0],[15,0],[16,0],[17,0],[18,0],[19,0],[37,0],[38,0]]){
@@ -21,7 +22,7 @@ export async function verifyReconstruction({createEngine}){
         e.addActor(actor);e.updateActors();
         const draw=(n=1)=>{
             for(let i=0;i<n;++i)e.draw(1/60);
-            assert(gl.getError()===gl.NO_ERROR,"Bad GL frame");
+            assert(!gl||gl.getError()===gl.NO_ERROR,"Bad GL frame");
             return e.lightingStats();
         };
         const position=x=>{
@@ -44,6 +45,40 @@ export async function verifyReconstruction({createEngine}){
             gl.readBuffer(gl.COLOR_ATTACHMENT0);gl.bindFramebuffer(gl.READ_FRAMEBUFFER,null);
             return [b[0]+256*b[1],b[3]];
         }
+        // Queue both 30 x 30 patches and the identity texel together. A
+        // WebGPU swapchain texture is only valid until presentation.
+        async function read(w,h){
+            const x=Math.floor(.625*w),y=h/2;
+            if(gl)return [patch(360),patch(600),identity(x,y)];
+            const {gpu,context,textures}=e.device;
+            const texture=context.getCurrentTexture();
+            const stride=256,step=stride*30;
+            const buffer=gpu.createBuffer({size:2*step+4,
+                usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});
+            try{
+                const encoder=gpu.createCommandEncoder();
+                for(let i=0;i<2;i++){
+                    encoder.copyTextureToBuffer({texture,origin:[345+240*i,255]},
+                        {buffer,offset:step*i,bytesPerRow:stride},[30,30]);
+                }
+                encoder.copyTextureToBuffer({texture:textures[8].tex,origin:[x,h-1-y]},
+                    {buffer,offset:2*step},[1,1]);
+                gpu.queue.submit([encoder.finish()]);
+                await buffer.mapAsync(GPUMapMode.READ);
+                const b=new Uint8Array(buffer.getMappedRange());
+                const mean=offset=>{
+                    const rgb=[0,0,0];
+                    for(let row=0;row<30;row++){
+                        const at=offset+row*stride;
+                        for(let i=0;i<120;i+=4)for(let k=0;k<3;k++)rgb[k]+=b[at+i+k];
+                    }
+                    if(texture.format.startsWith("bgra"))rgb.reverse();
+                    return rgb.map(v=>Math.round(v/900));
+                };
+                assert(!e.device.error,e.device.error?.message);
+                return [mean(0),mean(step),[b[2*step]+256*b[2*step+1],b[2*step+3]]];
+            }finally{buffer.destroy()}
+        }
         const output=[];
         for(const scale of [100,75,60,50,100]){
             position(-2);e.setRenderScale(scale);
@@ -55,12 +90,11 @@ export async function verifyReconstruction({createEngine}){
             assert(Math.abs(w-9.6*scale)<=1&&Math.abs(h-5.4*scale)<=1,"Wrong internal size");
             assert(ow===960&&oh===540,"Wrong output size");
             assert(e.device.targets[17].width===ow&&e.device.targets[18].height===oh,"History not at output size");
-            const red=patch(360),blue=patch(600);
+            const [red,blue]=await read(w,h);
             assert(red[0]>red[2]+70&&blue[2]>blue[0]+40,"Unexpected reference colours");
             position(2);
             const moved=draw();
-            const next=patch(360),now=patch(600);
-            const [id,tag]=identity(Math.floor(.625*w),h/2);
+            const [next,now,[id,tag]]=await read(w,h);
             assert(id===59999&&tag===3,"Identity or reprojection key changed "+id+" / "+tag);
             assert(moved.motion.moving===1&&moved.motion.history,"Motion invalidated history");
             const diff=(a,b)=>Math.max(...a.map((v,i)=>Math.abs(v-b[i])));
@@ -81,6 +115,7 @@ export async function verifyReconstruction({createEngine}){
             try{e.setRenderScale(s)}catch(error){threw=error instanceof RangeError}
             assert(threw,"Invalid scale accepted");
         }
+        if(!gl){await e.device.gpu.queue.onSubmittedWorkDone();assert(!e.device.error,e.device.error?.message)}
         return output;
     }finally{e.dispose()}
 }

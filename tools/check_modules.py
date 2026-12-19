@@ -89,10 +89,13 @@ def check_plans(path):
     equal(plan([], {"showcase"})["modules"], sorted(expected), "Showcase")
     for feature, dependencies in {"virtual_geometry": {"clusters"}, "radiance": set(),
                                   "shadow_pages": {"shadows"}, "upscale": {"taa"},
-                                  "occlusion": set()}.items():
+                                  "occlusion": set(), "cinematic": {"upscale", "taa", "bloom"},
+                                  "gpu_geometry": {"webgpu", "virtual_geometry", "clusters"}}.items():
         equal(plan(["--modules", feature], {feature})["modules"],
               sorted(BASE | {feature} | dependencies), f"Focused {feature}")
     equal(plan(["--modules", "webgpu"], {"webgpu"})["webgpu_unsupported"], [], "WebGPU renderer")
+    shared = {"gpu_geometry", "upscale", "shadow_pages", "radiance", "texture_stream", "indirect", "reflections"}
+    equal(plan(["--modules", ",".join(sorted(shared))], shared)["webgpu_unsupported"], [], "WebGPU passes")
     equal(plan(["--modules", "webgpu,water"], {"webgpu", "water"})["webgpu_unsupported"],
           ["water"], "WebGPU fallback for a water pass")
     equal(plan(["--modules", ""], set())["modules"], sorted(BASE), "Bare renderer")
@@ -298,6 +301,7 @@ def check_packages(path, args):
     cases = {
         "renderer": "renderer",
         "webgpu": "webgpu",
+        "webgpu-shading": "webgpu,upscale,shadow_pages,indirect,reflections,radiance,texture_stream",
         "jobs": "jobs",
         "audio-only": "audio",
         "audio+physics": "audio,physics",

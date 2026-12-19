@@ -64,6 +64,7 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `occlusion` | renderer | [Current-frame visibility behind opaque boxes](occlusion.md) |
 | `clusters` | geometry, culling | [Build, decode and select mesh pages](clusters.md) |
 | `virtual_geometry` | renderer, clusters | [Bounded GPU cache, network range reads and fallback meshes](virtual_geometry.md) |
+| `gpu_geometry` | virtual_geometry, webgpu | [GPU visibility, detail selection and indexed indirect draws](gpu_geometry.md) |
 | `radiance` | renderer | [Diffuse bounce and reflections from a nearby 3D grid](radiance.md) |
 | `shadow_pages` | shadows | [Cached fine shadows in tiles](shadow_pages.md) |
 | `upscale` | taa | [Display-resolution temporal history and reprojection](upscale.md) |

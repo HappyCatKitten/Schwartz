@@ -68,7 +68,11 @@ impl Cache {
     }
     // Reserve a complete coarse cover first. Divide the remaining cache and
     // triangle budget across instances according to apparent screen footprint.
-    fn plan(&mut self, mut hidden: impl FnMut(&Instance, &crate::cluster::Node) -> bool) {
+    fn plan(
+        &mut self,
+        mut hidden: impl FnMut(&Instance, &crate::cluster::Node) -> bool,
+        reserve: bool,
+    ) {
         let roots = self.models.len() as u32;
         let mut coarse = 0u64;
         let mut weights = 0.;
@@ -90,12 +94,21 @@ impl Cache {
             let share = t.weight / weights;
             let pages = 1 + (room as f32 * share).floor() as u32;
             let triangles = nodes[0].triangles + (spare as f32 * share).floor() as u32;
-            let frustum = Frustum::new(t.clip);
+            // Admit a small guard band only on a device which can pick the
+            // final cut. Never increase page, byte or triangle reservations.
+            let mut clip = t.clip;
+            if reserve {
+                for axis in clip.0.as_chunks_mut::<4>().0 {
+                    axis[0] *= 0.94;
+                    axis[1] *= 0.94;
+                }
+            }
+            let frustum = Frustum::new(clip);
             let v = View {
                 eye: t.eye,
                 frustum: Some(&frustum),
                 focal_px: t.focal,
-                threshold: self.budget.error_px,
+                threshold: self.budget.error_px * if reserve { 0.75 } else { 1. },
                 triangles,
                 pages,
             };
@@ -233,8 +246,16 @@ impl Cache {
         if self.models.is_empty() || !self.active {
             return;
         }
-        self.plan(hidden);
+        #[cfg(all(feature = "gpu_geometry", target_arch = "wasm32"))]
+        let reserve = jobs::enabled(self.work.len(), self.budget.pages);
+        #[cfg(not(all(feature = "gpu_geometry", target_arch = "wasm32")))]
+        let reserve = false;
+        self.plan(hidden, reserve);
         self.service();
+        #[cfg(all(feature = "gpu_geometry", target_arch = "wasm32"))]
+        if reserve && self.indirect(list, instances) {
+            return;
+        }
         // Stable logical order, independent of HTTP response order and
         // the transient physical buffer slots assigned by the cache.
         self.draws.sort_unstable_by_key(|x| (x.logical, x.instance));

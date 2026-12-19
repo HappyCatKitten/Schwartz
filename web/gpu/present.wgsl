@@ -33,11 +33,12 @@ fn grid(p:vec2f,scale:f32,width:vec2f)->f32{
 fn focusBlur(uv: vec2f, center: vec4f, dist: f32) -> vec3f {
     let radius = min(13.0,g.focus.y*abs(1.0-g.focus.x/max(0.35,dist)));
     if radius<0.65 {return center.rgb;}
+    let stepSize = 1.0/vec2f(textureDimensions(image));
     var total = center.rgb;
     var weight = 1.0;
     var dir = vec2f(1,0);
     for(var i=0;i<14;i++){
-        let tap = at(uv+dir*radius*sqrt((f32(i)+1.0)/14.0)*g.size.zw);
+        let tap = at(uv+dir*radius*sqrt((f32(i)+1.0)/14.0)*stepSize);
         let w = 0.05+0.95*smoothstep(-0.02,0.0,tap.a-center.a);
         total += tap.rgb*w;
         weight += w;
@@ -50,7 +51,11 @@ fn focusBlur(uv: vec2f, center: vec4f, dist: f32) -> vec3f {
     let src = at(uv);
     let dist = exp2(src.a*13.0)-1.0;
     var color = src.rgb;
+// @if upscale
+    let px = g.outputGrid.xy;
+// @else
     let px = g.size.zw;
+// @end
     if g.debug.x < 0.5 {
         if g.focus.y > 0.01 {color = focusBlur(uv,src,dist);}
         else if g.lens.y > 0.0 {

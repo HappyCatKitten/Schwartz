@@ -15,6 +15,16 @@ mod host {
         pub fn submit(global: *const u8, bytes: usize, instances: *const u8, size: usize);
         pub fn pass(shader: u32, target: u32, flags: u32, x: f32, y: f32, z: f32, w: f32);
         pub fn draws(ptr: *const u32, count: usize);
+        #[cfg(feature = "gpu_geometry")]
+        pub fn geometry_jobs(
+            views: *const u8,
+            view_count: usize,
+            nodes: *const u8,
+            node_count: usize,
+            groups: *const u8,
+            group_count: usize,
+            triangle_limit: u32,
+        ) -> u32;
         #[cfg(feature = "texture_stream")]
         pub fn tile_field(w: u32, h: u32, layers: u32);
         #[cfg(feature = "texture_stream")]
@@ -45,6 +55,9 @@ mod host {
     pub unsafe fn upload_rgba8(_: u32, _: u32, _: u32, _: *const u8) {}
     pub unsafe fn finish() {}
 }
+
+#[cfg(all(feature = "gpu_geometry", target_arch = "wasm32"))]
+pub(crate) use host::geometry_jobs;
 
 pub const COLOR: u32 = 1;
 pub const SHADOW: u32 = 2;

@@ -6,7 +6,7 @@ use crate::{
     scene::{Camera, Surface},
 };
 
-fn model() -> Vec<u8> {
+pub(super) fn model() -> Vec<u8> {
     let mut m = Mesh::default();
     let n = 24;
     for z in 0..=n {
@@ -34,12 +34,12 @@ fn model() -> Vec<u8> {
     )
     .unwrap()
 }
-fn external(data: &[u8]) -> Asset {
+pub(super) fn external(data: &[u8]) -> Asset {
     let catalog = Catalog::parse(data).unwrap();
     let prefix = Catalog::prefix_len(data).unwrap();
     Asset::external(&data[..prefix], &data[catalog.nodes[0].range()]).unwrap()
 }
-fn step(c: &mut Cache, copies: u32) -> List {
+pub(super) fn step(c: &mut Cache, copies: u32) -> List {
     let eye = v(0., 3.1, 2.4);
     let clip = Camera::new(eye, ZERO, 70.).matrices(1., [0., 0.]).0;
     c.height = 720;
@@ -67,7 +67,7 @@ fn step(c: &mut Cache, copies: u32) -> List {
     assert!(c.stats().gpu_bytes <= c.budget.bytes && c.stats().resident <= c.budget.pages);
     list
 }
-fn reply(c: &mut Cache, req: Request, data: &[u8]) -> Result<bool, String> {
+pub(super) fn reply(c: &mut Cache, req: Request, data: &[u8]) -> Result<bool, String> {
     let r = req.offset as usize;
     c.finish_request(req, &data[r..r + req.length as usize])
 }

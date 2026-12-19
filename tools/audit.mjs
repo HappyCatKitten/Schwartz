@@ -455,6 +455,10 @@ async function checkRenderer() {
     assert.equal(sdk.includes("class WebGpuDevice"), wgsl, "Unexpected WebGPU host");
     assert.equal(sdk.includes("@vertex fn mesh"), wgsl, "Unexpected shader");
     assert.equal(sdk.includes("class WebGpuTimers"), wgsl && has("profiling"));
+    for (const [module, marker] of Object.entries({
+        gpu_geometry:"class GpuGeometryJobs", taa:"@fragment fn temporal", upscale:"fn sampleHistory(",
+        shadow_pages:"@vertex fn pageDepth", texture_stream:"fn streamedColor(", indirect:"@fragment fn indirect",
+    })) assert.equal(sdk.includes(marker), wgsl && has(module), "WebGPU module " + module);
     if(has("webgpu")){
         assert.equal(engine.backend,"webgl2","Node host must use WebGL fallback");
         assert(engine.fallbackReason,"Missing diagnostic");
@@ -499,6 +503,7 @@ async function checkRenderer() {
     for (const [name, module] of Object.entries({
         setOcclusion: "occlusion", occlusionStats: "occlusion",
         startProfile: "profiling", stopProfile: "profiling", profileReport: "profiling",
+        setGpuGeometry: "gpu_geometry", gpuGeometryStats: "gpu_geometry", readGpuGeometry: "gpu_geometry",
         jobStats: "jobs",
         mountPartition: "partition", partitionStats: "partition", setPartitionBudget: "partition",
         mountTexture: "texture_stream", textureStats: "texture_stream", setTextureBudget: "texture_stream",
@@ -532,7 +537,7 @@ async function checkRenderer() {
     // A disabled effect must be absent even from the Wasm data segments.
     for (const [module, needle] of Object.entries({
         radiance: "sampler2D t26;", shadow_pages: "sampler2DShadow t27;", upscale: "vec3 compressYCoCg(",
-        texture_stream: "sampler2DArray t29;",
+        texture_stream: "sampler2DArray t29;", cinematic: "vec3 shutter(",
         worlds: "vec3 polarSky(", textures: "Sample surfaceSample(", finishes: "void finishSurface(", skies: "sampler2DArray t2;",
         flora: "sampler2DArray t3;", terrain: "#define LAND_ONLY", shadows: "float compareShadow(",
         water: "vec3 waterNormal(", reflections: "vec4 traceReflection(", indirect: "vec4 filterIndirect(",

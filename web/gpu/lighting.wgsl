@@ -67,10 +67,10 @@ fn fogColor(ray: vec3f) -> vec3f {
     return haze * g.air.z * g.sky.w * mix(vec3f(0.019, 0.042, 0.087), vec3f(1.0), day);
 }
 
-fn transmission(height: f32, distanceToEye: f32) -> f32 {
+fn transmission(height: f32, distanceToEye: f32, originHeight: f32) -> f32 {
     let reference = select(0.0, g.lake.x, g.lake.z > 0.5);
     let scale = 1.0 / max(2.0, g.air.y);
-    let h0 = max(-2.0, g.eye.y - reference) * scale;
+    let h0 = max(-2.0, originHeight - reference) * scale;
     let h1 = max(-2.0, height - reference) * scale;
     // Integrate exponential height fog along the segment. At the horizon use
     // the constant-density limit to avoid subtracting two nearly equal values.
@@ -247,7 +247,11 @@ fn environment(m: Surface, roughness: f32, metal: f32, point: vec3f) -> vec3f {
 // @if radiance
         case 4u: {
             if g.radiance.w > 0.0 {return vec4f(radianceDiffuse(point,n,vec3f(0)),alpha);}
+// @if indirect
+            // The screen-space bounce diagnostic still needs the lit scene.
+// @else
             return vec4f(vec3f(0),alpha);
+// @end
         }
 // @end
         case 5u: { return vec4f(vec3f(1.0 - exp(-dist * 0.023)), alpha); }
@@ -266,6 +270,10 @@ fn environment(m: Surface, roughness: f32, metal: f32, point: vec3f) -> vec3f {
     lit += environment(surface, roughness, metal, point) * base.a;
     lit += localLighting(surface, point, s.uv);
     lit += color * (exp2(8.0 * properties.b) - 1.0);
-    let fogged = mix(fogColor(-view), min(lit, vec3f(120.0)), transmission(point.y, dist));
+// @if screen_effects
+    return vec4f(clamp(lit,vec3f(0),vec3f(120)),alpha);
+// @else
+    let fogged = mix(fogColor(-view), min(lit, vec3f(120.0)), transmission(point.y, dist, g.eye.y));
     return vec4f(max(vec3f(0.0), fogged), alpha);
+// @end
 }

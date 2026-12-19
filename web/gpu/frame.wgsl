@@ -31,6 +31,10 @@ struct Frame {
     lights: array<Light, 32>, // 560
     splashes: array<vec4f, 8>,
     tileLights: array<vec4u, 64>,
+// @if upscale
+    outputGrid: vec4f,
+    motion: array<vec4f, 576>,
+// @end
 // @if radiance
     radiance: vec4f,
 // @end
@@ -38,6 +42,9 @@ struct Frame {
     pageClip: mat4x4f,
     pageParams: vec4f,
     pageTable: array<vec4u, 64>,
+// @end
+// @if texture_stream
+    tiled: vec4f,
 // @end
 }
 @group(0) @binding(0) var<uniform> g: Frame;

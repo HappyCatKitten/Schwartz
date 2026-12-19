@@ -1,0 +1,106 @@
+{
+  "webgl2": {
+    "device": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+    "start": 70100,
+    "opening": {
+      "reads": 10,
+      "bytes": 1185236,
+      "resident": 17
+    },
+    "detailChange": {
+      "mean": 28.83029658564815,
+      "large": 135360,
+      "peak": 156
+    },
+    "panEvictions": 12,
+    "seamPeak": 4,
+    "totalRead": 2648852
+  },
+  "webgpu": {
+    "device": "WebGPU amd rdna-2",
+    "start": 70100,
+    "opening": {
+      "reads": 10,
+      "bytes": 1185236,
+      "resident": 17
+    },
+    "detailChange": {
+      "mean": 28.83051070601852,
+      "large": 135360,
+      "peak": 156
+    },
+    "panEvictions": 12,
+    "seamPeak": 4,
+    "totalRead": 2648852,
+    "packing": {
+      "centres": 384,
+      "resident": 385,
+      "peak": 1.8198160123025104,
+      "canceledGroups": 4
+    }
+  },
+  "streamed": {
+    "device": "WebGPU amd rdna-2",
+    "start": 70100,
+    "opening": {
+      "reads": 10,
+      "bytes": 1185236,
+      "resident": 17
+    },
+    "detailChange": {
+      "mean": 28.83051070601852,
+      "large": 135360,
+      "peak": 156
+    },
+    "panEvictions": 12,
+    "seamPeak": 4,
+    "totalRead": 2648852
+  },
+  "comparisons": {
+    "root": {
+      "mean": 0.4469343171296296,
+      "large": 0,
+      "peak": 1
+    },
+    "detail": {
+      "mean": 0.4113585069444444,
+      "large": 0,
+      "peak": 1
+    },
+    "lit": {
+      "mean": 4.7068460648148145,
+      "large": 43335,
+      "peak": 134
+    },
+    "unfiltered": {
+      "mean": 0.30268663194444445,
+      "large": 0,
+      "peak": 1
+    },
+    "left": {
+      "mean": 0.38612268518518517,
+      "large": 0,
+      "peak": 1
+    },
+    "center": {
+      "mean": 0.37483217592592594,
+      "large": 0,
+      "peak": 2
+    },
+    "right": {
+      "mean": 0.38202256944444446,
+      "large": 0,
+      "peak": 1
+    },
+    "return": {
+      "mean": 0.38612268518518517,
+      "large": 0,
+      "peak": 1
+    },
+    "empty": {
+      "mean": 0.003851273148148148,
+      "large": 0,
+      "peak": 1
+    }
+  }
+}
