@@ -4,6 +4,10 @@ use super::*;
 use crate::physics::sphere_test;
 use crate::scene::{FIXED, GHOST, NO_SHADOW, TARGET};
 
+#[cfg(feature = "checkpoint")]
+#[path = "../checkpoint/objectives.rs"]
+mod saved;
+
 struct Plate {
     actor: usize,
     body: usize,

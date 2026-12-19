@@ -132,6 +132,10 @@ fn help() -> String {
         "  --size 1280x720                 Set framebuffer dimensions",
         "  --headless                      Render offscreen using EGL",
         "  --frames N                      Exit after N frames",
+        #[cfg(feature = "checkpoint")]
+        "  --load-save file.scsave         Resume a checkpoint from this game",
+        #[cfg(feature = "checkpoint")]
+        "  --save-on-exit file.scsave      Write a new checkpoint on clean exit",
         "  --capture file.ppm              Save the last frame",
         "  --benchmark                     Time a repeatable camera path",
         #[cfg(feature = "gameplay")]
@@ -231,6 +235,10 @@ struct Config {
     headless: bool,
     frames: u32,
     capture: Option<String>,
+    #[cfg(feature = "checkpoint")]
+    load_save: Option<String>,
+    #[cfg(feature = "checkpoint")]
+    save_on_exit: Option<String>,
     #[cfg(feature = "gameplay")]
     fly: bool,
     benchmark: bool,
@@ -289,6 +297,10 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Config, String> {
         headless: false,
         frames: 0,
         capture: None,
+        #[cfg(feature = "checkpoint")]
+        load_save: None,
+        #[cfg(feature = "checkpoint")]
+        save_on_exit: None,
         #[cfg(feature = "gameplay")]
         fly: false,
         benchmark: false,
@@ -421,6 +433,10 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Config, String> {
                     .ok_or("Expected a positive frame count")?
             }
             "--capture" => c.capture = Some(next()?),
+            #[cfg(feature = "checkpoint")]
+            "--load-save" => c.load_save = Some(next()?),
+            #[cfg(feature = "checkpoint")]
+            "--save-on-exit" => c.save_on_exit = Some(next()?),
             #[cfg(feature = "occlusion")]
             "--no-occlusion" => c.occlusion = false,
             "--headless" => c.headless = true,
@@ -436,6 +452,20 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Config, String> {
     c.partition.budget.validate()?;
     #[cfg(feature = "texture_stream")]
     c.texture.validate()?;
+    #[cfg(feature = "checkpoint")]
+    {
+        if c.benchmark && (c.load_save.is_some() || c.save_on_exit.is_some()) {
+            return Err("Checkpoints require gameplay, outside benchmark mode".into());
+        }
+        if c.fly && c.load_save.is_some() {
+            return Err("A checkpoint restores its own flight mode".into());
+        }
+        if let Some(path) = &c.capture {
+            if c.load_save.as_ref() == Some(path) || c.save_on_exit.as_ref() == Some(path) {
+                return Err("Choose separate paths for frames and saved games".into());
+            }
+        }
+    }
     if c.frames == 0 && c.benchmark {
         c.frames = 360;
     }
@@ -806,6 +836,28 @@ fn run() -> Result<(), String> {
     if !c.benchmark && (!c.headless || c.fly) {
         e.start(c.fly);
     }
+    #[cfg(feature = "checkpoint")]
+    let extra = if let Some(path) = &c.load_save {
+        use std::io::Read;
+        let mut bytes = Vec::new();
+        std::fs::File::open(path)
+            .map_err(|why| format!("{path} {why}"))?
+            .take(schwartz::checkpoint::MAX_BYTES as u64 + 1)
+            .read_to_end(&mut bytes)
+            .map_err(|why| why.to_string())?;
+        let user = e.load_checkpoint(&bytes)?;
+        println!(
+            "Restored {} checkpoint bytes with {} bytes of game data",
+            bytes.len(),
+            user.len()
+        );
+        user
+    } else {
+        if c.save_on_exit.is_some() && !e.playing() {
+            e.start(false);
+        }
+        Vec::new()
+    };
     if window.is_some() {
         println!("{}", help());
     }
@@ -945,6 +997,15 @@ fn run() -> Result<(), String> {
     }
     gl::sync();
     let elapsed = started.elapsed().as_secs_f64();
+    #[cfg(feature = "checkpoint")]
+    if let Some(path) = &c.save_on_exit {
+        let bytes = e.save_checkpoint(&extra)?;
+        let mut file = std::fs::File::create_new(path).map_err(|why| format!("{path} {why}"))?;
+        file.write_all(&bytes)
+            .and_then(|_| file.sync_all())
+            .map_err(|why| why.to_string())?;
+        println!("Wrote {} checkpoint bytes to {path}", bytes.len());
+    }
     let s = e.renderer.stats;
     println!("{} x {} | {} frames in {:.3}s | {:.1} fps | {:.2} ms CPU submission | {} draws | {} visible triangles",
         s.width,s.height,frames,elapsed,frames as f64/elapsed,cpu_ms/frames.max(1) as f64,s.draws,s.main_triangles);
@@ -982,6 +1043,8 @@ mod tests {
             ("--partition test.scpart", cfg!(feature = "partition")),
             ("--fly", cfg!(feature = "gameplay")),
             ("--mute", cfg!(feature = "audio")),
+            ("--load-save game.scsave", cfg!(feature = "checkpoint")),
+            ("--save-on-exit new.scsave", cfg!(feature = "checkpoint")),
         ] {
             let flag = args.split_whitespace().next().unwrap();
             assert_eq!(usage.contains(flag), enabled, "{flag} help");

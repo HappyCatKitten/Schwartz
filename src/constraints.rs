@@ -13,6 +13,9 @@ use crate::{
 mod cloth;
 mod joint;
 mod query;
+#[cfg(feature = "checkpoint")]
+#[path = "checkpoint/systems.rs"]
+mod saved;
 mod vehicle;
 
 pub use cloth::{Cloth, ClothConfig};

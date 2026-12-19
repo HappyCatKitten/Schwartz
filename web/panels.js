@@ -231,6 +231,39 @@ function pausePanel(app){
     const group=node("div",p,null,"split-actions");
     action(group,"Controls","keys",()=>app.openPanel("controls"));
     action(group,"Settings","settings",()=>app.openPanel("settings"));
+// @if checkpoint
+    const saves=node("div",p,null,"split-actions");
+    action(saves,"Save game","download",()=>{
+        try{
+            const data=app.engine.saveCheckpoint(app.saveData);
+            const name=LEVELS[app.level][0].replace(/[^a-z0-9_-]+/gi,"-");
+            download((name||"Game")+".scsave",new Blob([data],{type:"application/octet-stream"}));
+        }catch(error){app.notice(error.message);}
+    });
+    action(saves,"Load save",null,()=>{
+        const file=document.createElement("input");
+        file.type="file";
+        file.accept=".scsave";
+        file.onchange=async()=>{
+            const entry=file.files[0];
+            if(!entry)return;
+            try{
+                if(entry.size>33554432)throw new Error("Save file exceeds 32 MiB.");
+                const data=await entry.arrayBuffer();
+                if(!saves.isConnected||app.panel!=="pause")return;
+                app.saveData=app.engine.loadCheckpoint(data);
+                app.assisted=true;
+                app.objectiveKey=null;
+                app.wasFlying=undefined;
+                app.winAt=0;
+                app.won=!!app.engine.stats[50];
+                app.resume();
+                app.notice("Game restored");
+            }catch(error){app.notice(error.message);}
+        };
+        file.click();
+    });
+// @end
     if(!app.engine.stats[63])action(p,app.engine.stats[55]?"Return to ground":"Free flight","flight",()=>{
         app.resume();
         app.engine.input[9]=1;

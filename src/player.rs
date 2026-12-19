@@ -5,6 +5,10 @@ use crate::physics::{sphere_test, Physics, Shape, STEP};
 use crate::scene::{field::*, Camera, Settings};
 use crate::terrain::Ground;
 
+#[cfg(feature = "checkpoint")]
+#[path = "checkpoint/player.rs"]
+mod saved;
+
 const RADIUS: f32 = 318.0 / 1000.0;
 const EYE: f32 = 1.61;
 const STEP_UP: f32 = 0.295;

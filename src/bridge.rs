@@ -531,6 +531,8 @@ pub extern "C" fn lighting_stats() {
         })
     });
 }
+#[cfg(feature = "checkpoint")]
+mod checkpoint;
 #[cfg(feature = "virtual_geometry")]
 mod geometry;
 #[cfg(feature = "partition")]

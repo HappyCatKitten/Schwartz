@@ -16,6 +16,9 @@ mod missions;
 mod objectives;
 #[cfg(feature = "partition")]
 mod partition;
+#[cfg(feature = "checkpoint")]
+#[path = "checkpoint/game.rs"]
+mod saved;
 use objectives::{Gallery, GateLights};
 
 #[derive(Default, Clone, Copy)]

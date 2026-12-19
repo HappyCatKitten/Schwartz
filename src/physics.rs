@@ -8,6 +8,10 @@ use crate::terrain::{Ground, VOID};
 #[cfg(feature = "partition")]
 mod partition;
 
+#[cfg(feature = "checkpoint")]
+#[path = "checkpoint/physics.rs"]
+mod saved;
+
 pub const STEP: f32 = 1. / 90.;
 const SLOP: f32 = 0.003;
 const SKIN: f32 = 0.009;

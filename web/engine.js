@@ -308,6 +308,44 @@ class Schwartz {
         this.reset=true;
     }
 // @end
+// @if checkpoint
+    #checkpoint(input,restore){
+        this.assertActive();
+        let data=input instanceof ArrayBuffer ? new Uint8Array(input) : input;
+        const max=restore?33554432:1048576;
+        if(!(data instanceof Uint8Array)||data.length>max)
+            throw new RangeError(restore?"Expected a checkpoint up to 32 MiB.":"Expected user data up to 1 MiB.");
+        const api=this.api;
+        if(data.buffer===api.memory.buffer)data=new Uint8Array(data);
+        try{
+            const ptr=api.cp_buffer(data.length);
+            if(!ptr)throw new Error("Cannot reserve checkpoint data.");
+            new Uint8Array(api.memory.buffer,ptr,data.length).set(data);
+            const size=api.cp_apply(restore);
+            const out=api.cp_buffer(Math.abs(size));
+            const bytes=new Uint8Array(api.memory.buffer,out,Math.abs(size));
+            if(size<0)throw new Error(new TextDecoder().decode(bytes));
+            return bytes.slice();
+        }finally{
+            api.cp_clear();
+        }
+    }
+    saveCheckpoint(userData=new Uint8Array()){
+        return this.#checkpoint(userData,false);
+    }
+    loadCheckpoint(data){
+        const userData=this.#checkpoint(data,true);
+        this.stats.set(this.buffer().subarray(0,64));
+        this.input.fill(0);
+        this.input[3]=this.stats[11];
+        this.input[4]=this.stats[12];
+        this.replay=null;
+        this.fov=0;
+        this.reset=true;
+        this.partition.pump();
+        return userData;
+    }
+// @end
 // @if probes
     setProbe(enabled){
         this.assertActive();

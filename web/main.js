@@ -268,6 +268,9 @@ class PlayerApp extends Panels {
         this.won=false;
         this.objectiveKey=null;
         this.controls.clear();
+// @if checkpoint
+        this.saveData=undefined;
+// @end
         this.engine.play(fly?2:1);
         this.engine.fov=this.fov;
         this.setState("play");

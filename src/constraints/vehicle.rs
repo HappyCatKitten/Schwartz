@@ -1,5 +1,9 @@
 use super::*;
 
+#[cfg(feature = "checkpoint")]
+#[path = "../checkpoint/wheels.rs"]
+mod saved;
+
 /// Four equal tyres. Mounts are at (+/-track/2, mount_y, +/-wheelbase/2)
 /// in chassis space. Local -Z points forwards. Positive steering turns right.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -73,7 +77,7 @@ impl VehicleConfig {
     }
 }
 
-/// Signed throttle and steering in [-1,1]. Brake in [0,1] takes priority.
+/// Signed throttle and steering in `[-1,1]`. Brake in `[0,1]` takes priority.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Drive {
     pub throttle: f32,

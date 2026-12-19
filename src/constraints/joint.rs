@@ -1,5 +1,9 @@
 use super::*;
 
+#[cfg(feature = "checkpoint")]
+#[path = "../checkpoint/joints.rs"]
+mod saved;
+
 /// A hinge axis is in world space at creation. Both local axes are saved
 /// so the joint can move freely with either body.
 #[derive(Clone, Copy, Debug, PartialEq)]

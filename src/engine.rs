@@ -8,6 +8,8 @@ use crate::render::{Options, Renderer};
 use crate::runtime::Game;
 use crate::scene::{Camera, Scene};
 
+#[cfg(feature = "checkpoint")]
+mod checkpoint;
 #[cfg(feature = "partition")]
 mod partition;
 pub struct Engine {

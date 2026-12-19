@@ -1,6 +1,10 @@
 use super::*;
 use crate::physics::sphere_test;
 
+#[cfg(feature = "checkpoint")]
+#[path = "../checkpoint/fabric.rs"]
+mod saved;
+
 /// Link compliance is inverse stiffness in metres per newton. Zero
 /// compliance requests a rigid link subject to the iteration budget.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -89,6 +93,8 @@ impl Link {
 /// A rectangular cloth grid, with positions in world space and row-major
 /// indices. Collision moves the cloth only. Pins may follow moving bodies.
 pub struct Cloth {
+    #[cfg(feature = "checkpoint")]
+    recipe: [V3; 3],
     config: ClothConfig,
     columns: usize,
     rows: usize,
@@ -190,6 +196,8 @@ impl Cloth {
             }
         }
         Ok(Self {
+            #[cfg(feature = "checkpoint")]
+            recipe: [origin, column_step, row_step],
             config,
             columns,
             rows,

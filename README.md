@@ -164,6 +164,7 @@ The [independent bowling game](examples/headless) demonstrates this path. To cho
 | [Import static and animated models](docs/models.md) | [GLB and OBJ reader](src/model.rs) |
 | [Rigging and animation](docs/animation.md) | [Pennant](examples/animate.rs) |
 | [Reflections and materials](docs/reflections.md) | [Material study](examples/reflections.rs) |
+| [Save and resume](docs/checkpoint.md) | [Portable checkpoints](examples/checkpoint.rs) |
 | [Multiplayer](docs/multiplayer.md) | [Two browser clients](docs/multiplayer-web.md) and [UDP example](examples/multiplayer.rs) |
 | [Pathfinding and navigation](docs/navigation.md) | [Route closures and recovery](tests/navigation.mjs) |
 | [Audio](docs/audio.md) | [Synthesizer and mixer](src/audio.rs) |

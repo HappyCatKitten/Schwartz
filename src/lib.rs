@@ -61,6 +61,8 @@ include!(concat!(env!("OUT_DIR"), "/bundle.rs"));
 #[cfg(feature = "lifecycle")]
 pub mod lifecycle;
 
+#[cfg(feature = "checkpoint")]
+pub mod checkpoint;
 #[cfg(feature = "clusters")]
 pub mod cluster;
 #[cfg(all(feature = "audio", target_arch = "wasm32", not(feature = "renderer")))]
