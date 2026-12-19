@@ -96,6 +96,7 @@ def check_plans(path):
     game = plan(["--game", path / "game.toml"], {"gameplay"}, {"levels"})
     equal(game["modules"], sorted(BASE | {"physics", "gameplay", "levels"}), "Lean game")
     sdk = ["--sdk", path / "sim.mjs"]
+    plan([*sdk, "--sdk-only", "--modules", "multiplayer"], {"multiplayer"}, renderer=False)
     plan([*sdk, "--sdk-only", "--modules", "navigation"], {"navigation"}, renderer=False)
     plan([*sdk, "--sdk-only", "--modules", "navigation,physics"], {"navigation", "physics"}, {"physics_api"}, renderer=False)
     plan([*sdk, "--sdk-only", "--modules", "constraints"], {"constraints"}, {"physics_api"}, renderer=False)
@@ -314,7 +315,7 @@ def check_packages(path, args):
         if selection:
             options += ["--modules", selection]
         required = set()
-        headless = label in {"physics", "constraints", "navigation", "audio-only", "audio+physics"}
+        headless = label in {"physics", "constraints", "navigation", "multiplayer", "audio-only", "audio+physics"}
         if headless:
             options.append("--sdk-only")
         # Explicit physics also exports the simulator in a graphical SDK.

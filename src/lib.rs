@@ -68,8 +68,12 @@ pub mod cluster;
 mod mixer_bridge;
 #[cfg(feature = "upscale")]
 pub mod motion;
+#[cfg(feature = "multiplayer")]
+pub mod multiplayer;
 #[cfg(feature = "navigation")]
 pub mod navigation;
+#[cfg(all(feature = "multiplayer", target_arch = "wasm32"))]
+mod net_bridge;
 #[cfg(feature = "occlusion")]
 pub mod occlusion;
 #[cfg(feature = "partition")]

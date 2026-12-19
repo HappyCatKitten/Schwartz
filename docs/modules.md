@@ -66,6 +66,7 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `upscale` | taa | [Display-resolution temporal history and reprojection](upscale.md) |
 | `physics` | scene | Fixed-step rigid bodies, collision tests, contacts and spatial queries |
 | `constraints` | physics | [Joints, impact breakage, raycasts, suspension, cloth](constraints.md) and optional JavaScript bindings |
+| `multiplayer` | — | [Authoritative simulation and prediction](multiplayer.md) with a [Wasm client and server](multiplayer-web.md) |
 | `navigation` | — | [A* routing, waypoint following and disc contact prediction](navigation.md) with a headless Wasm SDK |
 | `physics_api` | physics | Raw simulation exports on Wasm, enabled by the physics SDK |
 | `gameplay` | physics | Player movement, projectiles, simple actions, scoring, event flags and goals |
