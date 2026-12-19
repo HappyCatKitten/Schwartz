@@ -6,7 +6,17 @@ use super::{
 use crate::math::{Quat, M4, ONE, V3, ZERO};
 use crate::mesh::{Mesh, Vertex};
 
+#[cfg(feature = "animation")]
+pub(super) mod animated;
+
 pub(super) fn read(bytes: &[u8]) -> Load<Mesh> {
+    let scene = parse(bytes)?;
+    let mut output = Output::default();
+    scene.flatten(&mut output)?;
+    Ok(output.mesh)
+}
+
+fn parse(bytes: &[u8]) -> Load<Scene<'_>> {
     let (metadata, binary) = chunks(bytes)?;
     let root = json::parse(metadata)?;
     let asset = root.required("asset")?;
@@ -33,13 +43,10 @@ pub(super) fn read(bytes: &[u8]) -> Load<Mesh> {
     if size == 0 || size > binary.len() || binary.len() - size > 3 {
         return Err("declared buffer does not match BIN chunk".into());
     }
-    let scene = Scene {
+    Ok(Scene {
         root,
         bin: &binary[..size],
-    };
-    let mut output = Output::default();
-    scene.flatten(&mut output)?;
-    Ok(output.mesh)
+    })
 }
 
 fn word(bytes: &mut &[u8]) -> Load<usize> {
@@ -321,6 +328,15 @@ impl Primitive<'_> {
     }
 
     fn emit(&self, transform: &Transform, out: &mut Output) -> Load<()> {
+        self.emit_indexed(transform, out, |_| Ok(()))
+    }
+
+    fn emit_indexed(
+        &self,
+        transform: &Transform,
+        out: &mut Output,
+        mut source_vertex: impl FnMut(usize) -> Load<()>,
+    ) -> Load<()> {
         let count = self
             .indices
             .map_or(self.points.count, |stream| stream.count);
@@ -350,6 +366,7 @@ impl Primitive<'_> {
         if share_vertices {
             for i in 0..self.points.count {
                 mesh.verts.push(self.vertex(i, transform)?);
+                source_vertex(i)?;
             }
         }
         for t in 0..triangles {
@@ -383,6 +400,9 @@ impl Primitive<'_> {
                     continue;
                 }
                 let n = unit(cross)?;
+                for id in ids {
+                    source_vertex(id)?;
+                }
                 let start = mesh.verts.len() as u32;
                 mesh.verts.extend(face.map(|vertex| Vertex { n, ..vertex }));
                 mesh.tri(start, start + 1, start + 2);

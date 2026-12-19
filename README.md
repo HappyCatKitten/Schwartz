@@ -161,7 +161,7 @@ The [independent bowling game](examples/headless) demonstrates this path. To cho
 | [JavaScript host](docs/web.md) | [Named actors](docs/actors.md) and [Wave Machine](examples/web) |
 | [Physics from JavaScript](docs/physics-js.md) | [Replay and query tests](tools/sim.test.mjs) |
 | [Rust module lifecycle](docs/lifecycle.md) | [Bank Shot](examples/boot.rs) |
-| [Import static models](docs/models.md) | [GLB and OBJ reader](src/model.rs) |
+| [Import static and animated models](docs/models.md) | [GLB and OBJ reader](src/model.rs) |
 | [Rigging and animation](docs/animation.md) | [Pennant](examples/animate.rs) |
 | [Reflections and materials](docs/reflections.md) | [Material study](examples/reflections.rs) |
 | [Audio](docs/audio.md) | [Synthesizer and mixer](src/audio.rs) |

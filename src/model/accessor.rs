@@ -9,6 +9,8 @@ pub(super) struct Accessor<'a> {
     stride: usize,
     width: usize,
     packed: usize,
+    #[cfg(feature = "animation")]
+    signed: bool,
 }
 
 impl<'a> Accessor<'a> {
@@ -32,12 +34,23 @@ impl<'a> Accessor<'a> {
                 }
             }
             ("indices", "SCALAR", 5121 | 5123 | 5125, false) => 1,
+            #[cfg(feature = "animation")]
+            ("JOINTS_0", "VEC4", 5121 | 5123, false)
+            | ("WEIGHTS_0" | "rotation", "VEC4", 5121 | 5123, true)
+            | ("rotation", "VEC4", 5120 | 5122, true)
+            | ("WEIGHTS_0" | "rotation", "VEC4", 5126, false) => 4,
+            #[cfg(feature = "animation")]
+            ("inverseBindMatrices", "MAT4", 5126, false) => 16,
+            #[cfg(feature = "animation")]
+            ("translation" | "scale", "VEC3", 5126, false) => 3,
+            #[cfg(feature = "animation")]
+            ("key time", "SCALAR", 5126, false) => 1,
             _ => return Err(format!("unsupported {semantic} accessor format")),
         };
         let width = match component {
-            5121 => 1, // UNSIGNED_BYTE
-            5123 => 2, // UNSIGNED_SHORT
-            _ => 4,    // FLOAT or UNSIGNED_INT
+            5120 | 5121 => 1, // BYTE
+            5122 | 5123 => 2, // SHORT
+            _ => 4,           // FLOAT or UNSIGNED_INT
         };
         let packed = width * components;
         let count = field.required("count")?.index()?;
@@ -91,6 +104,8 @@ impl<'a> Accessor<'a> {
             stride,
             width,
             packed,
+            #[cfg(feature = "animation")]
+            signed: matches!(component, 5120 | 5122),
         })
     }
 
@@ -115,6 +130,10 @@ impl<'a> Accessor<'a> {
             .zip(self.element(i).chunks_exact(self.width))
         {
             *out = match self.width {
+                #[cfg(feature = "animation")]
+                1 if self.signed => ((b[0] as i8) as f32 / 127.).max(-1.),
+                #[cfg(feature = "animation")]
+                2 if self.signed => (i16::from_le_bytes([b[0], b[1]]) as f32 / 32767.).max(-1.),
                 1 => b[0] as f32 / 255.,
                 2 => u16::from_le_bytes([b[0], b[1]]) as f32 / 65535.,
                 _ => f32::from_le_bytes([b[0], b[1], b[2], b[3]]),
@@ -124,5 +143,20 @@ impl<'a> Accessor<'a> {
             }
         }
         Ok(result)
+    }
+
+    #[cfg(feature = "animation")]
+    pub fn joints(self, i: usize) -> [usize; 4] {
+        let b = self.element(i);
+        std::array::from_fn(|k| match self.width {
+            1 => b[k] as usize,
+            _ => u16::from_le_bytes([b[k * 2], b[k * 2 + 1]]) as usize,
+        })
+    }
+
+    #[cfg(feature = "animation")]
+    pub fn matrix(self, i: usize) -> crate::math::M4 {
+        let data = self.element(i).as_chunks::<4>().0;
+        crate::math::M4(std::array::from_fn(|k| f32::from_le_bytes(data[k])))
     }
 }

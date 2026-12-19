@@ -5,6 +5,18 @@ use crate::math::*;
 use crate::mesh::Mesh;
 use std::sync::Arc;
 
+#[cfg(feature = "models")]
+pub(crate) mod curves;
+
+mod ik;
+#[cfg(feature = "constraints")]
+pub use ik::{FootContact, FootPlant};
+#[cfg(feature = "constraints")]
+mod ragdoll;
+pub use ik::{Reach, TwoBone};
+#[cfg(feature = "constraints")]
+pub use ragdoll::{Articulation, Ragdoll, RagdollPart};
+
 #[cfg(feature = "wildlife")]
 mod flock;
 #[cfg(feature = "wildlife")]
@@ -49,10 +61,59 @@ impl Transform {
         q.w *= k;
         Ok(self)
     }
-    fn matrix(self) -> M4 {
+    /// Decompose an affine, unmirrored TRS matrix.
+    pub fn from_matrix(m: M4) -> Result<Self, String> {
+        if m.row(3) != [0., 0., 0., 1.] || !m.0.iter().all(|n| n.is_finite()) {
+            return Err("expected a finite affine transform".into());
+        }
+        let (a, b, c) = (m.column(0), m.column(1), m.column(2));
+        let scale = v(a.len(), b.len(), c.len());
+        if !scale.finite() || scale.min_component() < 1e-8 {
+            return Err("invalid scale in node matrix".into());
+        }
+        let (a, b, c) = (a / scale.x, b / scale.y, c / scale.z);
+        if (a.cross(b) - c).len() > 1e-4 || a.dot(b).abs() > 1e-4 {
+            return Err("a rig needs an unmirrored TRS matrix without shear".into());
+        }
+        let trace = a.x + b.y + c.z;
+        // Select the longest quaternion component before dividing. This
+        // remains well conditioned for half turns about any axis.
+        let rotation = if trace > 0. {
+            let d = 2. * (trace + 1.).sqrt();
+            Quat {
+                xyz: v(b.z - c.y, c.x - a.z, a.y - b.x) / d,
+                w: d * 0.25,
+            }
+        } else if a.x > b.y && a.x > c.z {
+            let d = 2. * (1. + a.x - b.y - c.z).sqrt();
+            Quat {
+                xyz: v(d * 0.25, (b.x + a.y) / d, (c.x + a.z) / d),
+                w: (b.z - c.y) / d,
+            }
+        } else if b.y > c.z {
+            let d = 2. * (1. + b.y - a.x - c.z).sqrt();
+            Quat {
+                xyz: v((b.x + a.y) / d, d * 0.25, (c.y + b.z) / d),
+                w: (c.x - a.z) / d,
+            }
+        } else {
+            let d = 2. * (1. + c.z - a.x - b.y).sqrt();
+            Quat {
+                xyz: v((c.x + a.z) / d, (c.y + b.z) / d, d * 0.25),
+                w: (a.y - b.x) / d,
+            }
+        };
+        Transform {
+            translation: m.column(3),
+            rotation,
+            scale,
+        }
+        .checked()
+    }
+    pub fn matrix(self) -> M4 {
         M4::trs(self.translation, self.rotation, self.scale)
     }
-    fn blend(self, b: Self, t: f32) -> Self {
+    pub(crate) fn blend(self, b: Self, t: f32) -> Self {
         if t <= 0. {
             return self;
         }
@@ -107,6 +168,19 @@ fn normal_matrix(m: M4) -> Result<M4, String> {
 }
 
 impl Skeleton {
+    /// Joint count in parent-before-child order.
+    pub fn joint_count(&self) -> usize {
+        self.0.len()
+    }
+
+    pub fn parent(&self, joint: usize) -> Option<usize> {
+        self.0.get(joint)?.parent
+    }
+
+    pub fn bind_transform(&self, joint: usize) -> Option<Transform> {
+        self.0.get(joint).map(|j| j.bind)
+    }
+
     /// Each joint is a parent index and a local bind transform. Parents must
     /// precede their children. Roots have no parent.
     pub fn new(
@@ -180,6 +254,8 @@ impl Skeleton {
             duration,
             playback,
             channels,
+            #[cfg(feature = "models")]
+            curves: None,
         })
     }
 
@@ -238,10 +314,20 @@ pub struct Clip {
     duration: f32,
     playback: Playback,
     channels: Vec<Vec<(f32, Transform)>>,
+    #[cfg(feature = "models")]
+    curves: Option<Vec<curves::Channels>>,
 }
 impl Clip {
     pub fn duration(&self) -> f32 {
         self.duration
+    }
+
+    pub fn playback(&self) -> Playback {
+        self.playback
+    }
+
+    pub fn set_playback(&mut self, playback: Playback) {
+        self.playback = playback;
     }
 
     fn time(&self, seconds: f32) -> Result<f32, String> {
@@ -250,11 +336,16 @@ impl Clip {
         }
         Ok(match self.playback {
             Playback::Once => seconds.clamp(0., self.duration),
+            Playback::Loop if self.duration == 0. => 0.,
             Playback::Loop => seconds.rem_euclid(self.duration),
         })
     }
 
     fn sample(&self, i: usize, t: f32) -> Transform {
+        #[cfg(feature = "models")]
+        if let Some(curves) = &self.curves {
+            return curves[i].sample(self.rig.0[i].bind, t);
+        }
         let keys = &self.channels[i];
         match keys.len() {
             0 => return self.rig.0[i].bind,

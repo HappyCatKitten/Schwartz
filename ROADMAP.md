@@ -22,7 +22,7 @@ The runtime is written in Rust and targets the browser and Linux. Every system s
 | # | System | Current evidence | Next acceptance check |
 | --- | --- | --- | --- |
 | 9 | Physics and destruction | Working for [breakable joints, raycast suspension and cloth](docs/constraints.md). Tested on Rust and [WebAssembly](tests/constraints.mjs) with a 1,200 kg vehicle, a cable snapping under load and a 1,230-point sheet. | Add fracture of solid meshes, swept tyre volumes and two-way cloth contacts. |
-| 10 | Character animation | Partial. Hierarchies, clip blending, CPU skinning and a flying flock work. OBJ and GLB import currently support static geometry. | Load an animated skeleton, blend motion, plant feet and switch to ragdoll. |
+| 10 | Character animation | Working for [animated GLB skeletons](docs/models.md#animated-glb), independent clip channels, [two-bone IK, planted feet and ragdolls](docs/animation.md). Rust tests cover pose blending, moving supports and recovery from physics. | Move skinning to the GPU, support facial morphs and add animation retargeting between rigs. |
 | 11 | Navigation and AI | Planned. | Find and follow a route around obstacles and replan after a path closes. |
 | 12 | Multiplayer | Planned. Headless simulation is available. | Run a local authoritative server and two clients with interpolation, prediction and correction. |
 | 13 | Spatial audio and music | Partial. The standalone and integrated stereo mixers support positioned cues, scenery, reverberation and movement. | Test occlusion through a wall and continuous playback from a bounded music buffer. |

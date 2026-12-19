@@ -1,7 +1,7 @@
-//! Static model import for native and WebAssembly hosts. No file or network access.
+//! Model import for native and WebAssembly hosts. No file or network access.
 //!
-//! The coordinates and origin are preserved. Both entry points return one indexed,
-//! opaque mesh with style 0, ready for a Schwartz surface. See `docs/models.md`.
+//! Static imports return one indexed opaque mesh with style 0. Enable
+//! `animation` to import GLB skins and clips. See `docs/models.md`.
 use crate::math::{v, V3};
 use crate::mesh::Mesh;
 
@@ -9,6 +9,8 @@ mod accessor;
 mod glb;
 mod json;
 mod obj;
+#[cfg(feature = "animation")]
+pub use glb::animated::{from_animated_glb, AnimatedModel};
 #[cfg(test)]
 mod tests;
 

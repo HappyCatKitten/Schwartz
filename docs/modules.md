@@ -69,8 +69,8 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `physics_api` | physics | Raw simulation exports on Wasm, enabled by the physics SDK |
 | `gameplay` | physics | Player movement, projectiles, simple actions, scoring, event flags and goals |
 | `levels` | scene, geometry | SCWORLD v1 encoding, validation and loading |
-| `models` | levels | Static OBJ and binary glTF geometry import |
-| `animation` | geometry | Skeletons, playback, blending, CPU skinning |
+| `models` | levels | [OBJ and binary glTF](models.md) import, including animated GLB when combined with `animation` |
+| `animation` | geometry | [Skeletons, playback, blending, CPU skinning and IK](animation.md). Add `constraints` for foot planting and ragdolls |
 | `audio` | — | Procedural stereo mixer. Player integration is enabled when the host is present |
 | `terrain` | scene, geometry | Height fields, brushes, adaptive landscape geometry |
 | `flora` | terrain | Procedural plant geometry and deterministic scatter |
