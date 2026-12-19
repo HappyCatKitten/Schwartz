@@ -1,0 +1,8 @@
+[game]
+title = "Beacon Pier"
+level = "pier.scw"
+objective = "Press E at the beacon, collect the cell and cross the gate."
+
+[engine]
+modules = ["gameplay", "water", "shadows", "skies", "textures", "flora", "scans",
+           "audio", "indirect", "volumetrics", "reflections", "bloom", "taa", "particles"]

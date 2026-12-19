@@ -1,0 +1,122 @@
+[package]
+name = "schwartz"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# Cargo builds a normal Rust library with feature-specific filenames.
+# build.py asks for a cdylib only when exporting a WebAssembly product.
+[features]
+# Library consumers start with pure math and noise. The standalone player
+# and the showcase request all their own dependencies explicitly.
+default = []
+showcase = ["renderer", "gameplay", "worlds", "levels", "models", "audio", "wildlife", "textures", "skies", "water", "shadows", "indirect", "bloom", "particles", "reflections", "taa", "volumetrics"]
+lifecycle = []
+geometry = []
+culling = []
+clusters = ["geometry", "culling"]
+occlusion = ["renderer"]
+partition = ["scene"]
+virtual_geometry = ["renderer", "clusters"]
+radiance = ["renderer"]
+shadow_pages = ["shadows"]
+scene = []
+terrain = ["scene", "geometry"]
+physics = ["scene"]
+physics_api = ["physics"]
+gameplay = ["physics"]
+audio = []
+animation = ["geometry"]
+levels = ["scene", "geometry"]
+models = ["levels"]
+flora = ["terrain"]
+scans = ["geometry"]
+worlds = ["terrain", "flora", "scans"]
+wildlife = ["animation", "worlds"]
+renderer = ["scene", "geometry", "culling"]
+textures = ["renderer"]
+finishes = ["renderer"]
+skies = ["renderer"]
+water = ["renderer"]
+shadows = ["renderer"]
+indirect = ["renderer"]
+bloom = ["renderer"]
+particles = ["renderer"]
+reflections = ["renderer"]
+taa = ["renderer"]
+upscale = ["taa"]
+volumetrics = ["renderer"]
+desktop = ["renderer"]
+mesh_replay = ["desktop"]
+
+[[example]]
+name = "relay_bench"
+required-features = ["mesh_replay"]
+
+[[bin]]
+name = "schwartz-player"
+path = "native/main.rs"
+required-features = ["desktop"]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+panic = "abort"
+
+[profile.dev]
+opt-level = 1
+
+[profile.small]
+inherits = "release"
+opt-level = "s"
+lto = true
+
+[[example]]
+name = "gpu_bench"
+required-features = ["desktop"]
+[[example]]
+name = "first_world"
+required-features = ["levels", "terrain", "gameplay", "flora"]
+
+[[example]]
+name = "reflections"
+required-features = ["levels", "terrain"]
+
+[[example]]
+name = "contacts_bench"
+required-features = ["physics", "renderer", "worlds"]
+
+[[example]]
+name = "visibility_bench"
+required-features = ["renderer", "worlds"]
+[[example]]
+name = "animate"
+required-features = ["animation"]
+
+[[example]]
+name = "mini"
+required-features = ["levels", "gameplay"]
+
+[[example]]
+name = "boot"
+required-features = ["lifecycle", "physics"]
+[[example]]
+name = "cluster_bench"
+required-features = ["clusters"]
+[[example]]
+name="radiance_gallery"
+required-features=["levels","radiance"]
+[[example]]
+name="windward"
+required-features=["clusters","levels"]
+[[example]]
+name="sundial"
+required-features=["levels"]
+[[example]]
+name="slipstream"
+required-features=["levels"]
+[[example]]
+name="meridian"
+required-features=["partition","levels"]

@@ -1,0 +1,799 @@
+//! Deferred HDR renderer and pass scheduling.
+use crate::gpu::{self, Frame, Light};
+use crate::math::*;
+use crate::scene::{
+    field::*,
+    kind::{CHARGE, GATE, LAMP, POINT, PYLON},
+    sunlight, Actor, Camera, Scene, Settings, MAX_LIGHTS, PULSE,
+};
+use crate::visibility::{List, View, Visibility};
+
+mod lights;
+
+const GEOMETRY: u32 = 1;
+const SHADOW: u32 = 2;
+const LIGHTING: u32 = 3;
+const INDIRECT: u32 = 4;
+const SCATTER: u32 = 5;
+const COMPOSE: u32 = 6;
+const TEMPORAL: u32 = 7;
+const BLUR: u32 = 8;
+const PRESENT: u32 = 9;
+const TERRAIN_PASS: u32 = 10;
+const SOLID_PASS: u32 = 11;
+const PLANT_PASS: u32 = 12;
+const PARTICLES: u32 = 13;
+
+macro_rules! shader {
+    ($file:literal) => {
+        include_str!(concat!(env!("OUT_DIR"), "/", $file))
+    };
+}
+
+fn setup_programs() {
+    let common = shader!("frame.glsl");
+    let sky = [
+        #[cfg(feature = "worlds")]
+        shader!("aurora.glsl"),
+        "\n",
+        #[cfg(feature = "shadow_pages")]
+        shader!("shadow_pages.glsl"),
+        shader!("environment.glsl"),
+        #[cfg(feature = "radiance")]
+        shader!("radiance.glsl"),
+    ]
+    .concat();
+    let environment = sky.as_str();
+    let screen = [common, shader!("screen.vert")].concat();
+    #[cfg(feature = "particles")]
+    gpu::program(
+        PARTICLES,
+        &[common, shader!("particles.vert")].concat(),
+        &[common, shader!("particles.frag")].concat(),
+    );
+    let mesh = shader!("mesh.vert");
+    let material = shader!("geometry.frag");
+    let geometry = |id, variant: &str| {
+        gpu::program(
+            id,
+            &[variant, common, mesh].concat(),
+            &[variant, common, material].concat(),
+        );
+    };
+    #[cfg(feature = "water")]
+    geometry(GEOMETRY, "#define MIRROR_PASS\n");
+    #[cfg(feature = "terrain")]
+    geometry(TERRAIN_PASS, "#define LAND_ONLY\n");
+    geometry(SOLID_PASS, "#define SOLID_ONLY\n");
+    #[cfg(feature = "flora")]
+    geometry(PLANT_PASS, "#define PLANT_ONLY\n");
+    #[cfg(feature = "shadows")]
+    gpu::program(
+        SHADOW,
+        &["#define SHADOW_PASS\n", common, mesh].concat(),
+        &[common, shader!("shadow.frag")].concat(),
+    );
+    for (id, extra, src) in [
+        (LIGHTING, environment, shader!("lighting.frag")),
+        #[cfg(feature = "indirect")]
+        (INDIRECT, "", shader!("indirect.frag")),
+        #[cfg(feature = "volumetrics")]
+        (SCATTER, environment, shader!("scatter.frag")),
+        (COMPOSE, environment, shader!("composite.frag")),
+        #[cfg(all(feature = "taa", not(feature = "upscale")))]
+        (TEMPORAL, "", shader!("temporal.frag")),
+        #[cfg(feature = "upscale")]
+        (TEMPORAL, "", shader!("upscale.frag")),
+        #[cfg(feature = "bloom")]
+        (BLUR, "", shader!("bloom.frag")),
+        (PRESENT, "", shader!("present.frag")),
+    ] {
+        gpu::program(id, &screen, &[common, extra, src].concat());
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Options {
+    pub width: u32,
+    pub height: u32,
+    pub quality: u32,
+    pub debug: u32,
+    pub selected: u32,
+    pub grid: bool,
+    pub taa: bool,
+    pub cursor: [f32; 4],
+}
+impl Default for Options {
+    fn default() -> Self {
+        Self {
+            width: 1280,
+            height: 720,
+            quality: 1,
+            debug: 0,
+            selected: 0,
+            grid: false,
+            taa: true,
+            cursor: [0.; 4],
+        }
+    }
+}
+#[derive(Default, Clone, Copy)]
+pub struct Stats {
+    pub draws: u32,
+    pub triangles: u32,
+    pub visible: u32,
+    pub objects: u32,
+    pub main_triangles: u32,
+    pub passes: u32,
+    pub width: u32,
+    pub height: u32,
+}
+/// Immutable scene data submitted once per rendered frame. Empty transform
+/// and visibility slices leave the authored actor poses intact.
+pub struct RenderInput<'a> {
+    pub settings: &'a Settings,
+    pub actors: &'a [Actor],
+    pub camera: &'a Camera,
+    pub time: f32,
+    pub transforms: &'a [(V3, Quat)],
+    pub hidden: &'a [bool],
+    pub options: Options,
+}
+
+pub struct Renderer {
+    pub visibility: Visibility,
+    #[cfg(feature = "radiance")]
+    pub radiance: crate::radiance::Field,
+    #[cfg(feature = "shadow_pages")]
+    pub pages: crate::shadow_pages::ShadowPages,
+    #[cfg(feature = "shadow_pages")]
+    pub pages_enabled: bool,
+    #[cfg(feature = "upscale")]
+    scale: u32,
+    #[cfg(feature = "upscale")]
+    pub display: [u32; 2],
+    #[cfg(feature = "upscale")]
+    pub motion: crate::motion::History,
+    pub aurora: bool,
+    #[cfg(feature = "wildlife")]
+    flock: Option<crate::animation::Flock>,
+    prev: M4,
+    pub size: [u32; 3],
+    pub stats: Stats,
+    pub reset: bool,
+    pub invalidate_sun: bool,
+    index: u32,
+    last_shadow: [M4; 2],
+    last_update: [u32; 2],
+    mirror_pose: [f32; 6],
+    mirror_frame: u32,
+    mirror_valid: bool,
+    splashes: [[f32; 4]; crate::scene::SPLASH_COUNT],
+    splash_count: usize,
+}
+fn sun_camera(eye: V3, sun: V3, r: f32, depth: f32, res: f32) -> M4 {
+    let right = (if sun.y.abs() > 0.998 { Z } else { Y }).cross(sun).norm();
+    let up = sun.cross(right);
+    // Move the projection in integral blocks of texels. The depth map is
+    // independent of the view camera while its coverage still fits.
+    let texel = 2. * r / res * (res / 16.).round();
+    let snap = |x: f32, unit: f32| (x / unit).round() * unit;
+    let center = right * snap(right.dot(eye), texel)
+        + up * snap(up.dot(eye), texel)
+        + sun * snap(sun.dot(eye), r * 0.5);
+    M4::ortho(r, depth) * M4::view(center, right, up, sun)
+}
+fn local_lights(
+    frame: &mut Frame,
+    actors: &[Actor],
+    transforms: &[(V3, Quat)],
+    hidden: &[bool],
+    time: f32,
+) {
+    // Fixed-capacity min heap keyed by projected influence. A level may
+    // have thousands of emissive pieces. Prioritize actual nearby lights
+    // without sorting or allocating the whole scene for each view.
+    let mut count = 0;
+    let eye = V3::from(&frame.eye);
+    let mut weights = [0.; MAX_LIGHTS];
+    for (i, a) in actors.iter().enumerate() {
+        if !a.is_visible() || hidden.get(i) == Some(&true) || a.mat.glow <= 0. {
+            continue;
+        }
+        let (p, q) = transforms
+            .get(i)
+            .copied()
+            .unwrap_or_else(|| (a.pos, Quat::euler(a.rot)));
+        let pulse = if transforms.is_empty() && a.action == PULSE {
+            1. + (a.speed * time + a.phase).sin() * a.amplitude.clamp(0., 1.)
+        } else {
+            1.
+        };
+        let (pos, color, energy, range) = match a.kind {
+            POINT => (p, a.mat.color, a.mat.glow, a.range),
+            LAMP => (
+                p + q.rotate(Y * 0.84 * a.size.y),
+                a.mat.color,
+                a.mat.glow * 2.,
+                a.range,
+            ),
+            CHARGE => (p, a.mat.color, a.mat.glow * 0.89, a.range * 1.6),
+            PYLON => (
+                p + q.rotate(Y * 0.713 * a.size.y),
+                v(1., 0.46, 0.12),
+                a.mat.glow * 2.7,
+                a.range,
+            ),
+            GATE => (
+                p - q.rotate(Y * 0.27 * a.size.y),
+                v(1., 0.365, 0.094),
+                a.mat.glow * 13.,
+                a.size.x * 0.52,
+            ),
+            _ => (p, a.mat.color, a.mat.glow * 2., a.range),
+        };
+        let reach = range * range;
+        let weight = energy * reach / (0.1 + reach + (pos - eye).len2());
+        if weight < 0.0002 || (count == MAX_LIGHTS && weight <= weights[0]) {
+            continue;
+        }
+        let mut slot;
+        if count < MAX_LIGHTS {
+            slot = count;
+            count += 1;
+            while slot > 0 {
+                let parent = (slot - 1) / 2;
+                if weights[parent] <= weight {
+                    break;
+                }
+                weights[slot] = weights[parent];
+                frame.lights[slot] = frame.lights[parent];
+                slot = parent;
+            }
+        } else {
+            slot = 0;
+            while slot * 2 + 1 < count {
+                let left = slot * 2 + 1;
+                let next = if left + 1 < count && weights[left + 1] < weights[left] {
+                    left + 1
+                } else {
+                    left
+                };
+                if weight <= weights[next] {
+                    break;
+                }
+                weights[slot] = weights[next];
+                frame.lights[slot] = frame.lights[next];
+                slot = next;
+            }
+        }
+        weights[slot] = weight;
+        frame.lights[slot] = Light {
+            pos_radius: pos.with(range),
+            power: ((color * color) * (energy * pulse)).with(0.),
+        };
+    }
+    frame.options[2] = count as f32;
+}
+impl Renderer {
+    pub fn new(scene: &mut Scene) -> Self {
+        setup_programs();
+        let mut visibility = Visibility::new();
+        visibility.update_ground(scene);
+        visibility.scatter(scene);
+        #[cfg(feature = "radiance")]
+        let radiance = {
+            let mut field = crate::radiance::Field::new(scene);
+            field.set_environment(&visibility.environment);
+            field
+        };
+        Self {
+            #[cfg(feature = "radiance")]
+            radiance,
+            #[cfg(feature = "shadow_pages")]
+            pages: Default::default(),
+            #[cfg(feature = "shadow_pages")]
+            pages_enabled: true,
+            #[cfg(feature = "upscale")]
+            scale: 75,
+            #[cfg(feature = "upscale")]
+            display: [0, 0],
+            #[cfg(feature = "upscale")]
+            motion: Default::default(),
+            visibility,
+            aurora: scene.preset == Some(4),
+            #[cfg(feature = "wildlife")]
+            flock: (scene.preset == Some(0)).then(crate::animation::Flock::new),
+            prev: M4::IDENTITY,
+            size: [0; 3],
+            stats: Stats::default(),
+            reset: true,
+            invalidate_sun: true,
+            index: 0,
+            last_shadow: [M4::IDENTITY; 2],
+            last_update: [0; 2],
+            mirror_pose: [0.; 6],
+            mirror_frame: 0,
+            mirror_valid: false,
+            splashes: Default::default(),
+            splash_count: 0,
+        }
+    }
+    #[cfg(feature = "gameplay")]
+    pub fn impacts(&mut self, game: Option<&crate::runtime::Game>) {
+        self.splash_count = 0;
+        if !cfg!(any(feature = "water", feature = "particles")) {
+            return;
+        }
+        if let Some(game) = game {
+            for &[x, z, t, strength] in &game.splashes {
+                let age = game.state.time - t;
+                if strength > 0. && (0.0..3.2).contains(&age) {
+                    self.splashes[self.splash_count] = [x, z, age, strength];
+                    self.splash_count += 1;
+                }
+            }
+        }
+    }
+    /// Restart the jitter sequence and all amortized refresh intervals.
+    pub fn rewind(&mut self) {
+        #[cfg(feature = "radiance")]
+        self.radiance.rewind();
+        #[cfg(feature = "shadow_pages")]
+        self.pages.invalidate();
+        self.index = 0;
+        self.mirror_valid = false;
+        self.last_update = [0; 2];
+        self.invalidate();
+    }
+    pub fn invalidate(&mut self) {
+        self.invalidate_sun = true;
+        self.reset = true;
+    }
+    pub fn update_scene(&mut self, scene: &mut Scene, scatter: bool) {
+        self.aurora = scene.preset == Some(4);
+        #[cfg(feature = "wildlife")]
+        if scene.preset == Some(0) {
+            self.flock.get_or_insert_with(crate::animation::Flock::new);
+        } else {
+            self.flock = None;
+        }
+        self.visibility.update_ground(scene);
+        #[cfg(feature = "radiance")]
+        self.radiance.set_scene(scene);
+        if scatter {
+            self.visibility.scatter(scene);
+        }
+        #[cfg(feature = "radiance")]
+        self.radiance.set_environment(&self.visibility.environment);
+        self.invalidate();
+    }
+    /// Percent of the output dimensions to shade. History remains at display resolution.
+    #[cfg(feature = "upscale")]
+    pub fn set_scale(&mut self, percent: u32) {
+        let s = percent.clamp(50, 100);
+        if self.scale != s {
+            self.scale = s;
+            self.reset = true;
+        }
+    }
+    #[cfg(feature = "upscale")]
+    pub fn scale(&self) -> u32 {
+        self.scale
+    }
+    fn targets(&mut self, w: u32, h: u32, quality: u32, shadow: u32) {
+        if self.size == [w, h, quality] {
+            return;
+        }
+        self.size = [w, h, quality];
+        self.invalidate();
+        if cfg!(feature = "shadows") {
+            gpu::target(4, shadow, shadow, gpu::SHADOW);
+            gpu::target(5, shadow, shadow, gpu::SHADOW);
+            gpu::target(20, shadow / 2, shadow / 2, gpu::SHADOW);
+        }
+        #[cfg(feature = "shadow_pages")]
+        {
+            let atlas = crate::shadow_pages::atlas_size(quality);
+            gpu::target(27, atlas, atlas, gpu::SHADOW);
+        }
+        gpu::target(6, w, h, gpu::G_BUFFER);
+        gpu::target(11, w, h, gpu::COLOR);
+        gpu::target(19, w, h, gpu::COLOR);
+        if cfg!(feature = "taa") {
+            #[cfg(feature = "upscale")]
+            let [w, h] = self.display;
+            gpu::target(17, w, h, gpu::COLOR);
+            gpu::target(18, w, h, gpu::COLOR);
+        }
+        if cfg!(feature = "indirect") {
+            gpu::target(10, w / 2, h / 2, gpu::COLOR);
+        }
+        if cfg!(feature = "volumetrics") {
+            gpu::target(13, w / 4, h / 4, gpu::COLOR);
+        }
+        if cfg!(feature = "bloom") {
+            for id in [14, 15, 16] {
+                gpu::target(id, w / 4, h / 4, gpu::COLOR);
+            }
+        }
+        if cfg!(feature = "water") {
+            let div = [4, 3, 2, 2][quality as usize];
+            gpu::target(21, w / div, h / div, gpu::COLOR);
+            gpu::target(22, w / div, h / div, gpu::G_BUFFER);
+        }
+    }
+    fn draw(&mut self, program: u32, target: u32, flags: u32, param: f32, list: &List) {
+        gpu::pass(program, target, flags | gpu::GEOMETRY, [param, 0., 0., 0.]);
+        gpu::draws(&list.calls);
+        self.stats.triangles += list.triangles;
+        self.stats.draws += list.calls.len() as u32;
+        self.stats.passes += 1;
+    }
+    fn main_geometry(&mut self, list: &List) {
+        // Solid geometry writes depth before the terrain and cutout plants.
+        // Specializing the material paths avoids running the large triplanar
+        // shader for thousands of tiny leaves and allows early depth rejection.
+        let mut flags = gpu::GEOMETRY;
+        for (program, draws) in [
+            (SOLID_PASS, &list.calls[list.terrain_end..list.plant_start]),
+            (TERRAIN_PASS, &list.calls[..list.terrain_end]),
+            (PLANT_PASS, &list.calls[list.plant_start..]),
+        ] {
+            if !draws.is_empty() {
+                gpu::pass(program, 6, flags, [0.; 4]);
+                gpu::draws(draws);
+                flags |= gpu::PRESERVE;
+            }
+        }
+        if flags == gpu::GEOMETRY {
+            gpu::pass(SOLID_PASS, 6, flags, [0.; 4]);
+        }
+        self.stats.triangles += list.triangles;
+        self.stats.draws += list.calls.len() as u32;
+        self.stats.passes += 1;
+    }
+    fn screen(&mut self, program: u32, target: u32, x: f32, y: f32) {
+        let flags = if program == LIGHTING && x > 0.5 {
+            gpu::MIRROR
+        } else {
+            0
+        };
+        gpu::pass(program, target, flags, [x, y, 0., 0.]);
+        self.stats.draws += 1;
+        self.stats.passes += 1;
+    }
+    pub fn render(&mut self, frame: RenderInput<'_>, prepare: impl FnOnce(&mut Visibility)) {
+        let RenderInput {
+            settings: s,
+            actors,
+            camera,
+            time,
+            transforms,
+            hidden,
+            options: o,
+        } = frame;
+        let q = o.quality.min(3);
+        let width = (o.width.clamp(16, 8192) + 1) & !1;
+        let height = (o.height.clamp(16, 8192) + 1) & !1;
+        let shadow = [1024, 1536, 2048, 3072][q as usize];
+        #[cfg(feature = "upscale")]
+        let (width, height) = {
+            if self.display != [width, height] {
+                self.display = [width, height];
+                self.size = [0; 3];
+            }
+            let scaled = |n: u32| ((n * self.scale + 100) / 200 * 2).max(16);
+            (scaled(width), scaled(height))
+        };
+        self.targets(width, height, q, shadow);
+        let (w, h) = (width as f32, height as f32);
+        let sun = sunlight(s);
+        let eye = camera.pos;
+        #[cfg(not(feature = "upscale"))]
+        let jitters = [
+            [0., -0.166667],
+            [-0.25, 0.166667],
+            [0.25, -0.388889],
+            [-0.375, -0.055556],
+            [0.125, 0.277778],
+            [-0.125, -0.277778],
+            [0.375, 0.055556],
+            [-0.4375, 0.388889],
+        ];
+        // Eight equally spaced strata on each axis, paired with a coprime
+        // stride and ordered so consecutive jitter samples are separated.
+        #[cfg(feature = "upscale")]
+        let jitters = [
+            [0.0625, -0.1875],
+            [-0.3125, 0.4375],
+            [0.3125, -0.4375],
+            [-0.0625, 0.1875],
+            [0.4375, 0.0625],
+            [-0.1875, -0.3125],
+            [0.1875, 0.3125],
+            [-0.4375, -0.0625],
+        ];
+        let j = jitters[self.index as usize % jitters.len()];
+        let jitter = if cfg!(feature = "taa") && o.taa {
+            [j[0] * 2. / w, j[1] * 2. / h]
+        } else {
+            [0., 0.]
+        };
+        #[cfg(feature = "upscale")]
+        let aspect = self.display[0] as f32 / self.display[1] as f32;
+        #[cfg(not(feature = "upscale"))]
+        let aspect = w / h;
+        let (clip, world) = camera.matrices(aspect, jitter);
+        let ahead = -camera.axes()[2];
+        let near = if cfg!(feature = "shadows") {
+            sun_camera(eye + ahead * 14., sun, 38., 160., shadow as f32)
+        } else {
+            M4::IDENTITY
+        };
+        let far = if cfg!(feature = "shadows") {
+            sun_camera(eye + ahead * 52., sun, 154., 360., shadow as f32)
+        } else {
+            M4::IDENTITY
+        };
+        let water = if cfg!(feature = "water") {
+            s[WATER_ON]
+        } else {
+            0.
+        };
+        let reflect = water > 0.5 && q > 0 && eye.y > s[WATER] && ahead.y < 0.82;
+        #[cfg(feature = "upscale")]
+        if self.motion.camera(*camera, o.taa) {
+            self.reset = true;
+        }
+        let history = if self.reset || !o.taa { 0. } else { 0.875 };
+        let mut frame = Frame {
+            clip,
+            world,
+            previous: self.prev,
+            shadow0: near,
+            shadow1: far,
+            eye: eye.with(time),
+            sun: sun.with(s[SUN_POWER] * smooth(-0.02, 0.095, sun.y)),
+            sunlight: ONE
+                .lerp(v(1., 0.714, 0.441), s[SUN_WARMTH])
+                .with(s[AMBIENT]),
+            sky: [s[SKY], s[CLOUDS], s[WIND], 1.],
+            air: [s[FOG], s[FOG_HEIGHT], s[HAZE], s[MIST]],
+            lake: [s[WATER], s[WAVES], water, reflect as u32 as f32],
+            water_color: [s[WATER_RED], s[WATER_GREEN], s[WATER_BLUE], s[MOTES]],
+            grade: [s[EXPOSURE], s[CONTRAST], s[SATURATION], s[VIGNETTE]],
+            lens: [s[BLOOM], s[SHARPEN], history, 0.],
+            effects: [s[AO], s[BOUNCE], s[SHAFTS], s[SNOW]],
+            size: [w, h, 1. / w, 1. / h],
+            #[cfg(feature = "upscale")]
+            resolve: [
+                1. / self.display[0] as f32,
+                1. / self.display[1] as f32,
+                jitter[0] * 0.5,
+                jitter[1] * 0.5,
+            ],
+            options: [q as f32, s[TERRAIN], 0., (self.index % 1024) as f32],
+            debug: [
+                o.debug as f32,
+                o.selected as f32,
+                o.grid as u32 as f32,
+                shadow as f32,
+            ],
+            focus: [
+                s[FOCUS],
+                s[APERTURE],
+                self.splash_count as f32,
+                self.aurora as u32 as f32,
+            ],
+            cursor: o.cursor,
+            splashes: self.splashes,
+            ..Frame::default()
+        };
+        local_lights(&mut frame, actors, transforms, hidden, time);
+        lights::bin(&mut frame);
+        #[cfg(feature = "radiance")]
+        {
+            self.radiance.update(actors, transforms, hidden, &mut frame);
+            if let Some((w, h, bytes)) = self.radiance.upload() {
+                gpu::upload_rgba8(26, w, h, bytes);
+            }
+        }
+        self.visibility.begin(actors, transforms, hidden);
+        #[cfg(feature = "wildlife")]
+        if let Some(flock) = self.flock.as_mut() {
+            for (slot, mesh, transforms) in flock.sample(time, eye) {
+                self.visibility.skinned(
+                    356 + slot,
+                    mesh,
+                    transforms,
+                    crate::scene::Surface::default(),
+                    60004,
+                );
+            }
+        }
+        prepare(&mut self.visibility);
+        #[cfg(feature = "shadows")]
+        {
+            self.invalidate_sun |= self.visibility.casters_changed();
+        }
+        #[cfg(feature = "virtual_geometry")]
+        {
+            self.visibility.virtual_geometry.height = height;
+        }
+        // A stationary camera has a stationary culling frustum. Widen it by
+        // one pixel to include all sample offsets in the jitter sequence.
+        let mut visible_clip = clip;
+        if cfg!(feature = "taa") && o.taa {
+            for i in [0, 4, 8, 12] {
+                let z = clip.0[i + 3];
+                visible_clip.0[i] = (clip.0[i] + jitter[0] * z) / (1. + 2. / w);
+                visible_clip.0[i + 1] = (clip.0[i + 1] + jitter[1] * z) / (1. + 2. / h);
+            }
+        }
+        let primary = self.visibility.collect(visible_clip, View::Primary, eye, q);
+        #[cfg(feature = "upscale")]
+        self.motion
+            .prepare(&mut self.visibility.instances, &mut frame);
+        #[cfg(feature = "shadow_pages")]
+        let mut page_jobs = Vec::new();
+        #[cfg(feature = "shadow_pages")]
+        if self.pages_enabled {
+            for job in self.pages.plan(camera, &mut frame, self.invalidate_sun) {
+                let list = self.visibility.collect(job.clip, View::SunNear, eye, q);
+                self.pages.track_wind(&job, &list);
+                page_jobs.push((job, list));
+            }
+        } else {
+            self.pages.invalidate();
+        }
+        let mut shadows = [None, None];
+        if cfg!(feature = "shadows") {
+            for (i, (mat, view)) in [(near, View::SunNear), (far, View::SunFar)]
+                .into_iter()
+                .enumerate()
+            {
+                let period = if i == 0 && s[WIND] > 0. {
+                    [18, 13, 9, 5][q as usize]
+                } else {
+                    u32::MAX
+                };
+                if self.invalidate_sun
+                    || self.last_shadow[i] != mat
+                    || self.index.wrapping_sub(self.last_update[i]) >= period
+                {
+                    shadows[i] = Some(self.visibility.collect(mat, view, eye, q));
+                    self.last_shadow[i] = mat;
+                    self.last_update[i] = self.index;
+                }
+            }
+        }
+        // Moving platforms, pickups and projectiles update independently of
+        // the cached terrain/foliage cascades. No depth copy is necessary.
+        let moving = if cfg!(feature = "shadows") {
+            self.visibility.collect(near, View::MovingShadow, eye, q)
+        } else {
+            List::empty()
+        };
+        frame.lens[3] = (!moving.calls.is_empty()) as u32 as f32;
+        let pose = camera.encode();
+        let refresh = !self.mirror_valid
+            || self.reset
+            || self.mirror_pose != pose
+            || self.index.wrapping_sub(self.mirror_frame) >= [1, 5, 3, 1][q as usize];
+        self.mirror_valid = reflect;
+        let mirror = if reflect && refresh {
+            self.mirror_pose = pose;
+            self.mirror_frame = self.index;
+            let flip = M4::basis(X, -Y, Z, Y * (2. * s[WATER]));
+            Some(
+                self.visibility
+                    .collect(clip * flip, View::Reflection, eye, q),
+            )
+        } else {
+            None
+        };
+        self.stats = Stats {
+            visible: primary.visible,
+            objects: self.visibility.total,
+            main_triangles: primary.triangles,
+            width,
+            height,
+            ..Stats::default()
+        };
+        gpu::submit(&frame, &self.visibility.instances);
+        for (i, list) in shadows.iter().enumerate() {
+            if let Some(draws) = list {
+                self.draw(SHADOW, 4 + i as u32, gpu::DEPTH_ONLY, i as f32, draws);
+            }
+        }
+        if !moving.calls.is_empty() {
+            self.draw(SHADOW, 20, gpu::DEPTH_ONLY, 0., &moving);
+        }
+        #[cfg(feature = "shadow_pages")]
+        for (job, list) in page_jobs {
+            gpu::pass(SHADOW, 27, gpu::GEOMETRY | gpu::DEPTH_ONLY, job.param);
+            gpu::draws(&list.calls);
+            self.stats.triangles += list.triangles;
+            self.stats.draws += list.calls.len() as u32;
+            self.stats.passes += 1;
+        }
+        if let Some(mirror) = mirror {
+            self.draw(GEOMETRY, 22, gpu::MIRROR, 1., &mirror);
+            self.screen(LIGHTING, 21, 1., 0.);
+        }
+        self.main_geometry(&primary);
+        self.screen(LIGHTING, 11, 0., 0.);
+        if cfg!(feature = "indirect") && (s[AO] > 0. || s[BOUNCE] > 0.) {
+            self.screen(INDIRECT, 10, 0., 0.);
+        }
+        if cfg!(feature = "volumetrics") && (s[SHAFTS] > 0. || s[MIST] > 0.) {
+            self.screen(SCATTER, 13, 0., 0.);
+        }
+        self.screen(COMPOSE, 19, 0., 0.);
+        let motes = if s[MOTES] > 0. && q > 0 {
+            [0, 180, 360, 600][q as usize]
+        } else {
+            0
+        };
+        let particles = motes + 28 * self.splash_count;
+        if cfg!(feature = "particles") && particles > 0 && o.debug == 0 {
+            gpu::pass(
+                PARTICLES,
+                19,
+                gpu::BLEND,
+                [(6 * particles) as f32, motes as f32, 0., 0.],
+            );
+            self.stats.passes += 1;
+            self.stats.draws += 1;
+            self.stats.triangles += (particles * 2) as u32;
+        }
+        let current = if cfg!(feature = "taa") {
+            let current = 17 + self.index % 2;
+            self.screen(TEMPORAL, current, (35 - current) as f32, 0.);
+            current
+        } else {
+            19
+        };
+        if cfg!(feature = "bloom") && s[BLOOM] > 0. {
+            self.screen(BLUR, 14, current as f32, 0.);
+            self.screen(BLUR, 15, 14., 1.);
+            self.screen(BLUR, 16, 15., 2.);
+        }
+        self.screen(PRESENT, 0, current as f32, 0.);
+        gpu::finish();
+        // Upscaled histories live in a stable output grid. The classic TAA
+        // path instead stores the previous jittered projection.
+        #[cfg(feature = "upscale")]
+        {
+            self.prev = camera.matrices(aspect, [0., 0.]).0;
+        }
+        #[cfg(not(feature = "upscale"))]
+        {
+            self.prev = clip;
+        }
+        self.reset = false;
+        self.invalidate_sun = false;
+        self.index = self.index.wrapping_add(1);
+    }
+}
+pub fn need_scatter(before: &Settings, after: &Settings) -> bool {
+    [WATER, WATER_ON, FOREST, SCREE, MEADOW]
+        .iter()
+        .any(|&i| before[i] != after[i])
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn closest_emitters_win_even_in_reverse_order() {
+        let mut f = Frame::default();
+        let objects: Vec<_> = (1..=200)
+            .rev()
+            .map(|i| Actor::new(POINT, X * i as f32))
+            .collect();
+        local_lights(&mut f, &objects, &[], &[], 0.);
+        let mut xs: Vec<_> = f.lights.iter().map(|l| l.pos_radius[0] as i32).collect();
+        xs.sort_unstable();
+        assert_eq!(xs, (1..=MAX_LIGHTS as i32).collect::<Vec<_>>());
+    }
+}

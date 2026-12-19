@@ -1,0 +1,529 @@
+//! Single-threaded WebAssembly ABI. A reusable transfer buffer avoids
+//! allocating JS wrapper objects for every actor on every frame.
+use crate::engine::{benchmark_pose, Engine};
+use crate::math::*;
+#[cfg(feature = "gameplay")]
+use crate::player::Input;
+use crate::render::{need_scatter, Options};
+use crate::scene::{field, Actor, Camera, Scene, ACTOR_SIZE, CAMERA_SIZE, MAX_ACTORS, WORLD_SIZE};
+use crate::terrain::Ground;
+#[cfg(feature = "terrain")]
+use crate::terrain::Stroke;
+use std::cell::RefCell;
+
+type Context = Engine;
+thread_local! {
+    static CONTEXT:RefCell<Option<Context>>=const{RefCell::new(None)};
+    static BUFFER:RefCell<Vec<f32>>=const{RefCell::new(Vec::new())};
+    #[cfg(feature="flora")]
+    static ATLAS:RefCell<Vec<u8>>=const{RefCell::new(Vec::new())};
+}
+fn with<R>(f: impl FnOnce(&mut Context) -> R) -> R {
+    CONTEXT.with(|c| f(c.borrow_mut().as_mut().expect("call init first")))
+}
+fn buffer<R>(f: impl FnOnce(&mut Vec<f32>) -> R) -> R {
+    BUFFER.with(|b| f(&mut b.borrow_mut()))
+}
+#[no_mangle]
+pub extern "C" fn transfer(floats: usize) -> *mut f32 {
+    if floats > 24 * 1024 * 1024 {
+        return std::ptr::null_mut();
+    }
+    buffer(|b| {
+        if b.len() < floats {
+            b.resize(floats, 0.);
+        }
+        b.as_mut_ptr()
+    })
+}
+#[cfg(feature = "flora")]
+#[no_mangle]
+pub extern "C" fn foliage() -> *const u8 {
+    ATLAS.with(|store| {
+        let mut b = store.borrow_mut();
+        *b = crate::flora::atlas();
+        b.as_ptr()
+    })
+}
+fn prepare_engine() {
+    // The host uploaded the atlas synchronously. Reuse that allocation for
+    // terrain and scenery and avoid retaining a level-sized transfer area.
+    #[cfg(feature = "flora")]
+    ATLAS.with(|b| *b.borrow_mut() = Vec::new());
+    buffer(|b| {
+        if b.capacity() > MAX_ACTORS * ACTOR_SIZE {
+            *b = Vec::new();
+        }
+    });
+    transfer(256);
+}
+#[no_mangle]
+pub extern "C" fn init(preset: u32) {
+    prepare_engine();
+    CONTEXT.with(|c| *c.borrow_mut() = Some(Engine::new(Scene::new(preset.min(4)))));
+}
+/// A packaged level can be the first call. Build its resources directly,
+/// without constructing and discarding a temporary stage.
+#[cfg(feature = "levels")]
+fn install(level: crate::level::Level) {
+    prepare_engine();
+    CONTEXT.with(|c| {
+        let mut current = c.borrow_mut();
+        if let Some(ctx) = current.as_mut() {
+            level.load_into(ctx);
+        } else {
+            *current = Some(level.into_engine());
+        }
+    });
+}
+#[cfg(feature = "worlds")]
+#[no_mangle]
+pub extern "C" fn preset(kind: u32) {
+    with(|ctx| {
+        ctx.load(Scene::new(kind.min(4)));
+    })
+}
+#[cfg(feature = "levels")]
+#[no_mangle]
+pub extern "C" fn load_level(size: usize) -> u32 {
+    if size > crate::level::MAX_BYTES {
+        return 0;
+    }
+    let level = buffer(|b| {
+        if size > b.len() * 4 {
+            return None;
+        }
+        // The exposed transfer buffer is live and immutable while decoding.
+        let bytes = unsafe { std::slice::from_raw_parts(b.as_ptr().cast::<u8>(), size) };
+        crate::level::Level::decode(bytes).ok()
+    });
+    let Some(level) = level else {
+        return 0;
+    };
+    install(level);
+    1
+}
+#[cfg(feature = "models")]
+#[no_mangle]
+pub extern "C" fn load_model(size: usize, slot: u32, showcase: u32) -> u32 {
+    if size > crate::model::MAX_INPUT_BYTES || slot >= 256 {
+        return 0;
+    }
+    let mesh = buffer(|b| {
+        if size > b.len() * 4 {
+            return None;
+        }
+        // The transfer buffer lives through the synchronous parsing call.
+        let bytes = unsafe { std::slice::from_raw_parts(b.as_ptr().cast::<u8>(), size) };
+        crate::level::read_model(bytes).ok()
+    });
+    let Some(mesh) = mesh else {
+        return 0;
+    };
+    let kind = crate::scene::kind::CUSTOM + slot;
+    if showcase != 0 {
+        let Ok(level) = crate::level::Level::showcase(mesh) else {
+            return 0;
+        };
+        install(level);
+        crate::scene::kind::CUSTOM
+    } else {
+        with(|ctx| {
+            #[cfg(feature = "partition")]
+            if ctx.partition_uses_mesh(slot) {
+                return 0;
+            }
+            ctx.renderer.visibility.custom(kind, &mesh);
+            #[cfg(feature = "radiance")]
+            ctx.renderer.radiance.custom(kind, &mesh);
+            ctx.renderer.invalidate();
+            kind
+        })
+    }
+}
+#[no_mangle]
+pub extern "C" fn read_scene() -> usize {
+    with(|ctx| {
+        buffer(|b| {
+            let scene = &ctx.scene;
+            b.clear();
+            b.extend_from_slice(&scene.settings);
+            b.extend_from_slice(&scene.camera.encode());
+            for actor in &scene.actors {
+                b.extend_from_slice(&actor.encode());
+            }
+            if b.len() < 256 {
+                b.resize(256, 0.);
+            }
+            scene.actors.len()
+        })
+    })
+}
+#[no_mangle]
+pub extern "C" fn make_actor(kind: u32) {
+    buffer(|b| b[..ACTOR_SIZE].copy_from_slice(&Actor::new(kind, ZERO).encode()))
+}
+#[no_mangle]
+pub extern "C" fn set_actors(count: usize) -> u32 {
+    if count > MAX_ACTORS {
+        return 0;
+    }
+    with(|ctx| {
+        buffer(|b| {
+            if ctx.playing() {
+                return 0;
+            }
+            let mut ids = std::collections::BTreeSet::new();
+            let mut actors = Vec::with_capacity(count);
+            if b.len() < count * ACTOR_SIZE {
+                return 0;
+            }
+            for s in b[..count * ACTOR_SIZE].as_chunks::<ACTOR_SIZE>().0 {
+                let Some(actor) = Actor::decode(s) else {
+                    return 0;
+                };
+                if !ctx.renderer.visibility.supports(actor.kind) || !ids.insert(actor.id) {
+                    return 0;
+                }
+                actors.push(actor);
+            }
+            #[cfg(feature = "upscale")]
+            let reset = ctx.scene.actors.len() != actors.len()
+                || ctx.scene.actors.iter().zip(&actors).any(|(a, b)| {
+                    a.id != b.id || a.kind != b.kind || a.flags != b.flags || a.mat != b.mat
+                });
+            #[cfg(not(feature = "upscale"))]
+            let reset = true;
+            ctx.scene.actors = actors;
+            ctx.renderer.reset |= reset;
+            1
+        })
+    })
+}
+#[no_mangle]
+pub extern "C" fn set_actor(index: usize) -> u32 {
+    with(|ctx| {
+        buffer(|b| {
+            if ctx.playing() {
+                return 0;
+            }
+            let Some(actor) = Actor::decode(b) else {
+                return 0;
+            };
+            if !ctx.renderer.visibility.supports(actor.kind)
+                || ctx
+                    .scene
+                    .actors
+                    .iter()
+                    .enumerate()
+                    .any(|(i, a)| i != index && a.id == actor.id)
+            {
+                return 0;
+            }
+            let Some(a) = ctx.scene.actors.get_mut(index) else {
+                return 0;
+            };
+            #[cfg(feature = "upscale")]
+            let reset = a.id != actor.id
+                || a.kind != actor.kind
+                || a.flags != actor.flags
+                || a.mat != actor.mat;
+            #[cfg(not(feature = "upscale"))]
+            let reset = true;
+            *a = actor;
+            ctx.renderer.reset |= reset;
+            1
+        })
+    })
+}
+#[no_mangle]
+pub extern "C" fn settings() -> u32 {
+    with(|ctx| {
+        buffer(|b| {
+            if b.len() < WORLD_SIZE
+                || b[..WORLD_SIZE]
+                    .iter()
+                    .any(|a| !a.is_finite() || a.abs() > 100000.)
+            {
+                return 0;
+            }
+            let old = ctx.scene.settings;
+            if !cfg!(feature = "terrain") && b[field::TERRAIN] < crate::terrain::STAGE as f32 {
+                return 0;
+            }
+            if !cfg!(feature = "water") && b[field::WATER_ON] > 0.5 {
+                return 0;
+            }
+            let playing = ctx.playing();
+            let s = &mut ctx.scene.settings;
+            if playing
+                && [
+                    field::TERRAIN,
+                    field::SEED,
+                    field::WATER,
+                    field::WATER_ON,
+                    field::FOREST,
+                    field::MEADOW,
+                    field::SCREE,
+                ]
+                .iter()
+                .any(|&i| b[i] != s[i])
+            {
+                return 0;
+            }
+            s.copy_from_slice(&b[..WORLD_SIZE]);
+            let kind = (s[field::TERRAIN] as u32).min(3);
+            let seed = s[field::SEED] as u32;
+            let rebuild = kind != ctx.scene.ground.kind || seed != ctx.scene.ground.seed;
+            let scatter = rebuild || need_scatter(&old, s);
+            if rebuild {
+                ctx.scene.ground = Ground::new(kind, seed);
+            }
+            if scatter {
+                ctx.renderer.update_scene(&mut ctx.scene, true);
+            } else if old[field::WIND] != s[field::WIND] {
+                ctx.renderer.invalidate();
+            } else {
+                // Time-of-day changes are tracked directly by the shadow
+                // matrices. Exposure, bloom or fog do not alter caster depth.
+                ctx.renderer.reset = true;
+            }
+            1
+        })
+    })
+}
+#[cfg(feature = "terrain")]
+#[no_mangle]
+pub extern "C" fn paint(count: usize, replace: u32, finish: u32) -> u32 {
+    if count > 16000 {
+        return 0;
+    }
+    with(|ctx| {
+        buffer(|b| {
+            if ctx.playing() || b.len() < count * 6 || !b[..count * 6].iter().all(|n| n.is_finite())
+            {
+                return 0;
+            }
+            let ground = &mut ctx.scene.ground;
+            if replace != 0 {
+                *ground = Ground::new(ground.kind, ground.seed);
+            }
+            for brush in b[..count * 6].as_chunks::<6>().0 {
+                ground.brush(Stroke::from(brush));
+            }
+            ctx.renderer.update_scene(&mut ctx.scene, finish != 0);
+            1
+        })
+    })
+}
+#[no_mangle]
+pub extern "C" fn elevation(x: f32, z: f32) -> f32 {
+    with(|ctx| ctx.scene.ground.height(x, z))
+}
+#[cfg(feature = "terrain")]
+#[no_mangle]
+pub extern "C" fn terrain_ray(x: f32, y: f32, aspect: f32) -> u32 {
+    with(|ctx| {
+        buffer(|b| {
+            let c = &ctx.scene.camera;
+            if let Some(p) = ctx.scene.ground.raycast(c.pos, c.ray(x, y, aspect), 1200.) {
+                b[..3].copy_from_slice(&p.array());
+                1
+            } else {
+                0
+            }
+        })
+    })
+}
+#[no_mangle]
+pub extern "C" fn rewind_effects() {
+    with(Engine::rewind_effects)
+}
+#[no_mangle]
+pub extern "C" fn frame(dt: f32) -> *const f32 {
+    with(|ctx| {
+        buffer(|b| {
+            let options = Options {
+                width: b[0] as u32,
+                height: b[1] as u32,
+                quality: b[2] as u32,
+                debug: b[3] as u32,
+                selected: b[4] as u32,
+                grid: b[5] != 0.,
+                taa: b[6] != 0.,
+                cursor: [b[7], b[8], b[9], b[10]],
+            };
+            ctx.scene.camera = Camera::decode(&b[11..11 + CAMERA_SIZE]);
+            if options.debug != ctx.options.debug || b[17] != 0. {
+                ctx.renderer.reset = true;
+            }
+            ctx.options = options;
+            #[cfg(feature = "gameplay")]
+            {
+                ctx.input = Input::from(&b[18..29]);
+            }
+            if b[29] > 0. {
+                ctx.scene.camera = benchmark_pose(ctx.scene.camera, b[30]);
+            }
+            ctx.tick(dt);
+            #[cfg(feature = "gameplay")]
+            if let Some(game) = &mut ctx.game {
+                if b[31] >= 15. && b[31] <= 110. {
+                    game.player.camera.fov = b[31];
+                }
+            }
+            ctx.draw();
+            ctx.telemetry(b);
+            b.as_ptr()
+        })
+    })
+}
+#[cfg(feature = "gameplay")]
+#[no_mangle]
+pub extern "C" fn waypoint() -> u32 {
+    with(|ctx| {
+        buffer(|b| {
+            let ratio = ctx.options.width as f32 / ctx.options.height.max(1) as f32;
+            let Some(info) = ctx.game.as_ref().and_then(|g| g.waypoint(ratio)) else {
+                return 0;
+            };
+            b[..4].copy_from_slice(&info);
+            1
+        })
+    })
+}
+#[cfg(feature = "gameplay")]
+#[no_mangle]
+pub extern "C" fn play(mode: u32) {
+    with(|ctx| {
+        buffer(|b| {
+            match mode {
+                1 => ctx.start(false),
+                2 => ctx.start(true),
+                3 => ctx.paused = true,
+                4 => ctx.paused = false,
+                _ => ctx.stop(),
+            }
+            ctx.telemetry(b);
+        })
+    })
+}
+#[cfg(feature = "audio")]
+use crate::audio::{Mixer, SoundState};
+#[cfg(feature = "audio")]
+thread_local! {
+    static MIXER:RefCell<Option<Mixer>>=const{RefCell::new(None)};
+}
+#[cfg(feature = "audio")]
+#[no_mangle]
+pub extern "C" fn mixer_init(rate: f32) {
+    MIXER.with(|m| *m.borrow_mut() = Some(Mixer::new(rate)));
+}
+#[cfg(feature = "audio")]
+#[no_mangle]
+pub extern "C" fn mix_audio(samples: usize, events: u32) -> *const f32 {
+    if samples > 16384 {
+        return std::ptr::null();
+    }
+    let mut state = with(|ctx| SoundState::from_engine(ctx));
+    state.events = events;
+    transfer(samples * 2);
+    buffer(|b| {
+        MIXER.with(|m| {
+            if let Some(mixer) = m.borrow_mut().as_mut() {
+                mixer.render(state, &mut b[..samples * 2]);
+            } else {
+                b[..samples * 2].fill(0.);
+            }
+        });
+        b.as_ptr()
+    })
+}
+
+/// Read-only, comma-separated ASCII list. Available before init().
+#[no_mangle]
+pub extern "C" fn modules_ptr() -> *const u8 {
+    crate::MODULES.as_ptr()
+}
+#[no_mangle]
+pub extern "C" fn modules_len() -> usize {
+    crate::MODULES.len()
+}
+#[cfg(feature = "upscale")]
+#[no_mangle]
+pub extern "C" fn set_render_scale(percent: u32) {
+    with(|ctx| ctx.renderer.set_scale(percent));
+}
+#[cfg(feature = "radiance")]
+#[no_mangle]
+pub extern "C" fn set_radiance(enabled: u32) {
+    with(|ctx| {
+        let enable = enabled != 0;
+        if ctx.renderer.radiance.enabled != enable {
+            ctx.renderer.radiance.enabled = enable;
+            ctx.renderer.reset = true;
+        }
+    })
+}
+#[cfg(feature = "shadow_pages")]
+#[no_mangle]
+pub extern "C" fn set_shadow_pages(enabled: u32) {
+    with(|ctx| {
+        let enable = enabled != 0;
+        if ctx.renderer.pages_enabled != enable {
+            ctx.renderer.pages_enabled = enable;
+            ctx.renderer.pages.invalidate();
+            ctx.renderer.reset = true;
+        }
+    })
+}
+#[cfg(any(feature = "shadow_pages", feature = "radiance", feature = "upscale"))]
+#[no_mangle]
+pub extern "C" fn lighting_stats() {
+    with(|ctx| {
+        buffer(|b| {
+            let r = &ctx.renderer;
+            b[..20].fill(0.);
+            b[0] = r.size[0] as f32;
+            b[1] = r.size[1] as f32;
+            #[cfg(feature = "upscale")]
+            {
+                b[2] = r.display[0] as f32;
+                b[3] = r.display[1] as f32;
+                b[4] = r.scale() as f32;
+                let m = &r.motion.stats;
+                b[15..20].copy_from_slice(&[
+                    m.tracked as f32,
+                    m.moving as f32,
+                    m.rejected as f32,
+                    m.history as u8 as f32,
+                    m.cut as u8 as f32,
+                ]);
+            }
+            #[cfg(feature = "shadow_pages")]
+            if r.pages_enabled {
+                let s = &r.pages.stats;
+                b[5..11].copy_from_slice(&[
+                    s.requested as f32,
+                    s.resident as f32,
+                    s.hits as f32,
+                    s.drawn as f32,
+                    s.evicted as f32,
+                    s.refreshed as f32,
+                ]);
+            }
+            #[cfg(feature = "radiance")]
+            if r.radiance.enabled {
+                let s = &r.radiance.stats;
+                b[11..15].copy_from_slice(&[
+                    s.active as f32,
+                    s.occupied as f32,
+                    s.updates as f32,
+                    s.bytes as f32,
+                ]);
+            }
+        })
+    });
+}
+#[cfg(feature = "virtual_geometry")]
+mod geometry;

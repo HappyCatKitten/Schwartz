@@ -1,0 +1,127 @@
+# Choose the engine your game needs
+
+**Start with a game manifest.** A standalone player provides its host and renderer. Schwartz reads your level or model and adds only its required loader and geometry features. Everything else is your choice.
+
+```toml
+[game]
+title = "Highline"
+level = "mini.scw"
+objective = "Collect all three cyan cells, then enter the orange gate."
+
+[engine]
+modules = ["gameplay"]
+```
+
+```sh
+python3 build.py --game games/highline/game.toml --explain
+python3 build.py --game games/highline/game.toml --compact \
+  --out dist/highline.html --sdk dist/highline.mjs --native dist/highline \
+  --report dist/highline.json
+```
+
+The manifest paths are relative to the manifest. Command-line paths are relative to your working directory. Supply `model = "prop.glb"` in place of `level` to view a static model. `--model` or `--level` on the command line replaces the manifest's asset. `--title` and `--objective` override the text.
+
+### What gets included
+
+- `--explain` prints a short path to every module. `--plan` emits JSON. Both work without Rust, make no build and can save the plan with `--report`.
+- `--modules` **replaces** the selection. For example, `--modules gameplay,shadows` keeps the player and adds shadows. To request just the base viewer in a manifest, set `modules = []`. With no module field a level manifest defaults to gameplay and a model manifest defaults to viewing.
+- To enforce a policy, put `exclude = ["textures", "worlds", "audio"]` under `[engine]`. If a level, a directly requested feature or a dependency would add one of these, the build fails and prints a dependency path. Command-line overrides still respect this list.
+- A `.scw` file always needs `levels`. Terrain types with hills, the special mountain range and brush strokes require `terrain`. Authored rock and plant actors require `scans` and `flora` respectively. Custom meshes are already embedded in the level, so loading them needs no model parser. Gameplay, sound, water and visual effects remain opt-in. A graphical player built without `water` disables swimming and splash ambience along with the water surface.
+- A direct `--level` or `--model` without a game file or module selection uses a richer preview preset. Running `build.py` without any selection packages the showcase. These defaults are for the standalone player. Cargo library defaults are empty.
+- `--compact` embeds gzip-compressed Wasm and level data, decoded once by the platform. WebP layers stay in their original form. Omit the flag if the target has no `DecompressionStream`. `--small` changes the compiler optimization goal to size. `--scalar` disables explicit Wasm SIMD. Use `--skip-build` to iterate on the host with an existing matching Wasm binary. It checks the feature set, compiler flags, Rust source, shaders and packed rocks. Rebuild normally after changing the Rust toolchain.
+- `--sdk-only --sdk file.mjs` omits the HTML shell. Specifying a level or model embeds it into the SDK, and `createEngine(canvas)` starts in that asset. Omit the asset for a reusable library. `--native-only --native path` skips Wasm and requires no Wasm target. Native adds `desktop`.
+- `--sdk-only --modules physics --sdk simulation.mjs` uses a standalone, import-free Wasm module. Its `PhysicsWorld.create()` works in a worker or Node with no canvas. To run both a renderer and a separate simulation through the same instance, explicitly request `renderer,physics`, then use `new PhysicsWorld(engine.api)`. A headless SDK and graphical Linux host need separate build commands.
+- Use `--sdk-only --modules audio --sdk audio.mjs` to get only the [standalone mixer](audio.md#standalone-webassembly-mixer). A selection of `audio,physics` provides both `Mixer` and `PhysicsWorld`. These SDKs need no canvas, device, world or audio context at import time. Use `renderer,audio` for the integrated Web Audio player.
+
+### How it works
+
+The [Cargo feature graph](../Cargo.toml) is the source of truth. The [crate root](../src/lib.rs) removes disabled subsystems at compile time. The [build script](../build.rs) specializes the shader sources. The [packager](../build.py) resolves the same graph for JavaScript, the controls and embedded assets. At launch the engine builds its selected programs and targets and uploads meshes referenced by the scene. The full showcase intentionally includes all four example worlds and their shared assets.
+
+Highline resolves to seven web modules. With `gameplay` selected, its graph is
+
+```text
+gameplay ── physics ── scene
+level file ── levels ── scene, geometry
+player ── renderer ── scene, geometry, culling
+```
+
+Shared dependencies are compiled and initialized once per engine instance. Selecting a feature makes its API available in Rust. Link-time optimization may still remove unused code. `schwartz::MODULES`, the SDK's `modules` and native `--modules` show the resolved selection. `engine.resources()` reports actual GPU handles and the byte length of Wasm linear memory. That length includes stack, heap and unused capacity. It excludes JavaScript, browser, driver and GPU memory.
+
+### Module reference
+
+The core exports `math` and `noise`. No external Rust crates are needed.
+
+| Cargo feature | Direct dependencies | Provides |
+| --- | --- | --- |
+| `lifecycle` | — | Rust module factories, ordered startup, update, reverse shutdown and rollback |
+| `geometry` | — | Indexed meshes, primitives, vertex contract |
+| `scene` | — | Camera, actors, materials, settings, flat floor or void |
+| `culling` | — | Spatially sorted bounds, grouped rejection and SIMD paths |
+| `clusters` | geometry, culling | [Build, decode and select mesh pages](clusters.md) |
+| `virtual_geometry` | renderer, clusters | [Bounded GPU cache, network range reads and fallback meshes](virtual_geometry.md) |
+| `radiance` | renderer | [Diffuse bounce and reflections from a nearby 3D grid](radiance.md) |
+| `shadow_pages` | shadows | [Cached fine shadows in tiles](shadow_pages.md) |
+| `upscale` | taa | [Display-resolution temporal history and reprojection](upscale.md) |
+| `physics` | scene | Fixed-step rigid bodies, collision tests, contacts and spatial queries |
+| `physics_api` | physics | Raw simulation exports on Wasm, enabled by the physics SDK |
+| `gameplay` | physics | Player movement, projectiles, simple actions, scoring, event flags and goals |
+| `levels` | scene, geometry | SCWORLD v1 encoding, validation and loading |
+| `models` | levels | Static OBJ and binary glTF geometry import |
+| `animation` | geometry | Skeletons, playback, blending, CPU skinning |
+| `audio` | — | Procedural stereo mixer. Player integration is enabled when the host is present |
+| `terrain` | scene, geometry | Height fields, brushes, adaptive landscape geometry |
+| `flora` | terrain | Procedural plant geometry and deterministic scatter |
+| `scans` | geometry | Three rock assets, three detail levels each |
+| `worlds` | terrain, flora, scans | Sunken Relay, Red Canyon, Physics Range and Aurora Run |
+| `wildlife` | animation, worlds | Skinned alpine flock |
+| `renderer` | scene, geometry, culling | Camera, instancing, deferred surfaces, lighting and tone mapping |
+| `textures` | renderer | Seven photographic surface pairs |
+| `finishes` | renderer | Procedural plaster, limestone, patina and sandstone using [negative texture layers](actors.md) |
+| `skies` | renderer | Two photographic skies |
+| `water` | renderer | Lake, planar reflection and ripples |
+| `shadows` | renderer | Cached static cascades and moving shadow map |
+| `indirect` | renderer | Screen-space ambient occlusion and secondary light approximation |
+| `reflections` | renderer | Screen-space reflections on glossy surfaces |
+| `volumetrics` | renderer | Light shafts and atmospheric scattering |
+| `particles` | renderer | GPU particle pass |
+| `bloom` | renderer | Bright-pass bloom |
+| `taa` | renderer | Temporal anti-aliasing and history buffers |
+| `desktop` | renderer | Linux X11/GLX and EGL hosts |
+| `mesh_replay` | desktop | Low-level indexed draw benchmark |
+| `showcase` | See Cargo.toml | Full graphical games, including sample worlds, audio and effects |
+
+`lifecycle` is a Rust API for a game's own systems. `desktop` and `mesh_replay` are native targets. These three flags are not web packager selections. The JavaScript adapter for named actors is a separate, optional source import. Its absence costs zero bytes.
+
+### Build a library without a player
+
+```toml
+[dependencies]
+schwartz = { path = "../Schwartz", default-features = false, features = ["physics"] }
+```
+
+Cargo combines features enabled for the same crate across a build. If the same workspace also builds the showcase, check your exact product with `cargo tree -e features -i schwartz` and invoke a separate build for the small executable.
+
+Use [a self-contained Rust game](../examples/headless/README.md) to see this in practice. For startup of your own systems, follow the [lifecycle guide](lifecycle.md). Its registry starts only requested factories after verifying the graph. Use Cargo features as well to remove unused factories from the binary.
+
+### Verify isolation
+
+```sh
+python3 tools/check_modules.py --plan-only
+python3 tools/check_modules.py --extended --cargo --compact
+python3 tools/check_modules.py --small --scalar
+```
+
+Only the latter two commands need Cargo, the Wasm target and Node.js 20+. They check binary exports, shader presence, asset inclusion, initialization, cancellation and cleanup in real Wasm with a recording graphics host. A browser or native host is needed to compile GLSL and check pixels. For a build-specific audit, generate `demo.html`, `demo.mjs` and `demo.json` with the same stem, then run `node tools/audit.mjs demo`. The audit expects a graphical SDK with its matching player or a headless audio, physics or combined SDK.
+
+### Build products and shared targets
+
+The crate builds as a normal Rust library, so separate games keep separate feature-specific library filenames even when they share a Cargo target directory. The packager requests a Wasm dynamic library explicitly and separates its build directories by target, module selection, flags and any native game that needs to be embedded. A browser game reuses the same engine binary across maps with matching features. Standalone HTML, SDK and Linux outputs belong at distinct paths.
+
+For raw Wasm diagnostics outside the packager, run
+
+```sh
+cargo rustc --release --lib --crate-type cdylib --target wasm32-unknown-unknown --features showcase
+node tools/profile.mjs target/wasm32-unknown-unknown/release/schwartz.wasm
+```
+
+The diagnostic host records CPU work and stubs the graphics imports. Use the actual browser or Linux player to measure rendering.

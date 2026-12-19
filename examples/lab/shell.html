@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#11181c">
+<title>%TITLE% · %CAPTION% | Schwartz</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 39'%3E%3Cpath fill='%23ffb451' d='M12 1H42L34 10H15L11 14H30L22 23H0V15ZM30 38H0L8 29H27L31 25H24L33 15H42V24Z'/%3E%3C/svg%3E">
+<style>%STYLE%</style>
+</head>
+<body>
+<svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg">
+<symbol id="brand" viewBox="0 0 42 39"><path fill="currentColor" d="M12 1H42L34 10H15L11 14H30L22 23H0V15Z"/><path fill="#ffb356" d="M30 38H0L8 29H27L31 25H24L33 15H42V24Z"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M6 4.3Q6 2 8.3 3.3L20 10.7Q22 12 20 13.3L8.3 20.7Q6 22 6 19.7Z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M8 5V19M16 5V19" stroke-width="4"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="sliders" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
+<symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
+<symbol id="contract" viewBox="0 0 24 24"><path d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/></symbol>
+<symbol id="reset" viewBox="0 0 24 24"><path d="M4 5v5h5M4 10a8 8 0 1 1 1.8 7.1"/></symbol>
+<symbol id="orbit" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(-27 12 12)"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/></symbol>
+<symbol id="hide" viewBox="0 0 24 24"><path d="M2 12Q12 -2 22 12Q12 26 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="meter" viewBox="0 0 24 24"><path d="M3 17v-5m6 5V7m6 10V9m6 8V4" stroke-width="2.6"/></symbol>
+</svg>
+<canvas id="view" aria-label="Interactive %TITLE% scene" tabindex="0"></canvas>
+<main id="ui">
+<header>
+<div class="brand"><svg aria-hidden="true"><use href="#brand"/></svg><div>SCHWARTZ<span>RENDER LAB</span></div></div>
+<nav id="modes" aria-label="Display mode"></nav>
+<div class="tools">
+<div id="speed" class="micro" title="Frames displayed per second"><span class="dot"></span><span id="fps">—</span> FPS</div>
+<button class="round glass" id="toggle" aria-controls="panel" aria-expanded="true" title="Inspector (I)" aria-label="Inspector"><svg><use href="#sliders"/></svg></button>
+<button class="round glass" id="full" title="Fullscreen (F)" aria-label="Fullscreen"><svg><use href="#expand"/></svg></button>
+</div>
+</header>
+<section class="hero">
+<div class="tag micro"><span>%INDEX%</span><i></i>%CAPTION%</div>
+<h1>%TITLE%</h1>
+<div class="controls">
+<button id="tour" class="action"></button>
+<div class="cameras glass" role="group" aria-label="Camera presets">
+<button id="back" title="Previous camera" aria-label="Previous camera"><svg><use href="#arrow"/></svg></button>
+<button id="pose" title="Reset camera (R)" aria-label="Reset camera"></button>
+<button id="next" title="Next camera" aria-label="Next camera"><svg><use href="#arrow"/></svg></button>
+</div>
+</div>
+<p class="hint" id="hint"></p>
+</section>
+<aside id="panel" class="glass" aria-label="Scene inspector">
+<div class="head"><svg><use href="#meter"/></svg><h2 id="heading"></h2>
+<button class="round" id="close" title="Close inspector" aria-label="Close inspector"><svg><use href="#cross"/></svg></button></div>
+<div id="readout"></div>
+<div id="controls"></div>
+</aside>
+</main>
+<button class="round glass" id="reveal" title="Show controls (H)" aria-label="Show controls" hidden><svg><use href="#hide"/></svg></button>
+<div id="boot" role="status"><svg><use href="#brand"/></svg><strong>%TITLE%</strong><span id="message">Preparing the scene</span></div>
+<noscript>Schwartz needs JavaScript and WebGL 2.</noscript>
+<script type="module">
+%MODULE%
+
+%STUDY%
+
+%HOST%
+</script>
+</body>
+</html>

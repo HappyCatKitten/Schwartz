@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>Schwartz Engine</title>
+  <style>@@CSS@@</style>
+</head>
+<body data-state="menu">
+<main id="app">
+  <canvas id="view" aria-label="Interactive 3D world" tabindex="-1"></canvas>
+  <div class="shade"></div>
+  <header id="bar">
+    <button class="brand" id="home" aria-label="Schwartz Engine home" title="Schwartz Engine">
+      <svg class="mark" viewBox="0 0 42 39" fill="currentColor" aria-hidden="true">
+        <path d="M12 1H42L34 10H15L11 14H30L22 23H0V15Z"/>
+        <path d="M30 38H0L8 29H27L31 25H24L33 15H42V24Z"/>
+      </svg>
+      <span class="word">SCHWARTZ<span>ENGINE</span></span>
+    </button>
+    <div class="tools">
+      <button id="fps" aria-label="Show performance" title="Performance (Tab)">
+        <canvas id="spark" width="104" height="38"></canvas>
+        <span><strong id="rate">—</strong> FPS</span>
+      </button>
+      <span class="divide"></span>
+      <!-- @if audio -->
+      <button class="icon" data-icon="mute" id="sound" aria-label="Enable audio" title="Enable audio (M)"></button>
+      <!-- @end -->
+      <button class="icon" data-icon="camera" id="capture" aria-label="Save screenshot" title="Save screenshot (K)"></button>
+      <button class="icon" data-icon="settings" id="settings" aria-label="Open settings" title="Settings"></button>
+      <button class="icon" data-icon="expand" id="fullscreen" aria-label="Enter fullscreen" title="Fullscreen"></button>
+    </div>
+  </header>
+
+  <section id="menu" aria-label="World selection">
+    <div class="launch">
+      <h1 id="scene-title">@@TITLE@@</h1>
+      <p id="description">@@OBJECTIVE@@</p>
+      <div class="actions">
+        <button id="play" class="button primary"><i data-icon="play"></i><span>Play</span></button>
+        <button id="fly" class="button glass"><i data-icon="flight"></i><span>Free flight</span></button>
+        <button id="help" class="button quiet"><i data-icon="keys"></i><span>Controls</span></button>
+      </div>
+    </div>
+    <!-- @if catalog -->
+    <nav id="worlds" aria-label="Choose world">
+      <button data-level="0" aria-label="Sunken Relay" aria-pressed="true"><img src="data:image/webp;base64,@@relay@@" alt=""><span>Sunken Relay</span></button>
+      <button data-level="1" aria-label="Red Canyon" aria-pressed="false"><img src="data:image/webp;base64,@@canyon@@" alt=""><span>Red Canyon</span></button>
+      <button data-level="2" aria-label="Physics Range" aria-pressed="false"><img src="data:image/webp;base64,@@range@@" alt=""><span>Physics Range</span></button>
+      <button data-level="3" aria-label="Aurora Run" aria-pressed="false"><img src="data:image/webp;base64,@@aurora@@" alt=""><span>Aurora Run</span></button>
+    </nav>
+    <!-- @end -->
+  </section>
+
+  <div id="hud" hidden>
+    <div id="objective" class="hudBox"></div>
+    <div id="course" hidden>
+      <div id="race-clock" class="hudBox"><span id="elapsed"></span><span id="speed"></span></div>
+      <div id="waypoint" aria-hidden="true"><i></i><span></span></div>
+    </div>
+    <div id="crosshair"></div>
+    <button id="pause" class="icon hudBox" data-icon="pause" aria-label="Pause" title="Pause (Esc)"></button>
+    <div id="hints" class="hudBox"></div>
+    <div id="toast" role="status" hidden></div>
+    <div id="pad" aria-label="Movement pad"><span></span></div>
+    <div id="touch">
+      <button class="icon" id="jump" data-icon="up" aria-label="Jump"></button>
+      <button class="icon" id="throw" data-icon="ball" aria-label="Throw"></button>
+      <button class="icon" id="down" data-icon="down" aria-label="Descend"></button>
+    </div>
+  </div>
+
+  <section id="stats" class="sheet" hidden>
+    <div class="section-title"><strong>Performance</strong><button class="smallicon" id="dismiss-stats" aria-label="Hide performance" data-icon="close"></button></div>
+    <canvas id="plot" width="490" height="94"></canvas>
+    <dl id="numbers"></dl>
+  </section>
+  <aside id="bench" class="sheet" hidden>
+    <div class="section-title"><strong>Benchmark</strong><span id="bench-time"></span></div>
+    <progress id="progress" max="1" value="0"></progress>
+    <button id="cancel" class="quiet button">Cancel</button>
+  </aside>
+
+  <div id="backdrop" hidden></div>
+  <section class="sheet dialog" id="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" hidden>
+    <div class="section-title">
+      <h2 id="dialog-title"></h2>
+      <button id="close" class="icon" data-icon="close" aria-label="Close dialog"></button>
+    </div>
+    <div id="panel"></div>
+  </section>
+  <div id="boot">
+    <div class="loading">
+      <div class="brand"><svg class="mark" viewBox="0 0 42 39" fill="currentColor" aria-hidden="true">
+        <path d="M12 1H42L34 10H15L11 14H30L22 23H0V15Z"/>
+        <path d="M30 38H0L8 29H27L31 25H24L33 15H42V24Z"/>
+      </svg><span class="word">SCHWARTZ<span>ENGINE</span></span></div>
+      <div class="loader"></div>
+      <span id="loading-label">Loading the world…</span>
+    </div>
+  </div>
+  <div id="notice" role="status" hidden></div>
+</main>
+<script id="project" type="application/json">@@PROJECT@@</script>
+<script id="assets" type="application/json">@@ASSETS@@</script>
+<script id="wasm" type="application/octet-stream">@@WASM@@</script>
+<script id="licenses" type="text/plain">@@LICENSES@@</script>
+<script id="runtime">
+"use strict";
+@@CODE@@
+</script>
+</body></html>

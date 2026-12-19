@@ -1,0 +1,609 @@
+// Companion to check_modules.py. Supply the common stem of a generated
+// .mjs SDK, .html player and .json report to audit a bundle manually.
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+import { Script } from "node:vm";
+import { gunzipSync } from "node:zlib";
+
+const stem = process.argv[2];
+assert(stem, "Usage: node tools/audit.mjs PATH_WITHOUT_EXTENSION [--origin=http://127.0.0.1:PORT]");
+const report = JSON.parse(readFileSync(stem + ".json", "utf8"));
+const has = name => report.modules.includes(name);
+const advanced = ["radiance", "shadow_pages", "upscale"].some(has);
+const exercisePages = process.argv.includes("--exercise-pages");
+const sdk = readFileSync(stem + ".mjs", "utf8");
+const [host, packed] = sdk.replaceAll("\r\n", "\n").split("\nconst payload=");
+const payload = JSON.parse(packed.slice(0, packed.indexOf(";\n")));
+const unpack = text => report.compact ? gunzipSync(Buffer.from(text,"base64")) : Buffer.from(text,"base64");
+const wasm = unpack(payload.wasm);
+assert.equal(Buffer.from(payload.wasm,"base64").length,report.embedded_wasm_bytes);
+// Node loads the SDK from disk. For a streamed bundle only, emulate its
+// deployment URL during module initialization. The actual HTTP range reader,
+// SDK factory and Wasm runtime are unchanged.
+async function importSDK() {
+    const file = pathToFileURL(stem + ".mjs");
+    if (!report.external) return import(file.href);
+    const origin = process.argv.find(arg => arg.startsWith("--origin="))?.slice(9);
+    assert(origin && /^http:\/\/127\.0\.0\.1:\d+\/?$/.test(origin),
+        "For a streamed game, serve its directory with tools/serve.py and pass --origin=http://127.0.0.1:PORT");
+    const ActualURL = globalThis.URL;
+    const served = new ActualURL(file.pathname.split("/").at(-1), origin).href;
+    globalThis.URL = class extends ActualURL {
+        constructor(path, base) { super(path, base === file.href ? served : base); }
+    };
+    try { return await import(file.href); }
+    finally { globalThis.URL = ActualURL; }
+}
+const api = await importSDK();
+assert.equal(Buffer.byteLength(sdk), report.sdk_bytes);
+assert.equal(Buffer.byteLength(host), report.sdk_host_js_bytes);
+assert.equal(wasm.length, report.wasm_bytes);
+assert.deepEqual(api.modules, report.modules);
+assert.equal(typeof api.createEngine === "function", has("renderer"));
+assert.equal(typeof api.Sound === "function", has("audio") && has("renderer"));
+assert.equal(typeof api.Mixer === "function", has("audio") && !has("renderer"));
+assert.equal(typeof api.PhysicsWorld === "function", has("physics_api"));
+
+const binary = await WebAssembly.compile(wasm);
+const exported = new Set(WebAssembly.Module.exports(binary).filter(e => e.kind === "function").map(e => e.name));
+const exportsByModule = {
+    renderer: ["init", "frame", "transfer", "read_scene", "make_actor", "set_actor", "set_actors",
+        "settings", "elevation", "rewind_effects", "modules_ptr", "modules_len"],
+    gameplay: ["play", "waypoint"], levels: ["load_level"], models: ["load_model"],
+    upscale: ["set_render_scale"], radiance: ["set_radiance"], shadow_pages: ["set_shadow_pages"],
+    virtual_geometry: ["vg_directory", "vg_mount", "vg_config", "vg_mode", "vg_requests", "vg_reply", "vg_stats"],
+    worlds: ["preset"], terrain: ["paint", "terrain_ray"], flora: ["foliage"], audio: has("renderer") ? ["mixer_init", "mix_audio"] :
+        ["mixer_open", "mixer_close", "mixer_cue", "mixer_listener", "mixer_environment", "mixer_render"],
+    physics_api: ["sim_new", "sim_dispose", "sim_add", "sim_step", "sim_read", "sim_query",
+        "sim_enable", "sim_buffer", "sim_motion", "sim_restore"],
+};
+for (const [module, names] of Object.entries(exportsByModule)) {
+    for (const name of names) assert.equal(exported.has(name), has(module), "Wasm " + name);
+}
+
+assert.equal(exported.has("lighting_stats"), advanced, "Wasm lighting_stats");
+const imports = WebAssembly.Module.imports(binary);
+assert.equal(imports.some(i => i.module === "gpu" && i.name === "upload_rgba8"), has("radiance"),
+    "Radiance upload import");
+
+function checkPhysics(world) {
+    const id = world.addSphere({ position: [0, 2, 0] });
+    const start = world.snapshot();
+    world.step(12);
+    assert(world.body(id).position[1] < 2, "Stationary falling body");
+    world.restore(start);
+    assert.deepEqual(world.snapshot(), start);
+    world.dispose();
+}
+
+if (!has("renderer")) {
+    assert.deepEqual(WebAssembly.Module.imports(binary), []);
+    assert(has("audio") || has("physics_api"));
+    assert.deepEqual(api.modules, ["audio", "physics", "physics_api", "scene"].filter(has));
+    assert(!exported.has("init") && !exported.has("frame"));
+    assert.equal(report.host_js_bytes, report.sdk_host_js_bytes);
+    assert(!wasm.includes("void main(") && !sdk.includes("WebDevice") && !sdk.includes("AudioContext"),
+        "Device code in a headless SDK");
+    assert.deepEqual(payload.textures, {});
+    if (has("physics_api")) checkPhysics(await api.PhysicsWorld.create());
+    if (has("audio")) {
+        const mixer = await api.Mixer.create();
+        mixer.playAt("beacon", [4, 0, -1]);
+        const block = mixer.render(2048);
+        assert.equal(block.length, 4096);
+        assert(block.every(x => Number.isFinite(x) && Math.abs(x) <= 1));
+        assert(block.some(x => Math.abs(x) > 0.001), "Silent mixer");
+        if (has("physics_api")) checkPhysics(new api.PhysicsWorld(mixer.api));
+        mixer.dispose();
+        assert.throws(() => mixer.render(128), /disposed/);
+    }
+    console.log("0 / 0");
+} else {
+    await checkRenderer();
+}
+
+function checkPlayer() {
+    const html = readFileSync(stem + ".html", "utf8");
+    const script = id => {
+        const tag = new RegExp('<script id="' + id + '"[^>]*>([\\s\\S]*?)</script>').exec(html);
+        assert(tag, "Missing script " + id);
+        return tag[1];
+    };
+    const runtime = script("runtime");
+    const project = JSON.parse(script("project"));
+    const shared = Buffer.from(host).subarray(0, report.host_js_bytes).toString();
+    assert.equal(Buffer.byteLength(html), report.html_bytes);
+    assert.equal(Buffer.byteLength(shared), report.host_js_bytes);
+    if (!has("physics_api")) assert.equal(report.sdk_host_js_bytes, report.host_js_bytes);
+    assert(payload.wasm === script("wasm") && JSON.stringify(payload.textures) === script("assets"),
+        "SDK/player payload mismatch");
+    assert(runtime.replaceAll("\r\n", "\n").includes(shared), "SDK/player host mismatch");
+    assert(!/(?:\/\/|<!--) @(?:if|else|end)\b/.test(html), "Unprocessed host directive");
+    assert.equal(html.includes('id="sound"'), has("audio"));
+    assert.equal(html.includes('id="play"'), has("gameplay"));
+    assert.equal(project === null, report.catalog);
+    new Script(runtime, { filename: stem + ".html" }); // Parse without running the DOM code.
+
+    const assets = JSON.parse(script("assets"));
+    const names = [];
+    if (has("textures")) for (let i = 0; i < 7; i++) names.push("a" + i, "n" + i);
+    if (has("skies")) names.push("sky0", "sky1");
+    assert.deepEqual(Object.keys(assets).sort(), names.sort());
+    assert.equal(names.length, report.webp_layers);
+    assert.equal(names.reduce((n, k) => n + Buffer.byteLength(assets[k], "base64"), 0), report.webp_bytes);
+    const attachments = project?.geometry ?? [];
+    assert.equal(attachments.length, report.geometry?.length ?? 0);
+    for (const [i, item] of attachments.entries()) {
+        const record = report.geometry[i];
+        assert.equal(item.slot, record.slot);
+        assert.equal(record.filename, "mesh-" + record.sha256.slice(0, 20) + ".scmesh");
+        if (report.external) assert.deepEqual(item, { slot: record.slot, url: record.filename });
+        else {
+            assert(!item.url && item.data, "Expected embedded SCMESH payload");
+            const bytes = Buffer.from(item.data, "base64");
+            assert.equal(bytes.length, record.bytes);
+            assert.equal(createHash("sha256").update(bytes).digest("hex"), record.sha256);
+        }
+    }
+    return { project, layers: names.length };
+}
+
+// The generated fixture is one visible 24x24 grid. Force the two children
+// to arrive in separate frames and verify their parent still covers both.
+async function checkPages(engine, frame) {
+    const [asset] = report.geometry;
+    const read = () => {
+        const s = engine.geometryStats();
+        assert.equal(s.lastError, null);
+        assert.equal(s.faults, 0);
+        assert(s.gpuBytes <= s.budget.bytes && s.resident <= s.budget.pages, "Geometry budget exceeded");
+        return s;
+    };
+    async function settle() {
+        const timeout = performance.now() + 5000;
+        while (read().pending > 0) {
+            assert(performance.now() < timeout, "Timed out waiting for geometry pages");
+            await new Promise(resolve => setTimeout(resolve, 1));
+        }
+    }
+    const rootBytes = read().gpuBytes;
+    assert.throws(() => engine.setGeometryMode(1), TypeError);
+    assert.throws(() => engine.setGeometryBudget({ bytes: rootBytes - 1 }), RangeError);
+    await assert.rejects(engine.mountGeometry(asset.slot, new Uint8Array(64)), /directory header/);
+    engine.setGeometryBudget({ pages: 1, errorPx: 0 });
+    frame();
+    const root = read();
+    assert(root.triangles > 0 && root.triangles < asset.triangles, "Coarse page not visible");
+    assert.equal(root.sourceTriangles, asset.triangles);
+    assert.equal(root.pending, 0);
+    assert.equal(root.reads, 3);
+
+    engine.setGeometryBudget({ pages: 3, uploads: 1 });
+    for (let i = 0; i < 2; i++) {
+        frame();
+        const s = read();
+        assert.equal(s.pending, 1);
+        assert.equal(s.fallbacks, 1);
+        assert.equal(s.triangles, root.triangles, "Partial child set replaced its parent");
+        await settle();
+        assert.equal(read().resident, 2 + i);
+    }
+    frame();
+    assert.equal(read().pages, 2, "Both child pages must replace the parent together");
+    engine.setGeometryBudget({ pages: asset.pages, uploads: 16 });
+    for (let i = 0; i < 16; i++) {
+        frame();
+        const s = read();
+        assert(s.triangles >= root.triangles && s.triangles <= asset.triangles, "Missing or doubled coverage");
+        if (!s.pending) break;
+        await settle();
+    }
+    const full = read();
+    assert.equal(full.resident, asset.pages);
+    assert.equal(full.triangles, asset.triangles);
+    assert.equal(full.errorPx, 0);
+    assert.equal(full.received, asset.bytes, "Each byte should have been fetched once");
+    assert.equal(full.totalRead, full.received, "Rust and host byte counts");
+    assert(full.reads < asset.pages, "Consecutive pages were not batched");
+
+    // Identical instances share every resident mesh and one draw per page.
+    const copy = engine.actors[0].slice();
+    copy[0]++;
+    engine.addActor(copy);
+    engine.updateActors();
+    engine.setGeometryBudget({ pages: asset.pages * 2 });
+    frame();
+    const shared = read();
+    assert.equal(shared.instances, 2);
+    assert.equal(shared.calls, full.calls);
+    assert.equal(shared.triangles, full.triangles * 2);
+    assert.equal(shared.received, full.received);
+    engine.actors.pop();
+    engine.updateActors();
+
+    engine.setGeometryBudget({ bytes: rootBytes });
+    frame();
+    const limited = read();
+    assert.equal(limited.triangles, root.triangles);
+    assert.equal(limited.resident, 1);
+    assert.equal(limited.totalEvictions, asset.pages - 1);
+    assert.equal(limited.pending, 0, "Ineligible children should not be requested");
+    engine.setGeometryMode(false);
+    frame();
+    assert.equal(read().instances, 0);
+    engine.setGeometryMode(true, true, true);
+    frame();
+    assert.equal(read().triangles, root.triangles);
+}
+
+async function checkRenderer() {
+    const { project, layers } = checkPlayer();
+    // Keep the production WebDevice and its GPU imports. Replace only
+    // the browser's image decoder, drawing surface and driver. No pixels or
+    // GLSL compilation are simulated. Record the programs actually submitted.
+    const submissions = [];
+    let framebuffer = null, bound2D = null, activeUnit = 0;
+    let viewport, scissor, scissorEnabled = false;
+    const tileClears = [];
+    let fieldUploads = 0;
+    let triangles = 0;
+    let array;
+    const buffers = {};
+    const live = new Set();
+    const allocate = () => {
+        const handle = {};
+        live.add(handle);
+        return handle;
+    };
+    const release = handle => assert(live.delete(handle), "Invalid or duplicate GPU release");
+    const noop = () => {};
+    const gl = new Proxy({
+        createProgram: () => Object.assign(allocate(), { source: "" }),
+        createShader: allocate, createTexture: allocate, createFramebuffer: allocate,
+        createBuffer: allocate, createVertexArray: allocate,
+        deleteProgram: release, deleteShader: release, deleteTexture: release,
+        deleteFramebuffer: release, deleteBuffer: release, deleteVertexArray: release,
+        getExtension: () => null,
+        getProgramParameter: () => true,
+        checkFramebufferStatus: () => gl.FRAMEBUFFER_COMPLETE,
+        shaderSource(shader, source) {
+            assert(/\bvoid\s+main\s*\(/.test(source), "Missing shader main()");
+            assert(!source.includes("// @"), "Unprocessed shader directive");
+            shader.source = source;
+        },
+        attachShader(program, shader) { program.source += shader.source; },
+        getUniformLocation(program, name) {
+            return new RegExp("\\b" + name + "\\b").test(program.source) ? name : null;
+        },
+        useProgram(program) { submissions.push([program, framebuffer, viewport, []]); },
+        viewport(...rect) { viewport = rect; },
+        enable(cap) { if (cap === gl.SCISSOR_TEST) scissorEnabled = true; },
+        disable(cap) { if (cap === gl.SCISSOR_TEST) scissorEnabled = false; },
+        scissor(...rect) { scissor = rect; },
+        DEPTH_BUFFER_BIT: 256, COLOR_BUFFER_BIT: 16384,
+        clear(mask) {
+            if (!scissorEnabled) return;
+            assert.equal(mask, gl.DEPTH_BUFFER_BIT, "Atlas clears must touch only depth");
+            assert.deepEqual(scissor, viewport, "Shadow atlas viewport/scissor mismatch");
+            tileClears.push([framebuffer, scissor]);
+        },
+        bindFramebuffer(type, handle) { framebuffer = handle; },
+        TEXTURE0: 0x84c0,
+        activeTexture(unit) { activeUnit = unit - gl.TEXTURE0; },
+        bindTexture(type, texture) {
+            if (submissions.length) submissions.at(-1)[3][activeUnit] = texture;
+            assert(live.has(texture), "Missing texture binding");
+            if (type === gl.TEXTURE_2D) bound2D = texture;
+        },
+        texStorage2D(type, levels, format, width, height) {
+            assert.equal(type, gl.TEXTURE_2D);
+            assert(width > 0 && height > 0);
+            bound2D.storage = [levels, format, width, height];
+        },
+        texSubImage2D(type, level, x, y, width, height, format, kind, pixels) {
+            assert(has("radiance"), "Unexpected 2D texture upload");
+            assert.deepEqual([type, level, x, y, format, kind], [gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE]);
+            assert.deepEqual(bound2D.storage, [1, gl.RGBA8, width, height]);
+            assert(pixels instanceof Uint8Array && pixels.byteLength === 4 * width * height, "Invalid radiance upload");
+            bound2D.uploadedBytes = pixels.byteLength;
+            fieldUploads++;
+        },
+        bindVertexArray(handle) { array = handle; },
+        bindBuffer(type, handle) {
+            assert(live.has(handle), "Missing GPU buffer");
+            buffers[type] = handle;
+            if (type === gl.ELEMENT_ARRAY_BUFFER) array.index = handle;
+        },
+        bufferData(type, data) {
+            buffers[type].size = typeof data === "number" ? data : data.byteLength;
+        },
+        bufferSubData(type, offset, data) {
+            const buffer = buffers[type];
+            buffer.written = offset + data.byteLength;
+            assert(buffer.written <= buffer.size, "Upload exceeds GPU allocation");
+        },
+        vertexAttribPointer(loc, size, type, norm, stride, offset) {
+            if (loc === 4) {
+                array.instances = buffers[gl.ARRAY_BUFFER];
+                array.first = offset;
+                array.stride = stride;
+            }
+        },
+        drawElementsInstanced(mode, count, type, offset, instances) {
+            assert(live.has(array) && live.has(array.index) && live.has(array.instances), "Missing draw buffers");
+            assert(offset + count * 4 <= array.index.size, "Draw exceeds index buffer");
+            assert(array.first + instances * array.stride <= array.instances.written, "Draw exceeds instance data");
+            assert(count % 3 === 0 && instances > 0, "Invalid indexed draw");
+            triangles += count / 3 * instances;
+        },
+    }, {
+        get(obj, name) {
+            if (name in obj) return obj[name];
+            return /^[A-Z0-9_]+$/.test(name) ? name : noop;
+        },
+    });
+    globalThis.devicePixelRatio = 1;
+    let decoded = 0;
+    globalThis.createImageBitmap = async blob => {
+        const bytes = Buffer.from(await blob.arrayBuffer());
+        assert.equal(bytes.toString("ascii", 8, 12), "WEBP");
+        decoded++;
+        return { width: 512, height: 512, close: noop };
+    };
+    const canvas = { clientWidth: 640, clientHeight: 360, getContext: type => type === "webgl2" ? gl : null };
+    const engine = await api.createEngine(canvas);
+    if (project?.data) {
+        assert.deepEqual(payload.project, project);
+        assert(engine.actors.length, "Empty scene after direct asset startup");
+    }
+    if (has("virtual_geometry")) {
+        const startup = engine.geometryStats();
+        const count = project?.geometry?.length ?? 0;
+        assert.equal(startup.models, count);
+        assert.equal(startup.resident, count);
+        assert.equal(startup.reads, 3 * count, "Startup should read header, directory and root");
+        assert.equal(startup.received, (report.geometry ?? []).reduce((n, r) => n + r.initial_bytes, 0));
+        assert.equal(startup.pending, 0);
+    }
+    assert.equal(decoded, layers);
+    assert.deepEqual(engine.modules, report.modules, "Wasm module graph");
+    assert.equal(engine.taa, has("taa"));
+    if (has("physics_api")) checkPhysics(new api.PhysicsWorld(engine.api));
+    for (const [name, module] of Object.entries({
+        play: "gameplay", loadLevel: "levels", importModel: "models", preset: "worlds",
+        mountGeometry: "virtual_geometry", geometryStats: "virtual_geometry", setGeometryBudget: "virtual_geometry",
+        setGeometryMode: "virtual_geometry", setRenderScale: "upscale", setRadiance: "radiance",
+        setShadowPages: "shadow_pages",
+    })) assert.equal(typeof engine[name] === "function", has(module), "SDK " + name);
+
+    assert.equal(typeof engine.lightingStats === "function", advanced, "SDK lightingStats");
+    const { programs, targets } = engine.device;
+    const ids = items => items.flatMap((item, id) => item ? [id] : []);
+    const expected = groups => Object.entries(groups).flatMap(([name, values]) => has(name) ? values : [])
+        .sort((a, b) => a - b);
+    const programIds = expected({
+        renderer: [3, 6, 9, 11], water: [1], shadows: [2], indirect: [4], volumetrics: [5],
+        taa: [7], bloom: [8], terrain: [10], flora: [12], particles: [13],
+    });
+    const targetIds = expected({
+        renderer: [6, 11, 19], shadows: [4, 5, 20], indirect: [10], volumetrics: [13],
+        bloom: [14, 15, 16], taa: [17, 18], water: [21, 22], shadow_pages: [27],
+    });
+    const extraTextures = expected({ textures: [0, 1], skies: [2], flora: [3], renderer: [7, 8, 9], water: [23, 24, 25], radiance: [26] });
+    const textureIds = [...targetIds, ...extraTextures].sort((a, b) => a - b);
+    assert.deepEqual(ids(programs), programIds, "Compiled programs");
+    const sources = programs.map(p => p.handle.source).join("\n");
+    // A disabled effect must be absent even from the Wasm data segments.
+    for (const [module, needle] of Object.entries({
+        radiance: "sampler2D t26;", shadow_pages: "sampler2DShadow t27;", upscale: "vec3 compressYCoCg(",
+        worlds: "vec3 polarSky(", textures: "Sample surfaceSample(", finishes: "void finishSurface(", skies: "sampler2DArray t2;",
+        flora: "sampler2DArray t3;", terrain: "#define LAND_ONLY", shadows: "float compareShadow(",
+        water: "vec3 waterNormal(", reflections: "vec4 traceReflection(", indirect: "vec4 filterIndirect(",
+        volumetrics: "sampler2D t13;", bloom: "sampler2D t16;", taa: "sampler2D t19;", particles: "flat out vec4 vEnergy;",
+    })) {
+        assert.equal(sources.includes(needle), has(module), "Submitted GLSL for " + module);
+        assert.equal(wasm.includes(needle), has(module), "Embedded GLSL for " + module);
+    }
+    assert.equal(sources.includes("Sample terrain("), has("textures") && has("terrain"), "Nested terrain shader gate");
+
+    for (const [slot, feature] of [[26, "radiance"], [27, "shadow_pages"]])
+        assert.equal(programs[3].samplers.includes(slot), has(feature), "Lighting texture slot " + slot);
+
+    if (project?.data && !project.geometry) {
+        const bytes = unpack(project.data);
+        if (project.model) assert.equal(engine.importModel(bytes, 0, true), 100);
+        else engine.loadLevel(bytes);
+        assert(engine.actors.length, "Empty test asset");
+    }
+    if (!engine.actors.length) {
+        engine.addActor(engine.createActor(0, [0, 1, 0]));
+        engine.updateActors();
+        engine.readScene();
+        assert.equal(engine.actors.length, 1);
+    }
+    // Ensure optional passes have work, even in a blank stage.
+    for (const key of [15, 17, 19, 38, 39]) engine.settings[key] = 1;
+    if (has("shadow_pages")) engine.settings.splice(2, 3, 45, 50, 5);
+    if(!has("water")){
+        assert.throws(()=>engine.updateSettings(),/Invalid world settings/);
+        engine.settings[38]=0;
+    }
+    engine.updateSettings();
+    if(!has("scans"))assert.throws(()=>engine.createActor(5),/scans/);
+    if(!has("flora"))assert.throws(()=>engine.createActor(8),/flora/);
+    const used = new Set();
+    // Keys are program IDs in src/render.rs. Target zero is the visible canvas.
+    const outputs = {
+        1: [22], 2: [4, 5, 20, 27], 3: [11, 21], 4: [10], 5: [13], 6: [19], 7: [17, 18],
+        8: [14, 15, 16], 9: [0], 10: [6], 11: [6], 12: [6], 13: [19],
+    };
+    let scale = has("upscale") ? 75 : 100;
+    function frame() {
+        const surface = [canvas.width, canvas.height];
+        const display = surface.map(n => 2 * Math.ceil(n / 2));
+        const internal = display.map(n => Math.max(16, 2 * Math.round(n * scale / 200)));
+        submissions.length = tileClears.length = 0;
+        triangles = 0;
+        engine.draw(1 / 60);
+        assert(engine.stats.every(Number.isFinite), "Non-finite telemetry");
+        assert(triangles > 0 && engine.stats[1] >= Math.fround(triangles), "Empty frame or inconsistent triangle count");
+        assert.deepEqual(Array.from(engine.stats.slice(6, 8)), internal, "Internal render resolution");
+        assert.deepEqual(ids(targets), targetIds, "Render targets");
+        assert.deepEqual(ids(engine.device.textures), textureIds, "Texture slots");
+        for (const id of targetIds) {
+            const { format, width, height } = targets[id];
+            const shadow = [4, 5, 20, 27].includes(id);
+            for (const slot of targets[id].slots) {
+                assert.deepEqual(engine.device.textures[slot].storage.slice(2), [width, height], "Attachment " + slot);
+            }
+            assert.equal(format, shadow ? 2 : [6, 22].includes(id) ? 3 : 1, "Target format " + id);
+            if (shadow) assert(width === height && width > 0, "Invalid shadow map");
+            else {
+                const mirrorDiv = [4, 3, 2, 2][engine.quality];
+                const div = [13, 14, 15, 16].includes(id) ? 4 : [21, 22].includes(id) ? mirrorDiv : id === 10 ? 2 : 1;
+                const size = [17, 18].includes(id) ? display : internal;
+                assert.deepEqual([width, height], size.map(n => Math.floor(n / div)), "Target dimensions " + id);
+            }
+        }
+        assert(!scissorEnabled, "Leaked shadow scissor");
+        const lit = advanced && engine.lightingStats();
+        if (advanced) {
+            assert.deepEqual([lit.width, lit.height, lit.outputWidth, lit.outputHeight, lit.scale],
+                [...internal, ...display, scale], "Lighting telemetry");
+        }
+        if (has("radiance")) {
+            const field = engine.device.textures[26];
+            assert(field.uploadedBytes > 0, "No data bound on t26");
+            if (lit.radiance.bytes) assert.equal(field.uploadedBytes, lit.radiance.bytes, "Radiance atlas size");
+        }
+        const atlas = targets[27];
+        const writes = atlas ? submissions.filter(([, fbo]) => fbo === atlas.fbo).length : 0;
+        assert.equal(tileClears.length, writes, "Atlas tile with a full-target clear");
+        assert.equal(writes, atlas ? lit.shadowPages.drawn : 0, "Atlas write count");
+        const written = new Set();
+        for (const [fbo, [x, y, w, h]] of tileClears) {
+            assert.equal(fbo, atlas.fbo);
+            assert.equal(w, atlas.width / 8);
+            assert.equal(h, atlas.height / 8);
+            assert(x >= 0 && y >= 0 && x + w <= atlas.width && y + h <= atlas.height);
+            assert(x % w === 0 && y % h === 0, "Unaligned atlas update");
+            written.add(x + y * atlas.width);
+        }
+        assert.equal(written.size, writes, "Shadow atlas tile written twice");
+        for (const [program, fbo, viewport, bindings] of submissions) {
+            const id = programs.findIndex(p => p?.handle === program);
+            const out = fbo === null ? 0 : targets.findIndex(t => t?.fbo === fbo);
+            assert(outputs[id]?.includes(out), "Invalid target " + out + " for pass " + id);
+            const size = out ? [targets[out].width, targets[out].height] : surface;
+            assert.deepEqual(viewport, [0, 0, ...size], "Initial viewport for pass " + id);
+            const samplers = programs[id].samplers;
+            assert.equal(bindings.length, samplers.length, "Input count for pass " + id);
+            assert(samplers.length <= 16, "Sampler budget exceeded for pass " + id);
+            for (const slot of targets[out]?.slots ?? [])
+                assert(!bindings.includes(engine.device.textures[slot]), "Texture feedback on t" + slot + " in " + id);
+            for (const slot of [26, 27]) {
+                const unit = samplers.indexOf(slot);
+                if (unit >= 0) assert.equal(bindings[unit], engine.device.textures[slot], "Wrong lighting sampler " + slot);
+            }
+            used.add(id);
+        }
+        assert(submissions.at(-1)?.[0] === programs[9].handle, "Frame did not reach the canvas");
+    }
+    if (exercisePages) await checkPages(engine, frame);
+    frame();
+    frame(); // temporal history and cached passes
+    if (has("shadow_pages")) {
+        const pages = engine.lightingStats().shadowPages;
+        assert(pages.requested && pages.resident && pages.hits, "Shadow cache did not reuse pages");
+        assert.throws(() => engine.setShadowPages(1), TypeError);
+        engine.setShadowPages(false);
+        frame();
+        assert.equal(engine.lightingStats().shadowPages.requested, 0);
+        engine.setShadowPages(true);
+        frame();
+        assert(engine.lightingStats().shadowPages.drawn > 0, "Shadow cache failed to rebuild");
+        for (const quality of [0, 1, 3, 2]) {
+            engine.quality = quality;
+            frame();
+            assert.equal(targets[27].width, [1024, 1536, 2048, 3072][quality], "Shadow atlas quality");
+        }
+    }
+    if (has("radiance")) {
+        assert.throws(() => engine.setRadiance(1), TypeError);
+        assert(fieldUploads > 0, "Radiance field not uploaded");
+        if (!project?.data && !has("worlds")) {
+            const field = engine.lightingStats().radiance;
+            assert(field.active > 0 && field.occupied > 0 && field.bytes > 4, "No radiance cache on the test box");
+        }
+        const prior = fieldUploads;
+        engine.setRadiance(false);
+        frame();
+        assert.equal(engine.lightingStats().radiance.active, 0);
+        assert.equal(fieldUploads, prior, "Disabled field uploaded");
+        engine.setRadiance(true);
+        frame();
+    }
+    if (has("upscale")) {
+        for (const invalid of [49, 100.5, 65.5, 101, NaN])
+            assert.throws(() => engine.setRenderScale(invalid), RangeError);
+        for (scale of [50, 61, 100, 75]) {
+            engine.setRenderScale(scale);
+            frame();
+        }
+        // Resizing by two pixels can leave the internal size unchanged.
+        // TAA history must still follow the new output resolution.
+        for (const width of [641, 644, 646, 640]) {
+            canvas.clientWidth = width;
+            engine.resize();
+            frame();
+        }
+    }
+    for (const id of programIds) {
+        if ((id === 10 || id === 12) && !has("worlds")) continue; // stage has no trees or landscape
+        assert(used.has(id), "Unused pass " + id);
+    }
+    if (has("gameplay")) {
+        engine.play(1);
+        frame();
+        assert.equal(engine.stats[15], 1);
+        const time = engine.stats[14];
+        engine.play(3);
+        frame();
+        assert.equal(engine.stats[14], time, "Game advanced while paused");
+        engine.play(0);
+        assert.equal(engine.stats[15], 0);
+    }
+    if (has("audio")) {
+        engine.api.mixer_init(48000);
+        const ptr = engine.api.mix_audio(512, 1);
+        assert(ptr);
+        const samples = new Float32Array(engine.api.memory.buffer, ptr, 1024);
+        assert(samples.every(Number.isFinite) && samples.some(v => v !== 0), "Invalid mixer output");
+    }
+    if (has("worlds")) {
+        for (const index of [1, 2, 4]) {
+            engine.preset(index);
+            assert(engine.actors.length, "Empty world " + index);
+            frame();
+        }
+    }
+    const info = engine.resources();
+    assert.equal(info.programs, programIds.length);
+    assert.equal(info.targets, targetIds.length);
+    assert.equal(info.textureArrays, textureIds.filter(id => id < 4).length);
+    assert.equal(info.wasmMemoryBytes, engine.api.memory.buffer.byteLength);
+    engine.dispose();
+    engine.dispose(); // safe after the first shutdown
+    assert.equal(live.size, 0, "Driver resources still live after dispose()");
+    assert.equal(engine.resources().wasmMemoryBytes, 0);
+    assert.throws(() => engine.draw(0), /disposed/);
+    const cancelled = new api.Schwartz(canvas);
+    const pending = cancelled.init(0, payload, project);
+    cancelled.dispose();
+    await assert.rejects(pending, /disposed/);
+    assert.equal(live.size, 0, "Driver resources still live after cancelled startup");
+    assert.equal(cancelled.resources().wasmMemoryBytes, 0);
+    console.log(programIds.length + " / " + targetIds.length);
+}

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#091322">
+<title>Night Lanes · Five throws</title>
+<link rel="icon" href="data:,">
+<style>@@css@@</style>
+</head>
+<body>
+<canvas id="lane" aria-label="Bowling lane. Drag sideways to aim, or use the aim slider."></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="again" viewBox="0 0 24 24"><path d="M4.6 8a8.6 8.6 0 1 1-1 6M4 3v6h6"/></symbol>
+  <symbol id="right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M7 4v16l12-8z" fill="currentColor"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="forward" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+</svg>
+<header>
+  <h1>
+    <svg class="logo" viewBox="0 0 62 40" aria-hidden="true">
+      <path d="M11 7h15l-5 5H8zM4 17h15l-1 6H0zM9 28h10l3 5H6z" fill="currentColor"/>
+      <circle cx="40" cy="20" r="19" fill="currentColor"/>
+      <g fill="#071325"><circle cx="37" cy="15" r="3.1"/><circle cx="46" cy="11.5" r="3.1"/><circle cx="45" cy="21" r="3.1"/></g>
+    </svg>
+    <span>Night <b>Lanes</b></span>
+  </h1>
+  <nav id="throws" aria-label="Five throws. Select a completed throw to replay."></nav>
+  <div class="summary">
+    <div class="score"><small>Score</small><span><strong id="score">0</strong><i> / 50</i></span></div>
+    <button class="icon" id="reset" title="New game" aria-label="New game"><svg><use href="#again"/></svg></button>
+    <button class="icon" id="help" title="How to play" aria-label="How to play">
+      <svg viewBox="0 0 24 24"><path d="M7.5 8a4.5 4.5 0 1 1 7 3.75C12.8 13 12 13 12 15M12 19h.01" stroke-width="2.4"/></svg>
+    </button>
+  </div>
+</header>
+<main id="deck">
+  <section id="aim" aria-label="Aim and roll">
+    <div class="adjust">
+      <label for="offset"><span>Ball position</span><output id="mm">0 mm</output></label>
+      <div class="slider">
+        <button id="left" class="step" title="Move left 10 mm" aria-label="Move left 10 millimetres"><svg><use href="#back"/></svg></button>
+        <input id="offset" type="range" min="-1000" max="1000" value="0" step="1">
+        <button id="rightStep" class="step" title="Move right 10 mm" aria-label="Move right 10 millimetres"><svg><use href="#forward"/></svg></button>
+      </div>
+    </div>
+    <button id="roll" class="primary" disabled>Roll ball <svg><use href="#right"/></svg></button>
+  </section>
+  <section id="motion" aria-label="Playback" hidden>
+    <button class="icon" id="toggle" aria-label="Pause"><svg><use id="toggleIcon" href="#pause"/></svg></button>
+    <div class="adjust">
+      <label for="clock"><span id="playing">Throw 1</span><output id="time">0.00 s</output></label>
+      <input id="clock" type="range" min="0" max="3000" step="1" value="0">
+    </div>
+    <button id="finish" class="secondary">Skip <svg><use href="#right"/></svg></button>
+  </section>
+  <section id="result" aria-label="Throw result" hidden>
+    <div class="recap"><small id="round"></small><strong id="verdict"></strong></div>
+    <button id="replay" class="secondary" title="Replay last throw" aria-label="Replay last throw"><svg><use href="#again"/></svg><span>Replay</span></button>
+    <button id="next" class="primary"><span id="nextLabel">Next throw</span><svg><use href="#right"/></svg></button>
+  </section>
+  <p id="tip">Drag the ball to aim or use the arrow keys. Press Space to roll.</p>
+</main>
+<div id="status" role="status" aria-live="polite"></div>
+<dialog id="guide" aria-labelledby="how">
+  <small>Night Lanes</small><h2 id="how">How to play</h2>
+  <p>You get five throws, each with a fresh rack of ten pins. A strike is worth 10. Can you reach 50?</p>
+  <p>Drag the ball sideways or adjust the slider. The dotted line shows your aim. A little off centre often works best.</p>
+  <p>Select any scored throw to replay it. Pause and drag the timeline to inspect a collision.</p>
+  <div class="keys"><div>Aim <span><kbd>←</kbd> <kbd>→</kbd></span></div><div>Roll, pause or continue <kbd>Space</kbd></div><div>Replay last throw <kbd>R</kbd></div></div>
+  <p class="about">The Schwartz physics module simulates 11 bodies at 90 Hz. This offline game draws the recorded motion with Canvas 2D.</p>
+  <form method="dialog"><button class="primary">Got it</button></form>
+</dialog>
+<dialog id="restart" aria-labelledby="resetTitle">
+  <small>Night Lanes</small><h2 id="resetTitle">Start a new game?</h2>
+  <p>This clears your score and saved throws.</p>
+  <form method="dialog"><button class="secondary" value="cancel">Cancel</button><button class="primary" value="reset">Start over</button></form>
+</dialog>
+<noscript>Night Lanes requires JavaScript and WebAssembly.</noscript>
+<script id="wasm" type="application/octet-stream">@@wasm@@</script>
+<script>
+"use strict";
+@@alley@@
+@@game@@
+</script>
+</body>
+</html>

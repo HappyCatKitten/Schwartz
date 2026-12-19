@@ -1,0 +1,267 @@
+class Schwartz {
+    constructor(canvas) {
+        this.canvas=canvas;
+        this.device=new WebDevice(canvas);
+        this.quality=2;
+        this.resolution=1;
+        this.debug=0;
+        this.selected=0;
+        this.grid=false;
+        this.taa=true;
+        this.cursor=[0,0,0,0];
+        this.reset=true;
+        this.stats=new Float32Array(64);
+        this.waypoint=new Float32Array(4);
+        this.input=new Float32Array(11);
+        this.replay=null;
+        this.fov=0;
+        this.disposed=false;
+// @if virtual_geometry
+        this.virtual=new GeometryPages(this);
+// @end
+// @if audio
+        this.outputs=new Set();
+// @end
+    }
+    assertActive(){
+        if(this.disposed)throw new Error("This Schwartz runtime has been disposed.");
+    }
+    async init(preset=0,pack=null,project=null) {
+        if(this.started||this.disposed)throw new Error("Create a fresh Schwartz instance to initialize a new runtime.");
+        this.started=true;
+// @if webp
+        // The browser can decode the first texture array while the Wasm
+        // module compiles and constructs the world. Joining both tasks before
+        // returning also makes the error path safe for immediate disposal.
+        const jobs=await Promise.allSettled([
+            this.prepare(preset,pack,project),
+            this.device.loadTextures(pack?.textures??JSON.parse(document.getElementById("assets").textContent))
+        ]);
+        this.assertActive();
+        for(const result of jobs)if(result.status==="rejected")throw result.reason;
+    }
+    async prepare(preset,pack,project){
+// @end
+        const {instance}=await WebAssembly.instantiate(await decodePayload(pack?.wasm??document.getElementById("wasm").textContent),{gpu:this.device.imports});
+        this.assertActive();
+        this.api=instance.exports;
+        const names=new Uint8Array(this.api.memory.buffer,this.api.modules_ptr(),this.api.modules_len());
+        this.modules=Object.freeze(new TextDecoder().decode(names).split(","));
+        this.taa=this.taa&&this.modules.includes("taa");
+        this.device.memory=this.api.memory;
+// @if flora
+        const first=this.api.foliage();
+        const size=512*512*4;
+        this.device.array(3,512,512,[this.device.bytes(first,size),this.device.bytes(first+size,size)],false);
+// @end
+// @if levels
+        if(project?.data){
+            const bytes=await decodePayload(project.data);
+            this.assertActive();
+// @if models
+            if(project.model)this.importModel(bytes,0,true);
+            else
+// @end
+            this.loadLevel(bytes);
+        } else
+// @end
+        {
+            this.api.init(preset);
+            this.readScene();
+        }
+        this.device.linkPrograms();
+// @if virtual_geometry
+        if(project?.geometry) {
+            for(const item of project.geometry){
+                await this.mountGeometry(item.slot,item.url??PageSource.embedded(item.data));
+            }
+        }
+// @end
+    }
+// @if levels
+    loadLevel(bytes) {
+        const data=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes);
+        if(data.length>64*1024*1024)throw new RangeError("Level larger than 64 MiB.");
+        this.copyBytes(data);
+        if(!this.api.load_level(data.length))throw new Error("Invalid Schwartz level.");
+// @if virtual_geometry
+        this.virtual.reset();
+// @end
+        this.readScene();
+    }
+// @end
+// @if models
+    importModel(bytes,slot=0,showcase=false){
+        const data=typeof bytes==="string"?new TextEncoder().encode(bytes):
+            bytes instanceof Uint8Array?bytes:new Uint8Array(bytes);
+        if(data.length>64*1024*1024||!Number.isInteger(slot)||slot<0||slot>=256)throw new RangeError("Invalid model size or slot.");
+        this.copyBytes(data);
+        const kind=this.api.load_model(data.length,slot,Number(showcase));
+        if(!kind)throw new Error("Cannot import this model. Expected static GLB or OBJ geometry.");
+// @if virtual_geometry
+        if(showcase)this.virtual.reset();else this.virtual.remove(slot);
+// @end
+        if(showcase)this.readScene();
+        return kind;
+    }
+// @end
+// @if upscale
+    setRenderScale(percent){
+        this.assertActive();
+        if(!Number.isInteger(percent)||percent<50||percent>100)throw new RangeError("Render scale must be an integer from 50 to 100.");
+        this.api.set_render_scale(percent);
+    }
+// @end
+// @if radiance
+    setRadiance(on){
+        this.assertActive();
+        if(typeof on!=="boolean")throw new TypeError("Expected a boolean.");
+        this.api.set_radiance(+on);
+    }
+// @end
+// @if shadow_pages
+    setShadowPages(on){
+        this.assertActive();
+        if(typeof on!=="boolean")throw new TypeError("Expected a boolean.");
+        this.api.set_shadow_pages(+on);
+    }
+// @end
+// @if advanced
+    lightingStats(){
+        this.assertActive();
+        this.api.lighting_stats();
+        const b=this.buffer();
+        return {width:b[0],height:b[1],outputWidth:b[2]||b[0],outputHeight:b[3]||b[1],scale:b[4]||100,
+            shadowPages:{requested:b[5],resident:b[6],hits:b[7],drawn:b[8],evicted:b[9],refreshed:b[10]},
+            radiance:{active:b[11],occupied:b[12],updates:b[13],bytes:b[14]},
+            motion:{tracked:b[15],moving:b[16],rejected:b[17],history:!!b[18],cut:!!b[19]}};
+    }
+// @end
+// @if virtual_geometry
+    mountGeometry(slot,input){return this.virtual.mount(slot,input);}
+    geometryStats(){return this.virtual.stats();}
+    setGeometryBudget(options){this.virtual.configure(options);}
+    setGeometryMode(enabled,colors=false,flush=false){this.virtual.mode(enabled,colors,flush);}
+// @end
+    resources(){
+        const d=this.device;
+        const count=entries=>entries.reduce((n,x)=>n+Number(Boolean(x)),0);
+        return Object.freeze({modules:this.modules,programs:count(d.programs),targets:count(d.targets),
+            textureArrays:count(d.textures.slice(0,4)),meshes:count(d.meshes),
+            wasmMemoryBytes:this.api?.memory.buffer.byteLength??0});
+    }
+    dispose(){
+        if(this.disposed)return;
+// @if audio
+        for(const output of this.outputs)output.dispose();
+// @end
+// @if virtual_geometry
+        this.virtual.reset();
+// @end
+        this.device.dispose();
+        this.api=null;
+        this.actors=[];
+        this.disposed=true;
+    }
+    createActor(kind,position=[0,0,0]){
+        if(!Number.isInteger(kind)||kind<0||kind>355||(kind>22&&kind<100)){
+            throw new RangeError("Unknown actor kind");
+        }
+        if((kind>=5&&kind<=7)&&!this.modules.includes("scans"))throw new Error("This rock requires the scans module.");
+        if([8,18,19].includes(kind)&&!this.modules.includes("flora"))throw new Error("This plant requires the flora module.");
+        if(position.length!==3||!Array.from(position).every(Number.isFinite))throw new Error("Invalid actor position.");
+        this.api.make_actor(kind);
+        const row=Array.from(this.buffer().subarray(0,32));
+        row[0]=1+this.actors.reduce((max,a)=>Math.max(max,a[0]),0);
+        row.splice(3,3,...position);
+        if(kind>=100)row.splice(12,3,1,1,1);
+        return row;
+    }
+    addActor(row){
+        if(row.length!==32||!row.every(Number.isFinite))throw new Error("Invalid actor data.");
+        this.actors.push(row);
+        return row[0];
+    }
+// @if levels
+    copyBytes(data) {
+        const buffer=this.buffer(Math.max(256,Math.ceil(data.length/4)));
+        new Uint8Array(buffer.buffer,buffer.byteOffset,data.length).set(data);
+    }
+// @end
+// @if worlds
+    preset(index){
+// @if virtual_geometry
+        this.virtual.reset();
+// @end
+        this.api.preset(index);
+        this.readScene();
+    }
+// @end
+    buffer(n=256) {
+        const ptr=this.api.transfer(n);
+        if (!ptr) throw new Error("Scene data exceeds the transfer buffer.");
+        return new Float32Array(this.api.memory.buffer,ptr,n);
+    }
+    readScene() {
+        const count=this.api.read_scene();
+        const values=this.buffer(46+32*count);
+        this.settings=Array.from(values.subarray(0,40));
+        this.camera=Array.from(values.subarray(40,46));
+        this.actors=Array.from({length:count},(_,i)=>Array.from(values.subarray(46+i*32,78+i*32)));
+        this.reset=true;
+    }
+    updateSettings() {
+        this.buffer().set(this.settings);
+        if (!this.api.settings()) throw new Error("Invalid world settings.");
+    }
+    updateActors() {
+        const values=this.buffer(Math.max(256,this.actors.length*32));
+        this.actors.forEach((a,i)=>values.set(a,i*32));
+        if (!this.api.set_actors(this.actors.length)) throw new Error("Invalid actor data.");
+    }
+    resize() {
+        const w=Math.min(4096,Math.round(this.canvas.clientWidth*devicePixelRatio));
+        const h=Math.min(4096,Math.round(this.canvas.clientHeight*devicePixelRatio));
+        if (w && h && (this.canvas.width!==w || this.canvas.height!==h)) {
+            this.canvas.width=w;
+            this.canvas.height=h;
+            this.reset=true;
+        }
+    }
+// @if gameplay
+    play(mode) {
+        this.api.play(mode);
+        this.stats.set(this.buffer().subarray(0,64));
+        this.input.fill(0);
+        this.input[3]=this.stats[11];
+        this.input[4]=this.stats[12];
+        this.reset=true;
+    }
+// @end
+    draw(dt) {
+        this.assertActive();
+        const b=this.buffer();
+        b.set([this.canvas.width*this.resolution,this.canvas.height*this.resolution,this.quality,
+            this.debug,this.selected,Number(this.grid),Number(this.taa),...this.cursor,...this.camera,Number(this.reset)]);
+        b.set(this.input,18);
+        b[29]=Number(this.replay!==null);
+        b[30]=this.replay||0;
+        b[31]=this.fov;
+        this.input.fill(0,6);
+        const start=performance.now();
+        const ptr=this.api.frame(dt);
+        this.cpuMs=performance.now()-start;
+        this.stats.set(new Float32Array(this.api.memory.buffer,ptr,64));
+// @if virtual_geometry
+        this.virtual.service();
+// @end
+// @if gameplay
+        if(this.stats[63]&&this.api.waypoint())this.waypoint.set(this.buffer().subarray(0,4));
+        if(this.stats[15]){
+            this.input[3]=this.stats[11];
+            this.input[4]=this.stats[12];
+        }
+// @end
+        this.reset=false;
+    }
+}

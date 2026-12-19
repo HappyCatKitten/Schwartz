@@ -1,0 +1,15 @@
+# Tool outputs live outside the source tree.
+**/target/
+/dist/
+**/__pycache__/
+*.py[cod]
+*.partial
+*.ppm
+.DS_Store
+.vscode/
+.idea/
+.env
+.env.*
+# Per-run local comparison logs and captures
+/benchmarks/*/trial-*/
+/benchmarks/*/local-*/

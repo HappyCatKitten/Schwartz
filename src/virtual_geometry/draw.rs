@@ -1,0 +1,287 @@
+use super::*;
+
+// A nonuniform transform can make a given object-space decimation error
+// project larger along one axis. Bias the screen threshold conservatively.
+fn view_of(data: Instance, clip: M4, eye: V3, height: u32) -> Option<(M4, V3, f32, M4)> {
+    let [a, b, c] = data.rows;
+    let m = M4([
+        a[0], b[0], c[0], 0., a[1], b[1], c[1], 0., a[2], b[2], c[2], 0., a[3], b[3], c[3], 1.,
+    ]);
+    let offset = eye - m.column(3);
+    let [x, y, z] = [m.column(0), m.column(1), m.column(2)];
+    let scale = crate::math::v(x.len(), y.len(), z.len());
+    if !scale.finite() || scale.min_component() < 1.0e-7 {
+        return None;
+    }
+    let local = crate::math::v(
+        x.dot(offset) / x.len2(),
+        y.dot(offset) / y.len2(),
+        z.dot(offset) / z.len2(),
+    );
+    let focal = 0.5 * height.max(1) as f32 * V3::from(&clip.row(1)).len() * scale.max_component()
+        / scale.min_component();
+    Some((clip * m, local, focal, m))
+}
+fn debug(instance: &mut Instance, page: u32, depth: u32) {
+    let h = page.wrapping_mul(0x9E3779B9).wrapping_add(0x7F4A7C15);
+    let light = 0.74 + 0.021 * (depth.min(12) as f32);
+    for a in 0..3 {
+        instance.color_id[a] = (0.24 + ((h >> (a * 8)) & 255) as f32 * 0.00296) * light;
+    }
+    instance.material = [0.6, 0., 0.12, -1.];
+}
+
+impl Cache {
+    pub(crate) fn begin(&mut self) {
+        self.stamp += 1;
+        self.stats = Stats::default();
+        self.work.clear();
+        self.todo.clear();
+        self.wanted.clear();
+        self.draws.clear();
+    }
+    pub(crate) fn place(&mut self, slot: u32, data: Instance, clip: M4, eye: V3) -> bool {
+        if !self.active {
+            return false;
+        }
+        let Some(model) = self.models.get(&slot) else {
+            return false;
+        };
+        let Some((clip, eye, focal, _)) = view_of(data, clip, eye, self.height) else {
+            return false;
+        };
+        let root = &model.catalog.nodes[0];
+        let area = (root.radius / (root.center - eye).len().max(0.01))
+            .clamp(0.002, 1.)
+            .powi(2);
+        let weight = area * (model.catalog.source_triangles as f32).sqrt();
+        self.work.push(Placement {
+            slot,
+            object: data.color_id[3] as u32,
+            data,
+            clip,
+            eye,
+            focal,
+            weight,
+        });
+        true
+    }
+    // Reserve a complete coarse cover first. Divide the remaining cache and
+    // triangle budget across instances according to apparent screen footprint.
+    fn plan(&mut self, mut hidden: impl FnMut(M4, &crate::cluster::Node) -> bool) {
+        let roots = self.models.len() as u32;
+        let mut coarse = 0u64;
+        let mut weights = 0.;
+        let mut history_words = 0usize;
+        for t in &self.work {
+            let model = &self.models[&t.slot];
+            coarse += model.catalog.nodes[0].triangles as u64;
+            weights += t.weight;
+        }
+        let spare = self
+            .budget
+            .triangles
+            .saturating_sub(coarse.min(u32::MAX as u64) as u32);
+        let room = self.budget.pages.saturating_sub(roots);
+        let mut scratch = Cut::default();
+        for (idx, t) in self.work.iter().enumerate() {
+            let model = self.models.get_mut(&t.slot).unwrap();
+            let nodes = &model.catalog.nodes;
+            let share = t.weight / weights;
+            let pages = 1 + (room as f32 * share).floor() as u32;
+            let triangles = nodes[0].triangles + (spare as f32 * share).floor() as u32;
+            let frustum = Frustum::new(t.clip);
+            let v = View {
+                eye: t.eye,
+                frustum: Some(&frustum),
+                focal_px: t.focal,
+                threshold: self.budget.error_px,
+                triangles,
+                pages,
+            };
+            let cut = if pages > 1 && history_words + nodes.len() <= (1 << 20) {
+                history_words += nodes.len();
+                let (stamp, cut) = model.histories.entry(t.object).or_default();
+                *stamp = self.stamp;
+                cut
+            } else {
+                &mut scratch
+            };
+            if pages == 1 {
+                if !frustum.box_visible(nodes[0].center, nodes[0].extent)
+                    || hidden(t.clip, &nodes[0])
+                {
+                    self.stats.culled += 1;
+                    self.stats.tested += 1;
+                    continue;
+                }
+                self.stats.limited += u32::from(nodes.len() > 1);
+                self.stats.tested += 1;
+                self.stats.instances += 1;
+                self.stats.source_triangles += u64::from(model.catalog.source_triangles);
+                self.stats.worst_error_px = self
+                    .stats
+                    .worst_error_px
+                    .max(nodes[0].projected_error(t.eye, t.focal));
+                self.draws
+                    .push(PageDraw::new(idx, t.slot, 0, model.handles[0], &nodes[0]));
+                continue;
+            }
+            // The common roots are already charged. Distribute the remaining
+            // bytes as well as pages across instances *before* requesting I/O.
+            let spare_bytes = u64::from(self.budget.bytes - self.root_bytes);
+            let bytes = nodes[0].gpu_bytes() + (spare_bytes as f64 * f64::from(share)) as u64;
+            cut.update_bounded(
+                &model.catalog,
+                v,
+                |i| model.handles[i as usize] != 0,
+                |i| hidden(t.clip, &nodes[i as usize]),
+                bytes,
+            );
+            self.stats.tested += cut.tested;
+            self.stats.culled += cut.culled;
+            self.stats.fallbacks += cut.fallbacks;
+            self.stats.limited += cut.limited;
+            self.stats.worst_error_px = self.stats.worst_error_px.max(cut.max_error_px);
+            if !cut.draw.is_empty() {
+                self.stats.instances += 1;
+                self.stats.source_triangles += u64::from(model.catalog.source_triangles);
+            }
+            for &id in &cut.keep {
+                if id != 0 {
+                    let handle = model.handles[id as usize];
+                    self.slots[(handle - BASE) as usize].as_mut().unwrap().last = self.stamp;
+                }
+            }
+            for &id in &cut.draw {
+                self.draws.push(PageDraw::new(
+                    idx,
+                    t.slot,
+                    id,
+                    model.handles[id as usize],
+                    &nodes[id as usize],
+                ));
+            }
+            for &id in &cut.requests {
+                let key = (t.slot, id);
+                if self.wanted.insert(key)
+                    && !self.pending.contains_key(&key)
+                    && model
+                        .failures
+                        .get(&id)
+                        .is_none_or(|&until| self.stamp >= until)
+                {
+                    let score =
+                        nodes[nodes[id as usize].parent as usize].projected_error(t.eye, t.focal);
+                    self.todo.push((score, key));
+                }
+            }
+        }
+        for m in self.models.values_mut() {
+            m.histories.retain(|_, (stamp, _)| *stamp == self.stamp);
+        }
+        self.stats.requested = self.wanted.len() as u32;
+    }
+    fn service(&mut self) {
+        self.todo
+            .sort_unstable_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+        let mut bytes = 0;
+        let mut reads = 0;
+        for i in 0..self.todo.len() {
+            let (_, key) = self.todo[i];
+            if reads >= self.budget.uploads {
+                break;
+            }
+            let model = &self.models[&key.0];
+            let req = model.request(key.0, key.1);
+            // Permit one indivisible page larger than a frame's soft I/O cap.
+            if reads > 0 && bytes + req.length > self.budget.transfer_bytes {
+                continue;
+            }
+            if matches!(model.source, Source::External) {
+                if self.pending.len() >= MAX_IN_FLIGHT {
+                    continue;
+                }
+                let page_bytes = size_of_page(&model.catalog.nodes[key.1 as usize]);
+                if self.root_bytes + page_bytes > self.budget.bytes {
+                    self.stats.limited += 1;
+                    continue;
+                }
+                self.pending.insert(key, req);
+                self.outgoing.push(req);
+            } else {
+                if !self.make_room(key) {
+                    self.stats.limited += 1;
+                    continue;
+                }
+                match self.models.get_mut(&key.0).unwrap().read(req) {
+                    Ok(mesh) => self.upload(key, &mesh),
+                    Err(_) => self.fault(key),
+                }
+            }
+            bytes += req.length;
+            reads += 1;
+        }
+    }
+
+    pub(crate) fn collect(
+        &mut self,
+        list: &mut List,
+        instances: &mut Vec<Instance>,
+        hidden: impl FnMut(M4, &crate::cluster::Node) -> bool,
+    ) {
+        if self.models.is_empty() || !self.active {
+            return;
+        }
+        self.plan(hidden);
+        self.service();
+        // Stable logical order, independent of HTTP response order and
+        // the transient physical buffer slots assigned by the cache.
+        self.draws.sort_unstable_by_key(|x| (x.logical, x.instance));
+        // Reuse a single transform and material for every unshared page
+        // of a model. This also keeps instance offsets stable across cuts.
+        let base = instances.len() as u32;
+        let singles = !self.debug_clusters && self.draws.iter().any(|d| d.logical & 0x3ffff != 0);
+        if singles {
+            instances.extend(self.work.iter().map(|x| x.data));
+        }
+        for group in self.draws.chunk_by(|a, b| a.logical == b.logical) {
+            let count = group.len() as u32;
+            let PageDraw {
+                geometry,
+                triangles,
+                logical,
+                depth,
+                instance,
+            } = group[0];
+            let first = if count == 1 && singles {
+                base + instance
+            } else {
+                let first = instances.len() as u32;
+                for item in group {
+                    let mut data = self.work[item.instance as usize].data;
+                    if self.debug_clusters {
+                        debug(&mut data, logical & 0x3ffff, depth);
+                    }
+                    instances.push(data);
+                }
+                first
+            };
+            list.calls.push(Draw {
+                geometry,
+                indices: triangles * 3,
+                first,
+                count,
+                offset: 0,
+            });
+            self.stats.drawn_triangles = self
+                .stats
+                .drawn_triangles
+                .saturating_add(triangles.saturating_mul(count));
+            self.stats.drawn_pages += count;
+            self.stats.draw_calls += 1;
+        }
+        list.triangles = list.triangles.saturating_add(self.stats.drawn_triangles);
+        list.visible += self.stats.instances;
+    }
+}

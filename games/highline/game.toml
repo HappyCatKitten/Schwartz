@@ -1,0 +1,7 @@
+[game]
+title = "Highline"
+level = "mini.scw"
+objective = "Collect all three cyan cells, then enter the orange gate."
+
+[engine]
+modules = ["gameplay"]

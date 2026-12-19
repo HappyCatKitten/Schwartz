@@ -1,0 +1,66 @@
+// Shared by the desktop and ES 3.0 shader variants. Keep this in sync with gpu::Frame.
+struct PointLight {
+    vec4 posRadius;
+    vec4 power;
+};
+layout(std140) uniform Globals {
+    mat4 uClip, uWorld, uPrevious, uShadow0, uShadow1;
+    vec4 uEye, uSun, uSunColor;
+    vec4 uSky, uAir, uLake;
+    vec4 uWater, uGrade, uLens;
+    vec4 uEffects, uSize, uOptions;
+    vec4 uDebug, uFocus, uCursor;
+    PointLight lights[32];
+    vec4 uSplashes[8];
+    uvec4 uTileLights[64];
+// @if upscale
+    vec4 uResolve;
+    vec4 uMotion[576];
+// @end
+// @if radiance
+    vec4 uRadiance;
+// @end
+// @if shadow_pages
+    mat4 uPageClip;
+    vec4 uPageParams;
+    uvec4 uPageTable[64];
+// @end
+};
+uniform vec4 uPass;
+const float PI = 3.14159265359;
+const float TAU = 6.28318530718;
+float sat(float v) { return clamp(v,0.0,1.0); }
+float sq(float v) { return v*v; }
+float pow5(float x) { float x2=x*x; return x2*x2*x; }
+float luminance(vec3 c) { return dot(c,vec3(0.2126,0.7152,0.0722)); }
+vec3 unit(vec3 v) { return v*inversesqrt(max(dot(v,v),1.e-14)); }
+float hash(vec2 p) {
+    vec3 p3=fract(p.xyx*vec3(0.1031,0.1030,0.0973));
+    p3+=dot(p3,p3.yzx+33.33);
+    return fract((p3.x+p3.y)*p3.z);
+}
+float noise(vec2 p) {
+    vec2 i=floor(p),f=fract(p);
+    vec2 t=f*f*(3.0-2.0*f);
+    return mix(mix(hash(i),hash(i+vec2(1,0)),t.x),
+               mix(hash(i+vec2(0,1)),hash(i+vec2(1)),t.x),t.y);
+}
+vec2 octWrap(vec2 v) {return (1.-abs(v.yx))*mix(vec2(-1),vec2(1),greaterThanEqual(v,vec2(0)));}
+vec2 packNormal(vec3 n) {
+    n/=max(abs(n.x)+abs(n.y)+abs(n.z),1e-6);
+    return (n.z<0. ? octWrap(n.xy) : n.xy)*0.5+0.5;
+}
+vec3 unpackNormal(vec2 enc) {
+    vec2 a=enc*2.0-1.0;
+    vec3 n=vec3(a,1.-abs(a.x)-abs(a.y));
+    if(n.z<0.) n.xy=octWrap(n.xy);
+    return unit(n);
+}
+vec3 reconstruct(vec2 uv,float depth) {
+    vec4 p=uWorld*vec4(vec3(uv,depth)*2.-1.,1.);
+    return p.xyz/p.w;
+}
+vec3 viewRay(vec2 uv) {return unit(reconstruct(uv,0.98)-uEye.xyz);}
+float objectId(vec2 rg) { return dot(floor(rg*255.+0.5),vec2(1.,256.)); }
+vec3 toLinear(vec3 rgb) { return max(vec3(0),rgb*(rgb*(rgb*0.305306011+0.682171111)+0.012522878)); }
+float grain(vec2 pos) { return fract(52.982*fract(dot(pos,vec2(0.06711056,0.00583715)))); }

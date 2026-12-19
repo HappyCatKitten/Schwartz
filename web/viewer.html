@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>@@TITLE@@ · Schwartz</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;color:white;background:#101621;font:500 14px/1.5 system-ui,sans-serif}
+    canvas{display:block;width:100vw;height:100dvh;touch-action:none;cursor:grab}
+    canvas:active{cursor:grabbing}
+    footer{position:fixed;inset:auto 0 0;display:flex;align-items:end;gap:14px;padding:62px clamp(18px,4vw,70px) max(env(safe-area-inset-bottom),4vh) ;background:linear-gradient(transparent,#070a10ca);pointer-events:none}
+    footer>div{flex:1}
+    h1{font-size:clamp(22px,4vw,46px);margin:0 0 .1em;line-height:1.15;letter-spacing:-.04em}
+    small{opacity:.83;font-size:13px}
+    button{font:inherit;pointer-events:auto;border:1px solid #fff4;border-radius:10px;padding:9px 16px;cursor:pointer;background:#0d141baa}
+    button:hover{background:#374451}
+    button:focus-visible{outline:2px solid #ffb153}
+    #boot{position:fixed;inset:0;place-content:center;background:#101621;text-align:center;padding:30px}
+    #boot:not([hidden]){display:grid}
+    @media(max-width:570px){footer{flex-wrap:wrap;gap:9px}footer>div{flex:1 0 100%}}
+  </style>
+</head>
+<body>
+  <canvas id="view" aria-label="Interactive 3D view"></canvas>
+  <footer>
+    <div><h1 id="title">@@TITLE@@</h1><small>Drag to orbit · Scroll to zoom · Arrow keys to look around</small></div>
+    <!-- @if catalog -->
+    <button id="next">Next world</button>
+    <!-- @end -->
+    <!-- @if audio -->
+    <button id="sound" aria-pressed="false">Sound off</button>
+    <!-- @end -->
+    <button id="reset">Reset view</button>
+  </footer>
+  <div id="boot"><span id="loading-label">Loading scene…</span></div>
+  <script id="project" type="application/json">@@PROJECT@@</script>
+  <script id="assets" type="application/json">@@ASSETS@@</script>
+  <script id="wasm" type="application/octet-stream">@@WASM@@</script>
+  <script id="runtime">
+  "use strict";
+@@CODE@@
+  </script>
+</body>
+</html>

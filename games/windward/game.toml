@@ -1,0 +1,11 @@
+[game]
+title = "Windward"
+level = "windward.scw"
+objective = "Inspect the lighthouse and the basalt coast."
+
+[engine]
+modules = ["shadows", "skies", "textures", "indirect", "water", "taa", "bloom", "volumetrics", "reflections"]
+
+[geometry]
+0 = "headland.scmesh"
+1 = "outcrop.scmesh"

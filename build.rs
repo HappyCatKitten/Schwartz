@@ -1,0 +1,115 @@
+//! Specialize the shader sources for this crate's actual Cargo features.
+//! No shader loader or feature interpreter is linked into the game.
+use std::{collections::BTreeSet, env, fs, path::PathBuf};
+
+fn specialize(src: &str, modules: &BTreeSet<String>) -> String {
+    let mut result = String::new();
+    let mut active = true;
+    let mut stack = Vec::new();
+    for line in src.lines() {
+        let directive = line.trim();
+        if let Some(feature) = directive.strip_prefix("// @if ") {
+            stack.push(active);
+            active &= modules.contains(feature);
+        } else if directive == "// @else" {
+            active = *stack.last().expect("orphaned shader @else") && !active;
+        } else if directive == "// @end" {
+            active = stack.pop().expect("orphaned shader @end");
+        } else if active {
+            result.push_str(line);
+            result.push('\n');
+        }
+    }
+    assert!(stack.is_empty(), "unclosed shader directive");
+    result
+}
+
+fn main() {
+    println!("cargo:rerun-if-changed=build.rs");
+    let modules: BTreeSet<_> = env::vars_os()
+        .filter_map(|(name, _)| {
+            name.to_str()?
+                .strip_prefix("CARGO_FEATURE_")
+                .map(str::to_ascii_lowercase)
+        })
+        .filter(|f| f != "default")
+        .collect();
+    println!(
+        "cargo:rustc-env=SCHWARTZ_MODULES={}",
+        modules.iter().cloned().collect::<Vec<_>>().join(",")
+    );
+    if !modules.contains("renderer") {
+        return;
+    }
+    println!("cargo:rerun-if-changed=shaders");
+    let output = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    if modules.contains("desktop") && modules.contains("levels") {
+        let mut bundle = String::new();
+        for name in ["TITLE", "OBJECTIVE"] {
+            let key = format!("SCHWARTZ_{name}");
+            println!("cargo:rerun-if-env-changed={key}");
+            let value = env::var(&key).unwrap_or_default();
+            bundle += &format!("pub const BUNDLED_{name}: &str={value:?};\n");
+        }
+        let mut has_asset = false;
+        for name in ["LEVEL", "MODEL"] {
+            if name == "MODEL" && !modules.contains("models") {
+                continue;
+            }
+            let key = format!("SCHWARTZ_{name}");
+            println!("cargo:rerun-if-env-changed={key}");
+            let init = match env::var(&key).ok().filter(|s| !s.is_empty()) {
+                Some(path) => {
+                    assert!(!has_asset, "Bundle one level or model at a time");
+                    has_asset = true;
+                    let file = PathBuf::from(path).canonicalize().expect("bundled asset");
+                    assert!(
+                        fs::metadata(&file).unwrap().len() <= 64 * 1024 * 1024,
+                        "asset exceeds 64 MiB"
+                    );
+                    println!("cargo:rerun-if-changed={}", file.display());
+                    format!("Some(include_bytes!({file:?}))")
+                }
+                None => "None".to_owned(),
+            };
+            bundle += &format!("pub const BUNDLED_{name}: Option<&[u8]>={init};\n");
+        }
+        if modules.contains("virtual_geometry") {
+            println!("cargo:rerun-if-env-changed=SCHWARTZ_GEOMETRY");
+            bundle += "pub const BUNDLED_VIRTUAL:&[(u32,Option<&[u8]>,&str)]=&[\n";
+            for item in env::var("SCHWARTZ_GEOMETRY")
+                .unwrap_or_default()
+                .split(',')
+                .filter(|s| !s.is_empty())
+            {
+                let index = item.parse::<u32>().expect("mesh slot");
+                assert!(index < 256, "custom mesh out of range");
+                let key = format!("SCHWARTZ_MESH_{index}");
+                println!("cargo:rerun-if-env-changed={key}");
+                let val = env::var(key).expect("mesh attachment");
+                if let Some(path) = val.strip_prefix("embed:") {
+                    let path = PathBuf::from(path).canonicalize().expect("virtual mesh");
+                    println!("cargo:rerun-if-changed={}", path.display());
+                    bundle += &format!("({index},Some(include_bytes!({path:?})),\"\"),\n");
+                } else {
+                    let filename = val.strip_prefix("file:").expect("external mesh path");
+                    assert_eq!(
+                        PathBuf::from(filename).file_name().and_then(|n| n.to_str()),
+                        Some(filename)
+                    );
+                    bundle += &format!("({index},None,{filename:?}),\n");
+                }
+            }
+            bundle += "];\n";
+        }
+        fs::write(output.join("bundle.rs"), bundle).unwrap();
+    }
+    for src in fs::read_dir("shaders").unwrap() {
+        let entry = src.unwrap();
+        if !entry.file_type().unwrap().is_file() {
+            continue;
+        }
+        let data = fs::read_to_string(entry.path()).unwrap();
+        fs::write(output.join(entry.file_name()), specialize(&data, &modules)).unwrap();
+    }
+}

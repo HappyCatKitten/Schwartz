@@ -1,0 +1,78 @@
+//! Schwartz is assembled with Cargo features. With default features off,
+//! only the math helpers and deterministic noise generators are present.
+#[cfg(feature = "animation")]
+pub mod animation;
+#[cfg(feature = "audio")]
+pub mod audio;
+#[cfg(all(feature = "renderer", target_arch = "wasm32"))]
+mod bridge;
+#[cfg(feature = "physics")]
+pub mod colliders;
+#[cfg(feature = "culling")]
+pub mod culling;
+#[cfg(feature = "renderer")]
+pub mod engine;
+#[cfg(any(feature = "gameplay", feature = "audio"))]
+pub mod events;
+#[cfg(feature = "flora")]
+pub mod flora;
+#[cfg(feature = "renderer")]
+pub mod gpu;
+#[cfg(all(feature = "renderer", feature = "terrain"))]
+mod landmesh;
+#[cfg(feature = "levels")]
+pub mod level;
+pub mod math;
+#[cfg(feature = "geometry")]
+pub mod mesh;
+#[cfg(feature = "models")]
+pub mod model;
+pub mod noise;
+#[cfg(feature = "physics")]
+pub mod physics;
+#[cfg(feature = "gameplay")]
+pub mod player;
+#[cfg(feature = "renderer")]
+pub mod prefabs;
+#[cfg(feature = "renderer")]
+pub mod render;
+#[cfg(feature = "gameplay")]
+pub mod runtime;
+#[cfg(feature = "scene")]
+pub mod scene;
+#[cfg(all(feature = "physics_api", target_arch = "wasm32"))]
+mod sim_bridge;
+#[cfg(all(feature = "scene", not(feature = "terrain")))]
+#[path = "flat.rs"]
+pub mod terrain;
+#[cfg(feature = "terrain")]
+pub mod terrain;
+#[cfg(feature = "renderer")]
+pub mod visibility;
+
+/// Sorted, comma-separated list of the modules linked by this configuration.
+pub const MODULES: &str = env!("SCHWARTZ_MODULES");
+
+#[cfg(all(feature = "desktop", feature = "levels"))]
+include!(concat!(env!("OUT_DIR"), "/bundle.rs"));
+
+#[cfg(feature = "lifecycle")]
+pub mod lifecycle;
+
+#[cfg(feature = "clusters")]
+pub mod cluster;
+#[cfg(all(feature = "audio", target_arch = "wasm32", not(feature = "renderer")))]
+#[path = "audio/wasm.rs"]
+mod mixer_bridge;
+#[cfg(feature = "upscale")]
+pub mod motion;
+#[cfg(feature = "occlusion")]
+pub mod occlusion;
+#[cfg(feature = "partition")]
+pub mod partition;
+#[cfg(feature = "radiance")]
+pub mod radiance;
+#[cfg(feature = "shadow_pages")]
+pub mod shadow_pages;
+#[cfg(feature = "virtual_geometry")]
+pub mod virtual_geometry;

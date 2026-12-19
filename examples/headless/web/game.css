@@ -1,0 +1,167 @@
+:root {
+    color-scheme: dark;
+    --ink: #081322;
+    --amber: #ffba54;
+    --text: #fffaf0;
+    --muted: #b0becf;
+    --line: #ffffff25;
+    --header: clamp(74px, 11svh, 104px);
+    --gutter: clamp(18px, 4vw, 78px);
+    font: 16px/1.35 "Helvetica Neue", Arial, sans-serif;
+    font-variant-numeric: tabular-nums;
+    -webkit-tap-highlight-color: transparent;
+}
+* {box-sizing:border-box}
+body {margin:0; color:var(--text); background:var(--ink); overflow:hidden; user-select:none; overscroll-behavior:none}
+canvas {position:fixed; inset:0; width:100%; height:100%; touch-action:none; cursor:ew-resize}
+body:not([data-view="aim"]) canvas {cursor:default}
+body::after {content:""; pointer-events:none; position:fixed; inset:auto 0 0; height:26%; background:linear-gradient(transparent,#030a16ab 69%,#040c19ef)}
+[hidden] {display:none!important}
+button, input {font:inherit; color:inherit; background:none; border:none; margin:0; padding:0}
+button {display:inline-flex; align-items:center; justify-content:center; cursor:pointer; font-weight:700; gap:.6em; transition:background .16s, color .16s, transform .16s}
+button:active:not(:disabled) {transform:scale(.97)}
+button:disabled {cursor:default}
+button:focus-visible, input:focus-visible {outline:3px solid #fff; outline-offset:3px}
+svg:not(.logo) {width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none}
+header {display:grid; grid-template-columns:1fr auto 1fr; align-items:center; position:fixed; inset:0 0 auto;
+    padding:env(safe-area-inset-top) var(--gutter) 0; height:calc(var(--header) + env(safe-area-inset-top));
+    background:linear-gradient(#07101f,#0a1525); border-bottom:1px solid #ffffff12; z-index:1}
+h1 {display:flex; align-items:center; justify-content:flex-start; margin:0; font-size:clamp(21px,2.1vw,36px);
+    text-transform:uppercase; font-style:italic; font-weight:1000; white-space:nowrap; line-height:1; letter-spacing:-.05em}
+h1 span {transform:scaleX(.92); transform-origin:left}
+.logo {height:1.28em; margin-right:.25em; color:var(--amber)}
+h1 b {font-weight:inherit; color:var(--amber)}
+#throws {display:flex; gap:clamp(6px,.65vw,12px); align-items:center}
+#throws button {width:clamp(48px,4.2vw,72px); height:calc(var(--header) * .68); gap:1px; border:1px solid #ffffff1b; border-radius:9px;
+    flex-direction:column; background:#142236; font-size:clamp(20px,2.6svh,28px); line-height:1.05; color:#f0f3f5}
+#throws small {font-size:11px; color:#9cb0c8; letter-spacing:.08em}
+#throws button.current {border-color:#ffbf62; color:var(--amber); background:#ffb44617; box-shadow:inset 0 -3px var(--amber)}
+#throws button.current small, #throws .strike {color:var(--amber)}
+#throws button:disabled:not(.current) span {color:#73859d}
+.summary {display:flex; align-items:center; justify-self:end; gap:10px}
+.score {display:flex; flex-direction:column; margin-right:12px; line-height:1.1}
+small, .adjust label {font-size:11px; font-weight:700; letter-spacing:.14em; color:var(--muted); text-transform:uppercase}
+.score strong {font-size:clamp(24px,3.8svh,36px); letter-spacing:-.045em}
+.score span {font-weight:700; white-space:nowrap}
+.score i {font-size:15px; color:var(--muted); font-style:normal}
+.icon {width:42px; height:42px; border-radius:50%; border:1px solid var(--line); background:#dbe7fd09}
+#deck {position:fixed; z-index:1; bottom:max(10px,env(safe-area-inset-bottom),2.6svh); left:50%; transform:translateX(-50%); width:min(660px,94vw)}
+section {display:flex; align-items:center; gap:24px; padding:16px 18px 16px 25px; height:96px;
+    border-radius:22px; border:1px solid #bbccee42; background:linear-gradient(128deg,#1a2b41f7,#0d192dfc 75%);
+    box-shadow:0 12px 38px #02081570,inset 0 1px #ffffff0e}
+.adjust, .recap {flex:1; min-width:0}
+.adjust label {display:flex; justify-content:space-between; align-items:center; margin-bottom:2px; padding:0 8px; line-height:20px}
+output {color:var(--text); font-size:15px; letter-spacing:.015em; text-transform:none}
+.slider {display:flex; align-items:center; gap:8px}
+.step {width:32px; height:36px; border-radius:9px; color:#c7d7e9; flex:none}
+input[type=range] {display:block; position:relative; appearance:none; cursor:pointer; flex:1; width:100%; min-width:0; height:35px;
+    background:linear-gradient(#d7ebffd4,#d7ebffd4) center / 2px 18px no-repeat,
+        repeating-linear-gradient(90deg, #a6c1df77 0 1px, transparent 1px 5%) left center / 100% 10px no-repeat,
+        linear-gradient(#678099,#678099) center / 100% 3px no-repeat; border-radius:6px; touch-action:none}
+input[type=range]::-webkit-slider-thumb {appearance:none; width:20px; height:20px; border-radius:50%; background:var(--amber); border:2px solid #ffe6b7; box-shadow:0 1px 9px #0e162a88}
+input[type=range]::-moz-range-thumb {width:16px; height:16px; border-radius:50%; background:var(--amber); border:2px solid #ffe6b7}
+#clock {background:linear-gradient(90deg,var(--amber) 0 var(--at,0%),#637994 var(--at,0%)) center / 100% 4px no-repeat}
+.primary, .secondary {height:60px; padding:0 24px; border-radius:14px; white-space:nowrap; font-size:18px; letter-spacing:-.015em}
+.primary {min-width:180px; background:var(--amber); color:#111b26; box-shadow:inset 0 1px #ffe7b6,0 3px #be751f}
+.primary:disabled {cursor:wait}
+.secondary {color:var(--text); border:1px solid var(--line); font-size:16px; height:52px; padding:0 16px}
+#tip {text-align:center; font-size:13px; font-weight:500; color:#d5deed; margin:14px auto 0; line-height:1.3; text-shadow:0 1px 5px #010613}
+#result {gap:14px}
+.recap strong {font-size:clamp(23px,3.4svh,34px); letter-spacing:-.045em; display:block; line-height:1.14; color:var(--amber); white-space:nowrap}
+#status:not(.error) {position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}
+#status.error {position:fixed; z-index:5; left:5vw; top:40%; width:90vw; text-align:center; padding:20px; background:#121d2f}
+dialog {width:min(440px,93vw); max-height:90dvh; padding:28px; border:1px solid #adbdd345; background:linear-gradient(145deg,#192940,#0a1525); color:var(--text); border-radius:22px}
+dialog::backdrop {background:#030911b8; backdrop-filter:blur(6px)}
+dialog small {color:var(--amber)}
+dialog h2 {margin:5px 0 18px; font-size:29px; letter-spacing:-.04em}
+dialog p {color:#d7e3f2; font-size:15px; line-height:1.5}
+dialog .about {font-size:13px; color:var(--muted)}
+dialog form {display:flex; justify-content:flex-end; gap:12px; margin-top:22px}
+dialog .primary {flex:1; min-width:0; height:50px; font-size:16px}
+.keys {padding:8px 0; border-block:1px solid var(--line)}
+.keys div {display:flex; align-items:center; justify-content:space-between; font-size:14px; padding:5px 0}
+kbd {border:1px solid #d5e0f14a; border-radius:6px; padding:3px 7px; color:#fff; font:600 13px ui-monospace,monospace}
+@media (hover:hover) {
+    .primary:not(:disabled):hover {background:#ffcb78}
+    .icon:hover,.secondary:hover,.step:hover,#throws button:not(:disabled):hover {background:#304460}
+}
+@media (max-width:890px) {
+    :root {--gutter:18px}
+    h1 {font-size:19px}
+    #throws button {width:37px}
+    .score {margin-right:3px}
+    .summary {gap:6px}
+}
+@media (max-width:670px) {
+    :root {--header:114px; --gutter:15px}
+    header {grid-template-columns:1fr auto; grid-template-rows:58px 1fr; padding-bottom:9px}
+    #throws {grid-area:2/1/3/3; justify-content:stretch; width:100%; max-width:415px; justify-self:center}
+    #throws button {height:43px; flex:1; flex-direction:row; gap:8px; font-size:19px}
+    h1 {font-size:clamp(17px,5vw,24px)}
+    .icon {width:35px; height:35px}
+    .summary .icon svg {width:19px; height:19px}
+    .score {margin-right:5px}
+    .score strong {font-size:23px}
+    .score i {font-size:12px}
+    .score small {font-size:9px}
+    section {gap:10px; height:85px; padding:12px; border-radius:18px}
+    .primary, .secondary {min-width:0; padding:0 14px; font-size:16px; height:52px; border-radius:12px; gap:5px}
+    .primary svg, .secondary svg {width:17px}
+    .step {width:24px}
+    .adjust label {font-size:10px; padding:0 3px; letter-spacing:.07em}
+    output {font-size:13px}
+    #tip {font-size:12px; margin-top:10px}
+    #result {gap:8px}
+    .recap strong {font-size:20px}
+    .recap small {font-size:10px; letter-spacing:.06em}
+    #replay {padding:0 10px; font-size:14px}
+    #replay svg {display:none}
+}
+@media (max-width:400px) {
+    .primary {padding:0 12px}
+    .primary svg {display:none}
+    .slider {gap:4px}
+    .adjust label {letter-spacing:.03em}
+    #result .primary {font-size:15px}
+    .recap strong {font-size:18px}
+    .summary .icon {width:30px; height:30px}
+}
+@media (max-height:680px) {
+    #deck {bottom:max(10px,env(safe-area-inset-bottom))}
+    section {height:76px; padding:10px 14px}
+    .primary, .secondary {height:46px}
+    #tip {display:none}
+}
+@media (max-height:490px) and (orientation:landscape) {
+    :root {--header:50px; --gutter:12px}
+    header {grid-template-columns:1fr auto 1fr; grid-template-rows:1fr; padding-bottom:0}
+    h1 {font-size:16px}
+    #throws {grid-area:auto; gap:4px}
+    #throws button {width:32px; height:36px; flex-direction:column; gap:1px; font-size:16px}
+    #throws small {font-size:9px}
+    .score small, .score i {display:none}
+    .score strong {font-size:21px}
+    .summary .icon {width:31px; height:31px}
+    section {height:58px; padding:6px 12px}
+    .adjust label {font-size:10px; line-height:14px; margin-bottom:0}
+    .step, input[type=range] {height:28px}
+    .primary, .secondary {height:39px; font-size:15px}
+    .recap strong {font-size:17px}
+    .recap small {font-size:10px}
+    #deck {width:min(490px,88vw); bottom:8px}
+}
+@media (max-width:570px) and (orientation:landscape) {
+    h1 span {display:none}
+    .logo {height:25px}
+}
+@media (pointer:coarse) {.keys {display:none}}
+
+@media (max-width:350px) {
+    #replay span {display:none}
+    #replay svg {display:block}
+    #replay {height:42px}
+}
+@media (orientation:landscape) {
+    header {padding-left:max(var(--gutter),env(safe-area-inset-left)); padding-right:max(var(--gutter),env(safe-area-inset-right))}
+}
+@media (prefers-reduced-motion:reduce) {button {transition:none}}

@@ -1,0 +1,18 @@
+[package]
+name = "schwartz-bowling"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]
+schwartz = { path = "../..", default-features = false, features = ["physics"] }
+
+[profile.release]
+opt-level = 2
+lto = true
+codegen-units = 1
+strip = "symbols"
+panic = "abort"

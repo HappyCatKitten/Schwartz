@@ -1,0 +1,86 @@
+# Virtual geometry in a game
+
+[Windward](https://github.com/HappyCatKitten/Schwartz/releases/download/v0.1.0/Windward.html) demonstrates a basalt headland, a lighthouse and a chain of islands. Press **2** to colour visible pages, **3** to keep only the coarse meshes or **1** to shade the streamed detail. Drag to orbit, roll the wheel to zoom, or use the arrow keys to visit close and distant cameras. The inspector lets you limit the number of GPU pages and reload the detail while leaving the two roots in place.
+
+## Rebuild it
+
+The [level](../games/windward/windward.scw) and both archives are included. From the engine folder run the following to make an offline copy.
+
+```sh
+python3 build.py --compact --game games/windward/game.toml \
+    --sdk-only --sdk dist/coast.mjs --report dist/coast.json
+python3 examples/lab/pack.py geometry dist/coast.mjs dist/Windward.html
+```
+
+The offline HTML contains all source bytes in the JavaScript payload. Only requested pages are decoded and sent to the GPU. Use a separate deployment if you need to save network bandwidth.
+
+```sh
+python3 build.py --game games/windward/game.toml --stream --compact \
+    --sdk dist/web/coast.mjs --out dist/web/player.html --native dist/web/coast
+python3 examples/lab/pack.py geometry dist/web/coast.mjs dist/web/index.html
+python3 tools/serve.py dist/web --port 8000
+```
+
+Open [the local deployment](http://127.0.0.1:8000/) while the development server runs. Use Ctrl+C to stop the server. On machines without the Linux graphics libraries, omit `--native dist/web/coast`. On Linux, run `./dist/web/coast --headless --quality 2 --size 1440x900 --frames 60 --capture headland.ppm`. Its data files are read from disk next to the executable. Add `--mesh-pages 96`, `--mesh-triangles 150000`, `--error-px 2` or `--cluster-colors` to experiment. Keep the two content-named `.scmesh` files in the deployment. The generic player and the lab have separate camera controls.
+
+To modify the lighthouse, change [windward.rs](../examples/windward.rs). Run `cargo run --release --example windward --features clusters,levels -- games/windward` to regenerate the level, then rebuild the SDK. The two high-resolution models come from the [Poly Haven scans](assets.md). The [cooker guide](clusters.md) covers the conversion to independent mesh pages.
+
+## Opt in
+
+The [manifest](../games/windward/game.toml) maps the level's zero-based custom mesh slots to files relative to the manifest. Each entry below implicitly enables `virtual_geometry`. A level can also be loaded without its archives to draw the coarse meshes alone.
+
+```toml
+[geometry]
+0 = "headland.scmesh"
+1 = "outcrop.scmesh"
+```
+
+A command-line override looks like `--virtual 0=other.scmesh`. Load an archive with matching units, origin and orientation. Slot zero supplies the mesh for actors with kind 100. Slot one supplies kind 101. Built-in actors use independent geometry. The game builder checks the header, directory and each page before packaging.
+
+Rust games can mount `schwartz::virtual_geometry::Asset::open(path)?` through `engine.mount_geometry(slot, asset)?`. For browser games start with a graphical SDK built with `virtual_geometry` and a level containing the matching actors.
+
+```js
+const info = await engine.mountGeometry(0, new URL("./headland.scmesh", import.meta.url))
+console.log(info.initialBytes, info.bytes)
+engine.setGeometryBudget({
+    pages: 384, bytes: 32 * 1024 * 1024, triangles: 280000,
+    errorPx: 1.75, uploads: 16, transferBytes: 1024 * 1024
+})
+engine.setGeometryMode(true, false, true)
+engine.draw(1 / 60)
+console.table(engine.geometryStats())
+```
+
+`mountGeometry` also takes a Blob, File, Uint8Array, ArrayBuffer or a reader with an exact `read(start, length, abortSignal)` method and a byte `size`. Mounting reads the header, directory and first page before replacing a slot. A failed replacement leaves the old model live. Replacing the whole level releases all attached sources. For streamed HTTP builds, serve untransformed binary assets with correct `206 Content-Range` replies. Cross-origin servers must expose `Content-Range` and any entity tag used for consistency. The reader rejects whole-file replies to a range query. It coalesces adjacent pages up to 512 KiB per transaction.
+
+`setGeometryMode(enabled, colours, flush)` chooses the virtual renderer, diagnostic paint and optional eviction. A disabled cache draws ordinary coarse meshes. The budget counts pinned roots. A single indivisible I/O request can exceed the per-frame byte target. Up to 32 page tickets can be in flight, so responses issued over several frames can arrive together. The GPU limits apply at installation time. A triangle target below the cost of the visible roots still draws those roots. Missing detail retains the complete parent until all required children are present.
+
+## What was measured
+
+At 1440 × 900 the starting camera in the [browser check](../benchmarks/Geometry/browser.json) showed 60 rock instances. The two archive files totalled 16,247,720 bytes. Both root requests including directories totalled 314,022 bytes. The settled frame had read 1,629,460 bytes, including those initial requests. The two files contain **1,009,406 unique full-detail triangles**. Repeated placements account for the higher source count in the inspector.
+
+| Counter | Observed value | Definition |
+| --- | ---: | --- |
+| Source triangles | 6,598,806 | Sum of source triangles over visible rock instances |
+| Drawn triangles | 165,487 | Primary view, streamed meshes only |
+| Visible pages | 226 | Includes repeated instances |
+| Resident pages | 158 | Unique roots, intermediate levels and detail in the GPU cache |
+| Draw calls | 120 | After instancing equal pages |
+| Mesh buffer bytes | 6,985,140 | Vertex and index data only |
+
+Stats change with the view, resolution, page limit and timing. They exclude the house, tower, water, other passes, driver memory and CPU and JavaScript allocations. The demo couples a triangle budget to the page slider. The inspector's cache count is a ceiling. Most views do not fill it.
+
+## Repeat the image test
+
+Build both versions above. Run `python3 tools/serve.py .` in the engine directory for this local development check. Open `http://127.0.0.1:8000/dist/web/` and run the test in the browser's developer console.
+
+```js
+const { compareGeometry } = await import("/tests/geometry_web.mjs")
+await compareGeometry(await import("/dist/coast.mjs"), await import("/dist/web/coast.mjs"), 1440, 900)
+```
+
+The [test](../tests/geometry_web.mjs) waits for both caches to settle, resets the visual clock and jitter sequence, draws 24 frames, compares every RGBA byte and reduces each cache to the roots. A separate [native comparison](../benchmarks/Geometry/README.md) includes source-mesh precision, silhouette checks and synchronized frame times.
+
+## Current limits
+
+Selection runs on the CPU. Per-instance priorities use apparent area and source triangle count. They conservatively divide the cache even when repeated instances share pages. The renderer uses ordinary indexed GPU draws and can cost more than an unsplit mesh when every leaf is needed. It handles static surfaces and rigid placements, without deforming skin or displacement. Secondary views use coarse geometry, so a shadow or reflection can miss a fine edge. The projected error is an estimate and can exceed the target under pressure. The results describe this implementation and do not establish parity with Nanite.

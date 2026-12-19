@@ -1,0 +1,657 @@
+//! Linux OpenGL 3.3 platform binding. The renderer and GPU layouts are shared
+//! with WebGL 2. All entry points run on the thread that owns the GL context.
+use std::cell::RefCell;
+use std::ffi::{c_char, c_void, CStr};
+use std::ptr;
+
+type Id = u32;
+type Data = *const c_void;
+const ARRAY: u32 = 0x8892;
+const INDEX: u32 = 0x8893;
+const UNIFORM: u32 = 0x8a11;
+const STATIC: u32 = 0x88e4;
+const DYNAMIC: u32 = 0x88e8;
+const FLOAT: u32 = 0x1406;
+const U32: u32 = 0x1405;
+const U8: u32 = 0x1401;
+const TEXTURE: u32 = 0x0de1;
+const LAYERS: u32 = 0x8c1a;
+const FRAMEBUFFER: u32 = 0x8d40;
+const COLOR0: u32 = 0x8ce0;
+const DEPTH: u32 = 0x8d00;
+const RGBA: u32 = 0x1908;
+const RGBA8: u32 = 0x8058;
+const RGBA16F: u32 = 0x881a;
+const DEPTH24: u32 = 0x81a6;
+const LINEAR: i32 = 0x2601;
+const NEAREST: i32 = 0x2600;
+const EDGE: i32 = 0x812f;
+#[cfg(any(feature = "textures", feature = "skies", feature = "flora"))]
+const REPEAT: i32 = 0x2901;
+const DEPTH_TEST: u32 = 0x0b71;
+const COMPILE_STATUS: u32 = 0x8b81;
+const LINK_STATUS: u32 = 0x8b82;
+
+#[link(name = "GL")]
+extern "C" {
+    fn glCreateShader(stage: u32) -> Id;
+    fn glShaderSource(id: Id, n: i32, strings: *const *const c_char, sizes: *const i32);
+    fn glCompileShader(id: Id);
+    fn glGetShaderiv(id: Id, param: u32, value: *mut i32);
+    fn glGetShaderInfoLog(id: Id, n: i32, len: *mut i32, msg: *mut u8);
+    fn glDeleteShader(id: Id);
+    fn glCreateProgram() -> Id;
+    fn glAttachShader(p: Id, id: Id);
+    fn glLinkProgram(p: Id);
+    fn glGetProgramiv(p: Id, param: u32, value: *mut i32);
+    fn glGetProgramInfoLog(p: Id, n: i32, len: *mut i32, msg: *mut u8);
+    fn glUseProgram(p: Id);
+    fn glGetUniformLocation(p: Id, name: *const c_char) -> i32;
+    fn glGetUniformBlockIndex(p: Id, name: *const c_char) -> u32;
+    fn glUniformBlockBinding(p: Id, idx: Id, binding: Id);
+    fn glUniform1i(loc: i32, v: i32);
+    fn glUniform4f(loc: i32, x: f32, y: f32, z: f32, w: f32);
+    fn glGenBuffers(n: i32, buffers: *mut Id);
+    fn glBindBuffer(target: u32, id: Id);
+    fn glBindBufferBase(target: u32, slot: u32, id: Id);
+    fn glBufferData(target: u32, len: isize, data: Data, usage: u32);
+    fn glDeleteBuffers(n: i32, buffers: *const Id);
+    fn glGenVertexArrays(n: i32, arrays: *mut Id);
+    fn glBindVertexArray(id: Id);
+    fn glDeleteVertexArrays(n: i32, arrays: *const Id);
+    fn glEnableVertexAttribArray(index: u32);
+    fn glVertexAttribPointer(idx: u32, n: i32, ty: u32, normalized: u8, stride: i32, offset: Data);
+    fn glVertexAttribDivisor(idx: u32, div: u32);
+    fn glGenFramebuffers(n: i32, ids: *mut Id);
+    fn glBindFramebuffer(target: u32, id: Id);
+    fn glDeleteFramebuffers(n: i32, ids: *const Id);
+    fn glFramebufferTexture2D(target: u32, place: u32, ty: u32, tex: Id, level: i32);
+    fn glCheckFramebufferStatus(target: u32) -> u32;
+    fn glDrawBuffers(n: i32, buffers: *const u32);
+    fn glReadBuffer(src: u32);
+    fn glGenTextures(n: i32, tex: *mut Id);
+    fn glDeleteTextures(n: i32, tex: *const Id);
+    fn glActiveTexture(unit: u32);
+    fn glBindTexture(ty: u32, id: Id);
+    fn glTexImage2D(
+        ty: u32,
+        lvl: i32,
+        fmt: i32,
+        w: i32,
+        h: i32,
+        border: i32,
+        format: u32,
+        source: u32,
+        data: Data,
+    );
+    #[cfg(any(feature = "textures", feature = "skies", feature = "flora"))]
+    fn glTexImage3D(
+        ty: u32,
+        lvl: i32,
+        fmt: i32,
+        w: i32,
+        h: i32,
+        n: i32,
+        border: i32,
+        format: u32,
+        source: u32,
+        data: Data,
+    );
+    #[cfg(any(feature = "textures", feature = "skies", feature = "flora"))]
+    fn glTexSubImage3D(
+        ty: u32,
+        lvl: i32,
+        x: i32,
+        y: i32,
+        z: i32,
+        w: i32,
+        h: i32,
+        n: i32,
+        format: u32,
+        source: u32,
+        data: Data,
+    );
+    fn glTexParameteri(ty: u32, name: u32, value: i32);
+    #[cfg(any(feature = "textures", feature = "skies", feature = "flora"))]
+    fn glGenerateMipmap(ty: u32);
+    fn glViewport(x: i32, y: i32, w: i32, h: i32);
+    #[cfg(feature = "shadow_pages")]
+    fn glScissor(x: i32, y: i32, w: i32, h: i32);
+    #[cfg(feature = "radiance")]
+    fn glTexSubImage2D(
+        ty: u32,
+        level: i32,
+        x: i32,
+        y: i32,
+        width: i32,
+        height: i32,
+        format: u32,
+        ty_data: u32,
+        data: Data,
+    );
+    fn glEnable(cap: u32);
+    fn glDisable(cap: u32);
+    fn glBlendFuncSeparate(src: u32, dst: u32, src_alpha: u32, dst_alpha: u32);
+    fn glClear(mask: u32);
+    fn glClearColor(r: f32, g: f32, b: f32, a: f32);
+    fn glDrawArraysInstanced(mode: u32, first: i32, count: i32, instances: i32);
+    fn glDrawArrays(mode: u32, first: i32, count: i32);
+    fn glDrawElementsInstanced(mode: u32, count: i32, ty: u32, offset: Data, instances: i32);
+    fn glReadPixels(x: i32, y: i32, w: i32, h: i32, format: u32, ty: u32, ptr: *mut u8);
+    fn glGetString(name: u32) -> *const c_char;
+    fn glGetError() -> u32;
+    fn glFinish();
+}
+#[cfg(any(feature = "textures", feature = "skies"))]
+#[link(name = "libwebp.so.7", kind = "dylib", modifiers = "+verbatim")]
+extern "C" {
+    fn WebPDecodeRGBA(src: *const u8, len: usize, w: *mut i32, h: *mut i32) -> *mut u8;
+    fn WebPFree(p: *mut c_void);
+}
+#[derive(Default)]
+struct Program {
+    name: Id,
+    param: i32,
+    inputs: Vec<usize>,
+}
+#[derive(Default, Clone, Copy)]
+struct Geometry {
+    array: Id,
+    vbo: Id,
+    ebo: Id,
+    first: u32,
+}
+#[derive(Default, Clone, Copy)]
+struct Target {
+    name: Id,
+    width: i32,
+    height: i32,
+    count: usize,
+    format: u32,
+}
+struct Device {
+    textures: [Id; 32],
+    targets: [Target; 32],
+    programs: [Program; 16],
+    meshes: Vec<Geometry>,
+    globals: Id,
+    instances: Id,
+    screen: Id,
+}
+impl Device {
+    fn new() -> Self {
+        Self {
+            textures: [0; 32],
+            targets: [Target::default(); 32],
+            programs: Default::default(),
+            meshes: Vec::new(),
+            globals: 0,
+            instances: 0,
+            screen: 0,
+        }
+    }
+}
+thread_local! {static GL:RefCell<Device>=RefCell::new(Device::new());}
+fn with<R>(f: impl FnOnce(&mut Device) -> R) -> R {
+    GL.with(|c| f(&mut c.borrow_mut()))
+}
+
+unsafe fn sampler(ty: u32, min: i32, mag: i32, s: i32, t: i32) {
+    glTexParameteri(ty, 0x2801, min);
+    glTexParameteri(ty, 0x2800, mag);
+    glTexParameteri(ty, 0x2802, s);
+    glTexParameteri(ty, 0x2803, t);
+}
+#[cfg(any(feature = "textures", feature = "skies", feature = "flora"))]
+unsafe fn array(d: &mut Device, slot: usize, w: i32, h: i32, count: i32) {
+    glGenTextures(1, &mut d.textures[slot]);
+    glBindTexture(LAYERS, d.textures[slot]);
+    glTexImage3D(
+        LAYERS,
+        0,
+        RGBA8 as i32,
+        w,
+        h,
+        count,
+        0,
+        RGBA,
+        U8,
+        ptr::null(),
+    );
+    sampler(
+        LAYERS,
+        0x2703,
+        LINEAR,
+        if slot < 3 { REPEAT } else { EDGE },
+        if slot < 2 { REPEAT } else { EDGE },
+    );
+}
+#[cfg(any(feature = "textures", feature = "skies"))]
+unsafe fn webp(d: &mut Device, slot: usize, layers: &[&[u8]]) {
+    let (w, h) = if slot == 2 {
+        (4096, 1024)
+    } else {
+        (1024, 1024)
+    };
+    array(d, slot, w, h, layers.len() as i32);
+    for (i, data) in layers.iter().enumerate() {
+        let (mut width, mut height) = (0, 0);
+        let pixels = WebPDecodeRGBA(data.as_ptr(), data.len(), &mut width, &mut height);
+        assert!(
+            !pixels.is_null() && (width, height) == (w, h),
+            "Invalid embedded material"
+        );
+        glTexSubImage3D(LAYERS, 0, 0, 0, i as i32, w, h, 1, RGBA, U8, pixels.cast());
+        WebPFree(pixels.cast());
+    }
+    glGenerateMipmap(LAYERS);
+}
+/// Allocate only the core GL objects for hosts supplying their own assets.
+pub fn init_device(width: i32, height: i32) {
+    with(|d| unsafe {
+        let name = glGetString(0x1f01);
+        assert!(!name.is_null(), "An active OpenGL context is required");
+        println!("Renderer  {}", CStr::from_ptr(name).to_string_lossy());
+        glGenBuffers(1, &mut d.instances);
+        glGenBuffers(1, &mut d.globals);
+        glGenVertexArrays(1, &mut d.screen);
+        d.targets[0] = Target {
+            width,
+            height,
+            ..Target::default()
+        };
+    })
+}
+pub fn init(width: i32, height: i32) {
+    #[cfg(any(feature = "textures", feature = "skies"))]
+    macro_rules! asset {
+        ($file:literal) => {
+            include_bytes!(concat!("../assets/", $file, ".webp")).as_slice()
+        };
+    }
+    init_device(width, height);
+    #[cfg(any(feature = "textures", feature = "skies", feature = "flora"))]
+    with(|d| unsafe {
+        #[cfg(feature = "textures")]
+        webp(
+            d,
+            0,
+            &[
+                asset!("a0"),
+                asset!("a1"),
+                asset!("a2"),
+                asset!("a3"),
+                asset!("a4"),
+                asset!("a5"),
+                asset!("a6"),
+            ],
+        );
+        #[cfg(feature = "textures")]
+        webp(
+            d,
+            1,
+            &[
+                asset!("n0"),
+                asset!("n1"),
+                asset!("n2"),
+                asset!("n3"),
+                asset!("n4"),
+                asset!("n5"),
+                asset!("n6"),
+            ],
+        );
+        #[cfg(feature = "skies")]
+        webp(d, 2, &[asset!("sky0"), asset!("sky1")]);
+        #[cfg(feature = "flora")]
+        {
+            let atlas = crate::flora::atlas();
+            array(d, 3, 512, 512, 2);
+            glTexSubImage3D(
+                LAYERS,
+                0,
+                0,
+                0,
+                0,
+                512,
+                512,
+                2,
+                RGBA,
+                U8,
+                atlas.as_ptr().cast(),
+            );
+            glGenerateMipmap(LAYERS);
+        }
+        assert_eq!(glGetError(), 0, "GL initialization");
+    });
+}
+pub fn resize(w: i32, h: i32) {
+    with(|d| {
+        d.targets[0].width = w;
+        d.targets[0].height = h;
+    });
+}
+pub fn sync() {
+    unsafe {
+        glFinish();
+    }
+}
+pub fn check() -> u32 {
+    unsafe { glGetError() }
+}
+pub fn readback() -> (i32, i32, Vec<u8>) {
+    read_target(0)
+}
+pub fn read_target(slot: u32) -> (i32, i32, Vec<u8>) {
+    with(|d| {
+        let Target {
+            width,
+            height,
+            name,
+            ..
+        } = d.targets[slot as usize];
+        assert!(width > 0 && height > 0 && width <= 16384 && height <= 16384);
+        let mut pixels = vec![0u8; (width * height * 4) as usize];
+        unsafe {
+            glBindFramebuffer(FRAMEBUFFER, name);
+            glReadPixels(0, 0, width, height, RGBA, U8, pixels.as_mut_ptr());
+        }
+        (width, height, pixels)
+    })
+}
+
+pub(crate) unsafe fn program(index: u32, vs: *const u8, vlen: usize, fs: *const u8, flen: usize) {
+    let p = glCreateProgram();
+    let mut msg = vec![0u8; 8192];
+    let mut ok = 0;
+    for (stage, source, len) in [(0x8b31, vs, vlen), (0x8b30, fs, flen)] {
+        let shader = glCreateShader(stage);
+        let header = b"#version 330 core\n";
+        let sources = [header.as_ptr().cast(), source.cast()];
+        let lengths = [header.len() as i32, len as i32];
+        glShaderSource(shader, 2, sources.as_ptr(), lengths.as_ptr());
+        glCompileShader(shader);
+        glGetShaderiv(shader, COMPILE_STATUS, &mut ok);
+        if ok == 0 {
+            let mut used = 0;
+            glGetShaderInfoLog(shader, msg.len() as i32, &mut used, msg.as_mut_ptr());
+            panic!(
+                "Shader {index} failed to compile: {}",
+                String::from_utf8_lossy(&msg[..used as usize])
+            );
+        }
+        glAttachShader(p, shader);
+        glDeleteShader(shader);
+    }
+    glLinkProgram(p);
+    glGetProgramiv(p, LINK_STATUS, &mut ok);
+    if ok == 0 {
+        let mut used = 0;
+        glGetProgramInfoLog(p, msg.len() as i32, &mut used, msg.as_mut_ptr());
+        panic!(
+            "Program {index} failed to link: {}",
+            String::from_utf8_lossy(&msg[..used as usize])
+        );
+    }
+    glUseProgram(p);
+    let idx = glGetUniformBlockIndex(p, c"Globals".as_ptr());
+    if idx != u32::MAX {
+        glUniformBlockBinding(p, idx, 0);
+    }
+    let mut prog = Program {
+        name: p,
+        param: glGetUniformLocation(p, c"uPass".as_ptr()),
+        inputs: vec![],
+    };
+    for slot in 0..32 {
+        let name = format!("t{slot}\0");
+        let loc = glGetUniformLocation(p, name.as_ptr().cast());
+        if loc >= 0 {
+            glUniform1i(loc, prog.inputs.len() as i32);
+            prog.inputs.push(slot);
+        }
+    }
+    with(|d| d.programs[index as usize] = prog);
+}
+pub(crate) unsafe fn mesh(id: u32, v: *const u8, vlen: usize, i: *const u32, ilen: usize) {
+    let id = id as usize;
+    with(|d| {
+        if id >= d.meshes.len() {
+            d.meshes.resize(id + 1, Geometry::default());
+        }
+        let m = &mut d.meshes[id];
+        if m.array == 0 {
+            glGenVertexArrays(1, &mut m.array);
+            glGenBuffers(1, &mut m.vbo);
+            glGenBuffers(1, &mut m.ebo);
+            glBindVertexArray(m.array);
+            glBindBuffer(ARRAY, m.vbo);
+            let mut off = 0usize;
+            for (a, n) in [3, 3, 2, 4].into_iter().enumerate() {
+                glEnableVertexAttribArray(a as u32);
+                glVertexAttribPointer(a as u32, n, FLOAT, 0, 48, off as Data);
+                off += n as usize * 4;
+            }
+            for a in 4..9 {
+                glEnableVertexAttribArray(a);
+                glVertexAttribDivisor(a, 1);
+            }
+            m.first = u32::MAX;
+        }
+        glBindVertexArray(m.array);
+        glBindBuffer(ARRAY, m.vbo);
+        if i.is_null() {
+            glBufferData(ARRAY, vlen as isize, v.cast(), DYNAMIC);
+            return;
+        }
+        glBufferData(ARRAY, vlen as isize, v.cast(), STATIC);
+        glBindBuffer(INDEX, m.ebo);
+        glBufferData(INDEX, ilen as isize * 4, i.cast(), STATIC);
+    });
+}
+pub(crate) unsafe fn release(id: u32) {
+    with(|d| {
+        let m = std::mem::take(&mut d.meshes[id as usize]);
+        glDeleteBuffers(1, &m.vbo);
+        glDeleteBuffers(1, &m.ebo);
+        glDeleteVertexArrays(1, &m.array);
+    });
+}
+pub(crate) unsafe fn target(id: u32, width: u32, height: u32, format: u32) {
+    let (w, h) = (width as i32, height as i32);
+    let slot = id as usize;
+    with(|d| {
+        let f = &mut d.targets[slot];
+        if (f.width, f.height, f.format) == (w, h, format) {
+            return;
+        }
+        if f.name != 0 {
+            glDeleteFramebuffers(1, &f.name);
+            glDeleteTextures(f.count as i32, d.textures[slot..].as_ptr());
+        }
+        f.width = w;
+        f.height = h;
+        f.format = format;
+        assert!(slot + if format == super::G_BUFFER { 4 } else { 1 } <= d.textures.len());
+        f.count = if format == super::G_BUFFER { 4 } else { 1 };
+        glGenFramebuffers(1, &mut f.name);
+        glBindFramebuffer(FRAMEBUFFER, f.name);
+        glGenTextures(f.count as i32, d.textures[slot..].as_mut_ptr());
+        for i in 0..f.count {
+            let depth = format == super::SHADOW || i == 3;
+            let name = d.textures[slot + i];
+            glBindTexture(TEXTURE, name);
+            let (internal, external, ty, place) = if depth {
+                (DEPTH24, 0x1902, U32, DEPTH)
+            } else if format == super::G_BUFFER || format == super::COLOR8 {
+                (RGBA8, RGBA, U8, COLOR0 + i as u32)
+            } else {
+                (RGBA16F, RGBA, FLOAT, COLOR0)
+            };
+            glTexImage2D(
+                TEXTURE,
+                0,
+                internal as i32,
+                w,
+                h,
+                0,
+                external,
+                ty,
+                ptr::null(),
+            );
+            let filter = if format == super::G_BUFFER {
+                NEAREST
+            } else {
+                LINEAR
+            };
+            sampler(TEXTURE, filter, filter, EDGE, EDGE);
+            if format == super::SHADOW {
+                glTexParameteri(TEXTURE, 0x884c, 0x884e);
+                glTexParameteri(TEXTURE, 0x884d, 0x0203);
+            }
+            glFramebufferTexture2D(FRAMEBUFFER, place, TEXTURE, name, 0);
+        }
+        if format == super::G_BUFFER {
+            glDrawBuffers(3, [COLOR0, COLOR0 + 1, COLOR0 + 2].as_ptr());
+        }
+        if format == super::SHADOW {
+            glDrawBuffers(1, &0);
+            glReadBuffer(0);
+        }
+        assert_eq!(
+            glCheckFramebufferStatus(FRAMEBUFFER),
+            0x8cd5,
+            "Incomplete target {id}"
+        );
+        glBindFramebuffer(FRAMEBUFFER, 0);
+    });
+}
+#[cfg(feature = "radiance")]
+pub(crate) unsafe fn upload_rgba8(slot: u32, w: u32, h: u32, bytes: *const u8) {
+    with(|d| {
+        let slot = slot as usize;
+        let f = &mut d.targets[slot];
+        let tex = &mut d.textures[slot];
+        if *tex == 0 {
+            glGenTextures(1, tex);
+        }
+        glBindTexture(TEXTURE, *tex);
+        if f.width != w as i32 || f.height != h as i32 {
+            f.width = w as i32;
+            f.height = h as i32;
+            glTexImage2D(
+                TEXTURE,
+                0,
+                RGBA8 as i32,
+                f.width,
+                f.height,
+                0,
+                RGBA,
+                U8,
+                bytes.cast(),
+            );
+            sampler(TEXTURE, NEAREST, NEAREST, EDGE, EDGE);
+        } else {
+            glTexSubImage2D(TEXTURE, 0, 0, 0, f.width, f.height, RGBA, U8, bytes.cast());
+        }
+    })
+}
+pub(crate) unsafe fn submit(global: *const u8, bytes: usize, instances: *const u8, size: usize) {
+    with(|d| {
+        glBindBuffer(UNIFORM, d.globals);
+        glBufferData(UNIFORM, bytes as isize, global.cast(), DYNAMIC);
+        glBindBufferBase(UNIFORM, 0, d.globals);
+        glBindBuffer(ARRAY, d.instances);
+        glBufferData(ARRAY, size as isize, instances.cast(), DYNAMIC);
+    });
+}
+pub(crate) unsafe fn pass(shader: u32, target: u32, flags: u32, x: f32, y: f32, z: f32, w: f32) {
+    with(|d| {
+        let f = d.targets[target as usize];
+        glBindFramebuffer(FRAMEBUFFER, f.name);
+        glViewport(0, 0, f.width, f.height);
+        #[cfg(feature = "shadow_pages")]
+        if target == 27 {
+            let tile = x as i32 - 2;
+            let side = w as i32;
+            let (left, bottom) = (tile % 8 * side, tile / 8 * side);
+            glViewport(left, bottom, side, side);
+            glEnable(0x0C11); // GL_SCISSOR_TEST protects other cached pages.
+            glScissor(left, bottom, side, side);
+        }
+        let p = &d.programs[shader as usize];
+        glUseProgram(p.name);
+        glUniform4f(p.param, x, y, z, w);
+        for (i, &input) in p.inputs.iter().enumerate() {
+            let mut slot = if input == 30 { x as usize } else { input };
+            if flags & super::MIRROR != 0 && (6..=9).contains(&slot) {
+                slot += 16;
+            }
+            glActiveTexture(0x84c0 + i as u32);
+            glBindTexture(if slot < 4 { LAYERS } else { TEXTURE }, d.textures[slot]);
+        }
+        if flags & super::GEOMETRY != 0 {
+            glEnable(DEPTH_TEST);
+            if flags & super::PRESERVE == 0 {
+                glClear(if flags & super::DEPTH_ONLY != 0 {
+                    0x100
+                } else {
+                    0x4100
+                });
+            }
+            #[cfg(feature = "shadow_pages")]
+            if target == 27 {
+                glDisable(0x0C11);
+            }
+        } else {
+            glDisable(DEPTH_TEST);
+            glBindVertexArray(d.screen);
+            if flags & super::PROCEDURAL != 0 {
+                glDisable(0x0bd0); // GL_DITHER
+                glDisable(0x0be2); // GL_BLEND
+                glDisable(0x0b44); // GL_CULL_FACE
+                glClearColor(0., 0., 0., 1.);
+                glClear(0x4000);
+                for i in 0..z as i32 {
+                    glDrawArraysInstanced(4, i * x as i32 * y as i32, x as i32, y as i32);
+                }
+                glClearColor(0., 0., 0., 0.);
+                glEnable(0x0bd0);
+            } else if flags & super::BLEND != 0 {
+                glEnable(0x0be2);
+                glBlendFuncSeparate(1, 1, 0, 1);
+                glDrawArrays(4, 0, x as i32);
+                glDisable(0x0be2);
+            } else {
+                glDrawArrays(4, 0, 3);
+            }
+        }
+    });
+}
+pub(crate) unsafe fn draws(ptr: *const u32, count: usize) {
+    let list = std::slice::from_raw_parts(ptr.cast::<super::Draw>(), count);
+    with(|d| {
+        for cmd in list {
+            let m = &mut d.meshes[cmd.geometry as usize];
+            glBindVertexArray(m.array);
+            if m.first != cmd.first {
+                for a in 0..5 {
+                    let offset = 80 * cmd.first + 16 * a;
+                    glVertexAttribPointer(4 + a, 4, FLOAT, 0, 80, offset as usize as Data);
+                }
+                m.first = cmd.first;
+            }
+            glDrawElementsInstanced(
+                4,
+                cmd.indices as i32,
+                U32,
+                (cmd.offset as usize * 4) as Data,
+                cmd.count as i32,
+            );
+        }
+    });
+}
+pub(crate) unsafe fn finish() {}
+
+#[cfg(feature = "mesh_replay")]
+#[path = "replay.rs"]
+pub mod replay;

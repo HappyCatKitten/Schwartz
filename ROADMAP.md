@@ -1,0 +1,46 @@
+# Schwartz engine checklist
+
+The runtime is written in Rust and targets the browser and Linux. Every system should be optional, explain its dependencies and have a working example or test. The scope is a game runtime and the command-line tools needed to build games. An editor is outside this project.
+
+**Working** means the named capability has run in a game or test. **Partial** means some pieces work. **In progress** means integration or validation is underway. **Planned** means the scope is defined and still needs an implementation. The descriptions spell out the limits of each claim.
+
+## Graphics and large worlds
+
+| # | System | Current evidence | Next acceptance check |
+| --- | --- | --- | --- |
+| 1 | Virtual geometry | Working for static and rigid meshes. [Windward](https://github.com/HappyCatKitten/Schwartz/releases/download/v0.1.0/Windward.html) rendered the same 1,296,000 pixels offline and over HTTP. [Measurements](benchmarks/Geometry/README.md) include frame times and silhouette errors. | Move selection and draw generation onto the GPU. Improve shadow and reflection detail. |
+| 2 | Global illumination and reflections | Working over a local volume. [Afterglow](https://github.com/HappyCatKitten/Schwartz/releases/download/v0.1.0/Afterglow.html) passed hidden-source tests in a dark room on Linux and WebGL 2. [Scope and tests](docs/radiance.md). | Extend beyond the 24 m field and improve thin surfaces, specular resolution and moving-camera cost. |
+| 3 | Virtual shadow maps | Working for one directional sun. [Sundial](https://github.com/HappyCatKitten/Schwartz/releases/download/v0.1.0/Sundial.html) kept 44 warm tiles while a moving shadow crossed the floor. [Analytic coverage error](benchmarks/Rendering/README.md) fell from 45.5 to 17.9 percentage points in the starting view. [Scope](docs/shadow_pages.md). | Expand resolution levels and support local lights. |
+| 4 | Temporal super resolution | Working for camera and rigid motion. [Slipstream](https://github.com/HappyCatKitten/Schwartz/releases/download/v0.1.0/Slipstream.html) runs at 50–100% with display-resolution history and reprojection for seven vehicle parts. Passed [browser checks](benchmarks/Temporal/upscale-web.json) and a 75% [supersampling comparison](docs/upscale.md). | Improve animated deformation, transparency and specular stability at lower scales. |
+| 5 | World partition and distant proxies | In progress. The cell cooker and stream cache compile for the native runtime. A 575-cell test city is in development. | Cross cell boundaries without double-spawning actors, losing state or growing memory indefinitely. |
+| 6 | Occlusion culling | Partial. SIMD frustum culling works. | Hide fully covered objects while keeping partially visible objects and silhouettes. |
+| 7 | Texture streaming | Partial. Optional material packs, mip maps and parallel decoding work. | Refine a material on demand within a bounded page cache. |
+| 8 | Weather, clouds, water and particles | Partial. Water, atmospheric light, sky panoramas, aurora, wind and GPU particles work. | Add controllable, changing weather and cloud cover. |
+
+## Building games
+
+| # | System | Current evidence | Next acceptance check |
+| --- | --- | --- | --- |
+| 9 | Physics and destruction | Partial. Sphere and oriented-box collisions, contacts, queries and fixed time steps work. | Constrain bodies, suspend a vehicle, break a joint and simulate cloth. |
+| 10 | Character animation | Partial. Hierarchies, clip blending, CPU skinning and a flying flock work. OBJ and GLB import currently support static geometry. | Load an animated skeleton, blend motion, plant feet and switch to ragdoll. |
+| 11 | Navigation and AI | Planned. | Find and follow a route around obstacles and replan after a path closes. |
+| 12 | Multiplayer | Planned. Headless simulation is available. | Run a local authoritative server and two clients with interpolation, prediction and correction. |
+| 13 | Spatial audio and music | Partial. The standalone and integrated stereo mixers support positioned cues, scenery, reverberation and movement. | Test occlusion through a wall and continuous playback from a bounded music buffer. |
+| 14 | Saving and world state | Partial. Level encoding and physics snapshots work. | Save a checkpoint, resume in a fresh session and retain persistent state in unloaded regions. |
+| 15 | Input and accessible UI | Partial. Keyboard, mouse, gamepad, touch, pause and settings work. | Remap controls, restore preferences and verify keyboard navigation and reduced-motion behaviour. |
+
+## Performance and platforms
+
+| # | System | Current evidence | Next acceptance check |
+| --- | --- | --- | --- |
+| 16 | Background jobs | Partial. Headless simulation and the audio mixer run in browser workers. | Schedule and cancel streamed work while the main thread continues drawing. |
+| 17 | Asset preparation | Partial. The packager reads game manifests, specialises shaders and produces compressed standalone builds. | Cook high-detail meshes and streamed cells into independently accessible data. |
+| 18 | Profiling and budgets | Partial. The runtime exposes timings, draws, triangles, resources and build sizes. | Record page residency and enforce per-game budgets with repeatable tests. |
+| 19 | WebGPU | Planned. WebGL 2 is the current browser backend. | Render a scene through WebGPU and verify fallback when unavailable. |
+| 20 | Native platforms | Partial. Linux x86-64 uses X11, OpenGL and EGL. | Build and test additional native targets on supported hardware. |
+
+## Reference points
+
+Epic's [Nanite](https://dev.epicgames.com/documentation/en-us/unreal-engine/nanite-virtualized-geometry-in-unreal-engine), [Lumen](https://dev.epicgames.com/documentation/en-us/unreal-engine/lumen-global-illumination-and-reflections-in-unreal-engine), [virtual shadow maps](https://dev.epicgames.com/documentation/en-us/unreal-engine/virtual-shadow-maps-in-unreal-engine), [temporal super resolution](https://dev.epicgames.com/documentation/en-us/unreal-engine/temporal-super-resolution-in-unreal-engine) and [world partition](https://dev.epicgames.com/documentation/en-us/unreal-engine/world-partition-in-unreal-engine) describe the goals that inspired the first five entries. Schwartz uses independent code. A feature name alone does not establish comparable scope, speed or visual quality.
+
+[Engine source guide](README.md) · [Choosing modules](docs/modules.md) · [Game manifest](games/highline/game.toml)

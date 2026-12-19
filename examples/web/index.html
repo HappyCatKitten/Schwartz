@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wave Machine · Schwartz</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#d6dad9;color:#11292c;font:16px Arial,sans-serif}
+canvas{display:block;width:100%;height:100vh;height:100dvh;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+:focus-visible{outline:3px solid #007477;outline-offset:3px}canvas:focus-visible{outline-offset:-5px}
+header,footer{position:absolute;inset:auto 4.5%;pointer-events:none}
+header{top:5%;display:flex;align-items:flex-start;justify-content:space-between}
+small{font:600 11px/1.4 monospace;letter-spacing:0.15em;text-transform:uppercase}
+small::before{content:"";display:inline-block;width:10px;height:10px;background:#007a76;border-radius:50%;margin-right:9px}
+h1{font-size:clamp(34px,5vw,76px);letter-spacing:-.07em;margin:8px 0 0;font-weight:600;line-height:1}
+button,.strip{pointer-events:auto;color:inherit;background:#fcfffdde;border:none;border-radius:30px}
+button,input{cursor:pointer;min-height:44px;font:inherit}
+button{padding:0 18px;font-weight:bold;font-size:14px}
+button:hover{background:#fff}
+footer{bottom:4%;display:grid;justify-items:center;gap:14px}
+.strip{display:flex;align-items:center;padding:7px;gap:18px;box-shadow:0 5px 25px #243a4126;font-size:14px;font-weight:600}
+#toggle{min-width:88px;background:#103d40;color:white}#toggle:hover{background:#006763}
+input{width:min(18vw,164px);margin:0;accent-color:#007772}
+output{font:600 14px monospace;margin-right:12px}
+p{margin:0;font-size:14px}
+#status{position:absolute;top:44%;width:100%;text-align:center}
+@media(max-width:540px){header{top:4%}header button{padding:0 12px;font-size:13px}h1{font-size:clamp(26px,8vw,40px)}small{font-size:9px}.strip{gap:9px}#toggle{min-width:76px}output{margin-right:6px}p{font-size:12px}}
+@media(max-height:500px){footer{bottom:2%}footer p{display:none}header{top:3%}h1{font-size:26px}}
+</style>
+<canvas tabindex="0" aria-label="Kinetic sculpture with nineteen rotating rods" aria-describedby="hint"></canvas>
+<header>
+    <div><small>Schwartz · Web SDK</small><h1>Wave Machine</h1></div>
+    <button id="reset">Reset view</button>
+</header>
+<footer>
+    <div class="strip">
+        <button id="toggle">Pause</button>
+        <label for="waves">Waves</label>
+        <input id="waves" type="range" min="0.25" max="3" value="1.5" step="0.25">
+        <output for="waves">1.50</output>
+    </div>
+    <p id="hint">Drag or use arrow keys to orbit · Space to pause or play</p>
+</footer>
+<p id="status" role="status">Loading sculpture…</p>
+<noscript>Enable JavaScript to run this example.</noscript>
+<script type="module">
+import {actors} from "../../web/actors.mjs";
+import {waveMachine} from "./wave.mjs";
+
+const $ = selector => document.querySelector(selector);
+const canvas = $("canvas"), status = $("#status"), waves = $("#waves"), toggle = $("#toggle");
+const events = new AbortController();
+const listen = (element, type, fn) => element.addEventListener(type,fn,{signal:events.signal});
+let engine, frame;
+function close(error) {
+    cancelAnimationFrame(frame);
+    events.abort();
+    engine?.dispose();
+    if (error) status.textContent = error.message;
+}
+listen(window,"pagehide",e => { if (!e.persisted) close(); });
+listen(canvas,"webglcontextlost",() => close(new Error("Graphics context lost. Reload to restart.")));
+
+try {
+    const {createEngine} = await import("./game.mjs").catch(() => {
+        throw new Error("Build examples/web/game.mjs first. See docs/actors.md.");
+    });
+    engine = await createEngine(canvas);
+    if (events.signal.aborted) { engine.dispose(); throw new Error("Viewer closed."); }
+    const scene = actors(engine), pose = waveMachine(scene);
+    let time = 0, last = performance.now(), yaw, tilt, drag;
+    let paused = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reset = () => {
+        const portrait = canvas.clientWidth < 0.75 * canvas.clientHeight;
+        yaw = portrait ? 0.98 : 0.30;
+        tilt = portrait ? 0.84 : 0.47;
+    };
+    const label = () => { toggle.textContent = paused ? "Play" : "Pause"; };
+    reset(); label();
+
+    function draw(now) {
+        try {
+            const dt = Math.min(0.1, Math.max(0,(now-last)/1000));
+            last = now;
+            if (!paused) time += dt;
+            engine.resize();
+            // Pull back as the long axle turns towards the lens.
+            const side = Math.abs(Math.sin(yaw));
+            const r = Math.max(11.6 + 11*side*Math.sin(tilt), (16.6-4.4*side**2)*canvas.height/canvas.width);
+            const d = r*Math.cos(tilt);
+            scene.camera({position:[d*Math.sin(yaw),1.1+r*Math.sin(tilt),d*Math.cos(yaw)],
+                target:[0,1.1,0],fov:35});
+            pose(time,waves.valueAsNumber);
+            engine.draw(dt);
+            status.textContent = "";
+            if (!paused) frame = requestAnimationFrame(draw);
+        } catch (error) { close(error); }
+    }
+    function refresh() { cancelAnimationFrame(frame); frame = requestAnimationFrame(draw); }
+    function orbit(dx,dy) {
+        yaw -= dx*0.009;
+        tilt = Math.max(0.38,Math.min(1.35,tilt+dy*0.009));
+        refresh();
+    }
+    listen(window,"resize",refresh);
+    listen($("#reset"),"click",() => { reset(); refresh(); });
+    listen(toggle,"click",() => { paused = !paused; label(); last = performance.now(); refresh(); });
+    listen(waves,"input",() => { $("output").value = waves.valueAsNumber.toFixed(2); refresh(); });
+    listen(canvas,"pointerdown",e => {
+        canvas.setPointerCapture(e.pointerId);
+        drag = e;
+    });
+    listen(canvas,"pointermove",e => {
+        if (e.pointerId === drag?.pointerId) { orbit(e.clientX-drag.clientX,e.clientY-drag.clientY); drag=e; }
+    });
+    listen(canvas,"lostpointercapture",e => { if (drag?.pointerId === e.pointerId) drag=null; });
+    listen(canvas,"keydown",e => {
+        const dirs = {ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowUp:[0,10],ArrowDown:[0,-10]};
+        if (e.key === " ") toggle.click();
+        else if (Object.hasOwn(dirs,e.key)) orbit(...dirs[e.key]);
+        else return;
+        e.preventDefault();
+    });
+    refresh();
+} catch (error) { close(error); }
+</script>
+</html>

@@ -1,0 +1,200 @@
+//! Minimal platform boundary. The core decides resource layouts, visibility,
+//! draw order, render targets, shaders and passes. The host owns GL handles.
+use crate::math::*;
+use crate::mesh::*;
+use crate::scene::{Surface, MAX_LIGHTS};
+
+#[cfg(target_arch = "wasm32")]
+mod host {
+    #[link(wasm_import_module = "gpu")]
+    extern "C" {
+        pub fn program(id: u32, vs: *const u8, vlen: usize, fs: *const u8, flen: usize);
+        pub fn mesh(id: u32, v: *const u8, vlen: usize, i: *const u32, ilen: usize);
+        pub fn release(id: u32);
+        pub fn target(id: u32, w: u32, h: u32, format: u32);
+        pub fn submit(global: *const u8, bytes: usize, instances: *const u8, size: usize);
+        pub fn pass(shader: u32, target: u32, flags: u32, x: f32, y: f32, z: f32, w: f32);
+        pub fn draws(ptr: *const u32, count: usize);
+        #[cfg(feature = "radiance")]
+        pub fn upload_rgba8(slot: u32, w: u32, h: u32, data: *const u8);
+        pub fn finish();
+    }
+}
+#[cfg(all(not(target_arch = "wasm32"), feature = "desktop"))]
+#[path = "../native/gl.rs"]
+pub mod host;
+#[cfg(all(not(target_arch = "wasm32"), not(feature = "desktop")))]
+mod host {
+    // Core tests and headless simulation can run without a graphics context.
+    pub unsafe fn program(_: u32, _: *const u8, _: usize, _: *const u8, _: usize) {}
+    pub unsafe fn mesh(_: u32, _: *const u8, _: usize, _: *const u32, _: usize) {}
+    pub unsafe fn release(_: u32) {}
+    pub unsafe fn target(_: u32, _: u32, _: u32, _: u32) {}
+    pub unsafe fn submit(_: *const u8, _: usize, _: *const u8, _: usize) {}
+    pub unsafe fn pass(_: u32, _: u32, _: u32, _: f32, _: f32, _: f32, _: f32) {}
+    pub unsafe fn draws(_: *const u32, _: usize) {}
+    #[cfg(feature = "radiance")]
+    pub unsafe fn upload_rgba8(_: u32, _: u32, _: u32, _: *const u8) {}
+    pub unsafe fn finish() {}
+}
+
+pub const COLOR: u32 = 1;
+pub const SHADOW: u32 = 2;
+pub const G_BUFFER: u32 = 3;
+pub const COLOR8: u32 = 4;
+pub const GEOMETRY: u32 = 1;
+pub const DEPTH_ONLY: u32 = 2;
+pub const MIRROR: u32 = 4;
+pub const BLEND: u32 = 8;
+pub const PRESERVE: u32 = 16;
+pub const PROCEDURAL: u32 = 32;
+
+#[repr(C)]
+#[derive(Default, Clone, Copy)]
+pub struct Light {
+    pub pos_radius: [f32; 4],
+    pub power: [f32; 4],
+}
+
+/// std140 layout, mirrored in shaders/frame.glsl.
+#[repr(C)]
+#[derive(Default, Clone, Copy)]
+pub struct Frame {
+    pub clip: M4,
+    pub world: M4,
+    pub previous: M4,
+    pub shadow0: M4,
+    pub shadow1: M4,
+    pub eye: [f32; 4],
+    pub sun: [f32; 4],
+    pub sunlight: [f32; 4],
+    pub sky: [f32; 4],
+    pub air: [f32; 4],
+    pub lake: [f32; 4],
+    pub water_color: [f32; 4],
+    pub grade: [f32; 4],
+    pub lens: [f32; 4],
+    pub effects: [f32; 4],
+    pub size: [f32; 4],
+    pub options: [f32; 4],
+    pub debug: [f32; 4],
+    pub focus: [f32; 4],
+    pub cursor: [f32; 4],
+    pub lights: [Light; MAX_LIGHTS],
+    pub splashes: [[f32; 4]; crate::scene::SPLASH_COUNT],
+    pub light_mask: [[[u32; 16]; 8]; 2],
+    #[cfg(feature = "upscale")]
+    pub resolve: [f32; 4],
+    #[cfg(feature = "upscale")]
+    pub motion: crate::motion::Matrices,
+    #[cfg(feature = "radiance")]
+    pub radiance: [f32; 4],
+    #[cfg(feature = "shadow_pages")]
+    pub shadow_pages: crate::shadow_pages::PageTable,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Instance {
+    pub rows: [[f32; 4]; 3],
+    pub color_id: [f32; 4],
+    pub material: [f32; 4],
+}
+impl Instance {
+    pub fn new(m: M4, mat: Surface, id: u32) -> Self {
+        Self {
+            rows: [m.row(0), m.row(1), m.row(2)],
+            color_id: mat.color.with(id as f32),
+            material: [mat.rough, mat.metal, mat.glow, mat.texture as f32],
+        }
+    }
+}
+#[repr(C)]
+#[derive(Default, Clone, Copy, Debug)]
+pub struct Draw {
+    pub geometry: u32,
+    pub first: u32,
+    pub count: u32,
+    pub indices: u32,
+    pub offset: u32,
+}
+
+pub fn program(id: u32, vs: &str, fs: &str) {
+    // Hosts synchronously copy shader sources and upload data before returning.
+    unsafe { host::program(id, vs.as_ptr(), vs.len(), fs.as_ptr(), fs.len()) }
+}
+pub fn mesh(id: u32, mesh: &Mesh) {
+    unsafe {
+        host::mesh(
+            id,
+            mesh.verts.as_ptr().cast(),
+            std::mem::size_of_val(mesh.verts.as_slice()),
+            mesh.indices.as_ptr(),
+            mesh.indices.len(),
+        )
+    }
+}
+/// Replace positions/normals of a live mesh without re-uploading its
+/// triangle list. The host sees a null index pointer for a vertex-only write.
+pub fn stream(id: u32, vertices: &[Vertex]) {
+    unsafe {
+        host::mesh(
+            id,
+            vertices.as_ptr().cast(),
+            std::mem::size_of_val(vertices),
+            std::ptr::null(),
+            0,
+        )
+    }
+}
+pub fn release(id: u32) {
+    unsafe { host::release(id) }
+}
+pub fn target(id: u32, w: u32, h: u32, format: u32) {
+    unsafe { host::target(id, w.max(1), h.max(1), format) }
+}
+/// Upload CPU illumination data, independent of surface and sky texture packs.
+#[cfg(feature = "radiance")]
+pub fn upload_rgba8(slot: u32, w: u32, h: u32, bytes: &[u8]) {
+    assert_eq!(slot, 26);
+    assert!(w > 0 && h > 0 && w <= 8192 && h <= 8192);
+    assert_eq!(bytes.len(), (w * h * 4) as usize);
+    unsafe { host::upload_rgba8(slot, w, h, bytes.as_ptr()) }
+}
+pub fn submit(frame: &Frame, instances: &[Instance]) {
+    unsafe {
+        host::submit(
+            (frame as *const Frame).cast(),
+            std::mem::size_of::<Frame>(),
+            instances.as_ptr().cast(),
+            std::mem::size_of_val(instances),
+        )
+    }
+}
+pub fn pass(shader: u32, target: u32, flags: u32, [x, y, z, w]: [f32; 4]) {
+    unsafe { host::pass(shader, target, flags, x, y, z, w) }
+}
+pub fn draws(list: &[Draw]) {
+    unsafe { host::draws(list.as_ptr().cast(), list.len()) }
+}
+/// An opaque pass generated from vertex and instance IDs. The vertex shader
+/// receives a contiguous virtual vertex range across equal-sized batches.
+pub fn procedural(program: u32, target: u32, vertices: u32, instances: u32, batches: u32) {
+    assert!(vertices > 0 && instances > 0 && batches > 0 && instances.is_multiple_of(batches));
+    assert!(vertices as u64 * instances as u64 <= 1 << 24);
+    pass(
+        program,
+        target,
+        PROCEDURAL,
+        [
+            vertices as f32,
+            (instances / batches) as f32,
+            batches as f32,
+            0.,
+        ],
+    );
+}
+
+pub fn finish() {
+    unsafe { host::finish() }
+}

@@ -1,0 +1,102 @@
+in vec2 uv;
+out vec4 fragColor;
+uniform sampler2D t6;
+uniform sampler2D t7;
+uniform sampler2D t8;
+uniform sampler2D t9;
+
+// GGX microfacets, Smith joint visibility and Schlick Fresnel.
+vec3 direct(vec3 n,vec3 view,vec3 l,vec3 diffuse,vec3 f0,float a2,float nv,bool foliage) {
+    float nl=dot(n,l);
+    float back=foliage?(sat(-nl)*0.43+0.12)*pow(sat(dot(-view,l)),2.):0.;
+    nl=sat(nl);
+    vec3 h=unit(view+l);
+    float nh=sat(dot(n,h)),vh=sat(dot(view,h));
+    float d=a2/(PI*sq(nh*nh*(a2-1.)+1.)+0.0000001);
+    float g=0.5/max(0.001,nl*sqrt(nv*nv*(1.-a2)+a2)+nv*sqrt(nl*nl*(1.-a2)+a2));
+    vec3 f=mix(f0,vec3(1),pow5(1.-vh));
+    return (diffuse/PI*(1.-f)+d*g*f)*nl+diffuse*back*vec3(0.84,0.78,0.38);
+}
+void main() {
+    float depth=texture(t9,uv).r;
+    bool mirror=uPass.x>0.5;
+    vec3 eye=uEye.xyz;
+    if(mirror)eye.y=2.*uLake.x-eye.y;
+    if(depth>=0.9999999) {
+        vec3 ray=viewRay(uv);
+        if(mirror)ray.y=-ray.y;
+        vec3 sky=skyColor(ray,mirror?1.65:0.);
+        float air=max(0.,1.-max(0.,ray.y)*9.);
+        float horizon=0.29*air*air*sat(uAir.x*300.);
+// @if water
+        // At grazing angles a long path through the water's boundary layer
+        // should approach the same colour from either side of the horizon.
+        if (uLake.z>0.5 && eye.y>uLake.x)
+            horizon=max(horizon,(1.-smoothstep(0.,0.107,ray.y))*sat(uAir.x*1400.));
+// @end
+        sky=mix(sky,fogColor(ray),horizon);
+        fragColor=vec4(sky,1.);
+        return;
+    }
+    vec3 p=reconstruct(uv,depth);
+    if(mirror) p.y=2.*uLake.x-p.y;
+    vec4 a=texture(t6,uv);
+    vec4 b=texture(t7,uv);
+    vec4 meta=texture(t8,uv);
+    vec3 base=toLinear(a.rgb);
+    vec3 n=unpackNormal(b.rg);
+    float rough=b.b,metal=b.a;
+    vec3 view=unit(eye-p);
+    float nv=max(0.023,dot(n,view));
+    vec3 f0=mix(vec3(0.04),base,metal);
+    vec3 diffuse=base*(1.-metal);
+    float a2=sq(sq(max(0.08,rough)));
+    bool foliage=abs(meta.a*255.-1.)<0.5;
+    float vis=shadow(p,n);
+    vec3 sun=solar();
+    vec3 lit=direct(n,view,uSun.xyz,diffuse,f0,a2,nv,foliage)*sun*vis;
+    float up=n.y*0.5+0.5;
+    float day=smoothstep(-0.2,0.18,uSun.y);
+    vec3 hemisphere=mix(vec3(0.218,0.187,0.15),vec3(0.51,0.65,0.84),up);
+    hemisphere*=mix(vec3(0.048,0.067,0.135),vec3(1),day);
+    // Ambient scales the sky. A lamp or emissive surface can illuminate
+    // a closed room even when there is no ambient light.
+    hemisphere*=uSunColor.w;
+    vec3 ambient=diffuse*hemisphere;
+    vec3 refl=reflect(-view,n);
+    float horizon=smoothstep(-0.14-rough*0.68,0.04+rough*0.44,refl.y);
+    vec3 specEnv=hemisphere;
+    if(metal>0.03 || rough<0.54) {
+        vec3 upper=skyColor(refl,rough*8.2);
+        specEnv=mix(vec3(0.09,0.097,0.1)*day,upper,horizon)*uSunColor.w;
+    }
+    vec3 envF=f0+(max(vec3(1.-rough),f0)-f0)*pow5(1.-nv);
+// @if radiance
+    if (uRadiance.w>0.) {
+        ambient=diffuse*radianceDiffuse(p,n,hemisphere);
+        if(metal>0.03 || rough<0.54)specEnv=radianceSpecular(p,n,refl,rough,specEnv);
+    }
+// @end
+    ambient+=envF*specEnv*(1.-rough*0.53);
+    lit+=ambient*a.a;
+    ivec2 tile=clamp(ivec2(uv*vec2(16,8)),ivec2(0),ivec2(15,7));
+    int cell=tile.x+16*tile.y+(mirror ? 128 : 0);
+    uint bits=uTileLights[cell/4][cell%4];
+    while(bits!=0u) {
+        // A single-bit uint converts exactly to a power of two. Its float
+        // exponent gives the bit index even on GLSL ES 3.00 without findLSB.
+        uint one=bits&(~bits+1u);
+        int i=int(floatBitsToUint(float(one))>>23u)-127;
+        bits=bits&(bits-1u);
+        vec3 l=lights[i].posRadius.xyz-p;
+        float range=lights[i].posRadius.w;
+        float d2=dot(l,l);
+        if(d2>=range*range)continue;
+        float falloff=sq(sat(1.-sq(d2/(range*range))))/(0.18+d2);
+        lit+=direct(n,view,unit(l),diffuse,f0,a2,nv,foliage)*lights[i].power.rgb*falloff;
+    }
+    float glow=exp2(8.*meta.b)-1.;
+    lit+=base*glow;
+    if(mirror)lit=mix(fogColor(-view),lit,transmittance(eye,p));
+    fragColor=vec4(min(lit,vec3(120.)),1.);
+}

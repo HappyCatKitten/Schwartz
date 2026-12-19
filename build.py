@@ -1,0 +1,532 @@
+#!/usr/bin/env python3
+"""Package a Schwartz game. Python 3.11+, Cargo and no pip packages."""
+import argparse
+import base64
+import gzip
+import hashlib
+import html
+import json
+import math
+import os
+from pathlib import Path
+import re
+import shutil
+import struct
+import subprocess
+import tomllib
+from tools import paged
+
+ROOT = Path(__file__).resolve().parent
+WEB = ROOT / "web"
+TARGET = "wasm32-unknown-unknown"
+FEATURES = tomllib.loads((ROOT / "Cargo.toml").read_text())["features"]
+MODULES = set(FEATURES) - {"default", "desktop", "mesh_replay", "lifecycle"}
+
+
+def resolve(roots):
+    """Expand the actual Cargo feature graph, reusing it for the web host."""
+    seen = set()
+    todo = list(roots)
+    while todo:
+        key = todo.pop()
+        if key in seen:
+            continue
+        if key not in MODULES:
+            raise ValueError(f"Unknown module {key!r}. Choose from {', '.join(sorted(MODULES))}")
+        seen.add(key)
+        todo.extend(FEATURES[key])
+    return seen
+
+
+def load_manifest(file, virtual):
+    if file is None:
+        return {}, None, [], paged.attachments({}, Path("."), virtual)
+    data = tomllib.loads(file.read_text())
+    project, engine = data.get("game", {}), data.get("engine", {})
+    if not isinstance(project, dict) or not isinstance(engine, dict):
+        raise ValueError("Expected [game] and [engine] sections")
+    for group, keys in [(data, {"game", "engine", "geometry"}), (project, {"title", "objective", "level", "model"}),
+                        (engine, {"modules", "exclude"})]:
+        if unknown := group.keys() - keys:
+            raise ValueError(f"Unrecognized manifest keys {', '.join(sorted(unknown))}")
+    for key, value in project.items():
+        if not isinstance(value, str) or "\0" in value:
+            raise ValueError(f"game.{key} must be a string")
+        if key in ("level", "model"):
+            project[key] = file.parent / value
+    for key, items in engine.items():
+        if not isinstance(items, list) or not all(isinstance(s, str) for s in items):
+            raise ValueError(f"engine.{key} must be an array of module names")
+        resolve(items)
+    meshes = paged.attachments(data.get("geometry", {}), file.parent, virtual)
+    return project, engine.get("modules"), engine.get("exclude", []), meshes
+
+
+def level_requires(path, attachments=()):
+    """Validate SCWORLD v1 and select the modules required to load the level."""
+    data = path.read_bytes()
+    if len(data) < 204 or data[:8] != b"SCWORLD\x01":
+        raise ValueError(f"{path} is not a Schwartz v1 level")
+    actors, strokes, meshes = struct.unpack_from("<III", data, 8)
+    end = 204 + actors * 128 + strokes * 24
+    if actors > 4096 or strokes > 2048 or meshes > 256 or len(data) < end:
+        raise ValueError(f"{path} contains an invalid level header")
+    settings = struct.unpack_from("<40f", data, 20)
+    terrain, seed = settings[:2]
+    camera = struct.unpack_from("<6f", data, 180)
+    if (terrain not in (0, 1, 2, 3) or not seed.is_integer() or not 0 <= seed <= 65535
+            or not all(abs(v) <= 100000 for v in settings) or not all(map(math.isfinite, camera))):
+        raise ValueError(f"{path} contains invalid level settings")
+    kinds, ids = set(), set()
+    for i in range(actors):
+        row = struct.unpack_from("<32f", data, 204 + i * 128)
+        number, kind = row[:2]
+        if (not all(map(math.isfinite, row)) or not number.is_integer() or number in ids
+                or not 1 <= number <= 60000 or not kind.is_integer()
+                or not (0 <= kind <= 22 or 100 <= kind < 100 + meshes)):
+            raise ValueError(f"{path} contains invalid actor {i + 1}")
+        ids.add(number)
+        kinds.add(kind)
+    for slot in attachments:
+        if 100 + slot not in kinds:
+            raise ValueError(f"No actor in {path} references geometry slot {slot}")
+    for i in range(strokes):
+        row = struct.unpack_from("<6f", data, 204 + actors * 128 + i * 24)
+        if not all(map(math.isfinite, row)) or row[4] not in (0, 1, 2, 3):
+            raise ValueError(f"{path} contains an invalid terrain stroke")
+    buf = memoryview(data)
+    for i in range(meshes):
+        if len(data) < end + 8:
+            raise ValueError(f"{path} is missing mesh {i + 1}")
+        n, m = struct.unpack_from("<II", data, end)
+        first = end + 8
+        split = first + 48*n
+        end = split + 4*m
+        if not (3 <= n <= 1_000_000 and 3 <= m <= 6_000_000 and m % 3 == 0 and end <= len(data)):
+            raise ValueError(f"{path} contains an invalid mesh header")
+        for vertex in struct.iter_unpack("<12f", buf[first:split]):
+            if not all(map(math.isfinite, vertex)) or vertex[11] < 0 or max(map(abs, vertex[:3])) > 1e6:
+                raise ValueError(f"{path} contains an invalid vertex in mesh {i + 1}")
+        if any(index >= n for index, in struct.iter_unpack("<I", buf[split:end])):
+            raise ValueError(f"{path} contains an invalid index in mesh {i + 1}")
+    if end != len(data):
+        raise ValueError(f"{path} contains unexpected trailing data")
+    required = {"levels"}
+    if terrain < 2 or strokes or (terrain == 2 and seed == 0x5247):
+        required.add("terrain")
+    if kinds & {5, 6, 7}:
+        required.add("scans")
+    if kinds & {8, 18, 19}:
+        required.add("flora")
+    return required
+
+
+def explain(requested, required, project, enabled):
+    """Keep a shortest path from a request, target, or authored asset to every module."""
+    paths = {name: ["selected", name] for name in sorted(requested)}
+    for name in sorted(required - requested):
+        source = {"renderer": "player", "physics_api": "physics SDK", "models": "model", "virtual_geometry": "geometry"}
+        paths[name] = [source.get(name, "level" if "level" in project else "host"), name]
+    pending = list(paths)
+    while pending:
+        parent = pending.pop(0)
+        for child in FEATURES[parent]:
+            if child not in paths:
+                paths[child] = paths[parent] + [child]
+                pending.append(child)
+    assert paths.keys() == enabled
+    return dict(sorted(paths.items()))
+
+
+def build_signature():
+    # Keep --skip-build useful during host iteration. Stale Rust exports,
+    # baked shader text and binary geometry must never be reused.
+    checksum = hashlib.sha256()
+    files = [ROOT / f for f in ("Cargo.toml", "Cargo.lock", "build.rs", "assets/formations.bin")]
+    files += sorted((ROOT / "src").rglob("*.rs"))
+    files += sorted((ROOT / "shaders").glob("*"))
+    for path in files:
+        if path.is_file():
+            checksum.update(str(path.relative_to(ROOT)).encode())
+            checksum.update(path.read_bytes())
+    return checksum.hexdigest()
+
+
+def validate_destinations(args, project):
+    """Reject output collisions before compiling or opening any destination."""
+    outputs = [args.report]
+    if not (args.plan or args.explain):
+        outputs.extend([args.sdk, args.native])
+        if not args.native_only and not args.sdk_only:
+            outputs.append(args.out)
+    inputs = [p for p in (args.game, project.get("level"), project.get("model")) if p]
+    inputs += list(args.geometry.values())
+    inputs += [ROOT / f for f in ("Cargo.toml", "Cargo.lock", "build.py", "build.rs")]
+    for folder in ("src", "native", "web", "shaders", "assets"):
+        inputs.extend((ROOT / folder).rglob("*"))
+    outputs = [o for o in outputs if o is not None]
+    for i, out in enumerate(outputs):
+        if out.exists() and not out.is_file():
+            raise ValueError(f"Expected a file destination at {out}")
+        absolute = out.resolve()
+        for other in inputs + outputs[:i]:
+            if absolute == other.resolve() or (out.exists() and other.exists() and other.samefile(out)):
+                raise ValueError(f"Output collision between {out} and {other}")
+
+
+def configuration(args):
+    project, selected, excluded, args.geometry = load_manifest(args.game, args.virtual)
+    if args.modules is not None:
+        selected = args.modules.replace(",", " ").split()
+    if args.level or args.model:
+        project.pop("model", None)
+        project.pop("level", None)
+        project["level" if args.level else "model"] = args.level or args.model
+    if "level" in project and "model" in project:
+        raise ValueError("Specify one game.level or game.model")
+    if args.geometry and "level" not in project:
+        raise ValueError("Virtual geometry needs a .scw level with corresponding custom slots")
+    if args.stream and not args.geometry:
+        raise ValueError("--stream requires a virtual geometry attachment")
+    if selected is None:
+        if args.game:
+            selected = [] if "model" in project else ["gameplay"]
+        elif "level" in project or "model" in project:
+            # The unrestricted custom-player preset retains the high-end effects,
+            # without embedding the four example worlds and their wildlife.
+            selected = [k for k in FEATURES["showcase"] if k not in {"worlds", "wildlife", "models"}]
+            if "level" in project:
+                selected.append("flora")
+        else:
+            selected = ["showcase"]
+    requested = set(selected)
+    path = project.get("level") or project.get("model")
+    headless = (args.sdk_only and not path and bool(requested)
+                and requested <= {"physics", "physics_api", "scene", "audio"} and requested != {"scene"})
+    if headless and args.native:
+        raise ValueError("This SDK is headless. Build the graphical --native player in a separate invocation.")
+    required = set() if headless else {"renderer"}
+    if args.sdk and "physics" in requested:
+        required.add("physics_api")
+    if path:
+        if not path.is_file() or not (0 < path.stat().st_size <= 64 * 1024 * 1024):
+            raise ValueError(f"Expected a nonempty file of at most 64 MiB at {path}")
+        if "level" in project:
+            required |= level_requires(path, args.geometry)
+            if args.geometry:
+                required.add("virtual_geometry")
+        else:
+            required.add("models")
+    enabled = resolve(requested | required)
+    reasons = explain(requested, required, project, enabled)
+    forbidden = set(excluded) & enabled
+    if forbidden:
+        detail = ", ".join(" -> ".join(reasons[name]) for name in sorted(forbidden))
+        raise ValueError(f"Excluded module required by this configuration ({detail})")
+    catalog = "worlds" in enabled and not path
+    project["title"] = args.title or project.get("title") or (
+        "Sunken Relay" if catalog else path.stem if path else "Schwartz")
+    project["objective"] = args.objective or project.get("objective") or (
+        "Collect three power cells and reach the gate." if catalog else "Explore the world.")
+    return project, requested, required, enabled, catalog, reasons
+
+
+def inline_json(value):
+    # A title may itself contain a script end tag or a template token.
+    return json.dumps(value, separators=(",", ":")).replace("<", "\\u003c")
+
+
+def encode(path, compact=False):
+    data = path.read_bytes()
+    if compact:
+        data = gzip.compress(data, compresslevel=9, mtime=0)
+    return base64.b64encode(data).decode("ascii")
+
+
+def specialize(path, flags):
+    """Remove unused JS methods, UI controls and host bindings before packaging."""
+    result = []
+    stack = []
+    active = True
+    for line in path.read_text().splitlines():
+        directive = re.fullmatch(r"\s*(?://|<!--) @(if [a-z_]+|else|end)(?: -->)?\s*", line)
+        if not directive:
+            if active:
+                result.append(line)
+            continue
+        token = directive[1]
+        if token.startswith("if "):
+            stack.append(active)
+            active = active and token[3:] in flags
+        elif token == "else":
+            active = stack[-1] and not active
+        else:
+            active = stack.pop()
+    if stack:
+        raise ValueError(f"Unclosed feature condition in {path}")
+    return "\n".join(result) + "\n"
+
+
+def expand(text, values):
+    return re.sub(r"@@([A-Za-z_]+)@@", lambda m: values[m[1]], text)
+
+
+def asset_files(enabled):
+    assets = {}
+    if "textures" in enabled:
+        for i in range(7):
+            for prefix in ("a", "n"):
+                assets[prefix + str(i)] = ROOT / f"assets/{prefix}{i}.webp"
+    if "skies" in enabled:
+        for i in range(2):
+            assets[f"sky{i}"] = ROOT / f"assets/sky{i}.webp"
+    return assets
+
+
+def build(args, modules, project, native=False):
+    profile = "small" if args.small else "release"
+    env = dict(os.environ)
+    env["CARGO_TARGET_DIR"] = str(Path(env.get("CARGO_TARGET_DIR", ROOT / "target")).resolve())
+    target = Path(env["CARGO_TARGET_DIR"])
+    command = ["cargo", "build", "--no-default-features", "--profile", profile]
+    selected = modules.copy()
+    for key in ("LEVEL", "MODEL", "OBJECTIVE", "TITLE"):
+        env.pop("SCHWARTZ_" + key, None)
+    env.pop("SCHWARTZ_GEOMETRY", None)
+    if native:
+        selected.add("desktop")
+        if args.geometry:
+            env["SCHWARTZ_GEOMETRY"] = ",".join(map(str, args.geometry))
+            for rec in args.geometry_info:
+                slot = rec["slot"]
+                env["SCHWARTZ_MESH_" + str(slot)] = ("file:" + rec["filename"] if args.stream
+                    else "embed:" + str(args.geometry[slot].resolve()))
+        for key in ("level", "model", "objective", "title"):
+            if key in project:
+                value = project[key]
+                env["SCHWARTZ_" + key.upper()] = str(value.resolve() if isinstance(value, Path) else value)
+        command += ["--bin", "schwartz-player"]
+    else:
+        command[1] = "rustc"
+        command += ["--lib", "--target", TARGET, "--crate-type", "cdylib"]
+        key = "CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS"
+        key = next((name for name in ("CARGO_ENCODED_RUSTFLAGS", "RUSTFLAGS") if name in env), key)
+        sep = "\x1f" if key == "CARGO_ENCODED_RUSTFLAGS" else " "
+        flag = "-Ctarget-feature=" + ("-" if args.scalar else "+") + "simd128"
+        env[key] = sep.join(filter(None, [env.get(key, ""), flag]))
+        fingerprint = "\n".join([str(ROOT), profile, key, env[key], build_signature(), *sorted(resolve(selected))])
+        cache = target / "web-builds" / (hashlib.sha256(fingerprint.encode()).hexdigest() + ".wasm")
+        if args.skip_build:
+            if not cache.is_file():
+                raise ValueError("No previous Wasm build for these exact modules and flags. Remove --skip-build.")
+            return cache
+    # Cargo names a final binary after its target. Parallel packagers for
+    # different games must never read the other game's file after Cargo exits.
+    # Separate product directories also let a game switch feature sets without
+    # rebuilding the previous configuration on every switch.
+    domain = [str(ROOT), "native" if native else "web", *sorted(selected)]
+    if native:
+        domain += [env.get("SCHWARTZ_" + k, "") for k in ("TITLE", "OBJECTIVE", "LEVEL", "MODEL")]
+        domain += [env["SCHWARTZ_MESH_" + str(k)] for k in args.geometry]
+    else:
+        domain += [key, env[key]]
+    product = hashlib.sha256(json.dumps(domain).encode()).hexdigest()[:24]
+    env["CARGO_TARGET_DIR"] = str(target / "products" / product)
+    command += ["--features", ",".join(sorted(selected)), "--message-format=json-render-diagnostics"]
+    # Cargo can move products under a target triple. Use this invocation's
+    # actual artifact even when the checkout has older builds on disk.
+    result = subprocess.run(command, cwd=ROOT, env=env, check=True, stdout=subprocess.PIPE, text=True)
+    artifact = None
+    for line in result.stdout.splitlines():
+        item = json.loads(line)
+        if item["reason"] != "compiler-artifact":
+            continue
+        if native and item["target"]["name"] == "schwartz-player":
+            artifact = Path(item["executable"])
+        elif not native and item["target"]["name"] == "schwartz":
+            artifact = next((Path(p) for p in item["filenames"] if p.endswith(".wasm")), None)
+    if artifact is None or not artifact.is_file():
+        raise ValueError("Cargo produced no matching Schwartz artifact")
+    if native:
+        args.native.parent.mkdir(parents=True, exist_ok=True)
+        if args.native.resolve() != artifact:
+            shutil.copy2(artifact, args.native)
+        return args.native
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(artifact, cache)
+    return cache
+
+
+def write(path, data, quiet=False):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(data, encoding="utf-8", newline="\n")
+    if not quiet:
+        print(f"{path}  {path.stat().st_size:,} bytes")
+    return path.stat().st_size
+
+
+def package(args, project, enabled, catalog, assets, wasm, report):
+    flags = enabled.copy()
+    if catalog:
+        flags.add("catalog")
+    if {"radiance", "upscale", "shadow_pages"} & enabled:
+        flags.add("advanced")
+    if args.compact:
+        flags.add("compact")
+    if assets:
+        flags.add("webp")
+    if assets or "flora" in flags:
+        flags.add("array")
+    contents = {key: encode(value) for key, value in assets.items()}
+    encoded_wasm = encode(wasm, args.compact)
+    report["compact"] = args.compact
+    report["embedded_wasm_bytes"] = len(base64.b64decode(encoded_wasm))
+    project_json = None
+    if not catalog:
+        project_json = {"title": project["title"], "objective": project["objective"]}
+        if "level" in project or "model" in project:
+            project_json["data"] = encode(project.get("level") or project.get("model"), args.compact)
+            project_json["model"] = "model" in project
+    if args.geometry:
+        project_json["geometry"] = [
+            {"slot":item["slot"], "url":item["filename"]} if args.stream else
+            {"slot":item["slot"], "data":encode(args.geometry[item["slot"]])}
+            for item in args.geometry_info]
+    scripts = ["bytes.js"]
+    if "virtual_geometry" in enabled:
+        scripts += ["pages.js","geometry.js"]
+    if "renderer" in enabled:
+        scripts += ["device.js", "engine.js"]
+    if "audio" in enabled:
+        scripts.append("audio.js" if "renderer" in enabled else "mixer.js")
+    runtime = "\n".join(specialize(WEB / name, flags) for name in scripts)
+    report["host_js_bytes"] = len(runtime.encode())
+    if args.sdk:
+        audio_type = "Sound" if "renderer" in enabled else "Mixer"
+        exports = [symbol for key, symbol in (("renderer", "Schwartz"), ("audio", audio_type),
+                   ("physics_api", "PhysicsWorld")) if key in enabled]
+        module = runtime
+        if "physics_api" in enabled:
+            module += specialize(WEB / "physics.js", flags)
+        report["sdk_host_js_bytes"] = len(module.encode())
+        if args.sdk_only:
+            report["host_js_bytes"] = report["sdk_host_js_bytes"]
+        embedded = {"wasm": encoded_wasm, "textures": contents}
+        if project_json and "data" in project_json:
+            embedded["project"] = project_json
+        data = inline_json(embedded)
+        module += "\nconst payload=" + data + ";\nexport {" + ", ".join(exports) + "};\n"
+        module += "export const modules=Object.freeze(" + inline_json(sorted(enabled)) + ");\n"
+        if "renderer" in enabled:
+            module += """export async function createEngine(canvas, preset=0) {
+    const engine = new Schwartz(canvas);
+    try {
+        await engine.init(preset, payload, payload.project);
+        engine.resize();
+        return engine;
+    } catch (error) {
+        engine.dispose();
+        throw error;
+    }
+}
+"""
+        if args.stream:
+            module += "\nfor(const item of payload.project.geometry) item.url=new URL(item.url,import.meta.url).href;\n"
+        report["sdk_bytes"] = write(args.sdk, module)
+    if args.sdk_only:
+        return
+    values = {"PROJECT": inline_json(project_json), "WASM": encoded_wasm, "ASSETS": inline_json(contents),
+              "TITLE": html.escape(project["title"]), "OBJECTIVE": html.escape(project["objective"])}
+    if "gameplay" in flags:
+        page = "index.html"
+        scripts = ["input.js", "panels.js", "main.js"]
+        fonts = {f: encode(WEB / f"{f}.woff2") for f in ("inter", "plex")}
+        values["CSS"] = expand((WEB / "player.css").read_text(), fonts)
+        values["LICENSES"] = "\n".join((WEB / f"{font}-license.txt").read_text() for font in fonts)
+        if catalog:
+            for name in ("relay", "canyon", "range", "aurora"):
+                values[name] = encode(WEB / f"{name}.webp")
+    else:
+        page = "viewer.html"
+        scripts = ["viewer.js"]
+    values["CODE"] = runtime + "\n".join(specialize(WEB / name, flags) for name in scripts)
+    out = expand(specialize(WEB / page, flags), values)
+    report["html_bytes"] = write(args.out, out)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--game", type=Path, help="Game manifest in TOML format")
+    parser.add_argument("--modules", help="Comma-separated Cargo modules, e.g. gameplay,shadows,bloom")
+    parser.add_argument("--out", type=Path, default=ROOT / "dist/Schwartz Engine.html")
+    parser.add_argument("--native", type=Path, help="Build and bundle a Linux player at this path too")
+    parser.add_argument("--native-only", action="store_true", help="Skip Wasm and browser packaging")
+    parser.add_argument("--sdk", type=Path, help="Emit a self-contained JavaScript module for integration")
+    parser.add_argument("--sdk-only", action="store_true", help="Skip the standalone HTML game")
+    parser.add_argument("--report", type=Path, help="Write the resolved configuration and file sizes as JSON")
+    planning = parser.add_mutually_exclusive_group()
+    planning.add_argument("--plan", action="store_true", help="Show the module plan as JSON without compiling")
+    planning.add_argument("--explain", action="store_true", help="Trace each module to its source without compiling")
+    parser.add_argument("--skip-build", action="store_true", help="Reuse the last matching Wasm for JS-only edits")
+    parser.add_argument("--small", action="store_true", help="Optimize for file size instead of speed")
+    parser.add_argument("--compact", action="store_true", help="Gzip embedded Wasm and level data with native browser decompression")
+    parser.add_argument("--scalar", action="store_true", help="Disable Wasm SIMD")
+    custom = parser.add_mutually_exclusive_group()
+    custom.add_argument("--model", type=Path, help="Bundle a static .glb or .obj model")
+    custom.add_argument("--level", type=Path, help="Bundle a .scw level")
+    parser.add_argument("--virtual", action="append", default=[], metavar="N=FILE", help="Attach a .scmesh to custom mesh slot N")
+    parser.add_argument("--stream", action="store_true", help="Write virtual meshes separately for HTTP range requests or native file reads")
+    parser.add_argument("--title")
+    parser.add_argument("--objective")
+    args = parser.parse_args()
+    if args.native_only and (not args.native or args.sdk):
+        parser.error("--native-only needs --native and cannot emit an SDK")
+    if args.sdk_only and not args.sdk:
+        parser.error("--sdk-only needs --sdk")
+    try:
+        project, requested, required, enabled, catalog, reasons = configuration(args)
+        validate_destinations(args, project)
+        roots = requested | required
+        assets = asset_files(enabled)
+        report = {"requested": sorted(requested), "required": sorted(required),
+                  "modules": sorted(enabled), "webp_layers": len(assets),
+                  "webp_bytes": sum(p.stat().st_size for p in assets.values()), "catalog": catalog}
+        report["dependency_paths"] = reasons
+        args.geometry_info = [paged.scan(i, p) for i, p in args.geometry.items()]
+        if args.geometry:
+            report["geometry"] = args.geometry_info
+            report["external"] = args.stream
+        if args.native:
+            report["native_modules"] = sorted(enabled | {"desktop"})
+        if args.explain:
+            for name in sorted(reasons):
+                print(f"{name:16} {' -> '.join(reasons[name])}")
+            print(f"WebP layers      {report['webp_layers']} ({report['webp_bytes']:,} bytes)")
+            if args.native:
+                print("desktop          Linux player -> desktop")
+        elif args.plan:
+            print(json.dumps(report, indent=2))
+        else:
+            if args.stream:
+                outputs = [p for p in (args.native,args.sdk) if p]
+                if not args.native_only and not args.sdk_only:
+                    outputs.append(args.out)
+                paged.stage(args.geometry, args.geometry_info, outputs, args.report)
+            print("Modules  " + ", ".join(sorted(enabled)), flush=True)
+            if not args.native_only:
+                wasm = build(args, roots, project)
+                report["wasm_bytes"] = wasm.stat().st_size
+                print(f"WebAssembly  {report['wasm_bytes']:,} bytes")
+                package(args, project, enabled, catalog, assets, wasm, report)
+            if args.native:
+                path = build(args, roots, project, native=True)
+                report["native_bytes"] = path.stat().st_size
+                print(f"{path}  {report['native_bytes']:,} bytes")
+        if args.report:
+            write(args.report, json.dumps(report, indent=2) + "\n", quiet=args.plan or args.explain)
+    except (ValueError, OSError, subprocess.CalledProcessError) as error:
+        parser.error(str(error))
+
+
+if __name__ == "__main__":
+    main()
