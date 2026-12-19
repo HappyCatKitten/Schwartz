@@ -1,0 +1,7 @@
+Lower Sector modular kit created by Michael Altuna 2024
+
+Unreal 5 -ver 5.4.4 or later
+Copy 'LS_Mod' folder into your UE5 "Content" directory. Launch UE5 and open MA_Mod03.umap
+
+License: Creative Commons 0 (CC0) - no copyright reserved
+Free to use, remix, build upon, redistribute with no restrictions.

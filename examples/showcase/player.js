@@ -1,0 +1,291 @@
+// The same frame function drives the live browser tour and fixed-step capture.
+const tourUI=id=>document.getElementById(id);
+const queryParams=new URLSearchParams(location.search);
+const captureMode=queryParams.has("capture");
+const mixPose=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+const satTime=x=>Math.min(1,Math.max(0,x));
+const turn=(eye,target,fov)=>{
+    const [x,y,z]=target.map((n,i)=>n-eye[i]);
+    return [...eye,Math.atan2(x,-z),Math.atan2(y,Math.hypot(x,z)),fov];
+};
+const timecode=t=>[Math.floor(t/60),Math.floor(t%60)].map(n=>String(n).padStart(2,"0")).join(":");
+
+const embedded=window.parent!==window;
+const onDisk=location.protocol==="file:";
+const galleryMessage=(name,detail={})=>{
+    if(embedded)parent.postMessage({type:"schwartz:"+name,...detail},onDisk?"*":location.origin);
+};
+function showFailure(error) {
+    if(error?.name==="AbortError" && embedded)return;
+    galleryMessage("error",{message:String(error?.message||error)});
+    console.error(error);
+    const loading=tourUI("loading");
+    loading.hidden=false;
+    loading.style.opacity="1";
+    tourUI("state").textContent=String(error?.message||error);
+    tourUI("progress").hidden=true;
+}
+
+async function startTour(){
+    const node=tourUI("stage");
+    const hosted=typeof loadHostedStage==="function";
+    const {meta,pack,blobs,compact}=hosted ? await loadHostedStage(node) : JSON.parse(node.textContent);
+    node.remove();
+    const progress=tourUI("progress"),state=tourUI("state"),screen=document.querySelector("canvas");
+    const loadingProgress=x=>{progress.value=hosted ? .8+.2*x : x};
+    loadingProgress(.03);
+    const engine=await createEngine(screen);
+    const read=async file=>{
+        if(!Object.hasOwn(blobs,file)) throw new Error("Missing texture "+file);
+        return decodeBytes(blobs[file]);
+    };
+    screen.addEventListener("webglcontextlost",event=>{
+        event.preventDefault();
+        showFailure(new Error("Graphics memory was reset. Reload the page or open the compact edition."));
+    });
+    engine.quality=compact?2:3;
+    engine.setRenderScale?.(100);
+    if(typeof prepareTour==="function")prepareTour(engine,meta,pack);
+    state.textContent="Loading materials";
+    await engine.mountSurfaces(pack,read,(n,total)=>{loadingProgress(.07+.8*n/total)});
+    for(const {file,first,tier} of meta.detail??[]){
+        if(compact && tier===2)continue;
+        state.textContent="Loading geometry";
+        engine.mountDetail(first,tier,await decodePayload(blobs[file]));
+        delete blobs[file];
+    }
+    for(const name of meta.streams??[]){
+        engine.mountInstances(new Float32Array((await decodePayload(blobs[name])).buffer));
+    }
+    const tour=createTour(engine,meta,compact);
+    for(const name in blobs)delete blobs[name];
+    const {shots,step=4}=tour, duration=step*shots.length;
+    const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const about=tourUI("about"),track=tourUI("track"),audio=tourUI("audio"),toggle=tourUI("toggle");
+    const score=createScore(tour.score,duration);
+    let at=0,mode=0,rig=0,last=-1,previous=0,paused=reduced&&!captureMode;
+    let sound=false,drag=null,stopped=false,free=null,timeout=0,scale=1;
+    const keys=new Set();
+    function resize(){
+        if(captureMode)return;
+        const max=compact?1334:2048;
+        const w=screen.clientWidth,h=screen.clientHeight;
+        const factor=Math.min(devicePixelRatio,max/w,(compact?850:1170)/h)*scale;
+        screen.width=Math.max(2,Math.round(w*factor/2)*2);
+        screen.height=Math.max(2,Math.round(h*factor/2)*2);
+        engine.reset=true;
+    }
+    function controls(){
+        const label=mode===0?"Film":mode===1?"Original":"Free flight";
+        const id=mode===0?Math.floor(at/step)+1:rig+1;
+        const count=mode===0?shots.length:meta.cameras.length;
+        tourUI("mode").textContent=label;
+        tourUI("view").setAttribute("aria-label",label+" · Change camera mode");
+        toggle.setAttribute("aria-label",paused?"Play":"Pause");
+        audio.setAttribute("aria-pressed",String(sound));
+        track.hidden=mode!==0;
+        tourUI("status").textContent=mode===2?"Drag to look · WASD to fly":(mode===1?"Original camera ":"Shot ")+id+" / "+count;
+        tourUI("time").textContent=mode===0?timecode(at)+" / "+timecode(duration):label;
+        if(!mode){
+            track.value=at/duration;
+            track.style.setProperty("--progress",(100*at/duration)+"%");
+        }
+    }
+    function reveal(){
+        clearTimeout(timeout);
+        document.body.classList.remove("idle");
+        if(!paused&&!about.open)timeout=setTimeout(()=>{
+            if(!about.open && !document.querySelector("button:focus-visible,input:focus-visible"))
+                document.body.classList.add("idle");
+        },2400);
+    }
+    function fly(dt){
+        const d=(a,b)=>Number(keys.has(a))-Number(keys.has(b));
+        const forward=d("KeyW","KeyS"),side=d("KeyD","KeyA");
+        const speed=(keys.has("ShiftLeft")||keys.has("ShiftRight")?14:3.75)*dt;
+        const y=free[3],p=free[4],f=Math.cos(p)*forward;
+        free[0]+=speed*(Math.sin(y)*f+Math.cos(y)*side);
+        free[1]+=speed*(Math.sin(p)*forward+d("KeyE","KeyQ"));
+        free[2]+=speed*(-Math.cos(y)*f+Math.sin(y)*side);
+    }
+    function draw(delta=0,move=delta){
+        const s=engine.settings;
+        if(!mode){
+            if(at+delta>=duration)galleryMessage("loop");
+            at=(at+delta)%duration;
+        }
+        let index=Math.floor((at+1.e-7)/step)%shots.length;
+        let ratio=screen.width/screen.height;
+        let k=mode===0?index:100+rig+100*mode;
+        let lens=0,focus=12;
+        if(mode===0){
+            let t=satTime((at-index*step)/step);
+            t=t*.78+.22*t*t*(3.-2.*t);
+            const [a,b,c,d,from,to=from,aperture=1.3,near=0,far=near,arc,aimArc]=shots[index];
+            const eye=mixPose(a,b,t), target=mixPose(c,d,t);
+            if(arc)for(let i=0;i<3;i++)eye[i]+=arc[i]*4*t*(1-t);
+            if(aimArc)for(let i=0;i<3;i++)target[i]+=aimArc[i]*4*t*(1-t);
+            const fov=(from+(to-from)*t)*Math.PI/360;
+            const lensAngle=2*Math.atan(Math.tan(fov)*Math.min(1.43,Math.max(.82,(32/15)/ratio)))*180/Math.PI;
+            engine.camera=turn(eye,target,lensAngle);
+            focus=near>0?near+(far-near)*t:Math.hypot(...target.map((x,i)=>x-eye[i]));
+            lens=aperture;
+        }else if(mode===1){
+            engine.camera=meta.cameras[rig].slice();
+        }else{
+            fly(move);engine.camera=free.slice();
+        }
+        s[35]=focus;
+        s[36]=lens*(screen.height/900);
+        tour.update?.(at,index,mode,delta);
+        engine.updateSettings();
+        if(k!==last){last=k;engine.reset=true}
+        engine.draw(delta);
+        if(!captureMode)controls();
+    }
+    function refresh(){
+        engine.reset=true;
+        if(paused || !mode)draw();
+        controls();reveal();
+    }
+    function go(next){
+        if(next===2)free=engine.camera.slice();
+        mode=next;
+        document.body.classList.toggle("original",mode===1);
+        resize();refresh();
+    }
+    function change(offset){
+        if(mode===1)rig=(rig+offset+meta.cameras.length)%meta.cameras.length;
+        else{mode=0;at=((Math.floor(at/step)+offset+shots.length)%shots.length)*step}
+        refresh();
+    }
+    function pause(){
+        paused=!paused;previous=0;
+        score.set(sound&&!paused,at);
+        controls();reveal();
+    }
+    function tick(now){
+        if(stopped)return;
+        const dt=previous?Math.min(.1,Math.max(0,(now-previous)/1000)):0;
+        previous=now;
+        if(!document.hidden&&!about.open&&(!paused||mode===2&&keys.size)){
+            try{draw(paused?0:dt,dt)}catch(err){showFailure(err);return}
+        }
+        requestAnimationFrame(tick);
+    }
+    function soundToggle(){
+        sound=!sound;
+        try{score.set(sound&&!paused,at)}
+        catch{sound=false;audio.title="Audio unavailable"}
+        controls();reveal();
+    }
+    function dialog(){
+        if(about.open)about.close();
+        else{about.showModal();score.set(false,at);reveal()}
+    }
+    function full(){
+        if(embedded){galleryMessage("full");return}
+        if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+        else document.documentElement.requestFullscreen?.().catch(()=>{});
+    }
+    const action={toggle:pause,prev:()=>change(-1),next:()=>change(1),audio:soundToggle,
+        view:()=>go((mode+1)%3),info:dialog,close:dialog,full};
+    for(const [name,fn] of Object.entries(action))tourUI(name).addEventListener("click",fn);
+    if(!document.fullscreenEnabled||embedded)tourUI("full").hidden=true;
+    if(embedded){
+        document.body.classList.add("embedded");
+        document.querySelector("header.hud").hidden=true;
+        tourUI("audio").before(tourUI("view"));
+    }
+    tourUI("notes").textContent=meta.notes;
+    track.oninput=()=>{at=Math.min(duration-1e-4,Number(track.value)*duration);refresh()};
+    track.onchange=()=>score.set(sound&&!paused,at);
+    about.onclose=()=>{previous=0;score.set(sound&&!paused,at);reveal()};
+    const hot={Space:pause,ArrowLeft:action.prev,ArrowRight:action.next,KeyF:full,KeyM:soundToggle,
+        KeyH:dialog,KeyC:action.view,Escape:()=>go(0)};
+    document.addEventListener("keydown",event=>{
+        if(about.open&&event.code==="Escape"){
+            event.preventDefault();
+            about.close();
+            return;
+        }
+        if(event.metaKey||event.ctrlKey||event.altKey||about.open)return;
+        if(embedded && (event.code==="Escape"||event.code==="BracketLeft"||event.code==="BracketRight")){
+            event.preventDefault();
+            if(!event.repeat)galleryMessage(event.code==="Escape"?"back":event.code==="BracketLeft"?"prev":"next");
+            return;
+        }
+        let code=event.code;
+        if(event.target===track && (code==="ArrowLeft"||code==="ArrowRight"))return;
+        if(hot[code]){
+            if(code==="Space"&&event.target.matches("button:focus-visible"))return;
+            event.preventDefault();
+            if(!event.repeat)hot[code]();
+        }else if(["KeyW","KeyA","KeyS","KeyD","KeyQ","KeyE","ShiftLeft","ShiftRight"].includes(code)){
+            if(mode!==2 && !code.startsWith("Shift"))go(2);
+            keys.add(code);
+        }
+    });
+    document.addEventListener("keyup",event=>keys.delete(event.code));
+    window.addEventListener("blur",()=>{drag=null;keys.clear()});
+    document.addEventListener("visibilitychange",()=>{
+        previous=0;score.set(sound&&!paused&&!document.hidden,at);
+    });
+    screen.onpointerdown=event=>{
+        screen.setPointerCapture(event.pointerId);
+        drag={x:event.clientX,y:event.clientY,moved:false};
+    };
+    screen.onpointermove=event=>{
+        if(!drag)return;
+        const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+        if(!drag.moved && Math.abs(dx)+Math.abs(dy)<4)return;
+        if(mode!==2)go(2);
+        drag={x:event.clientX,y:event.clientY,moved:true};
+        free[3]-=dx*.004;
+        free[4]=Math.max(-1.54,Math.min(1.54,free[4]+dy*.004));
+        if(paused)draw();
+    };
+    screen.onpointerup=()=>{if(drag&&!drag.moved)pause();drag=null};
+    screen.onpointercancel=()=>{drag=null};
+    screen.onwheel=event=>{
+        event.preventDefault();
+        if(mode!==2)go(2);
+        free[5]=Math.max(17,Math.min(94,free[5]*Math.exp(.001*event.deltaY)));
+        if(paused)draw();
+    };
+    window.addEventListener("pointermove",reveal);
+    window.addEventListener("pointerdown",reveal);
+    window.addEventListener("resize",()=>{resize();if(paused)draw()});
+    function dispose(){
+        if(stopped)return;
+        stopped=true;
+        clearTimeout(timeout);
+        score.dispose();
+        engine.dispose();
+    }
+    window.addEventListener("pagehide",e=>{if(!e.persisted)dispose()});
+    if(embedded){
+        window.addEventListener("message",e=>{
+            if(e.source!==parent||(!onDisk&&e.origin!==location.origin))return;
+            if(e.data?.type==="schwartz:dispose")dispose();
+        });
+
+    }
+    const original=Number(queryParams.get("camera"));
+    if(Number.isInteger(original)&&original>=1&&original<=meta.cameras.length){
+        mode=1;rig=original-1;document.body.classList.add("original");
+    }
+    resize();state.textContent="Preparing the first shot";loadingProgress(.94);
+    for(let i=0;i<6;i++){draw();await new Promise(r=>setTimeout(r,0))}
+    loadingProgress(1);
+    const cover=tourUI("loading");
+    cover.style.opacity="0";cover.style.pointerEvents="none";
+    setTimeout(()=>cover.hidden=true,600);
+    window.film={e:engine,draw,duration,step,renderAudio:score.render,dispose,
+        get time(){return at},get mode(){return mode},get paused(){return paused},
+        seek(t){at=((t%duration)+duration)%duration;last=-1;draw()},go,change};
+    galleryMessage("ready",{title:meta.title,compact,duration});
+    if(captureMode)document.body.classList.add("idle");
+    else{controls();reveal();requestAnimationFrame(tick)}
+}
+startTour().catch(showFailure);

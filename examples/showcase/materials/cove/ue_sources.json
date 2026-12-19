@@ -1,0 +1,1063 @@
+{
+  "source": "https://dl.polyhaven.org/file/ph-assets/Scenes/smugglers_cove_ue5.5.zip",
+  "maps": {
+    "T_calathea_orbifolia_01_mask": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/foliage/calathea_orbifolia_01/T_calathea_orbifolia_01_mask.uasset",
+      "crc32": "c3eb3b95",
+      "bytes": 12190120,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Default"
+      },
+      "resolution": [
+        4096,
+        4096
+      ],
+      "channels": 4,
+      "file": "T_calathea_orbifolia_01_mask.png",
+      "sha256": "61ea53eefc8887ee043e365fbac93bc50ffca9f8add348abc2fc0651af7bb0d4"
+    },
+    "T_island_tree_leaves_mask": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/foliage/island_trees/T_island_tree_leaves_mask.uasset",
+      "crc32": "0374a6f0",
+      "bytes": 8453506,
+      "ue": {
+        "SRGB": "True",
+        "CompressionSettings": "TC_Default"
+      },
+      "resolution": [
+        4096,
+        4096
+      ],
+      "channels": 4,
+      "file": "T_island_tree_leaves_mask.png",
+      "sha256": "96ffd18d4a36815faec7b1afd05d987f7f6ce6ea1ae762595090f0ef2c8aae82"
+    },
+    "T_pachira_aquatica_01_leaves_mask": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/foliage/pachira_aquatica_01/T_pachira_aquatica_01_leaves_mask.uasset",
+      "crc32": "3e5612f4",
+      "bytes": 10069689,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Default"
+      },
+      "resolution": [
+        4096,
+        4096
+      ],
+      "channels": 4,
+      "file": "T_pachira_aquatica_01_leaves_mask.png",
+      "sha256": "c214a0f50f8e4a9f9b87c9d5f9b7d0b2e85c788269becc29f28d4d4ba1332d56"
+    },
+    "T_boat_dutch_small_diff": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/ships/boat_dutch_small/T_boat_dutch_small_diff.uasset",
+      "crc32": "ffecc408",
+      "bytes": 8617273,
+      "ue": {
+        "SRGB": "True",
+        "CompressionSettings": "TC_Default"
+      },
+      "resolution": [
+        2048,
+        2048
+      ],
+      "channels": 4,
+      "file": "T_boat_dutch_small_diff.png",
+      "sha256": "00cc10246146b3cd82002380b88de8874bdd80f6f0552cc7241cb8e62ac5c27e"
+    },
+    "T_boat_dutch_small_masks": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/ships/boat_dutch_small/T_boat_dutch_small_masks.uasset",
+      "crc32": "259e1d54",
+      "bytes": 5672655,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Masks"
+      },
+      "resolution": [
+        2048,
+        2048
+      ],
+      "channels": 4,
+      "file": "T_boat_dutch_small_masks.png",
+      "sha256": "adc6344e63f426442c7b6e2cabf57f1b9320026b07bbca0e6989b4d0aee026b8"
+    },
+    "T_boat_dutch_small_nor": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/ships/boat_dutch_small/T_boat_dutch_small_nor.uasset",
+      "crc32": "af03dd49",
+      "bytes": 6090340,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Normalmap"
+      },
+      "resolution": [
+        2048,
+        2048
+      ],
+      "channels": 4,
+      "file": "T_boat_dutch_small_nor.png",
+      "sha256": "0b6ef43351cdb62c3a1868ed67da56eaecba6fc083b3ee394c4f740973f9cac2"
+    },
+    "T_coastal_cliff_03_ao": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/coastal_cliff_03/T_coastal_cliff_03_ao.uasset",
+      "crc32": "53e6b3dc",
+      "bytes": 29878815,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Masks"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 1,
+      "file": "T_coastal_cliff_03_ao.png",
+      "sha256": "997fc2dd8ed59e6b8d13cc4ad2e37ca81c06c1d6e6a9dd63e3e6508b3400474a"
+    },
+    "T_coastal_cliff_03_diff": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/coastal_cliff_03/T_coastal_cliff_03_diff.uasset",
+      "crc32": "1841a7ee",
+      "bytes": 75915388,
+      "ue": {
+        "SRGB": "True",
+        "CompressionSettings": "TC_Default"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 4,
+      "file": "T_coastal_cliff_03_diff.png",
+      "sha256": "b86672e4cc33ab4eb196ee1a70249d28b748b5aaf15dc0a2352e6970b375873a"
+    },
+    "T_coastal_cliff_03_nor_dx": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/coastal_cliff_03/T_coastal_cliff_03_nor_dx.uasset",
+      "crc32": "e48d1c99",
+      "bytes": 101839889,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Normalmap"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 4,
+      "file": "T_coastal_cliff_03_nor_dx.png",
+      "sha256": "1c7c116f26324cb1bfb90263c8d588f578b44d4bfd2782fde24a3c9d1c9c136f"
+    },
+    "T_coastal_cliff_03_rough": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/coastal_cliff_03/T_coastal_cliff_03_rough.uasset",
+      "crc32": "7c5c2285",
+      "bytes": 21539405,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Masks"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 1,
+      "file": "T_coastal_cliff_03_rough.png",
+      "sha256": "b99edcf1e0d7b27c50515b84b58b8b5c67037b3622dd92796dfbd1cdd922a157"
+    },
+    "T_coastal_cliff_05_ao": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/coastal_cliff_05/T_coastal_cliff_05_ao.uasset",
+      "crc32": "dd3731ed",
+      "bytes": 32653697,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Masks"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 1,
+      "file": "T_coastal_cliff_05_ao.png",
+      "sha256": "498daebe5e2b652e43afb6a79399e03b2d21645a8329aff9ea64e72be636554a"
+    },
+    "T_coastal_cliff_05_diff": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/coastal_cliff_05/T_coastal_cliff_05_diff.uasset",
+      "crc32": "a251359f",
+      "bytes": 83885602,
+      "ue": {
+        "SRGB": "True",
+        "CompressionSettings": "TC_Default"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 4,
+      "file": "T_coastal_cliff_05_diff.png",
+      "sha256": "891ebf8d9c7da9f362148eff0fc6bc60a935646208c995b6cbffc0f334eb55fd"
+    },
+    "T_coastal_cliff_05_nor_dx": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/coastal_cliff_05/T_coastal_cliff_05_nor_dx.uasset",
+      "crc32": "83c6f8ad",
+      "bytes": 132230939,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Normalmap"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 4,
+      "file": "T_coastal_cliff_05_nor_dx.png",
+      "sha256": "40bf706b7a8a7459e5cd425b4369eb750b8a0752d46a36df2227ef16d34ba47b"
+    },
+    "T_coastal_cliff_05_rough": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/coastal_cliff_05/T_coastal_cliff_05_rough.uasset",
+      "crc32": "75546e96",
+      "bytes": 18926799,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Masks"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 1,
+      "file": "T_coastal_cliff_05_rough.png",
+      "sha256": "176d3d60444fd8f15af92630ebb3b4547a075381ce3fabdb7420a7ee6cefdf61"
+    },
+    "tile_T_coastal_cliff_05_ao": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/tileable_textures/coastal_cliff_05_tile/T_coastal_cliff_05_ao.uasset",
+      "crc32": "347e6c94",
+      "bytes": 35227431,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Masks"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 4,
+      "file": "tile_T_coastal_cliff_05_ao.png",
+      "sha256": "08f21790154e66fb216ff849e6a78a6041888c41190e374a17ca9e9109c03d15"
+    },
+    "tile_T_coastal_cliff_05_diffuse": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/tileable_textures/coastal_cliff_05_tile/T_coastal_cliff_05_diffuse.uasset",
+      "crc32": "99bc99ea",
+      "bytes": 108057093,
+      "ue": {
+        "SRGB": "True",
+        "CompressionSettings": "TC_Default"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 4,
+      "file": "tile_T_coastal_cliff_05_diffuse.png",
+      "sha256": "9f2583b6406cb275f3b694e307dc1bc8233636befac838c11f264618a5350307"
+    },
+    "tile_T_coastal_cliff_05_normal": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/tileable_textures/coastal_cliff_05_tile/T_coastal_cliff_05_normal.uasset",
+      "crc32": "07fce7a2",
+      "bytes": 79447630,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Normalmap"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 4,
+      "file": "tile_T_coastal_cliff_05_normal.png",
+      "sha256": "24a3f55b26625cef1cb6bd30c4472a949c98b30d5bf452123a5c606472f3c3e1"
+    },
+    "tile_T_coastal_cliff_05_rough": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/tileable_textures/coastal_cliff_05_tile/T_coastal_cliff_05_rough.uasset",
+      "crc32": "4d1a205e",
+      "bytes": 27998383,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Masks"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 1,
+      "file": "tile_T_coastal_cliff_05_rough.png",
+      "sha256": "16392ddda0c5fe28795e9806ed41376093daa757e940efb9429af35de4bebf57"
+    },
+    "tile_T_ocean_floor_01_ao": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/tileable_textures/ocean_floor_01_tile/T_ocean_floor_01_ao.uasset",
+      "crc32": "1e118135",
+      "bytes": 61617599,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Masks"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 4,
+      "file": "tile_T_ocean_floor_01_ao.png",
+      "sha256": "bb161d60bad4632d1dd60ff2041d6ae8f09f5f76cc0aa529e68f632629618f90"
+    },
+    "tile_T_ocean_floor_01_diff": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/tileable_textures/ocean_floor_01_tile/T_ocean_floor_01_diff.uasset",
+      "crc32": "38512673",
+      "bytes": 79298016,
+      "ue": {
+        "SRGB": "True",
+        "CompressionSettings": "TC_Default"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 4,
+      "file": "tile_T_ocean_floor_01_diff.png",
+      "sha256": "039ccfde5d3215fd0e85fbd719b44e5d92af2e3f431a790b42f72c4ee328db05"
+    },
+    "tile_T_ocean_floor_01_normal": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/tileable_textures/ocean_floor_01_tile/T_ocean_floor_01_normal.uasset",
+      "crc32": "0f93b336",
+      "bytes": 135774970,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Normalmap"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 4,
+      "file": "tile_T_ocean_floor_01_normal.png",
+      "sha256": "6af108cd150b9b6ffeda87b4856c98da36eafb474765db32f166783c7be8cd08"
+    },
+    "tile_T_ocean_floor_01_rough": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/tileable_textures/ocean_floor_01_tile/T_ocean_floor_01_rough.uasset",
+      "crc32": "567d3352",
+      "bytes": 28892213,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Masks"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 1,
+      "file": "tile_T_ocean_floor_01_rough.png",
+      "sha256": "528a9c440c047f6a943c2c6120c484a91a6c5ee47ca817f5e275381d2534fa31"
+    },
+    "T_island_tree_leaves_alpha": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/foliage/island_trees/T_island_tree_leaves_alpha.uasset",
+      "crc32": "0c67b4d2",
+      "bytes": 391876,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Masks"
+      },
+      "resolution": [
+        4096,
+        4096
+      ],
+      "channels": 3,
+      "file": "T_island_tree_leaves_alpha.png",
+      "sha256": "c14748f28832096f99127c9456c631f2638c1b7233d96ba7383789ccd92a7803"
+    },
+    "T_island_tree_leaves_diff": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/foliage/island_trees/T_island_tree_leaves_diff.uasset",
+      "crc32": "dd72a947",
+      "bytes": 7283398,
+      "ue": {
+        "SRGB": "True",
+        "CompressionSettings": "TC_Default"
+      },
+      "resolution": [
+        4096,
+        4096
+      ],
+      "channels": 3,
+      "file": "T_island_tree_leaves_diff.png",
+      "sha256": "de49c4e8f262c40ea5bf0e2e7fe74c1e13f2e94f61738e69dc44db02167541e5"
+    },
+    "T_island_tree_leaves_rough": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/foliage/island_trees/T_island_tree_leaves_rough.uasset",
+      "crc32": "ad02aac1",
+      "bytes": 2991734,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Masks"
+      },
+      "resolution": [
+        4096,
+        4096
+      ],
+      "channels": 3,
+      "file": "T_island_tree_leaves_rough.png",
+      "sha256": "95d4c67b0770aef66bd9c04b06e5baaf5a136fc817c9c0f0b918bded55e95102"
+    },
+    "T_coast_rocks_04_arm": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/coast_rocks_04/T_coast_rocks_04_arm.uasset",
+      "crc32": "8a0d9a8b",
+      "bytes": 89942386,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Default"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 3,
+      "file": "T_coast_rocks_04_arm.png",
+      "sha256": "1ab16b295ef5ae8a63ba66255feb20467384389ab9156ca0d6381f261f0b75be"
+    },
+    "T_coast_rocks_04_diff": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/coast_rocks_04/T_coast_rocks_04_diff.uasset",
+      "crc32": "4c828ba0",
+      "bytes": 82304132,
+      "ue": {
+        "SRGB": "True",
+        "CompressionSettings": "TC_Default"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 3,
+      "file": "T_coast_rocks_04_diff.png",
+      "sha256": "915f3bba3242f45d5657d3d82169950d80294f68b9906368d19793890b94ed4a"
+    },
+    "T_coast_rocks_04_nor_dx": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/coast_rocks_04/T_coast_rocks_04_nor_dx.uasset",
+      "crc32": "21bd952c",
+      "bytes": 139293725,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Normalmap"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 3,
+      "file": "T_coast_rocks_04_nor_dx.png",
+      "sha256": "0241fbd1cee074989b27b2d754a6fb2a04b23567143689a2d98ab9ad1169e56e"
+    },
+    "T_coast_land_rocks_01_d_arm": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/coast_land_rocks_01/type_d/T_coast_land_rocks_01_d_arm.uasset",
+      "crc32": "c0a2932d",
+      "bytes": 78039686,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Default"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 3,
+      "file": "T_coast_land_rocks_01_d_arm.png",
+      "sha256": "6a27de7da2a5d66b106792d7f96b5b813fab8376a59b6b58cf026e9b1dc8bfae"
+    },
+    "T_coast_land_rocks_01_d_diff": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/coast_land_rocks_01/type_d/T_coast_land_rocks_01_d_diff.uasset",
+      "crc32": "ab07f318",
+      "bytes": 90153308,
+      "ue": {
+        "SRGB": "True",
+        "CompressionSettings": "TC_Default"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 3,
+      "file": "T_coast_land_rocks_01_d_diff.png",
+      "sha256": "a39b015796c41aad48f1bfdf81750128bbdac1e4f29ae66447cf370f70d67469"
+    },
+    "T_coast_land_rocks_01_d_nor_dx": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/coast_land_rocks_01/type_d/T_coast_land_rocks_01_d_nor_dx.uasset",
+      "crc32": "8858907e",
+      "bytes": 124446548,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Normalmap"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 3,
+      "file": "T_coast_land_rocks_01_d_nor_dx.png",
+      "sha256": "bd38006396115e6cf5b6839a6eb68c0b603f7c0aabc6e0a501f29df8f916b6a2"
+    },
+    "T_coastal_cliff_02_arm": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/coastal_cliff_02/T_coastal_cliff_02_arm.uasset",
+      "crc32": "d2625fcc",
+      "bytes": 101605445,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Default"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 3,
+      "file": "T_coastal_cliff_02_arm.png",
+      "sha256": "e1e44fc076d345d7b585f2aa829e9ae93aa84dabebe3ac40ba6c86cc34af2b3d"
+    },
+    "T_coastal_cliff_02_diff": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/coastal_cliff_02/T_coastal_cliff_02_diff.uasset",
+      "crc32": "d9c49f92",
+      "bytes": 90958177,
+      "ue": {
+        "SRGB": "True",
+        "CompressionSettings": "TC_Default"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 3,
+      "file": "T_coastal_cliff_02_diff.png",
+      "sha256": "df8fa465cba5b8fa00048ae13bab5c8f655a699eedbb279d1736b3026eb82a02"
+    },
+    "T_coastal_cliff_02_nor_dx": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/coastal_cliff_02/T_coastal_cliff_02_nor_dx.uasset",
+      "crc32": "13958fc0",
+      "bytes": 89475508,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Normalmap"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 3,
+      "file": "T_coastal_cliff_02_nor_dx.png",
+      "sha256": "8d270fe0c553e39beb48f975fb71f466c73c821e9fafd0bf634c385540973d03"
+    },
+    "T_coast_rocks_03_arm": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/coast_rocks_03/T_coast_rocks_03_arm.uasset",
+      "crc32": "a6ba8284",
+      "bytes": 79197328,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Default"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 3,
+      "file": "T_coast_rocks_03_arm.png",
+      "sha256": "680314fa8f70c265b676d4329d69192eda99d32741cf875213ddca530b7fcf69"
+    },
+    "T_coast_rocks_03_diff": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/coast_rocks_03/T_coast_rocks_03_diff.uasset",
+      "crc32": "18105781",
+      "bytes": 72587687,
+      "ue": {
+        "SRGB": "True",
+        "CompressionSettings": "TC_Default"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 3,
+      "file": "T_coast_rocks_03_diff.png",
+      "sha256": "4cb39ed82cb716bcf709a3dc1cc317dffd4e37437bbb1b89a87eb9640d95c8a7"
+    },
+    "T_coast_rocks_03_nor_dx": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/coast_rocks_03/T_coast_rocks_03_nor_dx.uasset",
+      "crc32": "a3a3b302",
+      "bytes": 126330482,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Normalmap"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 3,
+      "file": "T_coast_rocks_03_nor_dx.png",
+      "sha256": "35b0e846dc79b6c59494375ea49b3d3ca68fb85d0e504f27f5ae9ab1c5f68958"
+    },
+    "T_coast_land_rocks_01_a_diff": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/coast_land_rocks_01/type_a/T_coast_land_rocks_01_a_diff.uasset",
+      "crc32": "2716a6a3",
+      "bytes": 127085200,
+      "ue": {
+        "SRGB": "True",
+        "CompressionSettings": "TC_Default"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 3,
+      "file": "T_coast_land_rocks_01_a_diff.png",
+      "sha256": "f94ef437dd97a4351e98554825d2d74e82652a0d36eb502c816b2c15b38a559e"
+    },
+    "T_coast_land_rocks_01_a_rough": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/coast_land_rocks_01/type_a/T_coast_land_rocks_01_a_rough.uasset",
+      "crc32": "99598857",
+      "bytes": 29502524,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Masks"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 3,
+      "file": "T_coast_land_rocks_01_a_rough.png",
+      "sha256": "f236348c809374d249ae7c499996e09f511c4d67565f02359310b6639909fcae"
+    },
+    "T_coast_land_rocks_01_b_diff": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/coast_land_rocks_01/type_b/T_coast_land_rocks_01_b_diff.uasset",
+      "crc32": "c70f0895",
+      "bytes": 122956451,
+      "ue": {
+        "SRGB": "True",
+        "CompressionSettings": "TC_Default"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 3,
+      "file": "T_coast_land_rocks_01_b_diff.png",
+      "sha256": "159a78d32cc9b8f408c83540dffe604682bbd9c0c54789ce0a7db205cfaa7593"
+    },
+    "T_coast_land_rocks_01_b_rough": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/coast_land_rocks_01/type_b/T_coast_land_rocks_01_b_rough.uasset",
+      "crc32": "7b72de92",
+      "bytes": 28901852,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Masks"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 3,
+      "file": "T_coast_land_rocks_01_b_rough.png",
+      "sha256": "10609ca7e28936af90b75567cc1e29468968bb486975d93139de3f22f1800d37"
+    },
+    "T_coast_land_rocks_01_c_diff": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/coast_land_rocks_01/type_c/T_coast_land_rocks_01_c_diff.uasset",
+      "crc32": "5445a300",
+      "bytes": 110932993,
+      "ue": {
+        "SRGB": "True",
+        "CompressionSettings": "TC_Default"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 3,
+      "file": "T_coast_land_rocks_01_c_diff.png",
+      "sha256": "d6d0948b2a64426376ec7917f655ab6d0a79ceb6bb9f9f40d3bfc877bae585ec"
+    },
+    "T_coast_land_rocks_01_c_rough": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/coast_land_rocks_01/type_c/T_coast_land_rocks_01_c_rough.uasset",
+      "crc32": "9c807d8b",
+      "bytes": 28678624,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Masks"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 3,
+      "file": "T_coast_land_rocks_01_c_rough.png",
+      "sha256": "04063ac4d0628847081da2943d973b01c48409004df77a21830ba779152685fb"
+    },
+    "T_sand_rocks_small_03_diff": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/sand_rocks_small_03/T_sand_rocks_small_03_diff.uasset",
+      "crc32": "ac9a0ef4",
+      "bytes": 89285046,
+      "ue": {
+        "SRGB": "True",
+        "CompressionSettings": "TC_Default"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 3,
+      "file": "T_sand_rocks_small_03_diff.png",
+      "sha256": "bb07138fd6b2d6c9ce439bf7944bf6f31278aa85a55d906ad8b8c7463812415f"
+    },
+    "T_sand_rocks_small_03_rough": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/sand_rocks_small_03/T_sand_rocks_small_03_rough.uasset",
+      "crc32": "81bfbadd",
+      "bytes": 24972806,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Masks"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 3,
+      "file": "T_sand_rocks_small_03_rough.png",
+      "sha256": "270d099aff5270babc4da83d9acd361f1757bc8ed4c273166b873f6168dfbec7"
+    },
+    "T_sand_rocks_small_04_diff": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/sand_rocks_small_04/T_sand_rocks_small_04_diff.uasset",
+      "crc32": "85f3d681",
+      "bytes": 386497459,
+      "ue": {
+        "SRGB": "True",
+        "CompressionSettings": "TC_Default",
+        "Dimensions": "16384x16384"
+      },
+      "resolution": [
+        16384,
+        16384
+      ],
+      "channels": 3,
+      "file": "T_sand_rocks_small_04_diff.png",
+      "sha256": "761ae841c437f0f5a53470a7a28dada327b0650cb632129874b38d283bc90fad"
+    },
+    "T_sand_rocks_small_04_rough": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/sand_rocks_small_04/T_sand_rocks_small_04_rough.uasset",
+      "crc32": "8894f914",
+      "bytes": 109199365,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Masks",
+        "Dimensions": "16384x16384"
+      },
+      "resolution": [
+        16384,
+        16384
+      ],
+      "channels": 3,
+      "file": "T_sand_rocks_small_04_rough.png",
+      "sha256": "3c788f384f5c68facabec390d094bcb5cb18469b9d04adf98ec154216b8e0656"
+    },
+    "T_coast_land_rocks_02_arm": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/coast_land_rocks_02/T_coast_land_rocks_02_arm.uasset",
+      "crc32": "6b888335",
+      "bytes": 73022852,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Default"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 3,
+      "file": "T_coast_land_rocks_02_arm.png",
+      "sha256": "ce54c45f10094d26aa604e2a2ce1f635179a2c04967e3391ab07e9b5d63a8db7"
+    },
+    "T_coast_land_rocks_02_diff": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/coast_land_rocks_02/T_coast_land_rocks_02_diff.uasset",
+      "crc32": "e29d100f",
+      "bytes": 114734619,
+      "ue": {
+        "SRGB": "True",
+        "CompressionSettings": "TC_Default"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 3,
+      "file": "T_coast_land_rocks_02_diff.png",
+      "sha256": "8addc38e6c70735d33f71c3f0bc7504444e248eabd2c52b531336f7fbe25a6e1"
+    },
+    "T_coast_land_rocks_02_nor_dx": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/coast_land_rocks_02/T_coast_land_rocks_02_nor_dx.uasset",
+      "crc32": "9206e6fb",
+      "bytes": 112051107,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Normalmap"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 3,
+      "file": "T_coast_land_rocks_02_nor_dx.png",
+      "sha256": "7664325e8224b8114d192ca73c04ac92e349608be041a03efddb5bf4ab31a779"
+    },
+    "T_coast_rocks_02_arm": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/coast_rocks_02/T_coast_rocks_02_arm.uasset",
+      "crc32": "b99c755d",
+      "bytes": 78618220,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Default"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 3,
+      "file": "T_coast_rocks_02_arm.png",
+      "sha256": "7e20cae927afbecf5557a23b17e718be45334586408244697ece10945e334271"
+    },
+    "T_coast_rocks_02_diff": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/coast_rocks_02/T_coast_rocks_02_diff.uasset",
+      "crc32": "306ba123",
+      "bytes": 80592357,
+      "ue": {
+        "SRGB": "True",
+        "CompressionSettings": "TC_Default"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 3,
+      "file": "T_coast_rocks_02_diff.png",
+      "sha256": "af372f3a08b0dc22c8bf8d036dddfa50ccf460ad4a74afd5bf018d00d6d05641"
+    },
+    "T_coast_rocks_02_nor_dx": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/coast_rocks_02/T_coast_rocks_02_nor_dx.uasset",
+      "crc32": "094700d4",
+      "bytes": 130415948,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Normalmap"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 3,
+      "file": "T_coast_rocks_02_nor_dx.png",
+      "sha256": "970754367788af6f0a751c553c3f41db1c222073175fd923e44d431e43d19d82"
+    },
+    "T_coastal_cliff_04_arm": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/coastal_cliff_04/T_coastal_cliff_04_arm.uasset",
+      "crc32": "ae1742c5",
+      "bytes": 71486769,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Default"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 3,
+      "file": "T_coastal_cliff_04_arm.png",
+      "sha256": "161673a221c37605786749d121ff5ad85edd36d0472a2c43883f7d250c4df234"
+    },
+    "T_coastal_cliff_04_diff": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/coastal_cliff_04/T_coastal_cliff_04_diff.uasset",
+      "crc32": "346140e1",
+      "bytes": 75911568,
+      "ue": {
+        "SRGB": "True",
+        "CompressionSettings": "TC_Default"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 3,
+      "file": "T_coastal_cliff_04_diff.png",
+      "sha256": "b86672e4cc33ab4eb196ee1a70249d28b748b5aaf15dc0a2352e6970b375873a"
+    },
+    "T_coastal_cliff_04_nor_dx": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/coastal_cliff_04/T_coastal_cliff_04_nor_dx.uasset",
+      "crc32": "4f6da9af",
+      "bytes": 101831692,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Normalmap"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 3,
+      "file": "T_coastal_cliff_04_nor_dx.png",
+      "sha256": "4d6adfc838bf2c9f5a531a137ccec0be52c9a5adae31f6630342fb7a4afabb3d"
+    },
+    "T_sand_rocks_small_01_arm": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/sand_rocks_small_01/T_sand_rocks_small_01_arm.uasset",
+      "crc32": "f62bcf1c",
+      "bytes": 89897415,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Default"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 3,
+      "file": "T_sand_rocks_small_01_arm.png",
+      "sha256": "b144d96b88c5b26af8a7828638d49515877d6853192a1599b4035c43f1a2d1d3"
+    },
+    "T_sand_rocks_small_01_diff": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/sand_rocks_small_01/T_sand_rocks_small_01_diff.uasset",
+      "crc32": "c79ef0c7",
+      "bytes": 92178426,
+      "ue": {
+        "SRGB": "True",
+        "CompressionSettings": "TC_Default"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 3,
+      "file": "T_sand_rocks_small_01_diff.png",
+      "sha256": "a73184c532993f78cfdbc659f7a6e4168e0045eb4ad99b24c673d5c935044112"
+    },
+    "T_sand_rocks_small_01_nor_dx": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/terrain/sand_rocks_small_01/T_sand_rocks_small_01_nor_dx.uasset",
+      "crc32": "9882b8dd",
+      "bytes": 122284048,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Normalmap"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 3,
+      "file": "T_sand_rocks_small_01_nor_dx.png",
+      "sha256": "12475bb221eb13fa6bc3949171b333c56e0cb3317728c102b3e8931597c4042e"
+    },
+    "T_island_tree_01_bark_diff": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/foliage/island_trees/T_island_tree_01_bark_diff.uasset",
+      "crc32": "d96801fb",
+      "bytes": 97602007,
+      "ue": {
+        "SRGB": "True",
+        "CompressionSettings": "TC_Default"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 3,
+      "file": "T_island_tree_01_bark_diff.png",
+      "sha256": "907b5a21b634777ae5569f811888431bdfacc4ef9450eddeab4fad214ef5bbcd"
+    },
+    "T_island_tree_01_bark_nor_dx": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/foliage/island_trees/T_island_tree_01_bark_nor_dx.uasset",
+      "crc32": "2d1c120d",
+      "bytes": 78117024,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Normalmap"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 4,
+      "file": "T_island_tree_01_bark_nor_dx.png",
+      "sha256": "fb986378c4f5dde37ab94fb04bf7423175ddc3f0882f2fe857a24d592459426e"
+    },
+    "T_island_tree_02_bark_diff": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/foliage/island_trees/T_island_tree_02_bark_diff.uasset",
+      "crc32": "45ab1d9e",
+      "bytes": 96352259,
+      "ue": {
+        "SRGB": "True",
+        "CompressionSettings": "TC_Default"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 3,
+      "file": "T_island_tree_02_bark_diff.png",
+      "sha256": "b4b9b02346eef38a598d5112c535bb9351af29f42c5f6e03f8ef66feda52c710"
+    },
+    "T_island_tree_02_bark_nor_dx": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/foliage/island_trees/T_island_tree_02_bark_nor_dx.uasset",
+      "crc32": "bd544ec5",
+      "bytes": 81564930,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Normalmap"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 4,
+      "file": "T_island_tree_02_bark_nor_dx.png",
+      "sha256": "95b8aa03d18e20633fd3508888c413f95085958c66d154240854386e5d049284"
+    },
+    "T_island_tree_03_bark_diff": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/foliage/island_trees/T_island_tree_03_bark_diff.uasset",
+      "crc32": "e907e58e",
+      "bytes": 91757112,
+      "ue": {
+        "SRGB": "True",
+        "CompressionSettings": "TC_Default"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 3,
+      "file": "T_island_tree_03_bark_diff.png",
+      "sha256": "84bbe4bbca48afc49fbfc5967ed005aa5b87121c67e4881f01ff8ce592a243db"
+    },
+    "T_island_tree_03_bark_nor_dx": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/foliage/island_trees/T_island_tree_03_bark_nor_dx.uasset",
+      "crc32": "8918f58a",
+      "bytes": 62304191,
+      "ue": {
+        "SRGB": "False",
+        "CompressionSettings": "TC_Normalmap"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 3,
+      "file": "T_island_tree_03_bark_nor_dx.png",
+      "sha256": "b40494dffabfe67b68d1fe7ee5bcf7d7e715aeef61abb3f84cdd008cb3de9cde"
+    },
+    "T_island_tree_03_bark_rough": {
+      "member": "Smugglers Cove UE5 5.5/Content/Smugglers_cove/textures/foliage/island_trees/T_island_tree_03_bark_rough.uasset",
+      "crc32": "0eebd34b",
+      "bytes": 23066878,
+      "ue": {
+        "SRGB": "True",
+        "CompressionSettings": "TC_Default"
+      },
+      "resolution": [
+        8192,
+        8192
+      ],
+      "channels": 3,
+      "file": "T_island_tree_03_bark_rough.png",
+      "sha256": "8762b2c7265aab429051e8c14f0e23c7846e9990af0d3295040fb18130aa0b0d"
+    }
+  }
+}

@@ -64,6 +64,10 @@ fn setup_programs() {
     let compose = contactenv.as_str();
     #[cfg(not(feature = "contact_shadows"))]
     let compose = lighting;
+    #[cfg(feature = "ocean")]
+    let coastal = [compose, "\n", shader!("ocean.glsl"), "\n"].concat();
+    #[cfg(feature = "ocean")]
+    let compose = coastal.as_str();
     let screen = [common, shader!("screen.vert")].concat();
     #[cfg(feature = "particles")]
     gpu::program(
@@ -79,6 +83,10 @@ fn setup_programs() {
     );
     let mesh = shader!("mesh.vert");
     let material = shader!("geometry.frag");
+    #[cfg(feature = "surfaces")]
+    let surfaced = [shader!("surfaces.glsl"), "\n", material].concat();
+    #[cfg(feature = "surfaces")]
+    let material = surfaced.as_str();
     #[cfg(feature = "coatings")]
     let coated = [shader!("coatings.glsl"), "\n", material].concat();
     #[cfg(feature = "coatings")]

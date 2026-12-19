@@ -1,0 +1,59 @@
+"""Make a self-contained, network-free Schwartz film from a cooked stage."""
+import argparse
+import base64
+import gzip
+import html
+import json
+from pathlib import Path
+import re
+
+HERE = Path(__file__).resolve().parent
+
+
+def inline(data):
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False).replace("<", "\\u003c")
+
+
+def package(source, cooked, player, destination, compact=False):
+    meta = json.loads((cooked / "meta.json").read_text())
+    pack = json.loads((cooked / "pack.json").read_text())
+    title = meta["title"]
+    resources = [layer[key] for key in "abc" for layer in pack["layers"]]
+    resources += pack["images"] + pack["lightmaps"] + pack.get("auxiliary", [])
+    blobs = {}
+    for key in resources:
+        path = (source / key).resolve()
+        if not path.is_relative_to(source.resolve()):
+            raise ValueError(f"Outside the project directory: {key}")
+        if compact and (path.parent / "compact" / path.name).is_file():
+            path = path.parent / "compact" / path.name
+        blobs[key] = base64.b64encode(path.read_bytes()).decode()
+    detail = [row["file"] for row in meta.get("detail", []) if not compact or row["tier"] == 1]
+    for key in meta.get("streams", []) + detail:
+        path = (cooked / key).resolve()
+        if not path.is_relative_to(cooked.resolve()):
+            raise ValueError("Invalid instance stream")
+        blobs[key] = base64.b64encode(gzip.compress(path.read_bytes(), compresslevel=7, mtime=0)).decode()
+    entry = [cooked / "sdk.mjs", HERE / "score.js", player, HERE / "player.js"]
+    if destination.resolve() in {file.resolve() for file in entry}:
+        raise ValueError("Choose an output path distinct from the sources")
+    module = "\n".join(f.read_text() for f in entry)
+    module = re.sub("</script", lambda _: "<\\/script", module, flags=re.I)
+    page = (HERE / "film.html").read_text()
+    page = page.replace("%TITLE%",html.escape(title)).replace("%CODE%",module)
+    page = page.replace("%CREDIT%",html.escape(meta["source"]))
+    page = page.replace("%STAGE%",inline({"meta":meta,"pack":pack,"blobs":blobs,"compact":compact}))
+    destination.parent.mkdir(exist_ok=True, parents=True)
+    destination.write_text(page, encoding="utf-8")
+    print(destination, f"{destination.stat().st_size:,} bytes")
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("source", type=Path)
+    cli.add_argument("cooked", type=Path)
+    cli.add_argument("player", type=Path)
+    cli.add_argument("output", type=Path)
+    cli.add_argument("--compact", action="store_true", help="Prefer the optional smaller texture variants")
+    args = cli.parse_args()
+    package(args.source, args.cooked, args.player, args.output, args.compact)

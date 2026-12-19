@@ -647,3 +647,59 @@ pub extern "C" fn set_contact_shadows(active: u32) {
         ctx.renderer.reset = true;
     })
 }
+#[cfg(feature = "surfaces")]
+#[no_mangle]
+pub extern "C" fn surface_table(len: usize) -> usize {
+    buffer(|b| {
+        let Some(table) = b.get(..len).and_then(crate::surfaces::table) else {
+            return 0;
+        };
+        let n = table.len();
+        *b = table;
+        n
+    })
+}
+#[cfg(feature = "instancing")]
+#[no_mangle]
+pub extern "C" fn set_instances(len: usize) -> u32 {
+    with(|ctx| {
+        let ok = buffer(|b| {
+            b.get(..len)
+                .is_some_and(|s| ctx.renderer.visibility.set_instances(s).is_ok())
+        });
+        if ok {
+            ctx.renderer.invalidate();
+        }
+        u32::from(ok)
+    })
+}
+
+#[cfg(feature = "instancing")]
+#[no_mangle]
+pub extern "C" fn load_detail(first: u32, tier: u32, length: usize) -> u32 {
+    let level = buffer(|b| {
+        if length > crate::level::MAX_BYTES || length > b.len() * 4 {
+            return None;
+        }
+        // Decode while the borrowed transfer buffer is live.
+        let bytes = unsafe { std::slice::from_raw_parts(b.as_ptr().cast::<u8>(), length) };
+        let level = crate::level::Level::decode(bytes).ok()?;
+        level.scene.actors.is_empty().then_some(level)
+    });
+    let Some(level) = level else {
+        return 0;
+    };
+    with(|ctx| {
+        if ctx
+            .renderer
+            .visibility
+            .add_detail(first, tier, &level.meshes)
+            .is_err()
+        {
+            return 0;
+        }
+        ctx.renderer.invalidate();
+        buffer(|b| *b = vec![0.; 256]);
+        1
+    })
+}

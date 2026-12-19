@@ -3,7 +3,23 @@ flat in float style;
 // @if flora
 uniform sampler2DArray t3;
 // @end
+// @if surfaces
+#ifdef SC_SURFACES
+uniform sampler2DArray t35;
+uniform sampler2D t38;
+vec4 recordAt(int i){return texelFetch(t38,ivec2(i&255,i>>8),0);}
+#endif
+// @end
 void main(){
+// @if surfaces
+#ifdef SC_SURFACES
+    if(style>=32.) {
+        int i=1+3*(int(style)-32);
+        vec4 info=recordAt(i+2);
+        if((int(info.x)&1)!=0 && texture(t35,vec3(st*info.zw,recordAt(i).w)).a<info.y)discard;
+    }
+#endif
+// @end
 // @if flora
     if(style==-3. || style==-6.) {
         if(texture(t3,vec3(st,style==-3.?0.:1.),-0.8).a<0.31) discard;

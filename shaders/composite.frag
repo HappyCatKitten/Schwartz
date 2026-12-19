@@ -8,6 +8,11 @@ uniform sampler2D t9;
 uniform sampler2D t10;
 // @end
 uniform sampler2D t11;
+// @if surfaces
+#ifdef SC_SURFACES
+uniform sampler2D t39;
+#endif
+// @end
 // @if volumetrics
 uniform sampler2D t13;
 // @end
@@ -53,6 +58,9 @@ vec3 waterNormal(vec2 p,float dist,out float froth) {
     return unit(vec3(grad.x,1.,grad.y));
 }
 vec3 lake(vec3 ray,float surfaceDistance,float thickness) {
+// @if ocean
+    if(uLake.z>2.5)return seaColor(uv,ray,surfaceDistance,thickness,t21,t9,t11);
+// @end
     vec3 p=uEye.xyz+ray*surfaceDistance;
 // @if weather
     if(uLake.z>1.5){
@@ -258,6 +266,12 @@ vec3 reflectedLight(vec3 color,vec3 p,vec3 ray,float dist,float depth) {
 // @if probes
     if(uProbe.w>0.)specEnv=localReflection(specEnv,p,r,rough);
 // @end
+// @if surfaces
+#ifdef SC_SURFACES
+    vec4 baked=textureLod(t39,uv,0.);
+    if(baked.a>0.)specEnv*=specularVisibility(baked);
+#endif
+// @end
     return color+weight*envF*(1.-rough*0.53)*base.a*(light-specEnv);
 }
 // @end
@@ -276,6 +290,10 @@ void main() {
     float surfaceDistance=dist;
     if(uLake.z>0.5 && ray.y< -0.00001 && uEye.y>uLake.x)
         surfaceDistance=(uLake.x-uEye.y)/ray.y;
+// @if ocean
+    if(uLake.z>2.5 && surfaceDistance<dist+2. && ray.y<-.00001 && uEye.y>uLake.x)
+        surfaceDistance=seaHit(ray,surfaceDistance);
+// @end
     bool water=surfaceDistance<dist;
 // @else
     const bool water=false;
@@ -306,6 +324,9 @@ void main() {
         if(uContacts[0].x>0. && dist<50.) color*=contactVisibility(p);
 // @end
         float transmission=transmittance(uEye.xyz,p);
+// @if ocean
+        if(water && uLake.z>2.5)transmission=max(transmission,.58);
+ // @end
         color=mix(fogColor(ray),color,transmission);
 // @if water
         if(uLake.z>0.5 && uEye.y<uLake.x) color=mix(toLinear(uWater.rgb),color,exp(-dist*0.266));

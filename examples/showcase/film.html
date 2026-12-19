@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060708">
+<title>%TITLE% · Schwartz</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 42 39' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill='white' d='M12 1H42L34 10H15L11 14H30L22 23H0V15Z'/%3E%3Cpath fill='%23ff8a36' d='M30 38H0L8 29H27L31 25H24L33 15H42V24Z'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:dark;--hot:#ff8b42;--paper:#f8f6f1;--pad:clamp(16px,3vw,48px)}
+*{box-sizing:border-box}body{margin:0;color:var(--paper);font:500 14px/1.35 system-ui,sans-serif;background:#060708;overflow:hidden}
+body,main,#loading{position:fixed;inset:0}main,#loading{display:grid;place-items:center}
+canvas{display:block;width:100vw;height:min(100dvh,56.25vw);touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round}
+.logo{width:26px;height:auto;stroke:none}#loading{z-index:5;background:#060708;text-align:center;transition:opacity .55s}
+#loading section{width:min(295px,80vw);display:grid;justify-items:center;gap:12px}
+#loading .logo{width:45px;margin-bottom:15px}#loading strong{font-size:clamp(21px,4vw,27px);font-weight:550;letter-spacing:-.03em}
+#loading small,#status,#time,#view{font:500 11px/1.4 ui-monospace,"DejaVu Sans Mono",monospace;letter-spacing:.04em}
+#loading small{color:#c3c4c6}progress{appearance:none;display:block;width:100%;height:2px;background:#282c32;border:0;margin:8px 0}
+progress::-webkit-progress-bar{background:#282c32}progress::-webkit-progress-value{background:var(--hot);transition:width .18s}
+progress::-moz-progress-bar{background:var(--hot)}
+[hidden]{display:none!important}.hud{position:fixed;z-index:2;left:0;right:0;transition:opacity .6s;pointer-events:none}
+header{display:flex;align-items:center;gap:12px;top:0;padding:24px var(--pad) 65px;background:linear-gradient(#0009,transparent)}
+header b{font-weight:600;letter-spacing:-.025em;font-size:17px}header span{opacity:.75;font-size:13px}
+footer{bottom:0;background:linear-gradient(transparent,#000a);padding:75px var(--pad) max(20px,env(safe-area-inset-bottom))}
+nav{display:flex;align-items:center;gap:5px}
+button,input{pointer-events:auto;font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button{border:none;background:none;display:flex;align-items:center;justify-content:center;min-width:40px;height:40px;padding:8px;border-radius:6px;gap:6px}
+button:is(:hover,:focus-visible){background:#ffffff20}button:focus-visible,input:focus-visible{outline:2px solid var(--hot);outline-offset:3px}
+#view{margin-left:auto;background:#1117208c;backdrop-filter:blur(16px);border:1px solid #fff3;border-radius:100px;padding:0 16px;height:36px}#view:hover{background:#2c323bcc}
+#view svg{width:16px}#time{margin-left:10px;font-variant-numeric:tabular-nums}#status{margin-left:auto;color:#eee}
+#track{width:100%;height:20px;appearance:none;background:transparent;margin:0}
+#track::-webkit-slider-runnable-track{background:linear-gradient(to right,var(--hot) var(--progress,0%),#ffffff60 var(--progress,0%));height:3px}
+#track::-moz-range-track{background:#ffffff60;height:3px}#track::-moz-range-progress{background:var(--hot);height:3px}
+#track::-webkit-slider-thumb{appearance:none;border:0;background:var(--paper);border-radius:100%;height:10px;width:10px;margin-top:-3.5px}
+#track::-moz-range-thumb{border:0;background:var(--paper);border-radius:100%;height:10px;width:10px}
+.idle .hud{opacity:0}.idle .hud *{pointer-events:none}.idle canvas{cursor:none}
+#toggle[aria-label="Play"] .pause,#toggle[aria-label="Pause"] .play,#audio[aria-pressed=true] .muted,#audio[aria-pressed=false] .sound{display:none}
+dialog{background:#10141aec;backdrop-filter:blur(25px);border:1px solid #ffffff24;border-radius:16px;padding:26px;width:min(460px,90vw);font:400 14px/1.55 system-ui}
+dialog::backdrop{background:#02040899}h1{font-weight:570;letter-spacing:-.03em;font-size:26px;margin:6px 0}
+#credit{color:#c2c6cd;margin:0 0 22px}#close{float:right}dl{display:grid;grid-template-columns:125px 1fr;gap:12px;margin-bottom:2px}
+dt{color:#fff;font-weight:600}dd{color:#c6cacf;margin:0}
+@media(min-aspect-ratio:4/3){canvas{height:min(100dvh,46.875vw)}}
+.original canvas{width:min(100vw,177.7778dvh);height:min(56.25vw,100dvh)}
+@media(max-width:640px){header{padding-top:16px;gap:9px}header b{font-size:15px}header span,#status,nav button:nth-of-type(2){display:none}
+#time{font-size:10px;margin:0 auto 0 4px}nav{gap:0}button{min-width:36px;padding:6px}#view{padding:0 10px}dl{grid-template-columns:105px 1fr}}
+@media(max-aspect-ratio:3/4){canvas{height:36dvh}header{top:auto;bottom:68dvh;padding-bottom:18px}footer{bottom:auto;top:68dvh;padding-top:12px}.original header{bottom:calc(50dvh + 28.125vw)}.original footer{top:calc(50dvh + 28.125vw)}}
+@media(max-height:500px){header{padding-top:10px;padding-bottom:24px}footer{padding-top:25px;padding-bottom:8px}}
+.embedded #view{margin-left:14px}.embedded #mode{display:inline}
+@media(max-width:640px){.embedded #view{margin-left:auto;height:32px}.embedded #mode{font-size:10px}.embedded #time{margin-left:0}}
+@media(max-width:419px){.embedded #mode{display:none}.embedded #view{padding:0 6px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
+<body>
+<svg hidden><symbol id="mark" viewBox="0 0 42 39"><path fill="currentColor" d="M12 1H42L34 10H15L11 14H30L22 23H0V15Z"/><path fill="#ff8b42" d="M30 38H0L8 29H27L31 25H24L33 15H42V24Z"/></symbol></svg>
+<main><canvas aria-label="%TITLE%. Real-time 3D. Drag to look around or press H for controls."></canvas></main>
+<header class="hud"><svg class="logo" viewBox="0 0 42 39"><use href="#mark"/></svg><b>%TITLE%</b><span>Schwartz</span>
+<button id="view" title="Camera mode (C)"><svg viewBox="0 0 24 24"><path d="M3 6h12v12H3zm12 4 6-3v10l-6-3z"/></svg><span id="mode">Film</span></button></header>
+<footer class="hud"><input id="track" type="range" min="0" max="1" value="0" step=".001" aria-label="Seek through film">
+<nav aria-label="Playback">
+<button id="toggle" aria-label="Pause" title="Play or pause (Space)"><svg viewBox="0 0 24 24"><path class="play" fill="currentColor" d="M6 4 20 12 6 20z"/><path class="pause" stroke-width="4" d="M8 5v14m8-14v14"/></svg></button>
+<button id="prev" title="Previous shot (←)" aria-label="Previous shot"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M18 5 8 12 18 19z"/><path d="M5 5v14" stroke-width="2.6"/></svg></button>
+<button id="next" title="Next shot (→)" aria-label="Next shot"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 5 16 12 6 19z"/><path d="M19 5v14" stroke-width="2.6"/></svg></button>
+<span id="time">00:00</span><span id="status"></span>
+<button id="audio" aria-pressed="false" aria-label="Sound" title="Sound (M)"><svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path class="sound" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/><path class="muted" d="M16 10L21 15M21 10L16 15"/></svg></button>
+<button id="info" title="About and controls (H)" aria-label="About and controls"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.25" stroke-width="2.4"/></svg></button>
+<button id="full" title="Fullscreen (F)" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
+</nav></footer>
+<dialog id="about"><button id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+<h1>%TITLE%</h1><p id="credit">%CREDIT%</p><p id="notes"></p>
+<dl><dt>Space</dt><dd>Play or pause</dd><dt>← &nbsp; →</dt><dd>Previous or next shot</dd>
+<dt>C</dt><dd>Switch between the film, original cameras and free flight</dd><dt>Drag</dt><dd>Look around in free flight</dd>
+<dt>W A S D</dt><dd>Fly. Q and E change altitude. Hold Shift to speed up.</dd><dt>M &nbsp; F</dt><dd>Sound and fullscreen</dd></dl></dialog>
+<div id="loading" role="status"><section><svg class="logo" viewBox="0 0 42 39"><use href="#mark"/></svg><strong>%TITLE%</strong>
+<progress id="progress" max="1" value="0"></progress><small id="state">Starting Schwartz</small></section></div>
+<noscript>This film needs JavaScript and WebGL 2.</noscript>
+<script id="stage" type="application/json">%STAGE%</script>
+<script type="module">%CODE%</script>
+</body></html>

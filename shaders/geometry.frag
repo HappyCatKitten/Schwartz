@@ -221,6 +221,11 @@ void finishSurface(float layer, vec3 p, float footprint,
 // @end
 void main() {
     vec3 p=worldPos;
+// @if surfaces
+#ifdef SC_SURFACES
+    irradiance=vec4(0.);
+#endif
+// @end
 // @if texture_stream
     vec2 stx=dFdx(st),sty=dFdy(st);
 // @end
@@ -228,7 +233,7 @@ void main() {
 #ifdef MIRROR_PASS
     if(p.y<uLake.x-0.04) discard;
 // @if weather
-    if(uLake.z>1.5 && p.y<uLake.x-0.001) discard;
+    if(uLake.z>1.5 && uLake.z<2.5 && p.y<uLake.x-0.001) discard;
 // @end
 #endif
 // @if coatings
@@ -334,6 +339,16 @@ void main() {
         if(style==8. || style==9.) {
             coatSurface(style==9.,dx,dy,coX,coY,n,base,rough,metal);
         }
+// @end
+// @if surfaces
+#ifdef SC_SURFACES
+    } else if(style>=32.) {
+        uvMaterial(int(style)-32,int(mod(colorId.a,65536.)),p,st,vertexColor.xy,colorId.rgb,
+            dx,dy,base,n,rough,metal,glow,ao,type);
+// @if instancing
+        if(colorId.a==60007.)ao*=surface.y;
+// @end
+#endif
 // @end
     } else if(style>0.) {
         base=vertexColor;

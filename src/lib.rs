@@ -44,6 +44,8 @@ pub mod runtime;
 pub mod scene;
 #[cfg(all(feature = "physics_api", target_arch = "wasm32"))]
 mod sim_bridge;
+#[cfg(feature = "surfaces")]
+pub mod surfaces;
 #[cfg(all(feature = "scene", not(feature = "terrain")))]
 #[path = "flat.rs"]
 pub mod terrain;

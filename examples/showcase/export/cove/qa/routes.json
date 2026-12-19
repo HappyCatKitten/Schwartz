@@ -1,0 +1,738 @@
+{
+  "units": "UE world XYZ meters, Z up, horizontal field of view in degrees, 16:9",
+  "interpolation": "Quadratic Bezier for eye and target individually. Use u = t*t*(3 - 2*t), t from 0 to 1. Aim at target from eye, with world +Z as up. Cut between different routes.",
+  "tracks": [
+    {
+      "label": "Corsair",
+      "seconds": 10,
+      "fov": 56,
+      "eye_bezier": [
+        [
+          -536,
+          -143,
+          10
+        ],
+        [
+          -535.5,
+          -153.5,
+          11.5
+        ],
+        [
+          -529,
+          -166,
+          15
+        ]
+      ],
+      "target_bezier": [
+        [
+          -455,
+          -117,
+          18
+        ],
+        [
+          -455.0,
+          -114.5,
+          18.0
+        ],
+        [
+          -451,
+          -114,
+          18
+        ]
+      ],
+      "hero": {
+        "label": "Corsair",
+        "eye": [
+          -534,
+          -154,
+          12
+        ],
+        "target": [
+          -454,
+          -115,
+          18
+        ],
+        "forward": [
+          0.896840698,
+          0.43720984,
+          0.067263052
+        ],
+        "fov": 56
+      },
+      "camera_clearance_m": 7.92,
+      "distance_m": 24.75,
+      "composition": "Keep the full pinnace under sail to the left of the island fort. A slow rise separates the hull from the cliff."
+    },
+    {
+      "label": "Harbor approach",
+      "seconds": 9,
+      "fov": 48,
+      "eye_bezier": [
+        [
+          245,
+          464,
+          13
+        ],
+        [
+          237.5,
+          468.5,
+          10.75
+        ],
+        [
+          228,
+          479,
+          9.5
+        ]
+      ],
+      "target_bezier": [
+        [
+          169,
+          399,
+          13
+        ],
+        [
+          160.5,
+          398.5,
+          13.0
+        ],
+        [
+          158,
+          396,
+          13
+        ]
+      ],
+      "hero": {
+        "label": "Harbor approach",
+        "eye": [
+          237,
+          470,
+          11
+        ],
+        "target": [
+          162,
+          398,
+          13
+        ],
+        "forward": [
+          -0.721253879,
+          -0.692403724,
+          0.019233437
+        ],
+        "fov": 48
+      },
+      "camera_clearance_m": 7.92,
+      "distance_m": 23.04,
+      "composition": "Trace the bow of the Dutch ship against the mouth of the bay. Keep the second ship visible between the rigging and the headland."
+    },
+    {
+      "label": "Ramparts",
+      "seconds": 9,
+      "fov": 48,
+      "eye_bezier": [
+        [
+          92,
+          149,
+          25
+        ],
+        [
+          89.5,
+          157.5,
+          22.5
+        ],
+        [
+          85,
+          168,
+          18
+        ]
+      ],
+      "target_bezier": [
+        [
+          -13,
+          151,
+          12
+        ],
+        [
+          -13.5,
+          149.5,
+          12.0
+        ],
+        [
+          -12,
+          154,
+          12
+        ]
+      ],
+      "hero": {
+        "label": "Ramparts",
+        "eye": [
+          89,
+          158,
+          22
+        ],
+        "target": [
+          -13,
+          151,
+          12
+        ],
+        "forward": [
+          -0.9929153,
+          -0.068141246,
+          -0.097344637
+        ],
+        "fov": 48
+      },
+      "camera_clearance_m": 7.92,
+      "distance_m": 21.44,
+      "composition": "Follow the bare spars as the western towers clear the rigging at upper right. Use the darker cliff as a counterweight to the hull."
+    },
+    {
+      "label": "Inner harbor",
+      "seconds": 10,
+      "fov": 50,
+      "eye_bezier": [
+        [
+          -95,
+          182,
+          10
+        ],
+        [
+          -91.5,
+          192.0,
+          11.5
+        ],
+        [
+          -86,
+          202,
+          15
+        ]
+      ],
+      "target_bezier": [
+        [
+          -8,
+          156,
+          12
+        ],
+        [
+          -7.0,
+          161.0,
+          12.0
+        ],
+        [
+          -6,
+          158,
+          12
+        ]
+      ],
+      "hero": {
+        "label": "Inner harbor",
+        "eye": [
+          -91,
+          192,
+          12
+        ],
+        "target": [
+          -7,
+          159,
+          12
+        ],
+        "forward": [
+          0.930751493,
+          -0.365652372,
+          0.0
+        ],
+        "fov": 50
+      },
+      "camera_clearance_m": 6.81,
+      "distance_m": 22.54,
+      "composition": "Frame the moored pinnace between the left pier and the eastern watchtower. Keep clear sky behind the tallest mast."
+    },
+    {
+      "label": "Gantry",
+      "seconds": 6,
+      "fov": 64,
+      "eye_bezier": [
+        [
+          11,
+          81,
+          5.6
+        ],
+        [
+          13.25,
+          81.5,
+          5.4
+        ],
+        [
+          14.5,
+          84,
+          5.2
+        ]
+      ],
+      "target_bezier": [
+        [
+          8,
+          131,
+          8
+        ],
+        [
+          7.5,
+          131.0,
+          8.35
+        ],
+        [
+          9,
+          131,
+          8.5
+        ]
+      ],
+      "hero": {
+        "label": "Gantry",
+        "eye": [
+          13,
+          82,
+          5.4
+        ],
+        "target": [
+          8,
+          131,
+          8.3
+        ],
+        "forward": [
+          -0.10133819,
+          0.993114261,
+          0.05877615
+        ],
+        "fov": 64
+      },
+      "camera_clearance_m": 2.39,
+      "distance_m": 4.79,
+      "composition": "Slide the jetty and moored dinghy through the left third. Let the tall ship remain visible on the right."
+    },
+    {
+      "label": "Guard post",
+      "seconds": 7,
+      "fov": 67,
+      "eye_bezier": [
+        [
+          328.5,
+          166,
+          29.4
+        ],
+        [
+          326.9,
+          165.75,
+          28.85
+        ],
+        [
+          325.7,
+          166.5,
+          28.9
+        ]
+      ],
+      "target_bezier": [
+        [
+          296,
+          203,
+          21
+        ],
+        [
+          288.5,
+          206.0,
+          19.0
+        ],
+        [
+          287,
+          205,
+          21
+        ]
+      ],
+      "hero": {
+        "label": "Guard post",
+        "eye": [
+          327,
+          166,
+          29
+        ],
+        "target": [
+          290,
+          205,
+          20
+        ],
+        "forward": [
+          -0.678813386,
+          0.715506002,
+          -0.16511677
+        ],
+        "fov": 67
+      },
+      "camera_clearance_m": 1.96,
+      "distance_m": 2.97,
+      "composition": "Move across the gun carriage. Preserve a clear gap between the distant ship and the end of the cannon."
+    },
+    {
+      "label": "Secret landing",
+      "seconds": 8,
+      "fov": 56,
+      "eye_bezier": [
+        [
+          -246,
+          -273,
+          11
+        ],
+        [
+          -251.5,
+          -269.75,
+          10.25
+        ],
+        [
+          -255,
+          -267.5,
+          8.9
+        ]
+      ],
+      "target_bezier": [
+        [
+          -318,
+          -243,
+          6
+        ],
+        [
+          -299.0,
+          -243.0,
+          5.5
+        ],
+        [
+          -300,
+          -243,
+          7
+        ]
+      ],
+      "hero": {
+        "label": "Secret landing",
+        "eye": [
+          -251,
+          -270,
+          10.1
+        ],
+        "target": [
+          -304,
+          -243,
+          6
+        ],
+        "forward": [
+          -0.888930225,
+          0.452851247,
+          -0.0687663
+        ],
+        "fov": 56
+      },
+      "camera_clearance_m": 1.23,
+      "distance_m": 10.77,
+      "composition": "Connect the near rowboat, the timber pier and the fully rigged pinnace. The small foreground boat emphasizes scale."
+    },
+    {
+      "label": "Fortress",
+      "seconds": 10,
+      "fov": 55,
+      "eye_bezier": [
+        [
+          -349,
+          135,
+          34
+        ],
+        [
+          -335.5,
+          138.0,
+          28.5
+        ],
+        [
+          -320,
+          141,
+          25
+        ]
+      ],
+      "target_bezier": [
+        [
+          -246,
+          54,
+          33
+        ],
+        [
+          -249.0,
+          54.5,
+          33.0
+        ],
+        [
+          -248,
+          57,
+          33
+        ]
+      ],
+      "hero": {
+        "label": "Fortress",
+        "eye": [
+          -335,
+          138,
+          29
+        ],
+        "target": [
+          -248,
+          55,
+          33
+        ],
+        "forward": [
+          0.723144302,
+          -0.689896288,
+          0.033248014
+        ],
+        "fov": 55
+      },
+      "camera_clearance_m": 7.92,
+      "distance_m": 30.99,
+      "composition": "Track the four towers along the ridge and let the cliff fill the foreground. Favor the denser shrub meshes here."
+    },
+    {
+      "label": "Tideway",
+      "seconds": 9,
+      "fov": 51,
+      "eye_bezier": [
+        [
+          235,
+          477,
+          10
+        ],
+        [
+          225.5,
+          480.0,
+          7.5
+        ],
+        [
+          218,
+          487,
+          7
+        ]
+      ],
+      "target_bezier": [
+        [
+          166,
+          391,
+          13
+        ],
+        [
+          160.0,
+          390.0,
+          13.0
+        ],
+        [
+          158,
+          389,
+          13
+        ]
+      ],
+      "hero": {
+        "label": "Tideway",
+        "eye": [
+          226,
+          481,
+          8
+        ],
+        "target": [
+          161,
+          390,
+          13
+        ],
+        "forward": [
+          -0.580658104,
+          -0.812921346,
+          0.044666008
+        ],
+        "fov": 51
+      },
+      "camera_clearance_m": 6.46,
+      "distance_m": 20.15,
+      "composition": "Keep the Dutch sails lit against the island and preserve sea room beneath the hull for its reflection."
+    },
+    {
+      "label": "Westward",
+      "seconds": 9,
+      "fov": 61,
+      "eye_bezier": [
+        [
+          -493,
+          -189,
+          10
+        ],
+        [
+          -483.5,
+          -191.5,
+          7.5
+        ],
+        [
+          -476,
+          -196,
+          7
+        ]
+      ],
+      "target_bezier": [
+        [
+          -456,
+          -123,
+          18
+        ],
+        [
+          -457.0,
+          -124.5,
+          18.0
+        ],
+        [
+          -458,
+          -124,
+          18
+        ]
+      ],
+      "hero": {
+        "label": "Westward",
+        "eye": [
+          -484,
+          -192,
+          8
+        ],
+        "target": [
+          -457,
+          -124,
+          18
+        ],
+        "forward": [
+          0.36563353,
+          0.920854816,
+          0.135419826
+        ],
+        "fov": 61
+      },
+      "camera_clearance_m": 6.46,
+      "distance_m": 18.72,
+      "composition": "Rotate toward the stern with the fort on the left and open water to the right. Leave headroom for the pennant."
+    },
+    {
+      "label": "Island passage",
+      "seconds": 9,
+      "fov": 56,
+      "eye_bezier": [
+        [
+          -531,
+          -159,
+          15
+        ],
+        [
+          -526.5,
+          -170.0,
+          19.5
+        ],
+        [
+          -520,
+          -177,
+          22
+        ]
+      ],
+      "target_bezier": [
+        [
+          -450,
+          -115,
+          17
+        ],
+        [
+          -447.0,
+          -113.5,
+          17.5
+        ],
+        [
+          -448,
+          -114,
+          16
+        ]
+      ],
+      "hero": {
+        "label": "Island passage",
+        "eye": [
+          -526,
+          -169,
+          19
+        ],
+        "target": [
+          -448,
+          -114,
+          17
+        ],
+        "forward": [
+          0.817078753,
+          0.576145275,
+          -0.020950737
+        ],
+        "fov": 56
+      },
+      "camera_clearance_m": 7.92,
+      "distance_m": 22.34,
+      "composition": "Lift from the near broadside into a view of the fort and second ship on the horizon. Keep the sails below the upper edge."
+    },
+    {
+      "label": "Last anchorage",
+      "seconds": 9,
+      "fov": 51,
+      "eye_bezier": [
+        [
+          -79,
+          214,
+          18
+        ],
+        [
+          -70.0,
+          223.0,
+          16.0
+        ],
+        [
+          -61,
+          228,
+          14
+        ]
+      ],
+      "target_bezier": [
+        [
+          -6,
+          156,
+          12
+        ],
+        [
+          -6.0,
+          157.0,
+          12.0
+        ],
+        [
+          -6,
+          158,
+          12
+        ]
+      ],
+      "hero": {
+        "label": "Last anchorage",
+        "eye": [
+          -70,
+          222,
+          16
+        ],
+        "target": [
+          -6,
+          157,
+          12
+        ],
+        "forward": [
+          0.700930686,
+          -0.711882728,
+          -0.043808168
+        ],
+        "fov": 51
+      },
+      "camera_clearance_m": 7.92,
+      "distance_m": 23.23,
+      "composition": "Show the two boats at the landing beyond the stern. The pale fort peeks through the rigging."
+    }
+  ]
+}

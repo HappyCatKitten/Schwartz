@@ -7,7 +7,41 @@ uniform sampler2DShadow t5;
 uniform sampler2DShadow t20;
 // @end
 vec3 solar() {return uSunColor.rgb*uSun.w;}
+// @if landscapes
+#ifdef SC_LANDSCAPES
+uniform sampler2DArray t41;
+vec3 panorama(vec3 ray,float lod) {
+    vec3 d=skySpace(ray);
+    float elev=asin(clamp(d.y,-1.,1.));
+    float horizon=asin(clamp(uLand[1].y,.01,1.));
+    float toSun=asin(clamp(uSun.y,.01,1.));
+    // Keep both the horizon and the disk aligned when the stage places
+    // its directional light at a different elevation to the scan.
+    if(elev>0.){
+        float bend=elev<toSun?elev*horizon/toSun:
+            horizon+(elev-toSun)*(PI*.5-horizon)/max(.001,PI*.5-toSun);
+        // Keep distant ridges outside the sun's azimuth at their measured
+        // height. Warping the full horizon stretches them into spires.
+        vec2 a=ray.xz,b=uSun.xz;
+        float alignment=dot(a,b)/max(.00001,length(a)*length(b));
+        elev=mix(elev,bend,smoothstep(.15,.91,alignment));
+    }
+    vec2 at=vec2(atan(d.z,d.x)/TAU+.5,clamp(.5-elev/PI,.001,.999));
+    vec3 hdr=(exp2(10.*textureLod(t41,vec3(at,0.),max(lod,0.)).rgb)-1.)*.125;
+    float mu=sat(dot(ray,uSun.xyz));
+    float r=.000016+lod*lod*.00058;
+    vec3 disk=solar()*smoothstep(1.-r,1.-.55*r,mu)*(8./(1.+lod*lod*4.));
+    vec3 tint=mix(vec3(luminance(hdr)),hdr,uLand[0].w);
+    return max(vec3(0.),tint*uLand[0].z+disk);
+}
+#endif
+// @end
 vec3 skyColor(vec3 ray,float lod) {
+// @if landscapes
+#ifdef SC_LANDSCAPES
+    if(uLand[1].x>0.)return panorama(ray,lod);
+#endif
+// @end
 // @if worlds
     if(uFocus.w>0.5) return polarSky(ray,lod)*uSky.w;
 // @end
@@ -114,6 +148,21 @@ float transmittance(vec3 from,vec3 to) {
     return exp(-distance*density);
 }
 vec3 fogColor(vec3 ray) {
+// @if landscapes
+#ifdef SC_LANDSCAPES
+    if(uLand[1].x>0.){
+        vec3 h=unit(vec3(ray.x,.047,ray.z));
+// @if ocean
+        if(uLake.z>2.5){
+            float alignment=sat(dot(h,uSun.xyz));
+            vec3 sky=mix(vec3(.48,.68,.94),vec3(1.48,1.31,1.14),alignment*alignment);
+            return mix(sky,min(panorama(h,5.),vec3(2.4)),.43)*uAir.z;
+        }
+// @end
+        return min(panorama(h,7.),vec3(3.2))*uAir.z;
+    }
+#endif
+// @end
 // @if worlds
     if(uFocus.w>0.5) return polarHaze(ray)*uAir.z*uSky.w;
 // @end

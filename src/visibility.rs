@@ -17,6 +17,10 @@ mod local;
 mod occlusion;
 #[cfg(feature = "occlusion")]
 pub use occlusion::OcclusionStats;
+#[cfg(feature = "instancing")]
+mod instancing;
+#[cfg(feature = "instancing")]
+pub use instancing::OWNER_INSTANCES;
 #[cfg(feature = "partition")]
 mod partition;
 #[cfg(feature = "partition")]
@@ -115,6 +119,8 @@ pub struct Visibility {
     pub virtual_geometry: crate::virtual_geometry::Cache,
     #[cfg(feature = "partition")]
     world: partition::Batches,
+    #[cfg(feature = "instancing")]
+    painted: instancing::Field,
     static_items: Vec<Item>,
     index: Index,
     dynamic_items: Vec<Item>,
@@ -202,6 +208,8 @@ impl Visibility {
             self.world
                 .tags
                 .insert(kind - CUSTOM, crate::partition::mesh_tag(m));
+            #[cfg(feature = "instancing")]
+            self.invalidate_detail(kind);
             self.upload(slot(kind, 0), m);
             #[cfg(feature = "shadows")]
             {
@@ -282,6 +290,11 @@ impl Visibility {
     }
 
     pub fn clear_custom(&mut self) {
+        #[cfg(feature = "instancing")]
+        {
+            self.painted = Default::default();
+            self.clear_detail(0, 256);
+        }
         #[cfg(feature = "partition")]
         self.world.tags.clear();
         #[cfg(feature = "virtual_geometry")]
@@ -438,6 +451,10 @@ impl Visibility {
             self.dynamic_items.push(item);
         }
         self.total = (self.static_items.len() + self.dynamic_items.len()) as u32;
+        #[cfg(feature = "instancing")]
+        {
+            self.total += self.painted.len() as u32;
+        }
         #[cfg(feature = "partition")]
         {
             self.total += (self.world.near.items.len() + self.world.far.items.len()) as u32;
@@ -600,6 +617,11 @@ impl Visibility {
                     }
                 });
             }
+        }
+        #[cfg(feature = "instancing")]
+        if view != View::MovingShadow {
+            self.painted
+                .collect(&f, eye, view, quality, &self.geometry, &mut self.batches);
         }
         list.terrain_end = list.calls.len();
         if (view == View::Primary || view == View::Reflection) && clip.row(3)[2] < 0. {

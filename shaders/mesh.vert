@@ -8,6 +8,11 @@ layout(location=6) in vec4 row2;
 layout(location=7) in vec4 tintId;
 layout(location=8) in vec4 params;
 out vec3 worldPos;
+// @if surfaces
+#ifdef SC_SURFACES
+out vec4 tangentSign;
+#endif
+// @end
 // @if coatings
 out vec3 coatPos;
 out vec3 coatNormal;
@@ -68,9 +73,53 @@ void main() {
     }
 #endif
 // @end
+// @if landscapes
+#ifdef SC_LANDSCAPES
+    if(tintId.a==60007. && tintStyle.y>0.) {
+        vec2 root=vec2(row0.w,row2.w);
+        float phase=uEye.w*1.72-dot(root,vec2(.73,.85));
+        float gust=sin(phase)+.36*sin(phase*1.93+dot(wp.xz,vec2(1.43,2.4)));
+        wp.xz+=vec2(.71,.55)*uSky.z*gust*tintStyle.y;
+    }
+#endif
+// @end
     worldPos=wp;
     mat3 cofactors=mat3(cross(row1.xyz,row2.xyz),cross(row2.xyz,row0.xyz),cross(row0.xyz,row1.xyz));
     geometricNormal=unit(normal*cofactors);
+// @if instancing
+    float parity=dot(row0.xyz,cofactors[0])<0. ? -1. : 1.;
+    geometricNormal*=parity;
+// @if landscapes
+#ifdef SC_LANDSCAPES
+#ifndef SHADOW_PASS
+    if(tintId.a==60007. && tintStyle.x>0.) {
+        // Preserve the silhouette of thin cables as they become smaller
+        // than a pixel. Only explicitly marked vertices use this bias.
+        float yScale=length(vec3(uClip[0].y,uClip[1].y,uClip[2].y));
+        float pixel=abs((uClip*vec4(wp,1.)).w)*2.*uSize.w/max(.01,yScale);
+        wp+=geometricNormal*clamp(tintStyle.x*pixel-.008,0.,.047);
+        worldPos=wp;
+    }
+#endif
+#endif
+// @end
+// @end
+// @if surfaces
+#ifdef SC_SURFACES
+    if(style>=32.) {
+        // The glTF tangent is a rotation about the normal. Its signed
+        // angle and handedness share one float, preserving both UV sets.
+        vec3 axis=abs(normal.z)<.95 ? vec3(0,0,1) : vec3(0,1,0);
+        vec3 u=unit(cross(axis,normal));
+        float angle=abs(tintStyle.b)-4.;
+        vec3 t=cos(angle)*u+sin(angle)*cross(normal,u);
+        tangentSign=vec4(unit(vec3(dot(t,row0.xyz),dot(t,row1.xyz),dot(t,row2.xyz))),sign(tintStyle.b));
+// @if instancing
+        tangentSign.w*=parity;
+// @end
+    }
+#endif
+// @end
     vertexColor=tintStyle.rgb;
     surface=params;
     colorId=tintId;

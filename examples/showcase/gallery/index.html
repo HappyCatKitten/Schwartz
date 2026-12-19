@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090c10">
+<meta name="description" content="Run three Unreal scene ports in Schwartz, a modular Rust and WebAssembly engine. Explore each world live, watch the films, or compare the same camera in both engines.">
+<meta property="og:title" content="Schwartz Engine · Real-time showcase">
+<meta property="og:description" content="Three worlds rendered in your browser. Step into the scenes and explore them in real time.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://happycatkitten.github.io/Schwartz/media/share.jpg">
+<title>Schwartz Engine · Showcase</title>
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/barlow-condensed-latin-700-normal.woff2">
+<link rel="preload" as="image" href="media/lower-sector-hero.webp">
+<link rel="stylesheet" href="gallery.css">
+<script defer src="catalog.js"></script>
+<script defer src="gallery.js"></script>
+</head>
+<body>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg">
+<symbol id="play" viewBox="0 0 24 24"><path d="M6 4.7a.9.9 0 0 1 1.4-.8l13 7.3a.9.9 0 0 1 0 1.6l-13 7.3a.9.9 0 0 1-1.4-.8Z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="movie" viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m10 9 5 3-5 3z" fill="currentColor" stroke-width="1"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+<symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+<symbol id="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
+<symbol id="compare" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M12 2v20M6 12h2m8 0h2"/></symbol>
+<symbol id="full" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m12-6v6h-6"/></symbol>
+<symbol id="shrink" viewBox="0 0 24 24"><path d="M9 3v6H3m12-6v6h6M9 21v-6H3m12 0h-6v6"/></symbol>
+<symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+<symbol id="sliders" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5 11-11"/></symbol>
+<symbol id="git" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .7a11.5 11.5 0 0 0-3.63 22.41c.58.1.79-.25.79-.55v-2.14c-3.22.69-3.9-1.37-3.9-1.37-.52-1.33-1.29-1.68-1.29-1.68-1.04-.72.08-.71.08-.71 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.74.4-1.25.73-1.54-2.57-.29-5.27-1.28-5.27-5.7 0-1.27.45-2.3 1.19-3.11-.12-.29-.51-1.47.11-3.07 0 0 .98-.31 3.17 1.19a10.94 10.94 0 0 1 5.78 0c2.2-1.5 3.17-1.19 3.17-1.19.64 1.6.23 2.78.12 3.07.74.81 1.18 1.84 1.18 3.11 0 4.43-2.7 5.4-5.28 5.69.42.36.79 1.06.79 2.14v3.16c0 .31.2.66.8.55A11.5 11.5 0 0 0 12 .7Z"/></symbol>
+<symbol id="grab" viewBox="0 0 24 24"><path d="m7 8-4 4 4 4m10-8 4 4-4 4"/></symbol>
+</svg>
+<div id="home">
+<div class="art" aria-hidden="true"><img id="hero" alt="" fetchpriority="high" src="media/lower-sector-hero.webp"></div>
+<header class="wrap mast">
+<a href="#lower-sector" id="brand"><img src="mark.svg" width="36" height="34" alt=""><b>SCHWARTZ</b><span>ENGINE</span></a>
+<nav aria-label="Main navigation">
+<a href="#compare" aria-label="Compare renders"><svg><use href="#compare"/></svg><span>Compare<span class="wide"> renders</span></span></a>
+<a href="#demos" aria-label="More demos"><svg><use href="#grid"/></svg><span>More demos</span></a>
+<a class="repo" href="https://github.com/HappyCatKitten/Schwartz" target="_blank" rel="noopener" aria-label="Schwartz on GitHub"><svg><use href="#git"/></svg><span>GitHub</span><svg class="external"><use href="#external"/></svg></a>
+</nav>
+</header>
+<main class="wrap stage">
+<div class="intro">
+<div class="kicker"><i></i> Real-time showcase</div>
+<h1 id="title" aria-live="polite">Lower Sector</h1>
+<p id="blurb"></p>
+<div class="actions">
+<button class="primary" id="run"><svg><use href="#play"/></svg>Run scene</button>
+<button class="ghost" id="watch"><svg><use href="#movie"/></svg>Watch film<span>0:32</span></button>
+</div>
+<div class="options">
+<button id="quality" aria-expanded="false" aria-controls="quality-list"><svg><use href="#sliders"/></svg><span id="quality-label">Compact</span><span class="dot">·</span><span id="transfer"></span><svg class="down"><use href="#chevron"/></svg></button>
+<div id="quality-list" hidden>
+<button data-quality="compact"><span><b>Compact</b><small>Faster loading</small></span><span class="size"></span><svg><use href="#check"/></svg></button>
+<button data-quality="full"><span><b>Full detail</b><small>Higher resolution textures</small></span><span class="size"></span><svg><use href="#check"/></svg></button>
+</div>
+</div>
+</div>
+<div class="credit"><span>Original scene by</span> <a id="source" href="https://michaelaltuna.com/lowersector" rel="noopener" target="_blank"></a><svg><use href="#external"/></svg></div>
+</main>
+<section class="wrap shelf" aria-labelledby="scenes">
+<div class="shelf-head">
+<h2 id="scenes">Scenes <span id="index">01 / 03</span></h2>
+<div class="line"></div>
+<label class="autoplay"><input type="checkbox" class="switch" id="auto"><span>Auto-advance</span></label>
+<div class="switchers"><button id="backward" aria-label="Previous scene"><svg class="left"><use href="#arrow"/></svg></button><button id="forward" aria-label="Next scene"><svg><use href="#arrow"/></svg></button></div>
+</div>
+<div class="cards" id="cards"></div>
+</section>
+</div>
+<dialog id="player" aria-labelledby="playing" class="overlay">
+<div class="bar" id="playerBar">
+<button id="return" class="exit"><svg class="left"><use href="#arrow"/></svg><span>Gallery</span></button>
+<div class="now"><span class="live" id="kind"></span><b id="playing"></b></div>
+<div class="navPlayer">
+<button id="playerPrev" aria-label="Previous scene" title="Previous scene ["><svg class="left"><use href="#arrow"/></svg></button>
+<button id="playerNext" title="Next scene ]"><span>Next<span class="wide"> scene</span></span><svg><use href="#arrow"/></svg></button>
+<button id="fullscreen" aria-label="Full screen" title="Full screen"><svg><use href="#full"/></svg></button>
+</div>
+</div>
+<div class="media" id="screen"></div>
+<section class="notice" id="problem" hidden>
+<h2>Scene unavailable</h2><p id="reason"></p>
+<div class="actions"><button class="primary" id="retry">Try again</button><button class="ghost" id="fallback">Watch film</button></div>
+</section>
+</dialog>
+<dialog id="pair" class="overlay" aria-labelledby="pair-title">
+<header class="bar"><button class="exit" data-back><svg class="left"><use href="#arrow"/></svg>Gallery</button>
+<div class="now"><b id="pair-title">Lower Sector</b><span>Camera comparison</span></div>
+<div class="pair-choices" id="angles"><button data-angle="street" aria-pressed="true">Street</button><button data-angle="bridge" aria-pressed="false">Bridge</button></div>
+</header>
+<div class="comparison">
+<div class="viewport" id="slider">
+<img id="unreal" alt="Unreal Engine 5.9">
+<img id="ours" alt="Schwartz Engine">
+<b class="caption ue">Unreal Engine 5.9</b><b class="caption sc" id="sc-label">Schwartz</b>
+<span class="split"><span><svg><use href="#grab"/></svg></span></span>
+<input id="reveal" type="range" min="0" max="1000" value="500" step="1" aria-label="Reveal more of the Unreal render">
+</div>
+</div>
+<div class="pair-bottom">
+<div class="pair-choices" id="lighting"><button data-light="day" aria-pressed="true">Daylight</button><button data-light="rain" aria-pressed="false">Rain at night</button></div>
+<p id="pair-note"></p>
+<button class="primary" id="run-angle"><svg><use href="#play"/></svg>Run this view</button>
+</div>
+</dialog>
+<dialog id="library" aria-labelledby="demos-title">
+<div class="splash"><div><div class="kicker"><i></i> Schwartz Engine</div><h2 id="demos-title">More demos</h2></div>
+<button class="circle" data-back aria-label="Close"><svg><use href="#close"/></svg></button></div>
+<div id="games"></div>
+<footer>Each demo opens here and runs in your browser. Some require a keyboard.</footer>
+</dialog>
+<noscript>Enable JavaScript for the scene player, or <a href="https://github.com/HappyCatKitten/Schwartz/releases">download the films</a>.</noscript>
+</body></html>

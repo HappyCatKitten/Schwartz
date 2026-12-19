@@ -383,6 +383,26 @@ class Schwartz {
         this.actors=Array.from({length:count},(_,i)=>Array.from(values.subarray(46+i*32,78+i*32)));
         this.reset=true;
     }
+// @if instancing
+    mountDetail(first,tier,bytes) {
+        this.assertActive();
+        if(!(bytes instanceof Uint8Array)||!Number.isInteger(first)||first<0||first>=256||
+            (tier!==1&&tier!==2)||!bytes.length||bytes.length>67108864)
+            throw new RangeError("Invalid detail level.");
+        const buf=this.buffer(Math.ceil(bytes.length/4));
+        new Uint8Array(buf.buffer,buf.byteOffset,bytes.length).set(bytes);
+        if(!this.api.load_detail(first,tier,bytes.length)) throw new Error("Missing model or invalid detail level.");
+        this.reset=true;
+    }
+    mountInstances(rows) {
+        this.assertActive();
+        if(!(rows instanceof Float32Array)||rows.length%16||rows.length>262144*16)
+            throw new RangeError("Expected 16 floats per instance.");
+        this.buffer(Math.max(256,rows.length)).set(rows);
+        if(!this.api.set_instances(rows.length)) throw new Error("Invalid placement or mesh slot.");
+        this.reset=true;
+    }
+// @end
     updateSettings() {
         this.buffer().set(this.settings);
         if (!this.api.settings()) throw new Error("Invalid world settings.");

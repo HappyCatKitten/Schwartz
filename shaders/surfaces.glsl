@@ -1,0 +1,170 @@
+// Material records stay in linear colour. The deferred base attachment
+// stores sRGB, with material occlusion in the alpha channel.
+#ifdef SC_SURFACES
+uniform sampler2DArray t33; // albedo, AO
+uniform sampler2DArray t34; // tangent normal XY, roughness, metallic
+uniform sampler2DArray t35; // radiance, paint mask or opacity
+uniform sampler2DArray t36; // decals
+uniform sampler2DArray t37; // baked illumination
+uniform sampler2D t38;
+layout(location=3) out vec4 irradiance;
+in vec4 tangentSign;
+vec4 recordAt(int index) {
+    return texelFetch(t38,ivec2(index&255,index>>8),0);
+}
+vec3 encodeSurface(vec3 c) {
+    c=max(vec3(0.),c);
+    return mix(12.92*c,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));
+}
+void addPaint(int first, int count,vec3 p,vec3 dx,vec3 dy,
+    inout vec3 albedo,inout vec3 radiance,inout float rough,inout float metal) {
+    for(int i=0;i<count;++i) {
+        int address=int(recordAt(first+(i>>2))[i&3]);
+        vec4 row0=recordAt(address),row1=recordAt(address+1),row2=recordAt(address+2);
+        vec4 w=vec4(p,1.);
+        vec3 q=vec3(dot(w,row0),dot(w,row1),dot(w,row2));
+        if(any(greaterThan(abs(q),vec3(1.))))continue;
+        vec4 tint=recordAt(address+3),emission=recordAt(address+4);
+        vec2 uv=vec2(.5)+vec2(.5,-.5)*q.yz;
+        vec2 sx=vec2(.5,-.5)*vec2(dot(dx,row1.xyz),dot(dx,row2.xyz));
+        vec2 sy=vec2(.5,-.5)*vec2(dot(dy,row1.xyz),dot(dy,row2.xyz));
+        vec4 paint=textureGrad(t36,vec3(uv,tint.a),sx,sy);
+        vec3 ink=toLinear(paint.rgb);
+        albedo=mix(albedo,tint.rgb*ink,paint.a);
+        radiance=mix(radiance,emission.rgb*ink,paint.a);
+        rough=mix(rough,emission.a<0.?ink.r:emission.a,paint.a);
+        metal*=1.-paint.a;
+    }
+}
+// @if landscapes
+#ifdef SC_LANDSCAPES
+uniform sampler2DArray t42;
+void landscapeSurface(vec2 uv,vec2 atlas,vec3 p,inout vec3 albedo,inout vec3 n,
+    inout float ao,inout float rough,inout float metal) {
+    vec4 paint=texture(t42,vec3(atlas,0.));
+    paint.a=max(0.,paint.a-1./255.);
+    float residual=max(0.,1.-dot(paint,vec4(1.)));
+    float sum=0.;
+    vec2 shift=vec2(0.);
+    vec2 dx=dFdx(uv),dy=dFdy(uv);
+    albedo=vec3(0.);ao=0.;rough=0.;metal=0.;
+    for(int i=0;i<5;i++){
+        if(i>=int(uLand[1].z))break;
+        float coverage=i==4?residual:paint[i];
+        if(coverage<.001)continue;
+        float scale=i==4?uLand[1].w:uLand[2][i];
+        vec3 coord=vec3(uv*scale,float(i));
+        vec4 a=textureGrad(t33,coord,dx*scale,dy*scale);
+        vec4 b=textureGrad(t34,coord,dx*scale,dy*scale);
+        float weight=coverage;
+        if(coverage<.999) {
+            float height=textureGrad(t35,coord,dx*scale,dy*scale).r;
+            weight*=.65+.7*height;
+        }
+        albedo+=weight*toLinear(a.rgb);
+        shift+=weight*(2.*b.xy-1.);
+        ao+=weight*a.a;
+        rough+=weight*b.z;
+        metal+=weight*b.a;
+        sum+=weight;
+    }
+    float inv=1./max(sum,.0001);
+    // Multi-scale tonal variation reduces obvious texture repeats.
+    vec2 q=p.xz;
+    float grain=noise(.021*q)*.9+noise(.163*q)*.65+noise(q*.811)*.31;
+    albedo*=inv*(.78+.23*grain);
+    rough*=inv;metal*=inv;ao*=inv;
+    shift*=inv;
+    vec3 t=unit(vec3(1.,0.,0.)-n.x*n);
+    n=unit(n*sqrt(max(.025,1.-dot(shift,shift)))+shift.x*t+shift.y*cross(t,n));
+}
+#endif
+// @end
+void uvMaterial(int index,int id,vec3 p,vec2 uv,vec2 uv1,vec3 tint,vec3 dx,vec3 dy,
+    inout vec3 base,inout vec3 n,inout float rough,inout float metal,
+    inout float glow,inout float ao,inout float kind) {
+    vec4 header=recordAt(0);
+    if(index>=int(header.x)) {base=tint;return;}
+    int offset=1+3*index;
+    vec4 color=recordAt(offset),props=recordAt(offset+1),flags=recordAt(offset+2);
+    int mode=int(flags.x);
+    vec3 albedo=color.rgb,light=albedo*props.w;
+    rough=props.y;
+    metal=props.z;
+// @if landscapes
+#ifdef SC_LANDSCAPES
+    if((mode&32)!=0)landscapeSurface(uv,uv1,p,albedo,n,ao,rough,metal);
+    else
+#endif
+// @end
+    if(color.w>=0.) {
+        vec3 coord=vec3(uv*flags.zw,color.w);
+        vec4 a=texture(t33,coord,-.25);
+        vec4 b=texture(t34,coord,-.25);
+        vec4 c=texture(t35,coord,-.25);
+        if((mode&1)!=0 && c.a<flags.y)discard;
+        albedo*=toLinear(a.rgb);
+        ao=a.a;
+        if((mode&2)!=0)albedo*=c.a;
+        light=toLinear(c.rgb)*props.w;
+        rough*=b.z;
+        metal*=b.w;
+        vec2 xy=(b.xy*2.-1.)*props.x;
+        vec3 t=unit(tangentSign.xyz-n*dot(n,tangentSign.xyz));
+        vec3 bitangent=cross(n,t)*tangentSign.w;
+        n=unit(n*sqrt(max(.001,1.-dot(xy,xy)))+t*xy.x+bitangent*xy.y);
+    }
+    albedo*=tint;
+    if((mode&68)!=0) {
+        vec3 eye=uEye.xyz;
+#ifdef MIRROR_PASS
+        eye.y=2.*uLake.x-eye.y;
+#endif
+        if(dot(n,eye-p)<0.)n=-n;
+        if((mode&4)!=0)kind=1.;
+    }
+    if((mode&8)!=0) light*=max(0.,sin(TAU*uEye.w));
+    if(id<=int(header.z)) {
+        int i=int(header.y)+2*id;
+        vec4 rect=recordAt(i),refs=recordAt(i+1);
+        if(refs.w>0.) {
+            if(refs.y>0.)addPaint(int(refs.x),int(refs.y),p,dx,dy,albedo,light,rough,metal);
+            if(refs.z>=0.) {
+                vec2 at=rect.xy+uv1*rect.zw;
+                vec4 atlas=textureLod(t37,vec3(at,refs.z),0.);
+                // Alpha 0 marks dynamic objects. The lower half is a set
+                // of sun and sky transfer coefficients. The upper half
+                // carries a fully resolved RGB irradiance and specular AO.
+                irradiance=vec4(atlas.rgb,.006+.49*atlas.a);
+                if(refs.w>1.) {
+                    vec3 local=textureLod(t37,vec3(at,refs.z+1.),0.).rgb;
+                    vec3 bounced=(exp2(local*14.)-1.)/32.;
+                    vec3 sky=vec3(.49,.70,.96)*atlas.r;
+                    vec3 indirect=mix(vec3(.025,.034,.049),vec3(.08,.084,.085),n.y*.5+.5)*atlas.a;
+                    bounced+=(sky+indirect)*uSunColor.w+uSunColor.rgb*uSun.w*sq(atlas.b)/PI;
+                    float specAO=specularVisibility(irradiance);
+                    irradiance=vec4(log2(1.+32.*bounced)/14.,.5+.5*specAO);
+                }
+            }
+        }
+    }
+    if((mode&16)!=0 && header.w>0.) {
+        vec2 s=p.xz;
+        vec2 v=vec2(noise(s*.71),noise(s*.47+19.));
+        float puddle=noise(s*.53+v*.85)*.65+.24*noise(s*1.52)+.11*noise(s*6.51);
+        float wet=sat(header.w)*smoothstep(.2,.8,n.y);
+        float still=smoothstep(.45,.56,puddle)*wet;
+        rough=mix(rough,mix(.32,.08,still),wet);
+        albedo*=1.-.33*wet;
+        n=unit(mix(n,vec3(0.,1.,0.),.91*still));
+// @if weather
+        vec2 ripple=weatherRipples(p.xz,length(p-uEye.xyz));
+        n=unit(n+vec3(ripple.x,0.,ripple.y)*(.08+.39*still));
+// @end
+    }
+    float strength=max(max(light.r,light.g),light.b);
+    if(strength>.0001)albedo=mix(albedo,light/strength,min(1.,strength*3.));
+    base=encodeSurface(albedo);
+    glow=strength;
+}
+#endif

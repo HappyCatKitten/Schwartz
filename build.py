@@ -435,7 +435,7 @@ def package(args, project, enabled, catalog, assets, wasm, report):
         flags.add("compact")
     if assets:
         flags.add("webp")
-    if assets or "flora" in flags:
+    if assets or "flora" in flags or "surfaces" in flags:
         flags.add("array")
     contents = {key: encode(value) for key, value in assets.items()}
     encoded_wasm = encode(wasm, args.compact)
@@ -478,6 +478,8 @@ def package(args, project, enabled, catalog, assets, wasm, report):
         scripts.append("texture_stream.js")
     if "renderer" in enabled:
         scripts += ["device.js", "engine.js"]
+        if "surfaces" in enabled:
+            scripts.append("surfaces.js")
     if "audio" in enabled:
         scripts.append("mixer.js")
         if "renderer" in enabled:

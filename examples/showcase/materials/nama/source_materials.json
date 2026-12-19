@@ -1,0 +1,848 @@
+{
+  "materials": {
+    "/Game/Namaqualand/Materials/MI_Cliff_Side": {
+      "scalar": {
+        "Metalness Multiply": 0.0,
+        "Normal Intensity": 1.0,
+        "RefractionDepthBias": 0.0
+      },
+      "vector": {
+        "Base Colour Adjustments": [
+          0.0,
+          0.800000011920929,
+          1.0,
+          1.0
+        ]
+      },
+      "texture_paths": [
+        "/Game/Namaqualand/Textures/T_cliff_side_ard_4k",
+        "/Game/Namaqualand/Textures/T_cliff_side_diff_4k",
+        "/Game/Namaqualand/Textures/T_cliff_side_nor_dx_4k"
+      ]
+    },
+    "/Game/Namaqualand/Materials/MI_Namaqualand_Boulder_04": {
+      "scalar": {
+        "Normal Intensity": 1.0,
+        "RefractionDepthBias": 0.0
+      },
+      "vector": {
+        "Base Colour Adjustments": [
+          0.0,
+          1.0,
+          0.5120000243186951,
+          0.699999988079071
+        ],
+        "Tint": [
+          1.0,
+          0.739404022693634,
+          0.5208330154418945,
+          1.0
+        ]
+      },
+      "texture_paths": [
+        "/Game/Namaqualand/Textures/T_default_mask",
+        "/Game/Namaqualand/Textures/T_namaqualand_boulder_04_arm_4k",
+        "/Game/Namaqualand/Textures/T_namaqualand_boulder_04_diff_4k",
+        "/Game/Namaqualand/Textures/T_namaqualand_boulder_04_nor_dx_4k"
+      ]
+    },
+    "/Game/Namaqualand/Materials/MI_Namaqualand_Boulder_03": {
+      "scalar": {
+        "Roughness Multiply": 1.0499999523162842,
+        "Normal Intensity": 1.0,
+        "RefractionDepthBias": 0.0
+      },
+      "vector": {
+        "Base Colour Adjustments": [
+          0.0,
+          1.0,
+          0.25,
+          0.6000000238418579
+        ],
+        "Tint": [
+          1.0,
+          0.6770870089530945,
+          0.40625,
+          1.0
+        ]
+      },
+      "texture_paths": [
+        "/Game/Namaqualand/Textures/T_default_mask",
+        "/Game/Namaqualand/Textures/T_namaqualand_boulder_03_arm_4k",
+        "/Game/Namaqualand/Textures/T_namaqualand_boulder_03_diff_4k",
+        "/Game/Namaqualand/Textures/T_namaqualand_boulder_03_nor_dx_4k"
+      ]
+    },
+    "/Game/Namaqualand/Materials/MI_Searsia_Burchellii_NN": {
+      "scalar": {
+        "SS Multiply": 1.0,
+        "Normal Intensity": 0.800000011920929,
+        "RefractionDepthBias": 0.0
+      },
+      "vector": {},
+      "texture_paths": [
+        "/Game/Namaqualand/Textures/T_searsia_burchellii_art_4k",
+        "/Game/Namaqualand/Textures/T_searsia_burchellii_diff_4k",
+        "/Game/Namaqualand/Textures/T_searsia_burchellii_nor_dx_4k"
+      ]
+    },
+    "/Game/Namaqualand/Materials/MI_Namaqualand_Boulder_02": {
+      "scalar": {
+        "AO Power": 1.0,
+        "Normal Intensity": 1.0,
+        "RefractionDepthBias": 0.0
+      },
+      "vector": {
+        "Base Colour Adjustments": [
+          0.0,
+          1.0,
+          0.5170080065727234,
+          0.699999988079071
+        ],
+        "Tint": [
+          1.0,
+          0.6374319791793823,
+          0.33333298563957214,
+          1.0
+        ]
+      },
+      "texture_paths": [
+        "/Game/Namaqualand/Textures/T_default_mask",
+        "/Game/Namaqualand/Textures/T_namaqualand_boulder_02_arm_4k",
+        "/Game/Namaqualand/Textures/T_namaqualand_boulder_02_diff_4k",
+        "/Game/Namaqualand/Textures/T_namaqualand_boulder_02_nor_dx_4k"
+      ]
+    },
+    "/Game/Namaqualand/Materials/MI_Landscape_01a_Showcase": {
+      "scalar": {
+        "L1 Tiling Scale": 0.029999999329447746,
+        "L2 Tiling Scale": 0.03999999910593033,
+        "L3 Tiling Scale": 0.03999999910593033,
+        "L4 Tiling Scale": 0.03999999910593033,
+        "L1 Normal Intensity": 1.0,
+        "L2 Normal Intensity": 1.0,
+        "L3 Roughness Multiply": 1.0,
+        "L3 Normal Intensity": 1.0,
+        "R Variation Noise Tiling": 0.004999999888241291,
+        "G Variation Noise Tiling": 0.042500000447034836,
+        "B Variation Noise Tiling": 0.03999999910593033,
+        "Variation Noise Intensity": 0.800000011920929,
+        "Displacement Multiply": 1.0,
+        "RefractionDepthBias": 0.0
+      },
+      "vector": {
+        "L1 Base Colour Adjustments": [
+          0.0,
+          1.0,
+          1.2999999523162842,
+          1.0
+        ],
+        "L1 Displacement Blend Levels": [
+          0.0,
+          0.5,
+          1.0,
+          0.0
+        ],
+        "L2 Base Colour Adjustments": [
+          0.0,
+          1.0,
+          1.5,
+          1.0
+        ],
+        "L2 Displacement Blend Levels": [
+          0.0,
+          0.5,
+          1.0,
+          0.0
+        ],
+        "L3 Base Colour Adjustments": [
+          0.0,
+          1.149999976158142,
+          1.435634970664978,
+          1.100000023841858
+        ],
+        "L3 Displacement Blend Levels": [
+          0.0,
+          0.5,
+          1.0,
+          0.0
+        ],
+        "L4 Base Colour Adjustments": [
+          0.06400000303983688,
+          1.2000000476837158,
+          0.4000000059604645,
+          0.800000011920929
+        ],
+        "L4 Displacement Blend Levels": [
+          0.0,
+          0.5,
+          1.0,
+          0.0
+        ]
+      },
+      "texture_paths": [
+        "/Game/Namaqualand/Textures/T_gravelly_sand_ard_4k",
+        "/Game/Namaqualand/Textures/T_rock_face_ard_4k",
+        "/Game/Namaqualand/Textures/T_sandy_gravel_02_ard_4k",
+        "/Game/Namaqualand/Textures/T_tiger_rock_ard_4k"
+      ]
+    },
+    "/Game/Namaqualand/Materials/MI_Namaqualand_Boulder_06": {
+      "scalar": {
+        "Normal Intensity": 1.0,
+        "Dither Fade Intensity": 1.0,
+        "RefractionDepthBias": 0.0
+      },
+      "vector": {
+        "Base Colour Adjustments": [
+          0.0,
+          1.0,
+          1.149999976158142,
+          1.0
+        ]
+      },
+      "texture_paths": [
+        "/Game/Namaqualand/Textures/T_namaqualand_boulder_06_arm_4k",
+        "/Game/Namaqualand/Textures/T_namaqualand_boulder_06_diff_4k",
+        "/Game/Namaqualand/Textures/T_namaqualand_boulder_06_nor_dx_4k"
+      ]
+    },
+    "/Game/Namaqualand/Materials/MI_Othonna_Cerarioides_NN": {
+      "scalar": {
+        "Tint Hue Shift": 0.0,
+        "SS Multiply": 1.0,
+        "Normal Intensity": 1.0,
+        "Wind Intensity Multiply": 1.0,
+        "Wind Weight Multiply": 0.699999988079071,
+        "Wind Speed Multiply": 1.0,
+        "Sway Speed Multiply": 1.0,
+        "RefractionDepthBias": 0.0
+      },
+      "vector": {
+        "Base Colour Adjustments": [
+          -0.42208200693130493,
+          1.0,
+          0.699999988079071,
+          1.0
+        ]
+      },
+      "texture_paths": [
+        "/Game/Namaqualand/Textures/T_othonna_cerarioides_art_4k",
+        "/Game/Namaqualand/Textures/T_othonna_cerarioides_diff_4k",
+        "/Game/Namaqualand/Textures/T_othonna_cerarioides_nor_dx_4k"
+      ]
+    },
+    "/Game/Namaqualand/Materials/MI_Searsia_Lucida_NN": {
+      "scalar": {
+        "SS Multiply": 1.0,
+        "Normal Intensity": 1.0,
+        "Wind Intensity Multiply": 1.0,
+        "Wind Weight Multiply": 0.699999988079071,
+        "Wind Speed Multiply": 1.100000023841858,
+        "RefractionDepthBias": 0.0
+      },
+      "vector": {
+        "Base Colour Adjustments": [
+          -0.2179819941520691,
+          1.2999999523162842,
+          0.6000000238418579,
+          1.0
+        ]
+      },
+      "texture_paths": [
+        "/Game/Namaqualand/Textures/T_searsia_lucida_art_4k",
+        "/Game/Namaqualand/Textures/T_searsia_lucida_diff_4k",
+        "/Game/Namaqualand/Textures/T_searsia_lucida_nor_dx_4k"
+      ]
+    },
+    "/Game/Namaqualand/Materials/MI_Didelta_Spinosa_NN": {
+      "scalar": {
+        "SS Mask Power": 2.0,
+        "SS Multiply": 1.5,
+        "Normal Intensity": 0.75,
+        "Wind Intensity Multiply": 0.800000011920929,
+        "Wind Weight Multiply": 0.800000011920929,
+        "Wind Speed Multiply": 1.0,
+        "RefractionDepthBias": 0.0
+      },
+      "vector": {
+        "Base Colour Adjustments": [
+          -0.37599998712539673,
+          0.8999999761581421,
+          0.6000000238418579,
+          1.0
+        ]
+      },
+      "texture_paths": [
+        "/Game/Namaqualand/Textures/T_didelta_spinosa_art_4k",
+        "/Game/Namaqualand/Textures/T_didelta_spinosa_diff_4k",
+        "/Game/Namaqualand/Textures/T_didelta_spinosa_nor_dx_4k"
+      ]
+    },
+    "/Game/Namaqualand/Materials/MI_Wild_Rooibos_Bush_NN": {
+      "scalar": {
+        "SS Multiply": 2.0,
+        "Normal Intensity": 0.800000011920929,
+        "Wind Intensity Multiply": 0.699999988079071,
+        "Wind Weight Multiply": 0.6000000238418579,
+        "Wind Speed Multiply": 1.2000000476837158,
+        "RefractionDepthBias": 0.0
+      },
+      "vector": {
+        "Base Colour Adjustments": [
+          0.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "texture_paths": [
+        "/Game/Namaqualand/Textures/T_wild_rooibos_bush_art_4k",
+        "/Game/Namaqualand/Textures/T_wild_rooibos_bush_diff_4k",
+        "/Game/Namaqualand/Textures/T_wild_rooibos_bush_nor_dx_4k"
+      ]
+    },
+    "/Game/Namaqualand/Materials/MI_Flower_Gazania_NN": {
+      "scalar": {
+        "Tint Hue Shift": -0.25,
+        "SS Mask Power": 1.0,
+        "SS Multiply": 1.0,
+        "Normal Intensity": 0.800000011920929,
+        "Wind Intensity Multiply": 0.800000011920929,
+        "Wind Weight Multiply": 0.5,
+        "Wind Speed Multiply": 1.100000023841858,
+        "Object Gradient Wind Reduction Influence": 1.0,
+        "RefractionDepthBias": 0.0
+      },
+      "vector": {
+        "Base Colour Adjustments": [
+          0.0,
+          1.149999976158142,
+          0.699999988079071,
+          1.0
+        ],
+        "Tint": [
+          1.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      },
+      "texture_paths": [
+        "/Game/Namaqualand/Textures/T_flower_gazania_art_4k",
+        "/Game/Namaqualand/Textures/T_flower_gazania_diff_4k",
+        "/Game/Namaqualand/Textures/T_flower_gazania_nor_dx_4k",
+        "/Game/Namaqualand/Textures/T_flower_gazania_tint_mask_4k"
+      ]
+    },
+    "/Game/Namaqualand/Materials/MI_Flower_Empodium_NN": {
+      "scalar": {
+        "Tint Hue Shift": 0.0,
+        "SS Mask Power": 1.0,
+        "SS Multiply": 2.0,
+        "Normal Intensity": 0.5,
+        "Wind Intensity Multiply": 1.0,
+        "Wind Weight Multiply": 0.5,
+        "Wind Speed Multiply": 1.0,
+        "Sway Speed Multiply": 1.0,
+        "Object Gradient Wind Reduction Influence": 1.0,
+        "RefractionDepthBias": 0.0
+      },
+      "vector": {
+        "Base Colour Adjustments": [
+          0.0,
+          1.0,
+          0.800000011920929,
+          1.0
+        ]
+      },
+      "texture_paths": [
+        "/Game/Namaqualand/Textures/T_flower_empodium_art_4k",
+        "/Game/Namaqualand/Textures/T_flower_empodium_diff_4k",
+        "/Game/Namaqualand/Textures/T_flower_empodium_nor_dx_4k",
+        "/Game/Namaqualand/Textures/T_flower_empodium_tint_mask_4k"
+      ]
+    },
+    "/Game/Namaqualand/Materials/MI_Flower_Ursinia_NN": {
+      "scalar": {
+        "Tint Hue Shift": 0.0,
+        "SS Mask Power": 1.5,
+        "SS Multiply": 1.0,
+        "Normal Intensity": 0.75,
+        "Wind Intensity Multiply": 0.8999999761581421,
+        "Wind Weight Multiply": 0.6000000238418579,
+        "Wind Speed Multiply": 1.100000023841858,
+        "RefractionDepthBias": 0.0
+      },
+      "vector": {
+        "Base Colour Adjustments": [
+          0.0,
+          1.149999976158142,
+          0.699999988079071,
+          1.0
+        ]
+      },
+      "texture_paths": [
+        "/Game/Namaqualand/Textures/T_flower_ursinia_art_4k",
+        "/Game/Namaqualand/Textures/T_flower_ursinia_diff_4k",
+        "/Game/Namaqualand/Textures/T_flower_ursinia_nor_dx_4k",
+        "/Game/Namaqualand/Textures/T_flower_ursinia_tint_mask_4k"
+      ]
+    },
+    "/Game/Namaqualand/Materials/MI_Flower_Stinkkruid_NN": {
+      "scalar": {
+        "Tint Hue Shift": 0.0,
+        "SS Mask Power": 2.0,
+        "SS Multiply": 1.5,
+        "Normal Intensity": 0.75,
+        "Wind Intensity Multiply": 0.8999999761581421,
+        "Wind Weight Multiply": 0.5,
+        "Wind Speed Multiply": 1.100000023841858,
+        "RefractionDepthBias": 0.0
+      },
+      "vector": {
+        "Base Colour Adjustments": [
+          0.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "texture_paths": [
+        "/Game/Namaqualand/Textures/T_flower_stinkkruid_art_4k",
+        "/Game/Namaqualand/Textures/T_flower_stinkkruid_diff_4k",
+        "/Game/Namaqualand/Textures/T_flower_stinkkruid_nor_dx_4k",
+        "/Game/Namaqualand/Textures/T_flower_stinkkruid_tint_mask_4k"
+      ]
+    },
+    "/Game/Namaqualand/Materials/MI_Namaqualand_Rocks_01": {
+      "scalar": {
+        "Normal Intensity": 1.0,
+        "RefractionDepthBias": 0.0
+      },
+      "vector": {
+        "Base Colour Adjustments": [
+          0.0,
+          0.8999999761581421,
+          0.20000000298023224,
+          0.5
+        ],
+        "Tint": [
+          1.0,
+          0.5269629955291748,
+          0.13020800054073334,
+          1.0
+        ]
+      },
+      "texture_paths": [
+        "/Game/Namaqualand/Textures/T_default_mask",
+        "/Game/Namaqualand/Textures/T_namaqualand_rocks_01_arm_4k",
+        "/Game/Namaqualand/Textures/T_namaqualand_rocks_01_diff_4k",
+        "/Game/Namaqualand/Textures/T_namaqualand_rocks_01_nor_dx_4k"
+      ]
+    },
+    "/Game/Namaqualand/Materials/MI_Crystalline_Iceplant_NN": {
+      "scalar": {
+        "SS Mask Power": 1.0,
+        "SS Multiply": 1.0,
+        "Wind Intensity Multiply": 0.8999999761581421,
+        "Wind Weight Multiply": 0.4000000059604645,
+        "Wind Speed Multiply": 1.0,
+        "RefractionDepthBias": 0.0
+      },
+      "vector": {},
+      "texture_paths": [
+        "/Game/Namaqualand/Textures/T_crystalline_iceplant_art_4k",
+        "/Game/Namaqualand/Textures/T_crystalline_iceplant_diff_4k",
+        "/Game/Namaqualand/Textures/T_crystalline_iceplant_nor_dx_4k"
+      ]
+    },
+    "/Game/Namaqualand/Materials/MI_Namaqualand_Boulder_05": {
+      "scalar": {
+        "Normal Intensity": 1.0,
+        "Dither Fade Intensity": 1.0,
+        "RefractionDepthBias": 0.0
+      },
+      "vector": {
+        "Base Colour Adjustments": [
+          0.0,
+          1.0,
+          0.6000000238418579,
+          1.0
+        ],
+        "Tint": [
+          1.0,
+          0.7790600061416626,
+          0.59375,
+          1.0
+        ]
+      },
+      "texture_paths": [
+        "/Game/Namaqualand/Textures/T_default_mask",
+        "/Game/Namaqualand/Textures/T_namaqualand_boulder_05_arm_4k",
+        "/Game/Namaqualand/Textures/T_namaqualand_boulder_05_diff_4k",
+        "/Game/Namaqualand/Textures/T_namaqualand_boulder_05_nor_dx_4k"
+      ]
+    },
+    "/Game/Namaqualand/Materials/MI_Cheiridopsis_Succulent_NN": {
+      "scalar": {
+        "Tint Hue Shift": 0.0,
+        "SS Mask Power": 1.0,
+        "SS Multiply": 2.0,
+        "Wind Intensity Multiply": 0.6000000238418579,
+        "Wind Weight Multiply": 0.6000000238418579,
+        "Wind Speed Multiply": 1.2000000476837158,
+        "RefractionDepthBias": 0.0
+      },
+      "vector": {
+        "Base Colour Adjustments": [
+          0.0,
+          1.0,
+          0.6000000238418579,
+          1.0
+        ]
+      },
+      "texture_paths": [
+        "/Game/Namaqualand/Textures/T_cheiridopsis_succulent_art_4k",
+        "/Game/Namaqualand/Textures/T_cheiridopsis_succulent_diff_4k",
+        "/Game/Namaqualand/Textures/T_cheiridopsis_succulent_nor_dx_4k",
+        "/Game/Namaqualand/Textures/T_cheiridopsis_succulent_tint_mask_4k"
+      ]
+    },
+    "/Game/Namaqualand/Materials/MI_Flower_Heliophila_NN": {
+      "scalar": {
+        "Tint Hue Shift": 0.0,
+        "SS Mask Power": 2.0,
+        "SS Multiply": 1.5,
+        "Normal Intensity": 0.800000011920929,
+        "Wind Intensity Multiply": 0.8999999761581421,
+        "Wind Weight Multiply": 0.6000000238418579,
+        "Wind Speed Multiply": 1.0,
+        "RefractionDepthBias": 0.0
+      },
+      "vector": {
+        "Base Colour Adjustments": [
+          0.0,
+          1.0,
+          0.699999988079071,
+          1.0
+        ]
+      },
+      "texture_paths": [
+        "/Game/Namaqualand/Textures/T_flower_heliophila_art_4k",
+        "/Game/Namaqualand/Textures/T_flower_heliophila_diff_4k",
+        "/Game/Namaqualand/Textures/T_flower_heliophila_nor_dx_4k",
+        "/Game/Namaqualand/Textures/T_flower_heliophila_tint_mask_4k"
+      ]
+    },
+    "/Game/Namaqualand/Materials/MI_Leipoldtia_Schultzei_NN": {
+      "scalar": {
+        "Tint Hue Shift": 0.0,
+        "SS Mask Power": 1.0,
+        "SS Multiply": 2.0,
+        "Normal Intensity": 1.0,
+        "Wind Intensity Multiply": 0.800000011920929,
+        "Wind Weight Multiply": 0.5,
+        "Wind Speed Multiply": 1.0,
+        "Sway Speed Multiply": 1.0,
+        "RefractionDepthBias": 0.0
+      },
+      "vector": {
+        "Base Colour Adjustments": [
+          0.0,
+          1.0,
+          0.800000011920929,
+          1.0
+        ]
+      },
+      "texture_paths": [
+        "/Game/Namaqualand/Textures/T_leipoldtia_schultzei_art_4k",
+        "/Game/Namaqualand/Textures/T_leipoldtia_schultzei_diff_4k",
+        "/Game/Namaqualand/Textures/T_leipoldtia_schultzei_nor_dx_4k",
+        "/Game/Namaqualand/Textures/T_leipoldtia_schultzei_tint_mask_4k"
+      ]
+    },
+    "/Game/Namaqualand/Materials/MI_Namaqualand_Stones_01": {
+      "scalar": {
+        "Normal Intensity": 1.0,
+        "RefractionDepthBias": 0.0
+      },
+      "vector": {
+        "Base Colour Adjustments": [
+          0.0,
+          1.0,
+          0.4000000059604645,
+          0.6000000238418579
+        ],
+        "Tint": [
+          1.0,
+          0.6345999836921692,
+          0.328125,
+          1.0
+        ]
+      },
+      "texture_paths": [
+        "/Game/Namaqualand/Textures/T_namaqualand_stones_01_arm_4k",
+        "/Game/Namaqualand/Textures/T_namaqualand_stones_01_diff_4k",
+        "/Game/Namaqualand/Textures/T_namaqualand_stones_01_nor_dx_4k"
+      ]
+    },
+    "/Game/Namaqualand/Materials/MI_Bark_Debris": {
+      "scalar": {
+        "Normal Intensity": 1.0,
+        "RefractionDepthBias": 0.0
+      },
+      "vector": {},
+      "texture_paths": [
+        "/Game/Namaqualand/Textures/T_bark_debris_01_arm_4k",
+        "/Game/Namaqualand/Textures/T_bark_debris_01_diff_4k",
+        "/Game/Namaqualand/Textures/T_bark_debris_01_nor_dx_4k"
+      ]
+    },
+    "/Game/Namaqualand/Materials/MI_Namaqualand_Boulders_01": {
+      "scalar": {
+        "Normal Intensity": 1.0,
+        "RefractionDepthBias": 0.0
+      },
+      "vector": {
+        "Base Colour Adjustments": [
+          0.0,
+          1.0,
+          0.8999999761581421,
+          1.0
+        ],
+        "Tint": [
+          1.0,
+          0.9121909737586975,
+          0.8385419845581055,
+          1.0
+        ]
+      },
+      "texture_paths": [
+        "/Game/Namaqualand/Textures/T_default_mask",
+        "/Game/Namaqualand/Textures/T_namaqualand_boulders_01_arm_4k",
+        "/Game/Namaqualand/Textures/T_namaqualand_boulders_01_diff_4k",
+        "/Game/Namaqualand/Textures/T_namaqualand_boulders_01_nor_dx_4k"
+      ]
+    },
+    "/Game/Namaqualand/Materials/MI_Namaqualand_Cliff_01": {
+      "scalar": {
+        "Normal Intensity": 1.0,
+        "RefractionDepthBias": 0.0
+      },
+      "vector": {
+        "Base Colour Adjustments": [
+          -0.029999999329447746,
+          1.100000023841858,
+          1.0,
+          0.800000011920929
+        ],
+        "Tint": [
+          1.0,
+          0.7167440056800842,
+          0.47916701436042786,
+          1.0
+        ]
+      },
+      "texture_paths": [
+        "/Game/Namaqualand/Textures/T_default_mask",
+        "/Game/Namaqualand/Textures/T_namaqualand_cliff_01_arm_4k",
+        "/Game/Namaqualand/Textures/T_namaqualand_cliff_01_diff_4k",
+        "/Game/Namaqualand/Textures/T_namaqualand_cliff_01_nor_dx_4k"
+      ]
+    },
+    "/Game/Namaqualand/Materials/MI_Dead_Quiver_Trunk": {
+      "scalar": {
+        "Normal Intensity": 1.0,
+        "RefractionDepthBias": 0.0
+      },
+      "vector": {
+        "Base Colour Adjustments": [
+          0.0,
+          1.0,
+          0.550000011920929,
+          1.0
+        ],
+        "Tint": [
+          1.0,
+          0.8130509853363037,
+          0.65625,
+          1.0
+        ]
+      },
+      "texture_paths": [
+        "/Game/Namaqualand/Textures/T_dead_quiver_trunk_arm_4k",
+        "/Game/Namaqualand/Textures/T_dead_quiver_trunk_diff_4k",
+        "/Game/Namaqualand/Textures/T_dead_quiver_trunk_nor_dx_4k"
+      ]
+    },
+    "/Game/Namaqualand/Materials/MI_Dead_Quiver_Branch_01": {
+      "scalar": {
+        "Normal Intensity": 1.0,
+        "RefractionDepthBias": 0.0
+      },
+      "vector": {},
+      "texture_paths": [
+        "/Game/Namaqualand/Textures/T_dead_quiver_branch_01_arm_4k",
+        "/Game/Namaqualand/Textures/T_dead_quiver_branch_01_diff_4k",
+        "/Game/Namaqualand/Textures/T_dead_quiver_branch_01_nor_dx_4k"
+      ]
+    },
+    "/Game/Namaqualand/Materials/MI_Dry_Quiver_Leaf": {
+      "scalar": {
+        "Normal Intensity": 1.0,
+        "RefractionDepthBias": 0.0
+      },
+      "vector": {},
+      "texture_paths": [
+        "/Game/Namaqualand/Textures/T_dry_quiver_leaf_arm_4k",
+        "/Game/Namaqualand/Textures/T_dry_quiver_leaf_diff_4k",
+        "/Game/Namaqualand/Textures/T_dry_quiver_leaf_nor_dx_4k"
+      ]
+    },
+    "/Game/Namaqualand/Materials/MI_Quiver_Tree_Trunk_01": {
+      "scalar": {
+        "Normal Intensity": 1.0,
+        "RefractionDepthBias": 0.0
+      },
+      "vector": {
+        "Base Colour Adjustments": [
+          0.0,
+          1.0,
+          2.0,
+          1.0
+        ]
+      },
+      "texture_paths": [
+        "/Game/Namaqualand/Textures/T_quiver_tree_01_trunk_arm_4k",
+        "/Game/Namaqualand/Textures/T_quiver_tree_01_trunk_diff_4k",
+        "/Game/Namaqualand/Textures/T_quiver_tree_01_trunk_nor_dx_4k"
+      ]
+    },
+    "/Game/Namaqualand/Materials/MI_Quiver_Tree_Leaf_01": {
+      "scalar": {
+        "Normal Intensity": 1.0,
+        "RefractionDepthBias": 0.0
+      },
+      "vector": {
+        "Base Colour Adjustments": [
+          0.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "texture_paths": [
+        "/Game/Namaqualand/Textures/T_quiver_tree_01_leaf_arm_4k",
+        "/Game/Namaqualand/Textures/T_quiver_tree_01_leaf_diff_4k",
+        "/Game/Namaqualand/Textures/T_quiver_tree_01_leaf_nor_dx_4k"
+      ]
+    },
+    "/Game/Namaqualand/Materials/MI_Quiver_Tree_02": {
+      "scalar": {
+        "Normal Intensity": 1.0,
+        "RefractionDepthBias": 0.0
+      },
+      "vector": {
+        "Base Colour Adjustments": [
+          0.0,
+          1.0,
+          2.0,
+          1.0
+        ]
+      },
+      "texture_paths": [
+        "/Game/Namaqualand/Textures/T_quiver_tree_02_arm_4k",
+        "/Game/Namaqualand/Textures/T_quiver_tree_02_diff_4k",
+        "/Game/Namaqualand/Textures/T_quiver_tree_02_nor_dx_4k"
+      ]
+    },
+    "/Game/Namaqualand/Materials/MI_Namaqualand_Cliff_02": {
+      "scalar": {
+        "AO Multiply": 1.0,
+        "AO Power": 0.5,
+        "Normal Intensity": 1.0,
+        "RefractionDepthBias": 0.0
+      },
+      "vector": {
+        "Base Colour Adjustments": [
+          0.12800000607967377,
+          0.8999999761581421,
+          1.2999999523162842,
+          1.0
+        ],
+        "Tint": [
+          1.0,
+          0.7167440056800842,
+          0.47916701436042786,
+          1.0
+        ]
+      },
+      "texture_paths": [
+        "/Game/Namaqualand/Textures/T_default_mask",
+        "/Game/Namaqualand/Textures/T_namaqualand_cliff_02_arm_4k",
+        "/Game/Namaqualand/Textures/T_namaqualand_cliff_02_diff_4k",
+        "/Game/Namaqualand/Textures/T_namaqualand_cliff_02_nor_dx_4k"
+      ]
+    },
+    "/Game/Namaqualand/Materials/MI_Dead_Quiver_Branch_02": {
+      "scalar": {
+        "Normal Intensity": 1.0,
+        "RefractionDepthBias": 0.0
+      },
+      "vector": {},
+      "texture_paths": [
+        "/Game/Namaqualand/Textures/T_dead_quiver_branch_02_arm_4k",
+        "/Game/Namaqualand/Textures/T_dead_quiver_branch_02_diff_4k",
+        "/Game/Namaqualand/Textures/T_dead_quiver_branch_02_nor_dx_4k"
+      ]
+    },
+    "/Game/Namaqualand/Materials/MI_Skybox_01a": {
+      "scalar": {
+        "Sky Height": -55049.8984375,
+        "Emissive Saturation": 1.350000023841858,
+        "Emissive Multiply": 0.6000000238418579,
+        "Emissive Power": 1.0,
+        "Sky Rotation": 140.22752380371094,
+        "RefractionDepthBias": 0.0
+      },
+      "vector": {},
+      "texture_paths": [
+        "/Game/Namaqualand/HDRIs/klippad_sunrise_2_8k"
+      ]
+    },
+    "/Game/Namaqualand/Materials/MI_Fog_Card_01a": {
+      "scalar": {
+        "Noise Tiling Size": 2.0,
+        "Panner X Speed": 0.019999999552965164,
+        "Panner Y Speed": 0.0,
+        "Base Colour Multiply": 1.0,
+        "Base Colour Power": 0.5,
+        "Emissive Multiply": 0.5,
+        "Fog Density": 0.10000000149011612,
+        "Camera Fade Distance": 1000.0,
+        "Mesh Fade Distance": 1000.0,
+        "Fresnel Exponent": 1.0,
+        "RefractionDepthBias": 0.0
+      },
+      "vector": {
+        "Base Colour Noise Overlay Channel": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "Base Colour Tint": [
+          0.7083330154418945,
+          0.5065749883651733,
+          0.36523398756980896,
+          1.0
+        ]
+      },
+      "texture_paths": [
+        "/Game/Namaqualand/Textures/T_fog_mask_01a",
+        "/Game/Namaqualand/Textures/T_variation_noise"
+      ]
+    }
+  }
+}

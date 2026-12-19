@@ -43,11 +43,37 @@ layout(std140) uniform Globals {
 // @end
 };
 uniform vec4 uPass;
+// @if landscapes
+#ifdef SC_LANDSCAPES
+// Panorama orientation, exposure and saturation. Two ground scale
+// records, followed by the nine cosine-convolved RGB sky coefficients.
+uniform vec4 uLand[12];
+vec3 skySpace(vec3 n){
+    vec2 h=uLand[0].xy;
+    return vec3(h.x*n.x-h.y*n.z,n.y,h.y*n.x+h.x*n.z);
+}
+vec3 skyIrradiance(vec3 n){
+    vec3 d=skySpace(n);
+    vec3 c=uLand[3].rgb+uLand[4].rgb*d.x+uLand[5].rgb*d.y+uLand[6].rgb*d.z+
+        uLand[7].rgb*(d.x*d.y)+uLand[8].rgb*(d.y*d.z)+uLand[9].rgb*(3.*d.y*d.y-1.)+
+        uLand[10].rgb*(d.z*d.x)+uLand[11].rgb*(d.x*d.x-d.z*d.z);
+    return max(vec3(.016),c*uLand[0].z);
+}
+#endif
+// @end
 const float PI = 3.14159265359;
 const float TAU = 6.28318530718;
 float sat(float v) { return clamp(v,0.0,1.0); }
 float sq(float v) { return v*v; }
 float pow5(float x) { float x2=x*x; return x2*x2*x; }
+// @if surfaces
+#ifdef SC_SURFACES
+float specularVisibility(vec4 baked) {
+    if(baked.a>.5)return (baked.a-.5)*2.;
+    return clamp(.035+.26*baked.a+1.15*baked.r,.045,1.);
+}
+#endif
+// @end
 float luminance(vec3 c) { return dot(c,vec3(0.2126,0.7152,0.0722)); }
 vec3 unit(vec3 v) { return v*inversesqrt(max(dot(v,v),1.e-14)); }
 // @if spotlights

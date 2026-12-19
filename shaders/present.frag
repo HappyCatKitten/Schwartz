@@ -4,6 +4,11 @@ uniform sampler2D t8;
 uniform sampler2D t9;
 // @if bloom
 uniform sampler2D t14;
+// @if surfaces
+#ifdef SC_SURFACES
+uniform sampler2D t15;
+#endif
+// @end
 uniform sampler2D t16;
 // @end
 uniform sampler2D t30;
@@ -68,8 +73,19 @@ vec3 streak(vec2 st) {
     vec3 beam=vec3(0.);
     for(int i=0;i<11;i++) {
         float x=(.5+float(i))/11.;
+// @if surfaces
+#ifdef SC_SURFACES
+        // Use the horizontally prefiltered bloom buffer. Otherwise a
+        // subpixel lamp leaves eleven separate copies of itself.
+        vec2 dx=vec2(.0013+.082*x*x,0.);
+        vec3 light=.62*(texture(t15,st-dx).rgb+texture(t15,st+dx).rgb);
+#else
+// @end
         vec2 dx=vec2(.0013+.108*x*x,0.);
         vec3 light=texture(t14,st-dx).rgb+texture(t14,st+dx).rgb;
+// @if surfaces
+#endif
+// @end
         beam+=min(light,vec3(8.))*(1.-x*x);
     }
     return beam*vec3(.034,.051,.081);

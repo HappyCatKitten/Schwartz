@@ -4,6 +4,11 @@ uniform sampler2D t6;
 uniform sampler2D t7;
 uniform sampler2D t8;
 uniform sampler2D t9;
+// @if surfaces
+#ifdef SC_SURFACES
+uniform sampler2D t39;
+#endif
+// @end
 
 // GGX microfacets, Smith joint visibility and Schlick Fresnel.
 vec3 direct(vec3 n,vec3 view,vec3 l,vec3 diffuse,vec3 f0,float a2,float nv,bool foliage) {
@@ -33,6 +38,9 @@ void main() {
         // should approach the same colour from either side of the horizon.
         if (uLake.z>0.5 && eye.y>uLake.x)
             horizon=max(horizon,(1.-smoothstep(0.,0.107,ray.y))*sat(uAir.x*1400.));
+// @if ocean
+        if(uLake.z>2.5)horizon=.28*(1.-smoothstep(0.,.065,ray.y));
+// @end
 // @end
         sky=mix(sky,fogColor(ray),horizon);
         fragColor=vec4(sky,1.);
@@ -53,6 +61,12 @@ void main() {
     float a2=sq(sq(max(0.08,rough)));
     bool foliage=abs(meta.a*255.-1.)<0.5;
     float vis=shadow(p,n);
+// @if surfaces
+#ifdef SC_SURFACES
+    vec4 baked=texture(t39,uv);
+    if(baked.a>0. && baked.a<.5)vis=baked.g;
+#endif
+// @end
 // @if weather
     vis*=weatherShadow(p);
 // @end
@@ -64,6 +78,11 @@ void main() {
     hemisphere*=mix(vec3(0.048,0.067,0.135),vec3(1),day);
     // Ambient scales the sky. A lamp or emissive surface can illuminate
     // a closed room even when there is no ambient light.
+// @if landscapes
+#ifdef SC_LANDSCAPES
+    if(uLand[1].x>0.)hemisphere=skyIrradiance(n);
+#endif
+// @end
     hemisphere*=uSunColor.w;
     vec3 ambient=diffuse*hemisphere;
     vec3 refl=reflect(-view,n);
@@ -84,8 +103,33 @@ void main() {
     if(uProbe.w>0. && rough<.54)
         specEnv=localReflection(specEnv,p,refl,rough);
 // @end
+// @if surfaces
+#ifdef SC_SURFACES
+    if(baked.a>.5) {
+        ambient=diffuse*(exp2(14.*baked.rgb)-1.)/32.;
+        specEnv*=specularVisibility(baked);
+    } else if(baked.a>0.) {
+        vec3 skyDiffuse=vec3(.49,.70,.96)*uSunColor.w;
+// @if landscapes
+#ifdef SC_LANDSCAPES
+        if(uLand[1].x>0.)skyDiffuse=skyIrradiance(n)*uSunColor.w/max(.28,.5+.5*n.y);
+#endif
+// @end
+        vec3 scattered=mix(vec3(.025,.034,.049),vec3(.08,.084,.085),up)*(baked.a*2.)*uSunColor.w;
+        vec3 bounced=sun*(baked.b*baked.b/PI);
+        ambient=diffuse*(skyDiffuse*baked.r+scattered+bounced);
+        specEnv*=specularVisibility(baked);
+    }
+#endif
+// @end
     ambient+=envF*specEnv*(1.-rough*0.53);
     lit+=ambient*a.a;
+    vec3 localDiffuse=diffuse;
+// @if surfaces
+#ifdef SC_SURFACES
+    if(baked.a>.5)localDiffuse=vec3(0.);
+#endif
+// @end
     ivec2 tile=clamp(ivec2(uv*vec2(16,8)),ivec2(0),ivec2(15,7));
     int cell=tile.x+16*tile.y+(mirror ? 128 : 0);
     uint bits=uTileLights[cell/4][cell%4];
@@ -103,7 +147,7 @@ void main() {
 // @if spotlights
         falloff*=coneGain(i,-l);
 // @end
-        lit+=direct(n,view,unit(l),diffuse,f0,a2,nv,foliage)*lights[i].power.rgb*falloff;
+        lit+=direct(n,view,unit(l),localDiffuse,f0,a2,nv,foliage)*lights[i].power.rgb*falloff;
     }
     float glow=exp2(8.*meta.b)-1.;
     lit+=base*glow;

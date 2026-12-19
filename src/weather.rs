@@ -50,7 +50,8 @@ impl Conditions {
             wind: [wind * 0.62, wind * 0.18],
             ..Self::CLEAR
         };
-        if finite(s[field::WATER_ON]) > 1.5 {
+        let mode = finite(s[field::WATER_ON]);
+        if mode > 1.5 && !(cfg!(feature = "ocean") && mode > 2.5) {
             out.rain = (finite(s[field::MOTES]) * 0.5).clamp(0., 1.);
             out.wetness = 1.;
             out.clouds = 0.24 + 0.64 * out.rain;
@@ -278,8 +279,11 @@ impl Weather {
         } = self.current;
         let q = quality.min(3) as usize;
         let mode = finite(s[field::WATER_ON]);
+        let ocean = cfg!(feature = "ocean") && mode > 2.5;
         let lake = mode > 0.5 && mode <= 1.5;
-        let water = if lake {
+        let water = if ocean {
+            3.
+        } else if lake {
             1.
         } else if wetness > 0. {
             2.
@@ -288,7 +292,7 @@ impl Weather {
         };
         // Use the same ID prefix across qualities and intensity changes.
         // Drizzle reduces both drop count and the energy of each streak.
-        let rain_particles = if rain > 0. || mode > 1.5 || water > 1.5 {
+        let rain_particles = if rain > 0. || (!ocean && (mode > 1.5 || water > 1.5)) {
             let limit = [3200., 8400., 16800., 26400.][q];
             Some((limit * rain.sqrt()).ceil() as usize)
         } else {

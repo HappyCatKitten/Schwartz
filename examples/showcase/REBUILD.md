@@ -1,0 +1,135 @@
+# Rebuild a Schwartz showcase
+
+Each scene builds to a self-contained HTML file. Open it locally in a current desktop browser with WebGL 2, WebAssembly SIMD and gzip decompression. Playback uses Schwartz and needs no server, editor, downloads or installed game engine.
+
+The first build uses a locally installed Unreal Editor to export geometry and placement from the original maps. The Poly Haven export and material steps also fetch source data. **For a fully offline rebuild**, start with a saved scene workspace and an installed toolchain, then use the [cached build commands](#rebuild-from-a-saved-workspace). The HTML alone does not contain the source workspace.
+
+## Set up a fresh build
+
+Run these examples from the Schwartz repository root on little-endian Linux. Use a short path for each editor project. Keep each scene in its own directory. A full export requires an empty destination and leaves the original source archive untouched.
+
+1. Install Python 3.12 with venv and pip, Bash, GNU coreutils, curl and Rust with Cargo. The optional lightmap pass also needs a C++17 compiler with OpenMP and the [Embree 4](https://www.embree.org/) development headers and library.
+2. Install Unreal Editor separately. The export recipes were tested with Unreal Editor 5.9 on Linux and the PythonScriptPlugin, EditorScriptingUtilities, GLTFExporter and GeometryScripting plugins. Only the `export` and `near` stages launch the editor.
+3. Download the [CC0 PNG input kit](https://github.com/HappyCatKitten/Schwartz/releases/download/showcase/Schwartz-Source-Maps.zip). Pass the ZIP directly or a directory containing `lower/overrides/`, `nama/overrides/` and `cove/overrides/`. Only the selected scene's files are needed. The driver checks their SHA-256 values against [overrides.json](overrides.json).
+4. For Lower Sector, download Michael Altuna's individual [LowerSector.zip](https://drive.google.com/drive/folders/1XVWHz8tEUWJI6DQ_ROUi8vrBQo3XsEBe?usp=sharing) and keep it intact. The tested archive is 501,655,150 bytes. Both the exporter and material cooker read this file. The two Poly Haven recipes download selected ranges of the original project archives automatically.
+
+Prepare the environment once. Replace the three paths with your local copies.
+
+```bash
+python3.12 -m venv dist/showcase-venv
+source dist/showcase-venv/bin/activate
+python -m pip install -r examples/showcase/materials/requirements.txt scipy==1.18.1
+rustup target add wasm32-unknown-unknown
+
+export UE_EDITOR=/opt/UE_5.9/Engine/Binaries/Linux/UnrealEditor-Cmd
+maps=/data/showcase-overrides.zip
+lower=/data/LowerSector.zip
+driver=examples/showcase/rebuild.py
+```
+
+For Embree outside the compiler search path, set `EMBREE_ROOT` to the installation prefix, or set `EMBREE_INCLUDE_DIR` to the parent of `embree4/` and `EMBREE_LIBRARY_DIR` to the directory containing `libembree4.so`. The reference bake used GCC 15.2 and Embree 4.3.3. Set `BAKE_NATIVE=1` for CPU-specific optimization. The default helper is portable across CPUs supported by your toolchain.
+
+Allow extra working space for materials, the Rust target directory, generated scenes and HTML. The exporter alone used about 326 MiB for Lower Sector beyond its ZIP, about 2 GiB for Namaqualand and about 5 GiB of free space for Smugglers Cove, including the reserve checked by the export scripts. The largest Cove mesh required around 7 GB of memory in addition to editor overhead. These estimates exclude the installed editor.
+
+## Build one scene
+
+Append `--check` to a command first to inspect dependencies, external inputs, free disk space and the planned commands. Preflight checks selected stages only. It never runs the editor, downloads a scene or rebuilds a stage. Editor plugin availability, upstream data and the generated files are validated during the actual run.
+
+```bash
+python "$driver" lower --lower-source "$lower" --overrides "$maps"
+python "$driver" nama --overrides "$maps"
+python "$driver" cove --overrides "$maps" --near SM_sand_rocks_small_01 SM_coast_rocks_03 SM_sand_rocks_small_04 SM_coastal_cliff_05 SM_coastal_cliff_02_d SM_coastal_cliff_04
+```
+
+Each line is independent. The Cove command includes the six optional scans used for the shoreline and fort. Omit `--near` to use the base export. Add `--skip-bake` to any line to skip static light tracing and its build dependencies. The default runs the bake with five threads. Set `--threads 8` to choose another tracing budget.
+
+| Scene key | Original level | Default browser file |
+| --- | --- | --- |
+| `lower` | [Michael Altuna’s MA_Mod03](export/lower/README.md) | `dist/showcase/lower/Lower Sector.html` |
+| `nama` | [Poly Haven’s Namaqualand Showcase](export/nama/README.md) | `dist/showcase/nama/Namaqualand.html` |
+| `cove` | [Poly Haven’s SC_demo_scene](export/cove/README.md) | `dist/showcase/cove/Smugglers Cove.html` |
+
+Use `--work /data/builds/cove` to choose a different scene root. Repeat the same option for later commands on that scene. Use `--output /data/films/Cove.html` to change only the final file. The driver resolves relative arguments from the directory in which you launch it.
+
+## Rebuild from a saved workspace
+
+Activate the virtual environment and set `driver=examples/showcase/rebuild.py` in a new shell. Pass a comma-separated list to `--stages`. The driver runs only those stages, in the order below. It checks files from omitted stages before starting work.
+
+| Stage | Required input | What it produces |
+| --- | --- | --- |
+| `export` | Editor, scene recipe and source assets | `lab/` geometry, scene data, cameras or landscape and placements |
+| `near` | Optional Cove editor project with the terrain scans still present | Additional `lab/near/*.glb` meshes and `lab/near.json` |
+| `materials` | PNG kit and the Lower Sector ZIP or Poly Haven downloads | `materials/` full and compact profiles, plus HDR lighting for the landscapes |
+| `bake` | `lab/`, `materials/` and the C++ toolchain | `bake/` lightmaps, metadata and optional placement coefficients |
+| `cook` | `lab/`, `materials/` and any existing `bake/` files | `cooked/stage.scw`, `pack.json`, `meta.json` and scene-specific streams |
+| `sdk` | `cooked/stage.scw` and the Rust toolchain | `cooked/sdk.mjs` with the stage and Wasm embedded, plus `build.json` |
+| `pack` | Cooked scene, SDK, referenced textures and tour scripts | Self-contained HTML with the scene, audio score and controls |
+
+These commands use only local scene data. Cargo also needs its toolchain and any dependencies installed in advance.
+
+```bash
+export CARGO_NET_OFFLINE=true
+python "$driver" nama --stages bake,cook,sdk,pack
+python "$driver" cove --stages cook,sdk,pack
+python "$driver" lower --stages sdk,pack
+python "$driver" lower --stages pack --compact
+```
+
+After changing geometry, settings or actor data, run `cook,sdk,pack`. The SDK embeds the stage, so rebuilding the SDK is essential. After changing only the camera tour in `film.js`, player or score, run `pack` alone. This final step needs only Python's standard library. If a stage fails, correct the reported input or tool and select the remaining stages. A partial editor export can be resumed with the individual commands in its linked recipe, or repeated in a fresh workspace.
+
+The optional `--compact` flag selects the smaller texture variants where available and omits the second geometry detail tier. It adds “Compact” to the default filename. The material cooker already builds both texture profiles. Every SDK uses `build.py --compact` for gzip compression, including the full-quality tour.
+
+## Export the source levels separately
+
+The driver copies the appropriate exporter into the scene root, then runs the matching `export.sh` there. To do the same manually, choose three unused destination paths. The following example assumes the absolute `lower` and `UE_EDITOR` variables above.
+
+```bash
+base="$PWD/dist/manual"
+mkdir -p "$base"
+cp -R examples/showcase/export/lower "$base/lower"
+cp -R examples/showcase/export/nama "$base/nama"
+cp -R examples/showcase/export/cove "$base/cove"
+(cd "$base/lower" && bash export.sh "$lower")
+(cd "$base/nama" && bash export.sh)
+(cd "$base/cove" && bash export.sh)
+```
+
+Lower Sector exports 90 GLBs and both camera lens records. Namaqualand exports the terrain, 33,689 foliage transforms, LODs and eight indexed close-up meshes. Cove reconstructs the saved seabed and five painted fields, then exports 57 placed meshes and three denser shrubs. Keep `terrain/merged.r16` for Cove. The raw `edit_0` data there describes a different surface.
+
+Continue a manual export with the matching scene key and workspace, for example
+
+```bash
+python "$driver" nama --work "$base/nama" --overrides "$maps" --stages materials,bake,cook,sdk,pack
+```
+
+See the [material recipes](materials/README.md) for channel definitions, source records and reference hashes. The driver runs their `build.py` under `.recipes/` in each workspace. The separate kit's `<output>/<scene>/` files are moved to `<work>/materials/` for the stage cooker.
+
+## Optional Cove close-ups
+
+Run the extra pass before removing the temporary editor project. In a previously exported workspace, use either the staged driver or the original recipe.
+
+```bash
+python "$driver" cove --stages near,cook,sdk,pack --near SM_sand_rocks_small_01 SM_coast_rocks_03 SM_sand_rocks_small_04 SM_coastal_cliff_05 SM_coastal_cliff_02_d SM_coastal_cliff_04
+# Equivalent geometry-only command in a manual export
+(cd "$base/cove" && bash near.sh SM_sand_rocks_small_01 SM_coast_rocks_03 SM_sand_rocks_small_04 SM_coastal_cliff_05 SM_coastal_cliff_02_d SM_coastal_cliff_04)
+```
+
+Selecting `--stages near` with no mesh list processes all 13 entries in [near-targets.json](export/cove/near-targets.json). The exporter validates existing variants and launches one editor process per missing scan. A scan can take several minutes. The scene cooker retains the ordinary fallback for medium range and assigns each detailed scan to tier two. The compact player uses tier one. The terrain lightmap uses the base meshes and dense shrub exports for shadow casting.
+
+## Optional static lighting
+
+Keep the full material profile for tracing. Use `--stages bake,cook,sdk,pack` to refresh lighting after geometry, material or light changes. The driver copies `examples/lower-sector/lights.json` into the scratch baker to keep the runtime lamps and the static local lighting in sync. The Lower Sector pass produces both the sky and sun atlas and a colored local-light atlas. The two landscapes produce ground visibility and placement coefficients. Cove also traces a separate receiver at the original waterline.
+
+Skipping the bake leaves existing lightmaps in place. To test a scene without them, use a fresh workspace or move its `bake/` directory aside before cooking. For lower-resolution previews, different sun directions and texture decoding, see the [Lower Sector baker](bake/lower/README.md) and [shared terrain baker](bake/landscapes/README.md). A changed sun direction must also match the runtime light.
+
+## What runs in the browser
+
+Each scene has its own `cook.py` and `film.js`. The driver selects only the following module roots. [build.py](../../build.py) resolves their dependencies and writes the result in `cooked/build.json`.
+
+| Scene | Requested module roots |
+| --- | --- |
+| Lower Sector | `surfaces,shadows,cinematic,reflections,indirect,spotlights,weather,volumetrics,skies` |
+| Namaqualand | `landscapes,instancing,shadows,cinematic,indirect,volumetrics` |
+| Smugglers Cove | `landscapes,instancing,shadows,cinematic,indirect,volumetrics,ocean` |
+
+The browser uses conventional mesh tiers, Schwartz lighting and its own water and atmosphere. Unreal Nanite and Lumen are absent from this runtime. The original artwork is CC0. Source and dependency notices are included with the [material](materials/README.md), [Lower Sector lighting](bake/lower/LICENSES.md) and [landscape lighting](bake/landscapes/LICENSES.md) recipes.

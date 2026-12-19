@@ -13,6 +13,9 @@ class WebDevice {
 // @if textures
         this.aniso = gl.getExtension("EXT_texture_filter_anisotropic");
 // @end
+// @if surfaces
+        this.aniso ??= gl.getExtension("EXT_texture_filter_anisotropic");
+// @end
         const debug = gl.getExtension("WEBGL_debug_renderer_info");
         this.name = debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
         this.textures = [];
@@ -51,7 +54,14 @@ class WebDevice {
         const shaders = [];
         for (const [type, start, length] of [[gl.VERTEX_SHADER,vs,vsLength],[gl.FRAGMENT_SHADER,fs,fsLength]]) {
             const shader = gl.createShader(type);
-            const source = prefix + this.decoder.decode(this.bytes(start,length));
+            const source = prefix +
+// @if surfaces
+                "#define SC_SURFACES\n" +
+// @if landscapes
+                "#define SC_LANDSCAPES\n" +
+// @end
+// @end
+                this.decoder.decode(this.bytes(start,length));
             gl.shaderSource(shader,source);
             gl.compileShader(shader);
             gl.attachShader(handle,shader);
@@ -84,7 +94,12 @@ class WebDevice {
             if (block !== gl.INVALID_INDEX) gl.uniformBlockBinding(handle,block,0);
             p.param = gl.getUniformLocation(handle,"uPass");
             p.samplers = [];
-            for (let slot = 0; slot <= 31; slot++) {
+// @if surfaces
+            const lastSlot=42;
+// @else
+            const lastSlot=31;
+// @end
+            for (let slot = 0; slot <= lastSlot; slot++) {
                 const loc = gl.getUniformLocation(handle,"t"+slot);
                 if (loc === null) continue;
                 gl.uniform1i(loc,p.samplers.length);
@@ -248,6 +263,10 @@ class WebDevice {
             const channels=[gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1,gl.COLOR_ATTACHMENT2];
             channels.forEach((place,i)=>attach(id+i,place,gl.RGBA8,gl.NEAREST));
             attach(id+3,gl.DEPTH_ATTACHMENT,gl.DEPTH_COMPONENT24,gl.NEAREST);
+// @if surfaces
+            channels.push(gl.COLOR_ATTACHMENT3);
+            attach(id===6?39:40,gl.COLOR_ATTACHMENT3,gl.RGBA8,gl.NEAREST);
+// @end
             gl.drawBuffers(channels);
 // @if probes
         } else if(format===5){
@@ -317,7 +336,13 @@ class WebDevice {
             if (slot===30) slot=x;
             if ((flags&4) && slot>=6 && slot<=9) slot+=16;
             gl.activeTexture(gl.TEXTURE0+unit);
-            gl.bindTexture(slot<4||slot===29?gl.TEXTURE_2D_ARRAY:gl.TEXTURE_2D,this.textures[slot]);
+// @if surfaces
+            if ((flags&4) && slot===39) slot=40;
+            const array=slot<4 || slot===29 || (slot>=33 && slot<=37) || slot===41 || slot===42;
+// @else
+            const array=slot<4 || slot===29;
+// @end
+            gl.bindTexture(array ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D,this.textures[slot]);
         }
         if (flags&1) {
             gl.enable(gl.DEPTH_TEST);

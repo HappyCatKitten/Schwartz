@@ -4,9 +4,19 @@
 
 Write gameplay in JavaScript for the browser or use the engine directly from Rust. Pick the systems your game needs and let Cargo omit the rest.
 
-**[Download the demos](https://github.com/HappyCatKitten/Schwartz/releases/latest)** · [Build a game](#build-a-game) · [Choose modules](docs/modules.md) · [View the roadmap](ROADMAP.md)
+**[Run the live showcase](https://happycatkitten.github.io/Schwartz/)** · [Download the demos](https://github.com/HappyCatKitten/Schwartz/releases/latest)** · [Build a game](#build-a-game) · [Choose modules](docs/modules.md) · [View the roadmap](ROADMAP.md)
 
 Schwartz is an experimental, editor-free runtime. The WebAssembly, Linux and Windows players share the Rust simulation, geometry, animation and rendering logic. A small JavaScript host connects the browser to WebGL 2, optional [WebGPU](docs/webgpu.md), input and Web Audio. The native players use OpenGL with X11 or EGL on Linux and WGL on Windows. The engine has no third-party Rust crates or npm runtime dependencies.
+
+## Browser showcase
+
+[![Schwartz real-time gallery](docs/media/showcase.webp)](https://happycatkitten.github.io/Schwartz/)
+
+Choose [Lower Sector](https://happycatkitten.github.io/Schwartz/#run/lower-sector/compact), [Namaqualand](https://happycatkitten.github.io/Schwartz/#run/namaqualand/compact) or [Smuggler’s Cove](https://happycatkitten.github.io/Schwartz/#run/smugglers-cove/compact). Use **Next scene** or **Auto-advance** to play them one at a time. Choose **Full detail** for larger textures or **Watch film** for video playback. [More demos](https://happycatkitten.github.io/Schwartz/#demos) opens eight earlier projects.
+
+[Compare renders](https://happycatkitten.github.io/Schwartz/#compare) shows two matched camera views of Lower Sector in Unreal Engine and Schwartz. Lighting, materials and exposure differ. These ports use CC0 art and layouts from [Michael Altuna](https://michaelaltuna.com/lowersector) and [Poly Haven](https://polyhaven.com/collections). The browser runs Schwartz in Rust, WebAssembly and WebGL 2. Unreal Editor is only used for offline extraction and reference captures.
+
+[Showcase source](examples/showcase/) · [Rebuild the scenes](examples/showcase/REBUILD.md) · [Generated site](https://github.com/HappyCatKitten/Schwartz/tree/gh-pages)
 
 ## Watch Neon Run
 

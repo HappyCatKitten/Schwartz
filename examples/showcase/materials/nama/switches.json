@@ -1,0 +1,150 @@
+{
+  "MI_Landscape_01a_Showcase": {
+    "alphaCutoff": 0.3333
+  },
+  "MI_Bark_Debris": {
+    "alphaCutoff": 0.3333
+  },
+  "MI_Cliff_Side": {
+    "alphaCutoff": 0.3333
+  },
+  "MI_Dead_Quiver_Branch_01": {
+    "alphaCutoff": 0.3333,
+    "Use SS?": false
+  },
+  "MI_Dead_Quiver_Branch_02": {
+    "alphaCutoff": 0.3333,
+    "Use SS?": false
+  },
+  "MI_Dead_Quiver_Trunk": {
+    "alphaCutoff": 0.3333,
+    "Tint?": true,
+    "Use SS?": false
+  },
+  "MI_Dry_Quiver_Leaf": {
+    "alphaCutoff": 0.3333,
+    "Use SS?": false
+  },
+  "MI_Namaqualand_Boulder_02": {
+    "alphaCutoff": 0.3333,
+    "Tint?": true,
+    "Use SS?": false
+  },
+  "MI_Namaqualand_Boulder_03": {
+    "alphaCutoff": 0.3333,
+    "Tint?": true,
+    "Use SS?": false
+  },
+  "MI_Namaqualand_Boulder_04": {
+    "alphaCutoff": 0.3333,
+    "Tint?": true,
+    "Use SS?": false
+  },
+  "MI_Namaqualand_Boulder_05": {
+    "alphaCutoff": 0.3333,
+    "Tint?": true,
+    "Use SS?": false
+  },
+  "MI_Namaqualand_Boulder_06": {
+    "alphaCutoff": 0.3333,
+    "Use SS?": false
+  },
+  "MI_Namaqualand_Boulders_01": {
+    "alphaCutoff": 0.3333,
+    "Tint?": true,
+    "Use SS?": false
+  },
+  "MI_Namaqualand_Cliff_01": {
+    "alphaCutoff": 0.3333,
+    "Tint?": true
+  },
+  "MI_Namaqualand_Cliff_02": {
+    "alphaCutoff": 0.3333,
+    "Tint?": true
+  },
+  "MI_Namaqualand_Rocks_01": {
+    "alphaCutoff": 0.3333,
+    "Tint?": true
+  },
+  "MI_Namaqualand_Stones_01": {
+    "alphaCutoff": 0.3333,
+    "Tint?": true
+  },
+  "MI_Quiver_Tree_02": {
+    "alphaCutoff": 0.3333
+  },
+  "MI_Quiver_Tree_Leaf_01": {
+    "alphaCutoff": 0.3333
+  },
+  "MI_Quiver_Tree_Trunk_01": {
+    "alphaCutoff": 0.3333
+  },
+  "MI_Cheiridopsis_Succulent_NN": {
+    "alphaCutoff": 0.3333,
+    "Tint?": false,
+    "Use SS?": true,
+    "Sway?": false
+  },
+  "MI_Crystalline_Iceplant_NN": {
+    "alphaCutoff": 0.3333,
+    "Use SS?": true,
+    "Sway?": false
+  },
+  "MI_Didelta_Spinosa_NN": {
+    "alphaCutoff": 0.3333,
+    "Use SS?": true
+  },
+  "MI_Flower_Empodium_NN": {
+    "alphaCutoff": 0.3333,
+    "Tint?": false,
+    "Use SS?": true,
+    "Sway?": false
+  },
+  "MI_Flower_Gazania_NN": {
+    "alphaCutoff": 0.3333,
+    "Tint?": true,
+    "Use SS?": true,
+    "Sway?": false
+  },
+  "MI_Flower_Heliophila_NN": {
+    "alphaCutoff": 0.3333,
+    "Tint?": false,
+    "Use SS?": true,
+    "Sway?": false
+  },
+  "MI_Flower_Stinkkruid_NN": {
+    "alphaCutoff": 0.3333,
+    "Tint?": false,
+    "Use SS?": true
+  },
+  "MI_Flower_Ursinia_NN": {
+    "alphaCutoff": 0.3333,
+    "Tint?": false,
+    "Use SS?": true,
+    "Sway?": false
+  },
+  "MI_Leipoldtia_Schultzei_NN": {
+    "alphaCutoff": 0.3333,
+    "Tint?": false,
+    "Use SS?": true,
+    "Sway?": false
+  },
+  "MI_Othonna_Cerarioides_NN": {
+    "alphaCutoff": 0.3333,
+    "Use SS?": true
+  },
+  "MI_Searsia_Burchellii_NN": {
+    "alphaCutoff": 0.3333,
+    "Use SS?": true
+  },
+  "MI_Searsia_Lucida_NN": {
+    "alphaCutoff": 0.3333,
+    "Use SS?": true,
+    "Sway?": true
+  },
+  "MI_Wild_Rooibos_Bush_NN": {
+    "alphaCutoff": 0.3333,
+    "Use SS?": true,
+    "Sway?": true
+  }
+}
