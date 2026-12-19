@@ -34,7 +34,7 @@ The runtime is written in Rust and targets the browser and Linux. Every system s
 | # | System | Current evidence | Next acceptance check |
 | --- | --- | --- | --- |
 | 16 | Background jobs | Working for [priority queues](docs/jobs.md), native threads and browser workers. [Browser tests](tests/jobs_web.mjs) verify drawing while a range request is held, cancellation and offline reads. | Move mesh and texture decoding to workers. Measure time on the rendering thread under heavy streaming. |
-| 17 | Asset preparation | Partial. The packager reads game manifests, specialises shaders and produces compressed standalone builds. | Cook high-detail meshes and streamed cells into independently accessible data. |
+| 17 | Asset preparation | Working for [SCWORLD, OBJ and GLB](docs/cook.md). [Range tests](tests/cook.rs) read individual mesh pages, scenery cells and texture tiles. Embedded and streamed builds matched on each tested renderer. | Add incremental builds, texture conversion and parallel cooking for collections of models. |
 | 18 | Profiling and budgets | Partial. The runtime exposes timings, draws, triangles, resources and build sizes. | Record page residency and enforce per-game budgets with repeatable tests. |
 | 19 | WebGPU | Planned. WebGL 2 is the current browser backend. | Render a scene through WebGPU and verify fallback when unavailable. |
 | 20 | Native platforms | Partial. Linux x86-64 uses X11, OpenGL and EGL. | Build and test additional native targets on supported hardware. |

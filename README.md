@@ -165,6 +165,7 @@ The [independent bowling game](examples/headless) demonstrates this path. To cho
 | [Rigging and animation](docs/animation.md) | [Pennant](examples/animate.rs) |
 | [Reflections and materials](docs/reflections.md) | [Material study](examples/reflections.rs) |
 | [Controls and accessibility](docs/controls.md) | [Keyboard remapping and motion checks](tests/controls_web.mjs) |
+| [Cook levels and models for delivery](docs/cook.md) | [Verify mesh pages, regions and tile archives](tests/cook.rs) |
 | [Background jobs](docs/jobs.md) | [Page reads in browser workers](tests/jobs_web.mjs) |
 | [Save and resume](docs/checkpoint.md) | [Portable checkpoints](examples/checkpoint.rs) |
 | [Multiplayer](docs/multiplayer.md) | [Two browser clients](docs/multiplayer-web.md) and [UDP example](examples/multiplayer.rs) |

@@ -137,3 +137,6 @@ required-features = ["multiplayer"]
 [[example]]
 name = "checkpoint"
 required-features = ["checkpoint"]
+[[example]]
+name = "cook"
+required-features = ["clusters", "partition", "levels", "models"]

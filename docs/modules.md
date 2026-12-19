@@ -19,6 +19,8 @@ python3 build.py --game games/highline/game.toml --compact \
   --report dist/highline.json
 ```
 
+For larger models, the [offline cooker](cook.md) turns an existing level or static model into a base level, mesh pages, optional streamed cells and a manifest. The same manifest can target an embedded or streamed build.
+
 The manifest paths are relative to the manifest. Command-line paths are relative to your working directory. Supply `model = "prop.glb"` in place of `level` to view a static model. `--model` or `--level` on the command line replaces the manifest's asset. `--title` and `--objective` override the text.
 
 ### What gets included
