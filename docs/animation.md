@@ -129,20 +129,10 @@ fn fall() -> Result<(), String> {
 - `body(index)` resolves a skeleton joint to its physical body. `connection(index)` gives the parent constraint handle for setting break thresholds. A broken or removed connection lets the joint’s translation follow its detached body. A connected joint keeps its local offset.
 - Sample the desired animation again before calling `write_pose` with a weight from zero to one. One gives full control to physics. For recovery, choose a nearby destination and lower the weight as the actor rises. Keep drawing with the original model transform until the switch back to regular animation. Collision hulls approximate clothing and skin.
 
-## Shared pedestrian poses
-
-The optional [`streets::people` example](../src/streets/people.rs) builds an original 17-joint rig, six outfits and two mesh resolutions. The model faces negative Z with the soles at local Y zero. Each `Pedestrian` provides a world matrix, style, gait and fixed phase offset measured in cycles. Use `speed(style, gait)` times the actor scale for travel in metres per second.
-
-Pass visible pedestrians to `Crowd::sample(seconds, eye, people)` and draw each returned `(slot, mesh, transforms)` through `scene.skinned`. Reserve `SLOTS` consecutive mesh kinds. Within 26 m, each outfit has two idle, six walking and four jogging offsets. Beyond 26 m it has one idle, two walking and two jogging offsets. These 102 possible batches share one deformation per occupied slot. Distance changes can shift the phase slightly. These shared poses use procedural flat-ground foot placement. Give a nearby actor a separate pose to apply individual terrain IK.
-
-For an individual fall, remove the person from regular batches, call `crowd.ragdoll(seconds, person, velocity)` and advance the returned `Fallen` at 90 Hz. Draw `sample()` in a dedicated mesh kind with the returned matrix. Pick a safe standing point near `center()`, preserve style and scale, and pass linear progress from zero to one to `recover(seconds, person, progress)`. The pose gathers onto one knee and rises before rejoining the gait. Use the same target in the crowd at the final frame. This transition assumes locally level support.
-
 ## Checks
 
 ```sh
 cargo test --lib --features animation,models,constraints
-cargo test --lib --features streets,models streets::people
-cargo test --release --lib --features streets measure_crowd_cpu_cost -- --ignored --nocapture
 ```
 
-The last command measures pose grouping, animation and CPU skinning after warmup. It excludes drawing, uploads, navigation and physics.
+The [animation tests](../src/animation/tests.rs) check parent rotation, child pivots, inverse bind transforms, blended skin weights and independent timing. The [limb solver](../src/animation/ik.rs) and [ragdoll module](../src/animation/ragdoll.rs) include further tests for procedural motion and physics.
