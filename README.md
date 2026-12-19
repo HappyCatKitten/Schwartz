@@ -10,11 +10,16 @@ Schwartz is an experimental, editor-free runtime. The WebAssembly, Linux and Win
 
 ## Watch Neon Run
 
-[**Download the real-time short**](https://github.com/HappyCatKitten/Schwartz/releases/download/neon-run/Neon-Run.html) · [Release and video](https://github.com/HappyCatKitten/Schwartz/releases/tag/neon-run) · [How it works](examples/neon/README.md)
+[**Watch the film with sound (MP4)**](https://github.com/HappyCatKitten/Schwartz/releases/download/neon-run/Neon-Run.mp4) · [**Download the real-time demo (HTML)**](https://github.com/HappyCatKitten/Schwartz/releases/download/neon-run/Neon-Run.html) · [How it works](examples/neon/README.md)
 
 Eight shots through a rainy night circuit. Open the downloaded HTML in a WebGL 2 browser and press **M** for sound. The engine draws the film on your device.
 
-[![Neon Run captured in Schwartz](docs/media/neon-run.png)](https://github.com/HappyCatKitten/Schwartz/releases/tag/neon-run)
+<a href="https://github.com/HappyCatKitten/Schwartz/releases/tag/neon-run">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/neon-run.png">
+    <img alt="Neon Run, a real-time capture of a coupe on a rain-soaked neon street" src="docs/media/neon-run.webp" width="100%">
+  </picture>
+</a>
 
 ## Drive Nightshift
 

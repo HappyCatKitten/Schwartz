@@ -1,6 +1,6 @@
 # Neon Run
 
-[Download the offline short](https://github.com/HappyCatKitten/Schwartz/releases/download/neon-run/Neon-Run.html) · [Release and video](https://github.com/HappyCatKitten/Schwartz/releases/tag/neon-run)
+[Watch the MP4](https://github.com/HappyCatKitten/Schwartz/releases/download/neon-run/Neon-Run.mp4) · [Download the offline short](https://github.com/HappyCatKitten/Schwartz/releases/download/neon-run/Neon-Run.html) · [Release and video](https://github.com/HappyCatKitten/Schwartz/releases/tag/neon-run)
 
 ![Neon Run captured in the browser](../../docs/media/neon-run.png)
 
