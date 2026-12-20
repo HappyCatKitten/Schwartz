@@ -17,9 +17,15 @@ fn screenBounce(p: vec3f, n: vec3f) -> vec3f {
     if !insideCards(grid) { return vec3f(0); }
     let record = cardRecord(vec3i(grid));
     if record.w != 0 { return vec3f(0); }
+    let local = fract(grid);
+// @if layered_cards
+    let best = pointCard(record, local, n, true);
+    let card = best.xy;
+    let axis = best.z;
+// @else
     let card = cardAddress(record);
     let axis = cardAxis(card);
-    let local = fract(grid);
+// @end
     let q = cardQuadrant(local, axis);
     let at = card * 2 + q;
     let surface = textureLoad(cardNormal, at, 0);

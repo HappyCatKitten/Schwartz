@@ -72,6 +72,7 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `microtriangles` | visibility_buffer | [Experimental compute rasterization for tiny triangles](microtriangles.md) |
 | `radiance` | renderer | [Diffuse bounce and reflections from a nearby 3D grid](radiance.md) |
 | `surface_cache` | radiance, indirect | [GPU screen probes, relit surface cards and off-camera reflection rays](surface_cache.md) |
+| `layered_cards` | surface_cache | [Keep a second surface at thin panels and corners](layered_cards.md) |
 | `card_occluders` | surface_cache | [Trace moving opaque boxes against the captured world](card_occluders.md) |
 | `card_guides` | surface_cache | [Importance sample compact emitters](card_guides.md) |
 | `adaptive_probes` | surface_cache | [Add extra diffuse samples on thin surfaces missed by regular probes](adaptive_probes.md) |

@@ -1,4 +1,4 @@
-//! Extract a few proposals for importance sampling from SCCARDS1. A rectangle
+//! Extract a few proposals for importance sampling from the surface cache. A rectangle
 //! is only a way to choose a direction. The trace still resolves visibility,
 //! area coverage and the current outgoing radiance of whatever it hits.
 use super::{Input, CARDS_PER_ROW};
@@ -14,6 +14,21 @@ struct Guide {
     shape: [f32; 4],  // half-width, half-height, dominant axis, inverse area
 }
 const _: () = assert!(std::mem::size_of::<Guide>() == 32);
+
+#[cfg(feature = "layered_cards")]
+fn guide_face(normal: &[u8], card: usize, axis: usize) -> bool {
+    // Octahedral folding preserves the X and Y signs. Z is negative
+    // outside the diamond. Use the strongest projected quadrant.
+    let first = 2 * (card % WIDTH) + 4 * WIDTH * (card / WIDTH);
+    let at = [0, 1, 2 * WIDTH, 2 * WIDTH + 1]
+        .map(|q| 4 * (first + q))
+        .into_iter()
+        .max_by_key(|&p| normal[p + 2])
+        .unwrap();
+    let x = normal[at] as i32 * 2 - 255;
+    let y = normal[at + 1] as i32 * 2 - 255;
+    [x, y, 255 - x.abs() - y.abs()][axis] >= 0
+}
 
 /// Connected components use four-neighbour adjacency in the card plane.
 /// Sort only the (at most eight) retained candidates. Disconnected panels
@@ -36,7 +51,7 @@ fn proposals(input: &Input<'_>) -> [Guide; LIMIT] {
         if visited[start] {
             continue;
         }
-        let axis = index.data[4 * start + 3] as usize;
+        let axis = index.data[4 * start + 3] as usize & 3;
         let (u, v) = ((axis + 1) % 3, (axis + 2) % 3);
         let mut lo = [usize::MAX; 2];
         let mut hi = [0; 2];
@@ -47,6 +62,11 @@ fn proposals(input: &Input<'_>) -> [Guide; LIMIT] {
         visited[start] = true;
         while let Some(i) = pending.pop() {
             let cell = [0, 1, 2].map(|j| index.data[4 * i + j] as usize);
+            #[cfg(feature = "layered_cards")]
+            let paired_cell = {
+                let at = cell[0] + cells[0] * (cell[2] + cells[2] * cell[1]);
+                field.data[4 * at + 2] & 128 != 0
+            };
             let mut active = false;
             let first = 2 * (i % WIDTH) + 4 * WIDTH * (i / WIDTH);
             for j in 0..4 {
@@ -91,14 +111,31 @@ fn proposals(input: &Input<'_>) -> [Guide; LIMIT] {
                     q[k] = next;
                     let at = 4 * (q[0] + cells[0] * (q[2] + cells[2] * q[1]));
                     let r = &field.data[at..at + 4];
-                    if r[3] != 0 {
+                    let paired = r[2] & 128 != 0;
+                    if !paired && r[3] != 0 {
                         continue;
                     }
-                    // The SCCARDS1 validator already checked all addresses.
-                    let id = (r[0] as usize + 256 * r[1] as usize + 65536 * r[2] as usize) - 1;
-                    if !visited[id] && index.data[4 * id + 3] as usize == axis {
+                    // The capture validator already checked all addresses.
+                    let id =
+                        (r[0] as usize + 256 * r[1] as usize + 65536 * (r[2] & 15) as usize) - 1;
+                    let mut visit = |id: usize| {
+                        if visited[id] || index.data[4 * id + 3] as usize & 3 != axis {
+                            return;
+                        }
+                        #[cfg(feature = "layered_cards")]
+                        if (paired || paired_cell)
+                            && guide_face(normal.data, id, axis) != guide_face(normal.data, i, axis)
+                        {
+                            return;
+                        }
                         visited[id] = true;
                         pending.push(id);
+                    };
+                    visit(id);
+                    #[cfg(feature = "layered_cards")]
+                    if paired {
+                        let rank = super::secondary_rank(r, index.data[4 * id + 3]);
+                        visit(count - 1 - rank);
                     }
                 }
             }

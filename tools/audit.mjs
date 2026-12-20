@@ -650,6 +650,7 @@ async function checkRenderer() {
         assert.equal(await engine.readMicroTriangles(), null);
     }
     assert.equal(sdk.includes("fn chooseProbe("), wgsl && has("adaptive_probes"));
+    assert.equal(sdk.includes("fn pairedCard("), wgsl && has("layered_cards"));
     for (const stage of ["cardLight","screenProbe","probeFilter","cardView","worldGloss"]) {
         const present=wgsl && has("surface_cache") && (stage!=="worldGloss" || has("reflections"));
         assert.equal(sdk.includes("@fragment fn "+stage+"("), present, "WebGPU surface stage "+stage);
@@ -776,6 +777,7 @@ async function checkRenderer() {
         adaptive_probes: "float chooseProbe(",
         surface_cache: "vec4 traceSurface(",
         radiosity: "vec4 uCardBounce;",
+        layered_cards: "ivec2 pairedCard(",
         canopy: "vec4 uCanopy;", aerial: "vec4 uAerial, uAerialWind;",
         stellar: "vec4 uStar, uPlasma;",
     })) {
@@ -1091,6 +1093,24 @@ async function checkRenderer() {
         engine.setSurfaceCache(null);
         assert.equal(stats().cards,0);
         assert(!live.has(grid),"Previous surface data still resident");
+        bytes[7]=50;
+        bytes[20]=2;
+        bytes[40]=1;
+        bytes[64]=1;
+        bytes[66]=128;
+        if(has("layered_cards")){
+            engine.setSurfaceCache(bytes);
+            frame();
+            assert.equal(stats().cards,2);
+            bytes[67]=1;
+            assert.throws(()=>engine.setSurfaceCache(bytes),/SCCARDS2/);
+            assert.equal(stats().cards,2);
+            engine.setSurfaceCache(null);
+        }else{
+            assert.throws(()=>engine.setSurfaceCache(bytes),/layered_cards/);
+        }
+        bytes[7]=51;
+        assert.throws(()=>engine.setSurfaceCache(bytes),/Unsupported/);
         engine.quality=quality;
         engine.settings[18]=bounce;
         engine.updateSettings();

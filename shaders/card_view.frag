@@ -49,9 +49,15 @@ void main() {
     ivec4 record=gridRecord(ivec3(grid));
     fragColor.rgb=uCardHi.w<3.5?vec3(.9,.008,.28):vec3(.001);
     if(record.w!=0)return;
+    vec3 local=fract(grid);
+// @if layered_cards
+    ivec3 best=pointCard(record,local,normalize(uEye.xyz-p),false);
+    ivec2 card=best.xy;
+    int axis=best.z;
+// @else
     ivec2 card=gridCard(record);
     int axis=int(texelFetch(t50,card,0).w*255.+.5);
-    vec3 local=fract(grid);
+// @end
     vec2 st=cardUV(local,axis);
     ivec2 quadrant=ivec2(step(vec2(.5),st));
     ivec2 texel=2*card+quadrant;

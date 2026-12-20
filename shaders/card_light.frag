@@ -24,6 +24,9 @@ void main() {
     vec4 albedo=texelFetch(t51,tap,0);
     if(albedo.a==0.) {fragColor=vec4(0.);return;}
     ivec4 meta=ivec4(texelFetch(t50,card,0)*255.+.5);
+// @if layered_cards
+    meta.w&=3;
+// @end
     vec3 local=unpackAxes((vec2(tap&ivec2(1))+.5)*.5,(albedo.a*255.-1.)/254.,meta.w);
     vec3 grid=vec3(meta.xyz)+local;
     vec3 p=grid/uCardOrigin.w+uCardOrigin.xyz;

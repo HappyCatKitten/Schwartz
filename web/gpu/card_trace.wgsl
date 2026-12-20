@@ -50,6 +50,15 @@ fn traceCards(p: vec3f, n: vec3f, ray: vec3f, limit: f32, cone: f32, transfer: b
         let local = fract(point);
         let leave = cardExit(local, ray, inv);
         if record.w == 0 {
+// @if layered_cards
+            let plane = rayCard(record, local, ray, leave, t, end);
+            if plane.area > 0.0 {
+                let at = plane.at;
+                let card = at / 2;
+                let h = plane.h;
+                let slope = plane.slope;
+                let coverage = smoothstep(0.03, 0.7, plane.area) * smoothstep(0.004, 0.19, abs(slope));
+// @else
             let card = cardAddress(record);
             let axis = cardAxis(card);
             var quadrant = cardQuadrant(local + 0.5 * leave * ray, axis);
@@ -68,6 +77,7 @@ fn traceCards(p: vec3f, n: vec3f, ray: vec3f, limit: f32, cone: f32, transfer: b
                 let q = cardQuadrant(local + h * ray, axis);
                 if j == 0 && any(q != quadrant) { quadrant = q; continue; }
                 let coverage = smoothstep(0.03, 0.7, surface.b) * smoothstep(0.004, 0.19, abs(slope));
+// @end
                 var light = cardRadiance(card, textureLoad(litCards, at, 0), cone * (t + h));
 // @if radiosity
                 if slope<0.0 {light+=cardIndirect(card);}

@@ -12,6 +12,12 @@ float cardShadow(vec3 at,vec3 ray,float distanceLimit) {
         ivec4 record=gridRecord(ivec3(p));
         vec3 local=fract(p);
         float leave=cellExit(local,ray,inverse);
+// @if layered_cards
+        if(record.z>=128) {
+            CardPlane plane=rayCard(record,local,ray,leave,t,distanceLimit);
+            if(plane.area>.07)return 1.-smoothstep(.07,.77,plane.area);
+        } else
+// @end
         if(record.w==0) {
             ivec2 card=gridCard(record);
             int axis=int(texelFetch(t50,card,0).w*255.+.5);

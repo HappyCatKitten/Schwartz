@@ -31,6 +31,15 @@ vec4 traceSurface(vec3 p,vec3 n,vec3 ray,float limit,float cone,bool transfer,ou
         vec3 local=fract(point);
         float leave=cellExit(local,ray,inverse);
         if(record.w==0) {
+// @if layered_cards
+            CardPlane plane=rayCard(record,local,ray,leave,t,end);
+            if(plane.area>0.) {
+                ivec2 tap=plane.tap;
+                ivec2 card=tap>>1;
+                float h=plane.h;
+                float slope=plane.slope;
+                float coverage=smoothstep(.03,.7,plane.area)*smoothstep(.004,.19,abs(slope));
+// @else
             ivec2 card=gridCard(record);
             int axis=int(texelFetch(t50,card,0).w*255.+.5);
             vec2 st=cardUV(local+.5*leave*ray,axis);
@@ -53,6 +62,7 @@ vec4 traceSurface(vec3 p,vec3 n,vec3 ray,float limit,float cone,bool transfer,ou
                 if(j==0 && any(notEqual(q,quadrant))) {quadrant=q;continue;}
                 float incidence=abs(slope);
                 float coverage=smoothstep(.03,.7,surface.b)*smoothstep(.004,.19,incidence);
+// @end
                 vec3 value=decodeCardLight(texelFetch(t54,tap,0));
                 float width=cone*(t+h);
                 if(width>.08) {

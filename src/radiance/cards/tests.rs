@@ -346,3 +346,38 @@ fn invalid_volume_empty_capture_and_bad_table_are_rejected() {
     assert!(cook(&level, &[], cfg).is_err());
     assert!(cook(&level, &[0; 10], cfg).is_err());
 }
+
+#[test]
+fn secondary_projections_recover_corners_and_opposing_faces_with_a_cap() {
+    let mut level = Level::new(VOID, 0);
+    for a in [
+        panel(&mut level, Z * 0.25, X * 2., Y, 0.),
+        panel(&mut level, X * 0.375, Y, Z, 0.),
+        panel(&mut level, X + Z * 0.75, Y, X, 0.),
+    ] {
+        level.scene.spawn(a).unwrap();
+    }
+    let cfg = config([2, 1, 1]);
+    let legacy = cook(&level, &[], cfg).unwrap();
+    assert_eq!(word(&legacy, 20), 2);
+    assert_eq!(cook_layered(&level, &[], cfg, false, 0).unwrap(), legacy);
+    assert!(cook_layered(&level, &[], cfg, false, 131073).is_err());
+    let one = cook_layered(&level, &[], cfg, false, 1).unwrap();
+    assert_eq!(word(&one, 20), 3);
+    assert_eq!(word(&one, 40), 1);
+    let both = cook_layered(&level, &[], cfg, false, 2).unwrap();
+    assert_eq!(&both[..8], b"SCCARDS2");
+    assert_eq!(word(&both, 20), 4);
+    assert_eq!(word(&both, 40), 2);
+    assert_eq!(pixel(&both, 0, 0, 0), [1, 0, 128, 1]);
+    assert_eq!(pixel(&both, 0, 1, 0), [2, 0, 128, 0]);
+    assert_eq!(pixel(&both, 1, 0, 0), [0, 0, 0, 0]);
+    assert_eq!(pixel(&both, 1, 2, 0), [0, 0, 0, 2]);
+    assert_eq!(pixel(&both, 1, 1, 0), [1, 0, 0, 2]);
+    assert_eq!(pixel(&both, 1, 3, 0), [1, 0, 0, 2]);
+    for q in 0..4 {
+        let mut sides = [1, 3].map(|i| (pixel(&both, 2, i, q)[3], pixel(&both, 3, i, q)[0]));
+        sides.sort_unstable();
+        assert_eq!(sides, [(65, 128), (192, 255)]);
+    }
+}

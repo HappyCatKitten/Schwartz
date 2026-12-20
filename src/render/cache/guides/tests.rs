@@ -86,3 +86,31 @@ fn keep_the_strongest_components_in_order() {
     assert_eq!(t[0].center[0], 2. + 12.5 * 0.25);
     assert_eq!(t[7].center[0], 2. + 0.5 * 0.25);
 }
+
+#[cfg(feature = "layered_cards")]
+#[test]
+fn adjacent_two_sided_panels_form_two_distinct_guides() {
+    // Primary, primary, then corresponding secondary cards. The first
+    // pair has a nonzero fourth field byte, which is not a distance.
+    let mut bytes = row(&[51; 4], 2, 255);
+    bytes[7] = b'2';
+    bytes[8] = 2;
+    bytes[40] = 2;
+    bytes[HEADER + 2] = 128;
+    bytes[HEADER + 3] = 1;
+    bytes[HEADER + 6] = 128;
+    let meta = HEADER + 8192;
+    let normal = meta + 4 * WIDTH + WIDTH * 16;
+    for i in 0..4 {
+        bytes[meta + 4 * i] = (i % 2) as u8;
+        let sign = if i < 2 { 128 } else { 255 };
+        for q in [0, 1, 1024, 1025] {
+            let at = normal + 4 * (i * 2 + q);
+            bytes[at..at + 2].copy_from_slice(&[sign, sign]);
+        }
+    }
+    let guides = proposals(&decode(&bytes, 2048).unwrap());
+    assert_eq!(guides[0].center[0], 2.25);
+    assert_eq!(guides[0], guides[1]);
+    assert_eq!(guides[2], Guide::default());
+}

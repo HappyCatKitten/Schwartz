@@ -100,19 +100,37 @@ struct Input<'a> {
     planes: [Plane<'a>; 5],
 }
 
+// SCCARDS2 packs a 17-bit rank into the primary's axis and occupied
+// field bytes. Secondaries live at the end of the same atlas in reverse rank.
+#[cfg(feature = "layered_cards")]
+fn secondary_rank(record: &[u8], axis: u8) -> usize {
+    ((axis as usize >> 2) << 11) | (((record[2] as usize >> 4) & 7) << 8) | record[3] as usize
+}
+
 fn decode(data: &[u8], limit: u32) -> Result<Input<'_>, &'static str> {
-    if !(HEADER..=MAX_BYTES).contains(&data.len()) || &data[..8] != b"SCCARDS1" {
-        return Err("Missing SCCARDS1 header or oversized file");
+    if !(HEADER..=MAX_BYTES).contains(&data.len()) {
+        return Err("Incomplete or oversized surface cache");
     }
+    let layered = match &data[..8] {
+        b"SCCARDS1" => false,
+        b"SCCARDS2" if cfg!(feature = "layered_cards") => true,
+        b"SCCARDS2" => return Err("SCCARDS2 requires the layered_cards module"),
+        _ => return Err("Unsupported surface cache header"),
+    };
     let word = |at| u32::from_le_bytes(data[at..at + 4].try_into().unwrap());
     let float = |at| f32::from_bits(word(at));
     let cells = [word(8), word(12), word(16)];
     let cards = word(20);
+    let extras = word(40);
+    if layered != (extras != 0) || extras > 131_072 || extras > cards / 2 {
+        return Err("Invalid secondary surface card count");
+    }
+    let primary = cards - extras;
     let pitch = float(36);
     let origin = [float(24), float(28), float(32), pitch.recip()];
     if !cells.iter().all(|n| (1..=256).contains(n))
         || !(0.01..=256.).contains(&pitch)
-        || data[40..HEADER].iter().any(|&v| v != 0)
+        || data[44..HEADER].iter().any(|&v| v != 0)
         || !origin[..3]
             .iter()
             .zip(cells)
@@ -121,7 +139,7 @@ fn decode(data: &[u8], limit: u32) -> Result<Input<'_>, &'static str> {
         return Err("Invalid surface cache bounds");
     }
     let len = cells.iter().product::<u32>();
-    if !(1..=MAX_CARDS.min(len)).contains(&cards) {
+    if !(1..=MAX_CARDS).contains(&cards) || primary > len {
         return Err("Invalid surface card count");
     }
     let rows = cards.div_ceil(CARDS_PER_ROW);
@@ -148,20 +166,24 @@ fn decode(data: &[u8], limit: u32) -> Result<Input<'_>, &'static str> {
     // Verify both directions before changing any GL state. Two cells cannot
     // target the same record. Conversely, an unused record is a bad input.
     let mut found = 0;
+    #[cfg(feature = "layered_cards")]
+    let mut pairs = 0;
     for (i, p) in grid.data[..len as usize * 4]
         .as_chunks::<4>()
         .0
         .iter()
         .enumerate()
     {
-        let id = u32::from_le_bytes([p[0], p[1], p[2], 0]);
+        let pair = layered && p[2] & 128 != 0;
+        let hi = if pair { p[2] & 15 } else { p[2] };
+        let id = u32::from_le_bytes([p[0], p[1], hi, 0]);
         if id == 0 {
-            if p[3] == 0 {
+            if p[3] == 0 || pair {
                 return Err("Missing distance to occupied cells");
             }
             continue;
         }
-        if id > cards || p[3] != 0 {
+        if id > primary || (!pair && p[3] != 0) {
             return Err("Invalid surface card address");
         }
         let at = (id - 1) as usize * 4;
@@ -169,14 +191,33 @@ fn decode(data: &[u8], limit: u32) -> Result<Input<'_>, &'static str> {
         if x >= cells[0]
             || y >= cells[1]
             || z >= cells[2]
-            || axis > 2
+            || axis & 3 > 2
+            || (!pair && axis > 2)
             || x + cells[0] * (z + cells[2] * y) != i as u32
         {
             return Err("Invalid reverse surface card address");
         }
+        #[cfg(feature = "layered_cards")]
+        if pair {
+            let rank = secondary_rank(p, axis as u8);
+            if rank >= extras as usize {
+                return Err("Invalid secondary surface card address");
+            }
+            let partner = 4 * (cards as usize - 1 - rank);
+            if index.data[partner..partner + 3] != index.data[at..at + 3]
+                || index.data[partner + 3] > 2
+            {
+                return Err("Invalid reverse secondary card address");
+            }
+            pairs += 1;
+        }
         found += 1;
     }
-    if found != cards {
+    #[cfg(feature = "layered_cards")]
+    if pairs != extras {
+        return Err("Unreferenced secondary surface cards");
+    }
+    if found != primary {
         return Err("Unreferenced surface cards");
     }
     Ok(Input {

@@ -17,7 +17,10 @@ struct DiffusePatch {
 fn diffusePatch(card:vec2i) -> DiffusePatch {
     let id=card.x+512*card.y;
     if id>=i32(g.cardShape.w) {return DiffusePatch();}
-    let record=vec4i(textureLoad(cardIndex,card,0)*255.0+0.5);
+    var record=vec4i(textureLoad(cardIndex,card,0)*255.0+0.5);
+// @if layered_cards
+    record.w &= 3;
+// @end
     var n=vec3f(0);
     var center=vec3f(0);
     var color=vec3f(0);

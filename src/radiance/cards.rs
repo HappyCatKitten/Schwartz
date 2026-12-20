@@ -1,9 +1,10 @@
-//! Offline SCCARDS1 capture of static level surfaces. The field stores
+//! Offline surface-card capture of static level surfaces. The field stores
 //! unsigned distances to occupied cell centres, so open meshes are valid.
-//! Each occupied cell owns a single projected 2×2 material tile.
+//! Each occupied cell owns one or optionally two projected 2×2 material tiles.
 use super::{atlas, grid::Finish};
 use crate::{level::Level, math::*};
 mod distance;
+mod layers;
 mod raster;
 mod scene;
 #[cfg(test)]
@@ -45,7 +46,7 @@ impl Config {
 /// or an empty slice for levels without imported surface styles.
 /// See docs/card_cook.md for the image layout and limits.
 pub fn cook(level: &Level, maps: &[u8], config: Config) -> Result<Vec<u8>, &'static str> {
-    rasterize(level, maps, config, false)
+    cook_layered(level, maps, config, false, 0)
 }
 
 /// As [cook], preserving the RGB bytes and using the optional emission
@@ -55,15 +56,22 @@ pub fn cook_precise_emission(
     maps: &[u8],
     config: Config,
 ) -> Result<Vec<u8>, &'static str> {
-    rasterize(level, maps, config, true)
+    cook_layered(level, maps, config, true, 0)
 }
 
-fn rasterize(
+/// Retain up to `secondary_cards` additional projections across the volume.
+/// A positive count is capped by the remaining atlas capacity. A capture
+/// using extra projections is SCCARDS2 and requires the layered_cards renderer.
+pub fn cook_layered(
     level: &Level,
     maps: &[u8],
     config: Config,
     precise_emission: bool,
+    secondary_cards: usize,
 ) -> Result<Vec<u8>, &'static str> {
+    if secondary_cards > 131_072 {
+        return Err("Secondary surface card budget exceeds 131072");
+    }
     if !config.center.finite()
         || config.center.abs().max_component() > 1e6
         || !(0.01..=256.).contains(&config.pitch)
@@ -74,6 +82,7 @@ fn rasterize(
     let materials = atlas::Maps::parse(maps)?;
     let mut capture = Capture {
         config,
+        secondary_cards,
         ids: vec![0; config.dims.iter().product()],
         cells: Vec::new(),
         tiles: Vec::new(),
@@ -89,6 +98,7 @@ fn rasterize(
 // separate projections until all contributing triangles are known.
 struct Capture {
     config: Config,
+    secondary_cards: usize,
     ids: Vec<u32>,
     cells: Vec<[u32; 3]>,
     tiles: Vec<Tile>,
@@ -97,6 +107,8 @@ struct Capture {
 #[derive(Default)]
 struct Tile {
     samples: [Sample; 4],
+    // Created only when opposite faces actually share a projection.
+    sides: Option<Box<[Tile; 2]>>,
     // Thin luminous strips often miss all four centres of a card on a
     // larger opaque panel. Keep an extra layer per side only at emitters.
     lights: Option<Box<[[Sample; 2]; 4]>>,
@@ -158,12 +170,18 @@ impl Capture {
 
     fn encode(self, precise_emission: bool) -> Vec<u8> {
         let [nx, ny, nz] = self.config.dims;
-        let count = self.cells.len();
+        let (choices, extras) = self.choose_layers();
+        let count = self.cells.len() + extras;
         let field_size = self.ids.len().next_multiple_of(FIELD_WIDTH) * 4;
         let meta_size = count.next_multiple_of(COLUMNS) * 4;
         let tile_size = meta_size * 4;
         let mut out = vec![0; 64 + field_size + meta_size + tile_size * 3];
-        out[..8].copy_from_slice(b"SCCARDS1");
+        out[..8].copy_from_slice(if extras == 0 {
+            b"SCCARDS1"
+        } else {
+            b"SCCARDS2"
+        });
+        out[40..44].copy_from_slice(&(extras as u32).to_le_bytes());
         let dims = [nx, ny, nz, count].map(|n| (n as u32).to_le_bytes());
         out[8..24].copy_from_slice(dims.as_flattened());
         let bounds = self
@@ -178,6 +196,7 @@ impl Capture {
         let (normals, light) = rest.split_at_mut(tile_size);
         let squared = distance::transform(&self.ids, self.config.dims);
         let mut card = 0usize;
+        let mut next = self.cells.len();
         for (i, &id) in self.ids.iter().enumerate() {
             if id == 0 {
                 // floor(8·sqrt(d²)) exactly, saturating even an infinite line.
@@ -186,29 +205,45 @@ impl Capture {
             }
             // Assign final IDs in scan order for locality on neighbouring rays.
             field[4 * i..4 * i + 3].copy_from_slice(&(card as u32 + 1).to_le_bytes()[..3]);
-            let (axis, samples) = self.dominant(self.cells[id as usize - 1]);
-            let xyz = [i % nx, i / (nx * nz), i / nx % nz, axis];
-            meta[card * 4..card * 4 + 4].copy_from_slice(&xyz.map(|c| c as u8));
-            let base = 2 * (card % COLUMNS) + 4 * COLUMNS * (card / COLUMNS);
-            for (j, s) in samples.iter().enumerate() {
-                if s.area <= 0. {
-                    continue;
+            let cell = self.cells[id as usize - 1];
+            let choice = choices.get(id as usize - 1).copied().flatten();
+            let (primary, second) = self.projections(cell, choice);
+            let mut store = |card: usize, (axis, samples): (usize, [Sample; 4])| {
+                let xyz = [i % nx, i / (nx * nz), i / nx % nz, axis];
+                meta[card * 4..card * 4 + 4].copy_from_slice(&xyz.map(|c| c as u8));
+                let base = 2 * (card % COLUMNS) + 4 * COLUMNS * (card / COLUMNS);
+                for (j, s) in samples.iter().enumerate() {
+                    if s.area <= 0. {
+                        continue;
+                    }
+                    let p = 4 * (base + j % 2 + 2 * COLUMNS * (j / 2));
+                    albedo[p..p + 3]
+                        .copy_from_slice(&s.material.diffuse.array().map(|x| byte(x.sqrt())));
+                    albedo[p + 3] = 1 + (s.depth.clamp(0., 1.) * 254.).round() as u8;
+                    normals[p..p + 2].copy_from_slice(&oct(s.normal));
+                    normals[p + 2] = byte(s.area).max(1);
+                    let energy = s.material.emission;
+                    let rgb = energy.array().map(|x| byte((1. + x).log2() / 8.));
+                    light[p..p + 3].copy_from_slice(&rgb);
+                    if precise_emission && energy.max_component() > 0. {
+                        light[p + 3] = super::card_energy::residual(rgb, energy.array());
+                    }
                 }
-                let p = 4 * (base + j % 2 + 2 * COLUMNS * (j / 2));
-                albedo[p..p + 3]
-                    .copy_from_slice(&s.material.diffuse.array().map(|x| byte(x.sqrt())));
-                albedo[p + 3] = 1 + (s.depth.clamp(0., 1.) * 254.).round() as u8;
-                normals[p..p + 2].copy_from_slice(&oct(s.normal));
-                normals[p + 2] = byte(s.area).max(1);
-                let energy = s.material.emission;
-                let rgb = energy.array().map(|x| byte((1. + x).log2() / 8.));
-                light[p..p + 3].copy_from_slice(&rgb);
-                if precise_emission && energy.max_component() > 0. {
-                    light[p + 3] = super::card_energy::residual(rgb, energy.array());
-                }
+            };
+            store(card, primary);
+            if let Some(extra) = second {
+                store(next, extra);
+                // Keep the original primary IDs and sampling seeds. A set
+                // high bit distinguishes a paired cell from a distance byte.
+                let rank = count - 1 - next;
+                field[i * 4 + 2] |= 128 | (((rank >> 8) & 7) as u8) << 4;
+                field[i * 4 + 3] = rank as u8;
+                meta[4 * card + 3] |= (rank >> 11) as u8 * 4;
+                next += 1;
             }
             card += 1;
         }
+        debug_assert_eq!(next, count);
         out
     }
 }

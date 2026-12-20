@@ -26,13 +26,15 @@ Rust hosts can call `schwartz::radiance::cards::cook(&level, &maps, config)` on 
 
 For low-luminance sources, add `--precise-emission` to the command or use `schwartz::radiance::cards::cook_precise_emission(&level, &maps, config)`. This option keeps the same file size, texture formats and RGB bytes. Older readers ignore the extra precision. The default still writes the original file byte for byte.
 
+Use [layered cards](layered_cards.md) for a bounded second projection where two surfaces share a cell. Supply `--secondary-cards 15000` and include `layered_cards` in the renderer. The option combines with `--precise-emission`. A file with extra projections uses the SCCARDS2 header.
+
 ## Capture and limits
 
 The cooker transforms original indexed triangles into world space, including inverse-transpose vertex normals. Hidden and glass actors, point lights, linked or moving objects and animated foliage stay out of the static capture. Procedural tree trunks remain. A visible `NO_SHADOW` surface can still reflect light.
 
 Each triangle projects along its largest absolute face-normal component. The cooker clips it against half-cell squares and then against each depth slab it crosses. A sample uses the projected centre where covered and the clipped area's centroid for partial edges. UV derivatives select a mip from the same material proxies as the [live radiance grid](radiance.md). The sampler applies UV scale, tint, cutout rejection, metalness and emission. Built-in finishes and terrain use approximate colours. The table omits projected decals, normal maps, per-actor lightmaps, animated material changes and view-dependent effects.
 
-Each occupied cell keeps one 2 × 2 projection. At corners the projection with greatest covered area wins, with a bounded preference for emissive surfaces. Parallel layers use depth from their exposed side. Thin luminous strips in front of a panel contribute proportionally to their coverage even if they miss every sample centre. Several surfaces in a single cell, opposing faces of thin walls and tiny cutouts can still collapse into one hit. Reduce pitch around fine geometry when needed.
+By default each occupied cell keeps one 2 × 2 projection. At corners the projection with greatest covered area wins, with a bounded preference for emissive surfaces. Parallel layers use depth from their exposed side. Thin luminous strips in front of a panel contribute proportionally to their coverage even if they miss every sample centre. Several surfaces in a single cell, opposing faces of thin walls and tiny cutouts can still collapse into one hit. Reduce pitch around fine geometry when needed.
 
 An exact separable squared Euclidean distance transform runs on occupied cell centres. Open or disconnected meshes work without any inside/outside classification. The stored distance rounds down to eighths of a cell and saturates at 31.875 cells. It measures **centre-to-centre distance**. A marcher sampling away from cell centres must allow for the distance from the query to the sampled centre and for a possible hit anywhere within the destination cell. The latter allowance is at most `sqrt(3)/2` cells. Use local traversal and card depth tests near surfaces.
 

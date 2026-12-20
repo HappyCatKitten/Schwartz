@@ -8,6 +8,9 @@ void main(){
     fragColor=vec4(0.);
     if(id>=int(uCardShape.w))return;
     ivec4 meta=ivec4(texelFetch(t50,card,0)*255.+.5);
+// @if layered_cards
+    meta.w&=3;
+// @end
     vec3 n=vec3(0.),center=vec3(0.),color=vec3(0.);
     float weight=0.;
     for(int i=0;i<4;i++){

@@ -155,3 +155,55 @@ fn plans_reset_probe_history_without_throwing_away_world_lighting() {
     e.load(Scene::new(0));
     assert_eq!(e.surface_cache_stats(), Stats::default());
 }
+
+#[test]
+fn secondary_record_requires_feature_and_exact_reverse_mapping() {
+    let mut bytes = image();
+    bytes[7] = b'2';
+    bytes[20] = 2;
+    bytes[40] = 1;
+    bytes[HEADER + 2] = 128;
+    let secondary = HEADER + 8192 + 4;
+    bytes[secondary + 3] = 1;
+    if cfg!(feature = "layered_cards") {
+        assert_eq!(decode(&bytes, 2048).unwrap().stats.cards, 2);
+        for (addr, v) in [
+            (7, b'1'),
+            (7, b'3'),
+            (40, 2),
+            (40, 0),
+            (41, 2),
+            (HEADER + 2, 0),
+            (HEADER + 2, 144),
+            (HEADER + 3, 1),
+            (secondary, 1),
+            (secondary + 3, 3),
+            (secondary - 1, 4),
+            (secondary - 1, 3),
+        ] {
+            let mut bad = bytes.clone();
+            bad[addr] = v;
+            assert!(decode(&bad, 2048).is_err(), "mutation at {addr}");
+        }
+    } else {
+        assert_eq!(
+            decode(&bytes, 2048).err(),
+            Some("SCCARDS2 requires the layered_cards module")
+        );
+    }
+}
+
+#[cfg(feature = "layered_cards")]
+#[test]
+fn address_bits_cover_every_secondary_rank() {
+    for rank in 0..131072usize {
+        let grid = [
+            255,
+            255,
+            128 | 7 | (((rank >> 8) & 7) as u8) << 4,
+            rank as u8,
+        ];
+        let axis = 2 | ((rank >> 11) as u8) << 2;
+        assert_eq!(secondary_rank(&grid, axis), rank);
+    }
+}

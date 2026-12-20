@@ -359,15 +359,23 @@ class Schwartz {
 // @if surface_cache
     setSurfaceCache(data){
         this.assertActive();
+        let header;
         if(data!==null){
-            if(!(data instanceof Uint8Array))throw new TypeError("Expected SCCARDS1 bytes or null.");
+            if(!(data instanceof Uint8Array))throw new TypeError("Expected surface cache bytes or null.");
             if(data.length<64||data.length>94371904)throw new RangeError("Invalid surface cache size.");
+            header=String.fromCharCode(...data.subarray(0,8));
+            if(header!=="SCCARDS1"&&header!=="SCCARDS2")
+                throw new Error("Unsupported surface cache header.");
+// @if layered_cards
+// @else
+            if(header==="SCCARDS2")throw new Error("SCCARDS2 requires the layered_cards module.");
+// @end
             if(data.buffer===this.api.memory.buffer)data=data.slice();
             const dst=this.buffer(Math.ceil(data.length/4));
             new Uint8Array(dst.buffer,dst.byteOffset,data.length).set(data);
         }
         if(!this.api.set_surface_cache(data?.length??0))
-            throw new Error("Invalid SCCARDS1 surface cache or unsupported texture dimensions.");
+            throw new Error("Invalid "+header+" surface cache or unsupported texture dimensions.");
     }
 // @if card_occluders
     setSurfaceOccluders(ids){

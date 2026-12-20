@@ -38,9 +38,15 @@ fn displayCardLight(light: vec3f) -> vec3f {
     let record = cardRecord(vec3i(grid));
     let missing = vec4f(select(vec3f(0.9,0.008,0.28), vec3f(0.001), g.cardHi.w >= 3.5), alpha);
     if record.w != 0 { return missing; }
+    let local = fract(grid);
+// @if layered_cards
+    let best = pointCard(record, local, normalize(g.eye.xyz - p), false);
+    let card = best.xy;
+    let axis = best.z;
+// @else
     let card = cardAddress(record);
     let axis = cardAxis(card);
-    let local = fract(grid);
+// @end
     let quadrant = cardQuadrant(local, axis);
     let at = 2 * card + quadrant;
     let lit = textureLoad(litCards, at, 0);

@@ -117,7 +117,29 @@ impl Sample {
 }
 
 impl Tile {
-    fn record(&mut self, sub: usize, k: usize, sample: Sample) {
+    fn record(&mut self, sub: usize, k: usize, sample: Sample, split: bool) {
+        if split {
+            let side = usize::from(sample.normal.array()[k] >= 0.);
+            if self.sides.is_none()
+                && self
+                    .samples
+                    .iter()
+                    .any(|s| s.area > 0. && usize::from(s.normal.array()[k] >= 0.) != side)
+            {
+                // All earlier samples share one side. Preserve the unsplit
+                // path too, for cells that do not win a secondary slot.
+                let sides = self.sides.get_or_insert_with(Default::default);
+                sides[1 - side].samples = self.samples;
+                sides[1 - side].lights = self.lights.clone();
+            }
+            if let Some(sides) = self.sides.as_mut() {
+                sides[side].insert(sub, k, sample);
+            }
+        }
+        self.insert(sub, k, sample);
+    }
+
+    fn insert(&mut self, sub: usize, k: usize, sample: Sample) {
         self.samples[sub].add(sample, k);
         if sample.material.emission.max_component() > 0. {
             let lights = self.lights.get_or_insert_with(Default::default);
@@ -279,6 +301,7 @@ impl Capture {
                             scene::basic(mat, style as i32, blend(vertices.map(|v| v.tint)), normal)
                         }
                     };
+                    let split = self.secondary_cards != 0;
                     self.tile(xyz, k)?.record(
                         i % 2 + 2 * (j % 2),
                         k,
@@ -290,6 +313,7 @@ impl Capture {
                             layer: depth as f32,
                             centered,
                         },
+                        split,
                     );
                 }
             }

@@ -14,9 +14,15 @@ vec3 screenBounce(vec3 position,vec3 n) {
     if(!insideField(grid))return vec3(0.);
     ivec4 record=gridRecord(ivec3(grid));
     if(record.w!=0)return vec3(0.);
+    vec3 local=fract(grid);
+// @if layered_cards
+    ivec3 best=pointCard(record,local,n,true);
+    ivec2 card=best.xy;
+    int axis=best.z;
+// @else
     ivec2 card=gridCard(record);
     int axis=int(texelFetch(t50,card,0).w*255.+.5);
-    vec3 local=fract(grid);
+// @end
     ivec2 q=ivec2(step(vec2(.5),cardUV(local,axis)));
     ivec2 tap=card*2+q;
     vec4 surface=texelFetch(t52,tap,0);

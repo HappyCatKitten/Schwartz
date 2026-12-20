@@ -11,6 +11,8 @@ const root=fileURLToPath(new URL("../",import.meta.url));
 const args=process.argv.slice(2);
 const hardware=args.includes("--hardware"),timings=args.includes("--timings"),room=args.includes("--room");
 const guided=!args.includes("--unguided"),precise=args.includes("--precise-emission");
+const layered=args.includes("--layered-cards");
+if(layered&&!room)throw Error("--layered-cards needs the --room fixture");
 const images=args.includes("--images")?resolve(args[args.indexOf("--images")+1]):null;
 
 function build(dir){
@@ -19,9 +21,11 @@ function build(dir){
         command("cargo","run","--release","--example","card_room","--features","levels","--",dir);
         command("cargo","run","--release","--example","surface_cards","--features","radiance,surfaces,levels",
             "--",join(dir,"open.scw"),"-",join(dir,"open.bin"),"--center","0","1.875",".875",
-            "--dims","144","80","104","--pitch",".0625",...(precise?["--precise-emission"]:[]));
+            "--dims","144","80","104","--pitch",".0625",...(precise?["--precise-emission"]:[]),
+            ...(layered?["--secondary-cards","131072"]:[]));
     }
-    const modules="transport_links,card_occluders,profiling,render_graph,reflections"+(guided?",card_guides":"");
+    const modules="transport_links,card_occluders,profiling,render_graph,reflections"+
+        (guided?",card_guides":"")+(layered?",layered_cards":"");
     command(PYTHON||"python3","build.py","--modules",modules,...(room?["--level",join(dir,"open.scw")]:[]),
         "--sdk-only","--compact","--sdk",join(dir,"engine.mjs"));
 }
@@ -141,6 +145,10 @@ async function verify({hardware,guided,room,timings,capture,precise}){
             e.loadLevel(await file("/open.scw"));
             e.quality=2;
             cards=await file("/open.bin");
+            if(e.modules.includes("layered_cards")){
+                report.secondary=new DataView(cards.buffer,cards.byteOffset).getUint32(40,true);
+                check(report.secondary>0&&cards[7]===50,"Missing secondary capture");
+            }
             lamp=e.actors.find(a=>a[0]===42001);
         }else{
             e.actors=[];e.camera=[0,100,.25,0,0,60];e.quality=3;

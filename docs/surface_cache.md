@@ -6,7 +6,7 @@ Try [Lightwell](https://happycatkitten.github.io/Schwartz/#demo/lightwell). Turn
 
 ## Use it
 
-Add `surface_cache` to the game. It enables `indirect` and `radiance`. Add `reflections` for the separate glossy pass. The [cooker](card_cook.md) writes `SCCARDS1` captures from a level and an optional material table. Load a matching capture after loading the level.
+Add `surface_cache` to the game. It enables `indirect` and `radiance`. Add `reflections` for the separate glossy pass. The [cooker](card_cook.md) writes `SCCARDS1` captures from a level and an optional material table. For a second projection at corners or on the back of a wall, add [layered cards](layered_cards.md) and bake an SCCARDS2 capture. Load a matching capture after loading the level.
 
 ```js
 const response = await fetch("./cards.bin")
@@ -47,6 +47,6 @@ Press **R** in Lower Sector. **Screen probes** and **World rays** switch the two
 
 The optional [radiosity solver](radiosity.md) transfers light between the captured surfaces before the screen and world rays sample them. It runs in bounded slices on WebGPU, WebGL 2 and desktop OpenGL. Without that module the atlas contains direct lighting and emission.
 
-Lower Sector has 197,171 captured cells in a 60 × 30 × 60 m region, with 18,468,864 bytes of static GPU inputs. See [measurements for both profiles](../benchmarks/Surface/README.md). Light edits cost more than steady frames. The capture has finite extent and one projection per cell. Thin geometry and occluders smaller than a sample can leak light. Screen traces can see moving geometry. The optional [moving occluders](card_occluders.md) module adds up to eight opaque box actors to off-camera rays. Lightwell uses it for the sliding shutter. Arbitrary moving meshes still have no off-camera representation.
+Lower Sector has 197,171 captured cells in a 60 × 30 × 60 m region. The original single-projection capture used 18,468,864 bytes of static GPU inputs. The [layered capture](layered_cards.md) adds a second projection at 15,000 cells and uses 19,240,960 bytes. See [measurements for both profiles](../benchmarks/Surface/README.md). Light edits cost more than steady frames. The capture has finite extent and one projection per cell by default. Thin geometry and occluders smaller than a sample can leak light. Screen traces can see moving geometry. The optional [moving occluders](card_occluders.md) module adds up to eight opaque box actors to off-camera rays. Lightwell uses it for the sliding shutter. Arbitrary moving meshes still have no off-camera representation.
 
 The world pass stores diffuse light and emission. It cannot reproduce a chain of mirror reflections. The live scene may also have baked lighting and a CPU probe field. These estimates overlap and are tuned together. The test room isolates the GPU path so it can be checked without those other contributions.

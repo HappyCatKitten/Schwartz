@@ -15,6 +15,12 @@ fn cardShadow(start: vec3f, ray: vec3f, limit: f32) -> f32 {
         let record = cardRecord(vec3i(p));
         let local = fract(p);
         let leave = cardExit(local, ray, inv);
+// @if layered_cards
+        if record.z >= 128 {
+            let plane = rayCard(record, local, ray, leave, t, limit);
+            if plane.area > 0.07 { return 1.0 - smoothstep(0.07, 0.77, plane.area); }
+        } else
+// @end
         if record.w == 0 && t > 0.22 {
             let card = cardAddress(record);
             let axis = cardAxis(card);
@@ -90,7 +96,10 @@ fn unpackCardEmission(v: vec4f) -> vec3f {
     let card = at / 2;
     let base = textureLoad(cardBase, at, 0);
     if card.x + 512 * card.y >= i32(g.cardShape.w) || base.a == 0.0 { return vec4f(0); }
-    let address = vec4i(255.0 * textureLoad(cardIndex, card, 0) + 0.5);
+    var address = vec4i(255.0 * textureLoad(cardIndex, card, 0) + 0.5);
+// @if layered_cards
+    address.w &= 3;
+// @end
     let grid = vec3f(address.xyz) + cardPoint(at & vec2i(1), base.a, address.w);
     let p = grid / g.cardOrigin.w + g.cardOrigin.xyz;
     // The attachment is loaded. Preserve its previous value outside the
