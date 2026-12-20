@@ -1,0 +1,64 @@
+// Smoke-test the generated quality report locally or at its published URL.
+import {strict as assert} from 'node:assert';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {readFile} from 'node:fs/promises';
+
+const {chromium}=await import(process.env.SCHWARTZ_PLAYWRIGHT||'playwright');
+const source=process.argv[2]||'dist/site';
+const base=new URL('./',/^https?:/.test(source)?source.replace(/\/?$/,'/'):pathToFileURL(resolve(source)+'/'));
+const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--disable-gpu']});
+try {
+    for(const width of [1344,610,390,320]){
+        const p=await browser.newPage({viewport:{width,height:886}});
+        const errors=[];
+        const fit=async()=>assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0,'width '+width);
+        p.on('pageerror',e=>errors.push(e.message));
+        await p.goto(new URL('extras/quality.html#pair',base).href);
+        await p.waitForFunction(()=>document.querySelector('.compare-frame')?.getAttribute('aria-busy')==='false');
+        await p.evaluate(()=>document.fonts.ready);
+        await fit();
+        for(const view of ['Street','Bridge']){
+            await p.getByRole('button',{name:view,exact:true}).click();
+            await p.waitForFunction(title=>{
+                const img=document.getElementById('left'),right=document.getElementById('right');
+                return img.alt.startsWith(title)&&img.naturalWidth===1920&&right.naturalHeight===1080&&
+                       img.parentNode.getAttribute('aria-busy')==='false';
+            },view);
+            for(const percent of [0,100,50]){
+                await p.locator('button[data-split="'+percent+'"]').click();
+                assert.equal(await p.locator('.compare-frame input').inputValue(),String(percent));
+            }
+        }
+        await p.click('nav [href="#plan"]');
+        await p.click('#open');
+        assert.equal(await p.locator('.task:visible').count(),65);
+        await fit();
+        await p.click('#open');
+        for(const area of ['Lighting','Geometry','Materials','Pipeline','Test','']){
+            await p.click('button[data-tag="'+area+'"]');
+            assert.ok(await p.locator('details:visible').count()>0);
+        }
+        await p.fill('#q','9,312');
+        assert.equal(await p.locator('.task:visible').count(),1);
+        await p.fill('#q','missing-test-xyz');
+        await p.locator('#none button').click();
+        assert.equal(await p.locator('details:visible').count(),13);
+        for(const id of ['build','tests','evidence']){
+            await p.click('nav [href="#'+id+'"]');
+            await fit();
+            assert.ok(await p.isVisible('#'+id));
+        }
+        assert.ok(await p.locator('.compare:visible').count()>=19);
+        if(width===1344){
+            const save=p.waitForEvent('download');
+            await p.locator('header a[download]').click();
+            const file=await (await save).path();
+            const content=await readFile(file,'utf-8');
+            assert.equal(content.match(/^- \[[x ]\]/gm).length,65);
+        }
+        assert.deepEqual(errors,[]);
+        await p.close();
+        console.log('PASS',width,'two reference views, controls, checklist');
+    }
+}finally{await browser.close()}

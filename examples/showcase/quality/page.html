@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schwartz · Rendering quality plan</title>
+<style>
+@font-face{font-family:Head;src:url("@@HEAD@@") format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:Body;src:url("@@BODY@@") format("woff2");font-weight:200 800;font-display:swap}
+:root{color-scheme:dark;--bg:#0e1013;--line:#2c3037;--faint:#a7afba;--amber:#ff8250;--green:#87d8c3;--off:#f7f7f5;--dim:#1a1d23;--mono:ui-monospace,Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--off);font:500 15px/1.53 Body,Arial,sans-serif}
+[hidden]{display:none!important}
+h1,h2,h3,h4,p{margin:0}
+h1,h2,.logo{font:700 33px/1 Head,Impact,sans-serif;text-transform:uppercase}
+a,button,input{color:inherit;font:inherit}
+a{text-decoration:none}
+button{border:none;background:none;cursor:pointer;padding:0}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+a:hover,button:hover{color:var(--amber)}
+.wrap{width:min(1190px,90%);margin:auto}
+header{background:#0b0c0f}
+header .wrap,.tools,.logo,nav,.hero .wrap,.options,.head,.links,.compare,footer .wrap{display:flex;align-items:center}
+header .wrap,footer .wrap,.head,.options{justify-content:space-between}
+header .wrap{min-height:64px;gap:15px}
+.logo{gap:9px;font-size:23px;letter-spacing:1.55px}
+.logo svg{width:29px;height:29px}
+.tools,.links{font-size:13px;font-weight:700;gap:23px}
+.tools a{color:var(--off);border:1px solid #494d53;border-radius:6px;padding:8px 13px}
+.tools a:hover{color:var(--amber);border-color:var(--amber)}
+.hero{background:linear-gradient(90deg,rgba(8,10,14,.98) 0%,rgba(9,12,16,.91) 29%,rgba(12,13,16,.54) 54%,rgba(10,11,14,.12) 90%),linear-gradient(0deg,#0e1013a8,transparent 58%),url("@@COVER@@") center 51%/cover}
+.hero .wrap{min-height:272px;padding:35px 0 32px;position:relative}
+.eyebrow,.state,.code,.num,.stamp,.stats{font:500 12px/1.35 var(--mono);letter-spacing:1px}
+.eyebrow,.state,.stamp,.stats{text-transform:uppercase}
+.eyebrow{display:flex;gap:14px;align-items:center;color:#dfe0e5}
+.eyebrow b,.state.Next,.head b{color:var(--amber)}
+.eyebrow b{font-weight:600;letter-spacing:1.4px}
+.eyebrow span{border-left:1px solid #63666a;padding-left:13px}
+h1{font-size:clamp(50px,5.5vw,81px);margin:14px 0 16px;letter-spacing:-.7px;line-height:.98}
+.hero p{font-size:16px;line-height:1.5;max-width:570px;text-shadow:0 1px 5px #000;color:#e5e6e8}
+.stamp{position:absolute;bottom:27px;right:0;font-size:10px;color:#ececef;text-shadow:0 1px 4px #000}
+.nav{border-block:1px solid var(--line);background:#101216}
+nav{gap:32px}
+nav a{font-size:14px;display:flex;align-items:center;gap:8px;position:relative;font-weight:700;padding:17px 0;color:#b1b8c2}
+nav a[aria-current]{color:#fff}
+nav a[aria-current]::after{content:"";position:absolute;background:var(--amber);height:3px;bottom:-1px;left:0;right:0}
+nav span{font-size:11px;color:#ccd1dc;background:#252930;border-radius:4px;padding:1px 6px}
+main{padding:34px 0 50px;min-height:420px}
+.columns{display:grid;grid-template-columns:226px 1fr;gap:clamp(26px,4vw,70px)}
+aside{align-self:start;position:sticky;top:17px}
+input{width:100%;background:#15181e;border:1px solid #383e48;color:#f6f7fa;border-radius:6px;padding:11px 12px 11px 37px;font-size:14px}
+input::placeholder{color:#a7b0be}
+label{position:relative;display:block}
+label svg{position:absolute;width:18px;height:18px;left:12px;top:13px;color:var(--faint);fill:none;stroke:currentColor;stroke-width:1.65}
+.options{margin:27px 0 11px}
+.stats{color:var(--faint);font-size:11px}
+.filters{display:grid;gap:3px}
+.filters button{padding:10px 12px;border-radius:5px;text-align:left;font-size:14px;color:#c1c6ce;font-weight:650}
+.filters button[aria-pressed=true]{background:#302019;color:var(--amber)}
+.filters button:hover{background:#1d2126;color:#fff}
+.hint{border-top:1px solid var(--line);margin-top:22px;padding-top:18px;font-size:13px;line-height:1.65;color:var(--faint)}
+.head{gap:12px;margin:1px 0 10px}
+h2{font-size:34px}
+.head button,.clear{color:var(--amber);font-size:13px;font-weight:700}
+.intro{color:#c1c7d0;margin-bottom:25px;max-width:875px;line-height:1.67}
+#count{margin:19px 0 10px}
+.stage,.compare{border-top:1px solid var(--line)}
+.stage{scroll-margin:20px}
+.stage:last-child{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;list-style:none;padding:17px 2px;display:grid;align-items:center;gap:15px;grid-template-columns:37px 1fr auto 18px}
+summary::-webkit-details-marker{display:none}
+summary:hover h3,.stage[open] h3,.stage[open] .num{color:var(--amber)}
+.num{font-size:16px;color:#a6afbb}
+h3{font-size:18px;letter-spacing:-.25px;font-weight:750;line-height:1.3}
+small{display:block;color:var(--faint);font-size:13px;margin-top:3px}
+.state{color:#a7afba;font-size:10.5px;letter-spacing:.65px;padding-left:10px;display:flex;align-items:center;gap:7px}
+.state::before{content:"";width:6px;height:6px;background:currentColor;border-radius:50%}
+.state.Local{color:#98c4fe}
+.sign{position:relative;width:14px;height:14px}
+.sign:after,.sign:before{content:"";position:absolute;top:6px;left:0;height:1.5px;background:#d7dbe0;width:14px}
+.sign:after{transform:rotate(90deg)}
+details[open] .sign:after{display:none}
+.body{padding:0 16px 21px 54px}
+.intent{color:#d7dae0;line-height:1.66;margin:0 0 10px}
+.task{display:grid;gap:12px;grid-template-columns:49px 1fr;padding:18px 0;border-bottom:1px solid var(--line);font-size:14px;color:#ced3da;line-height:1.6;scroll-margin:10px}
+.code{color:var(--amber);letter-spacing:.25px;padding-top:4px;font-size:13px}
+h4{font-size:16px;color:#fff;margin-bottom:4px}
+.pass{color:#bdcdc9;margin-top:8px}
+.pass b{font-weight:750;color:var(--green);margin-right:5px}
+.links{gap:8px 18px;flex-wrap:wrap;margin-top:16px;color:#ff945e}
+.links a::after{content:" ↗";font-family:Arial,sans-serif}
+.system,.explain{display:grid;align-items:start;gap:34px;padding:24px 0;border-top:1px solid var(--line);grid-template-columns:clamp(175px,23%,270px) 1fr}
+.system img{width:100%;border-radius:5px;display:block}
+.system p,.explain p{max-width:835px;color:#ccd1d9;line-height:1.7}
+.system strong{color:var(--amber);font-size:14px;margin-right:5px}
+.system p{margin-top:9px;font-size:14px}
+article .pic:hover{outline:2px solid var(--amber)}
+.proofs{display:grid;grid-template-columns:1fr 1fr;column-gap:32px}
+.compare{gap:23px;padding:17px 0}
+i{font:17px/1 Arial,sans-serif;color:var(--amber);margin-left:auto}
+footer{padding:19px 0 28px;border-top:1px solid var(--line);color:var(--faint);font-size:12px}
+footer .wrap{gap:15px;flex-wrap:wrap}
+footer a{text-decoration:underline;text-underline-offset:3px}
+.titlebar{margin-bottom:13px}
+@media(max-width:850px){
+.wrap{width:92%}.hero .wrap{min-height:245px}.stamp{display:none}
+.columns{display:block}aside{position:static}.filters{display:flex;flex-wrap:wrap;gap:4px;margin:13px 0 22px}.filters button{padding:7px 10px;background:#1a1d22;font-size:13px}.hint,.options{display:none}nav{gap:24px}.stage .body{padding-left:12px}}
+@media(max-width:630px){
+header .wrap{min-height:56px}.logo{font-size:20px}.logo svg{width:25px;height:25px}.tools{gap:10px}.tools a{padding:6px 9px;font-size:12px}.tools button{display:none}
+.hero .wrap{padding:30px 0;min-height:220px}.hero p{font-size:14px;max-width:420px}.hero{background-position:center}.eyebrow{font-size:10.5px;gap:9px;letter-spacing:.2px}.eyebrow span{padding-left:9px}h1{font-size:clamp(35px,8.5vw,52px)}nav{justify-content:space-between;gap:8px}nav a{font-size:12px;padding:14px 0}nav span{display:none}
+main{padding-top:22px}h2{font-size:28px}.head button{font-size:12px}
+summary{gap:9px;grid-template-columns:23px 1fr 15px;grid-template-rows:auto auto;padding:15px 0;row-gap:7px}
+summary .num{grid-row:1/3;align-self:start;font-size:14px;margin-top:1px}.sign{grid-column:3;grid-row:1/3}.state{grid-column:2;grid-row:2;padding:0;font-size:10px}.stageheading{grid-column:2;grid-row:1}h3{font-size:16px}
+.stage .body{padding:1px 0 20px}.task{display:block}.task h4{margin-top:2px;font-size:15px}.code{font-size:12px}
+.system,.explain{grid-template-columns:1fr;gap:10px}.system img{max-height:160px;object-fit:cover}.system{gap:18px}.proofs{grid-template-columns:1fr}.intro,.intent,.explain p{font-size:14px}.links{font-size:12px}}
+@media print{
+:root{color-scheme:light;--bg:white;--off:black;--line:#ccc;--amber:#a33d15;--faint:#414141;--green:#194e45}
+body{background:white!important;color:#111;font-size:10pt}
+header,aside,.nav,button,footer,.stamp,.system img,.eyebrow{display:none!important}.hero{background:white}.hero .wrap{min-height:0;padding:16px 0}.hero p{text-shadow:none}.hero p,.stage .body p,.intro,.system p,.explain p,.task,.task h4,small,.state{color:#222}h1{font-size:36px}
+.columns,.system,.explain{display:block}.wrap{width:100%}.body{padding:0}.task,.explain,.compare{break-inside:avoid}
+h2,summary{break-after:avoid}.task{font-size:10pt;padding:8px 0}.sign{display:none}.stage h3{color:#111!important}.links{margin:6px 0}.panel{padding-top:18px}}
+@@STYLE@@
+</style></head>
+<body>
+<header><div class="wrap"><a class="logo" href="../index.html" target="_blank" rel="noopener">@@LOGO@@Schwartz</a>
+<div class="tools"><button id="print">Print plan</button><a download="Schwartz rendering checklist.md" href="@@MD@@">Save checklist ↓</a></div></div></header>
+<div class="hero"><div class="wrap"><div><div class="eyebrow"><b>Rendering roadmap</b><span>@@PROGRESS@@</span></div>
+<h1>Rendering quality</h1><p>@@LEDE@@</p></div>
+<div class="stamp">Lower Sector &nbsp; / &nbsp; Schwartz</div></div></div>
+<div class="nav"><nav class="wrap" aria-label="Report views"><a href="#plan" aria-current="page">Plan <span>13</span></a><a href="#pair">Reference</a><a href="#build">Systems</a><a href="#tests">Criteria</a><a href="#evidence">Upgrades <span>@@TOTAL@@</span></a></nav></div>
+<main class="wrap">
+<section class="panel" id="plan"><div class="columns"><aside>
+<label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg><input id="q" type="search" aria-label="Search tasks" placeholder="Search tasks"></label>
+<div class="options"><span class="stats">Filter by system</span><button class="clear" hidden>Clear</button></div>
+<div role="group" aria-label="Filter by system" class="filters">
+<button data-tag="" aria-pressed="true">All systems</button><button data-tag="Lighting" aria-pressed="false">Lumen · lighting</button>
+<button data-tag="Geometry" aria-pressed="false">Nanite · geometry</button>
+<button data-tag="Materials" aria-pressed="false">Shaders &amp; materials</button>
+<button data-tag="Pipeline" aria-pressed="false">Rendering pipeline</button>
+<button data-tag="Test" aria-pressed="false">Import &amp; testing</button></div>
+<p class="hint">Only checks with recorded evidence count as verified. Local work still needs integration or testing. These tasks vary in size.</p>
+</aside>
+<div><div class="head"><h2>Build order</h2><button id="open">Expand all +</button></div>
+<p class="intro">@@LATEST@@</p>
+<div class="stats" id="count" aria-live="polite">13 milestones · 65 tasks</div><div id="steps">@@LIST@@</div><p id="none" hidden>No matches. <button class="clear">Show the full plan</button></p></div>
+</div></section>
+@@COMPARE@@
+<section class="panel" id="build" hidden><h2 class="titlebar">What runs today</h2><p class="intro">Working examples establish that a technique runs. Matched real-time quality and speed against Unreal remain unmeasured.</p>@@NOW@@</section>
+<section class="panel" id="tests" hidden><h2 class="titlebar">What counts as a pass</h2><p class="intro">These are proposed criteria. Report visual quality, stability in motion and performance separately for every scene and device.</p>@@CRITERIA@@<h3>Epic technical references</h3><div class="links">@@LINKS@@</div></section>
+<section class="panel" id="evidence" hidden><h2 class="titlebar">@@TOTAL@@ comparisons · @@PAIRCOUNT@@ views</h2><p class="intro">Each pair shows an improvement within Schwartz. The earlier <a style="color:var(--amber)" target="_blank" rel="noopener" href="https://happycatkitten.github.io/Schwartz/#compare">Unreal reference views ↗</a> use different lighting and materials.</p><div class="proofs">@@PROOF@@</div></section>
+</main>
+<footer><div class="wrap"><p>Schwartz &nbsp; / &nbsp; Engine @@MAIN@@ &nbsp; · &nbsp; Pages @@PAGES@@</p><p>Baseline revisions &nbsp; · &nbsp; <a target="_blank" rel="noopener" href="https://happycatkitten.github.io/Schwartz/">Open showcase ↗</a></p></div></footer>
+
+<script>
+const one=s=>document.querySelector(s),all=s=>Array.from(document.querySelectorAll(s));
+const steps=all('.stage'),filters=all('[data-tag]'),q=one('#q'),openButton=one('#open');
+let tag='';
+function expandLabel(){
+ const any=steps.some(el=>!el.hidden&&!el.open);
+ openButton.textContent=any?'Expand all +':'Collapse all −';
+}
+function filter(){
+ const term=q.value.trim().toLowerCase(),terms=term.split(/\s+/);
+ const matches=node=>terms.every(t=>node.toLowerCase().includes(t));
+ let n=0,s=0;
+ for(const el of steps){
+  const area=!tag||el.dataset.areas.split(' ').includes(tag);
+  let group=el.querySelector('summary').textContent+' '+el.querySelector('.intent').textContent+' '+el.dataset.areas;
+  let found=0;
+  for(const task of el.querySelectorAll('.task')){
+   task.hidden=!(area&&matches(group+' '+task.textContent));
+   if(!task.hidden)found++;
+  }
+  el.hidden=!found;
+  el.open=Boolean(found&&term);
+  s+=+!el.hidden;n+=found;
+ }
+ one('#count').textContent=s+' milestone'+(s===1?'':'s')+' · '+n+' task'+(n===1?'':'s');
+ one('#none').hidden=!!n;
+ openButton.hidden=!n;
+ filters.forEach(el=>el.setAttribute('aria-pressed',el.dataset.tag===tag?'true':'false'));
+ one('.options .clear').hidden=!(tag||term);
+ expandLabel();
+}
+function reset(){tag='';q.value='';filter()}
+q.addEventListener('input',filter);
+filters.forEach(el=>el.onclick=()=>{tag=el.dataset.tag;filter()});
+all('.clear').forEach(el=>el.onclick=reset);
+openButton.onclick=()=>{let open=steps.some(el=>!el.hidden&&!el.open);steps.filter(el=>!el.hidden).forEach(el=>el.open=open);expandLabel()};
+steps.forEach(el=>el.ontoggle=expandLabel);
+const panels=all('.panel'),nav=all('nav a');
+function show(name){
+ let id=name.match(/^task-([0-9]{2})\.[1-5]$/);
+ if(id){
+   const el=document.getElementById(name);
+   if(el){
+     reset();el.closest('details').open=true;
+     requestAnimationFrame(()=>el.scrollIntoView({block:'center'}));
+     name='plan';
+   }
+ }
+ if(!panels.some(el=>el.id===name))name='plan';
+ panels.forEach(el=>el.hidden=el.id!==name);
+ nav.forEach(el=>{if(el.hash==='#'+name)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current')});
+}
+nav.forEach(el=>el.onclick=event=>{if(event.ctrlKey||event.metaKey||event.shiftKey)return;event.preventDefault();history.replaceState(null,'',el.hash);show(el.hash.slice(1))});
+window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+show(location.hash.slice(1));
+@@JS@@
+let restore=[];
+window.addEventListener('beforeprint',()=>{restore=all('.stage,.task,.panel,#none').map(el=>[el,el.hidden,el.open]);restore.forEach(([el])=>{el.hidden=el.id==='none';if(el.tagName==='DETAILS')el.open=true});one('#count').hidden=true});
+window.addEventListener('afterprint',()=>{restore.forEach(([el,h,o])=>{el.hidden=h;if(el.tagName==='DETAILS')el.open=o});one('#count').hidden=false;expandLabel()});
+one('#print').onclick=()=>window.print();
+</script></body></html>

@@ -1,0 +1,15 @@
+<section class="panel" id="pair" hidden>
+<div class="head"><h2>Lower Sector · 1080p</h2><a href="@@RUN@@" class="clear">Run scene ↗</a></div>
+<p class="intro">Standalone UnrealGame 5.9 High and Schwartz Full on WebGPU. The two cameras use the original lens and position. The lighting, exposure and surface shading still differ. These are visual references.</p>
+<div class="pair-choices" id="views"></div>
+<div class="compare-frame" data-split style="--cut:50%">
+<img id="right" alt=""><img id="left" alt="">
+<span id="caption-left"></span><span id="caption-right"></span>
+<div class="divider" aria-hidden="true"><b>↔</b></div>
+<input type="range" min="0" max="100" step="1" value="50" aria-label="Comparison split">
+</div>
+<div class="pair-choices" id="splits"><button data-split="100">Left</button><button data-split="50">Split</button><button data-split="0">Right</button></div>
+<p id="compare-note" class="intro"></p>
+<div class="links"><a href="https://github.com/HappyCatKitten/Schwartz/tree/main/benchmarks/Parity" target="_blank" rel="noopener">Measurements and reproduction</a><a href="https://michaelaltuna.com/lowersector" target="_blank" rel="noopener">Original CC0 scene · Michael Altuna</a></div>
+<p class="hint">WebP previews use the original frame dimensions. The measurements use the lossless captures. Neither renderer’s frame rate can be inferred from this slider.</p>
+</section>

@@ -1,0 +1,775 @@
+{
+  "groups": [
+    {
+      "number": "01",
+      "head": "Control the comparison",
+      "tags": [
+        "Test"
+      ],
+      "state": "Planned",
+      "scene": "Lower Sector",
+      "description": "Run the same city block through both real-time game renderers. Get a credible baseline before optimising any one effect.",
+      "files": [
+        "benchmarks/WebGPU/README.md",
+        "docs/unreal-conversion.md"
+      ],
+      "tasks": [
+        {
+          "id": "01.1",
+          "name": "Freeze the reference",
+          "action": "Pin the installed UE 5.9.0 build, map digest, Lumen mode, Nanite flags, shadows, anti-aliasing, quality, driver, browser and adapter.",
+          "test": "A saved manifest identifies every setting and flags features that fell back on the actual device."
+        },
+        {
+          "id": "01.2",
+          "name": "Match the inputs",
+          "action": "Export Street and Bridge cameras, lens, scale, lights, sun, sky, material values, exposure, grade and animation clock from MA_Mod03 via the toolkit.",
+          "test": "Flat-colour, depth and normal overlays line up. Static landmarks project within one pixel at 1080p or the shot is marked unmatched."
+        },
+        {
+          "id": "01.3",
+          "name": "Match the motion",
+          "action": "Record a 20-second path that turns a corner, passes railings, reveals a wet surface and switches a lamp. Include a cut and a fast return. Reserve a second path for validation.",
+          "test": "Both runtimes replay identical poses at known timestamps and report their camera matrices, seeds and resolution."
+        },
+        {
+          "id": "01.4",
+          "name": "Capture the full scene",
+          "action": "Budget scratch space for cooked assets. Launch a packaged Unreal game and a release Schwartz build. Keep separately labelled editor captures for diagnosis only.",
+          "test": "Both games render all passes on the same GPU. No missing shaders, blank views, debug overlays or pre-rendered plates."
+        },
+        {
+          "id": "01.5",
+          "name": "Establish the baseline",
+          "action": "Save lossless stills, synchronised motion, masks, colour calibration, per-pass costs and frame-time traces. Repeat each runtime against itself.",
+          "test": "A report locates the worst differences and separates scene mismatches, noise, rendering defects and presentation costs."
+        }
+      ]
+    },
+    {
+      "number": "02",
+      "head": "Preserve the original artwork",
+      "tags": [
+        "Test",
+        "Materials"
+      ],
+      "state": "Planned",
+      "scene": "Agent Toolkit",
+      "description": "A renderer cannot recover the author’s lighting or surface detail if conversion discarded it. Make every loss visible.",
+      "files": [
+        "docs/unreal-conversion.md",
+        "docs/agent-toolkit.md"
+      ],
+      "tasks": [
+        {
+          "id": "02.1",
+          "name": "Make conversion reproducible",
+          "action": "Finish opt-in content-only staging for trusted projects and map selection through the CLI and agent interface. Leave the source directory untouched.",
+          "test": "Two clean conversions give equivalent inventories and cooked geometry. Missing cells, plug-ins and ignored behaviours are explicit."
+        },
+        {
+          "id": "02.2",
+          "name": "Check geometry and terrain",
+          "action": "Integrate the mesh-section repair and terrain export. Verify winding, mirrored transforms, scale, instancing, pivots, UV seams, tangent signs and collision proxies.",
+          "test": "Recheck all 9,312 boat indices and 1,018,081 landscape samples. Add a mirrored, multi-material mesh and a seam test."
+        },
+        {
+          "id": "02.3",
+          "name": "Preserve material inputs",
+          "action": "Retain base colour, signed normal convention, roughness, metalness, occlusion, opacity, emissive intensity, masks, multiple UV sets and texture colour spaces.",
+          "test": "Material-ID and unlit contact sheets expose substitutions. No unexplained grey surface, lost decal or inverted normal remains in the benchmark."
+        },
+        {
+          "id": "02.4",
+          "name": "Preserve the shot",
+          "action": "Convert area-light dimensions, units, orientation, shadow flags, sky environment, fog and post-process volumes. Record asset provenance for publication.",
+          "test": "Every visible light and override has a mapping or a named exception. A neutral grey card reaches the intended exposure."
+        },
+        {
+          "id": "02.5",
+          "name": "Import OceanResearch as data",
+          "action": "Use L_Dev_Ocean. Carry the two wave definitions, buoyancy points, hull mass, damping, wake anchors, boat camera and six weather branches into an editable scene.",
+          "test": "One command regenerates matched inputs from the project. Reject missing or malformed values. Identify the behaviours reimplemented in Rust."
+        }
+      ]
+    },
+    {
+      "number": "03",
+      "head": "Build a material system",
+      "tags": [
+        "Materials"
+      ],
+      "state": "Planned",
+      "scene": "Dynamo and Lower Sector",
+      "description": "Get a wet street, dry concrete, worn paint, metal and glass to respond correctly under several lights.",
+      "files": [
+        "docs/surfaces_gpu.md",
+        "docs/surfaces.md"
+      ],
+      "tasks": [
+        {
+          "id": "03.1",
+          "name": "Integrate the graph compiler",
+          "action": "Review the local material graph prototype. Generate WGSL and GLSL from one validated graph with useful diagnostics and limits.",
+          "test": "The same Dynamo materials render on both backends. Cycles, invalid types, unsupported operations and runaway graphs fail with a node name."
+        },
+        {
+          "id": "03.2",
+          "name": "Translate materials consistently",
+          "action": "Map common texture, mask, blend, arithmetic, normal, UV and instance-parameter nodes. Bake compatible static expressions and identify dynamic gaps.",
+          "test": "Reimporting a material preserves overrides. The report lists each approximation with a thumbnail and source asset."
+        },
+        {
+          "id": "03.3",
+          "name": "Calibrate physical shading",
+          "action": "Test diffuse response, Fresnel, microfacet roughness, multiple scattering, energy balance, normal filtering and grazing reflections.",
+          "test": "A roughness and metalness sweep under calibrated illumination agrees with independent reference samples within declared tolerance."
+        },
+        {
+          "id": "03.4",
+          "name": "Add layered surfaces",
+          "action": "Support clear coat, anisotropy, detail normals, wet films, projection decals, dirt and height blends. Preserve derivatives and texture LOD at steep angles.",
+          "test": "Macro, middle-distance and moving shots retain detail without flickering, overbright seams or a uniform plastic finish."
+        },
+        {
+          "id": "03.5",
+          "name": "Ship only used variants",
+          "action": "Specialise shaders at cook time, cache pipeline descriptors, warm common combinations and strip unused code, bindings and textures.",
+          "test": "A cold run reports compile times and a warm tour has no new pipeline stalls. The small build passes its size and dependency checks."
+        }
+      ]
+    },
+    {
+      "number": "04",
+      "head": "Schedule the entire frame",
+      "tags": [
+        "Pipeline"
+      ],
+      "state": "Planned",
+      "scene": "Lower Sector and Lightwell",
+      "description": "Keep the renderer predictable when all the expensive features run together. Start timing each pass from the first milestone.",
+      "files": [
+        "docs/render_graph.md",
+        "benchmarks/Surface/transfers.md"
+      ],
+      "tasks": [
+        {
+          "id": "04.1",
+          "name": "Cover early passes",
+          "action": "Integrate the pending dependency work for geometry selection, shadow updates, surface lighting and uploads. Declare buffer and texture reads, writes and versions.",
+          "test": "Omitted producers, stale versions and conflicting writes fail in tests. Diagnostics can pin individual outputs without corruption."
+        },
+        {
+          "id": "04.2",
+          "name": "Respect resource lifetimes",
+          "action": "Pool compatible transient buffers and textures, retain history, and cull work with no consumer. Report peak allocations by pass.",
+          "test": "On and off runs agree pixel for pixel in deterministic fixtures, including camera cuts and glass. Report allocated bytes separately from measured device usage."
+        },
+        {
+          "id": "04.3",
+          "name": "Reduce submissions",
+          "action": "Test the local shadow batching change and retained geometry tables. Reuse unchanged draw data, dispatch lists and bindings.",
+          "test": "Reproduce the nine-to-one shadow pass case, then check CPU and GPU p95 times on a moving city route. Keep the faster correct path per device."
+        },
+        {
+          "id": "04.4",
+          "name": "Move work off the frame thread",
+          "action": "Stage decoding in workers, bound uploads and readbacks, and overlap independent jobs where the backend permits. Add asynchronous GPU timing when available.",
+          "test": "Slow transfers and GPU feedback do not block animation. Telemetry labels unavailable measurements and catches frame spikes."
+        },
+        {
+          "id": "04.5",
+          "name": "Guard the renderer",
+          "action": "Exercise resize, device loss, warm restart, memory pressure, format limits, missing optional features and browser fallback.",
+          "test": "Restore a valid scene or explain the fallback. No stale temporal data, corrupted targets or unexpected feature downloads."
+        }
+      ]
+    },
+    {
+      "number": "05",
+      "head": "Stream fine geometry across a scene",
+      "tags": [
+        "Geometry"
+      ],
+      "state": "Planned",
+      "scene": "Smuggler’s Cove",
+      "description": "Use the jetty as a control and the lagoon as the failure case. Extend the six-scan trial to complete sets of visible assets.",
+      "files": [
+        "docs/gpu_geometry.md",
+        "benchmarks/Hierarchy/README.md"
+      ],
+      "tasks": [
+        {
+          "id": "05.1",
+          "name": "Fix the worst shoreline view",
+          "action": "Isolate the lagoon difference by mesh, shadow and level transition. Compare the same camera at rest and in motion.",
+          "test": "Record changed-pixel maps, maximum errors, silhouette displacement and popping against the full mesh for all five existing views."
+        },
+        {
+          "id": "05.2",
+          "name": "Improve cluster construction",
+          "action": "Preserve borders and material discontinuities, quantise conservatively, simplify by projected error and improve fallback meshes for dense seams.",
+          "test": "No open cracks, inverted triangles or missing material regions during a continuous zoom. Respect the declared screen error bound."
+        },
+        {
+          "id": "05.3",
+          "name": "Keep visibility on the GPU",
+          "action": "Extend hierarchy traversal, instance culling, conservative depth tests, disocclusion recovery, compaction and indirect draws to a full route.",
+          "test": "Changing direction or teleporting never hides a visible object for a frame. A forced small cache always displays a valid parent."
+        },
+        {
+          "id": "05.4",
+          "name": "Align all views",
+          "action": "Share page budgets between camera, shadows, reflections and lighting captures. Keep important off-screen casters and reflection sources available.",
+          "test": "A roof remains visible in a mirror and casts the same shadow after leaving the main view. The camera never starves for pages."
+        },
+        {
+          "id": "05.5",
+          "name": "Choose the raster path by evidence",
+          "action": "Benchmark hardware rasterisation, visibility-buffer shading and compute for tiny triangles, including foliage overdraw and material evaluation.",
+          "test": "Enable compute only on workloads with an end-to-end benefit. Publish the crossover and verify the fallback on a second adapter."
+        }
+      ]
+    },
+    {
+      "number": "06",
+      "head": "Stream worlds and material detail",
+      "tags": [
+        "Geometry",
+        "Pipeline"
+      ],
+      "state": "Planned",
+      "scene": "Meridian and Cove",
+      "description": "Make the detail survive a fast journey, a cold cache and a constrained connection.",
+      "files": [
+        "docs/partition.md",
+        "docs/texture_stream.md"
+      ],
+      "tasks": [
+        {
+          "id": "06.1",
+          "name": "Coordinate the streaming budgets",
+          "action": "Give cells, geometry, material tiles, lighting and shadows priorities under one CPU, GPU and network budget. Keep coarse data resident.",
+          "test": "Record peaks and time to first useful frame. A constrained run remains complete with no out-of-budget growth."
+        },
+        {
+          "id": "06.2",
+          "name": "Stream complete materials",
+          "action": "Extend the single base-colour path to many materials and synchronised colour, normal, mask and emissive tiles. Support device-appropriate compression.",
+          "test": "A zoom across a sign, rough wall and wet road has no mismatched mips, tile seams or blank regions."
+        },
+        {
+          "id": "06.3",
+          "name": "Stream whole environments",
+          "action": "Link cell proxies, hierarchical distance levels, visibility, moving actor handoff, collisions and camera-relative coordinates.",
+          "test": "Cross cell boundaries, return from a distant point and verify continuous lighting, geometry and actor identity without jitter."
+        },
+        {
+          "id": "06.4",
+          "name": "Control delivery",
+          "action": "Prefetch ahead of the camera, cancel stale requests, retry missing ranges and validate offline bundles. Decode mesh and texture pages on workers.",
+          "test": "Simulated latency, a failed fetch and a camera reversal recover without holes, repeated request storms or a blocked render loop."
+        },
+        {
+          "id": "06.5",
+          "name": "Prove scale",
+          "action": "Increase unique content and visible instances in repeatable steps. Log source triangles, drawn detail, download volume, residency, traversal and worst frames.",
+          "test": "Publish a measured limit for each tier. A repeated prop stress test is labelled separately from a full district."
+        }
+      ]
+    },
+    {
+      "number": "07",
+      "head": "Light the scene and ground objects",
+      "tags": [
+        "Lighting",
+        "Materials"
+      ],
+      "state": "Planned",
+      "scene": "Sundial and Lower Sector",
+      "description": "Make hard sunlight, soft panels, brake lights and moving torches believable at the same time.",
+      "files": [
+        "docs/shadow_pages.md",
+        "docs/local_lighting.md"
+      ],
+      "tasks": [
+        {
+          "id": "07.1",
+          "name": "Scale direct lights",
+          "action": "Extend the current ranked list with clustered or tiled light assignment, overflow handling, artist falloff and photometric profiles.",
+          "test": "Drive past a dense row of active lights. A small nearby lamp never vanishes solely because another source enters the camera."
+        },
+        {
+          "id": "07.2",
+          "name": "Stabilise sun shadows",
+          "action": "Extend virtual shadow levels, receiver feedback, page retention, caster bounds and invalidation under sun and object motion.",
+          "test": "Compare thin railings and branches near and far, after cuts and at low sun. Track missed pages, shimmer and recovery time."
+        },
+        {
+          "id": "07.3",
+          "name": "Shadow local lights",
+          "action": "Add budgeted pages for point and spot lights and improve area-light visibility and contact-hardening penumbrae.",
+          "test": "A moving blocker under a panel casts a connected shadow with the expected widening. Multi-light tests stay within the page budget."
+        },
+        {
+          "id": "07.4",
+          "name": "Repair mixed lighting",
+          "action": "Integrate the pending fix for dynamic lights on baked surfaces. Keep baked, direct, emissive and bounced contributions separate.",
+          "test": "Switching a lamp on, moving it and switching it off changes only the correct surfaces. Returning to the original state restores the reference."
+        },
+        {
+          "id": "07.5",
+          "name": "Integrate contact shading",
+          "action": "Combine horizon occlusion, bent normals, contact shadows, foliage transmission and light bounce without multiplying darkness twice.",
+          "test": "Feet, tyres and a small prop touch the ground without a detached halo. Turning the camera exposes no persistent screen-edge smudge."
+        }
+      ]
+    },
+    {
+      "number": "08",
+      "head": "Make indirect light follow the world",
+      "tags": [
+        "Lighting"
+      ],
+      "state": "Planned",
+      "scene": "Lightwell and Lower Sector",
+      "description": "Keep the existing screen traces and multi-bounce solver. Replace their restricted world representation where it causes missed lighting.",
+      "files": [
+        "docs/layered_cards.md",
+        "docs/transport_links.md"
+      ],
+      "tasks": [
+        {
+          "id": "08.1",
+          "name": "Improve surface coverage",
+          "action": "Generate multiple material-aware views per object, allocate detail by projected importance and classify thin walls and emissive faces.",
+          "test": "Re-run Street, Bridge and the two-sided light test. Fewer missing samples must improve the intended final-lit regions without new leaks."
+        },
+        {
+          "id": "08.2",
+          "name": "Extend the lighting volume",
+          "action": "Stream near and far lighting regions around the camera. Update dirty surfaces incrementally with priority for new and visible areas.",
+          "test": "Walk beyond the original 60 × 30 × 60 m region, turn around and teleport. Log stale regions and time to recover."
+        },
+        {
+          "id": "08.3",
+          "name": "Trace off-screen geometry",
+          "action": "Test signed mesh distance fields plus a combined world field, or a compute acceleration structure for accurate triangle hits. Keep a cheap distance fallback.",
+          "test": "Rays through doorways, walls, rails and overlapping shapes agree with offline triangle intersections at declared error and cost."
+        },
+        {
+          "id": "08.4",
+          "name": "Support moving meshes",
+          "action": "Replace the eight opaque box limit with indexed rigid geometry, animated proxies and selective invalidation of surface data and cached ray hits.",
+          "test": "Open a door, move a vehicle and cross the light with a character. No lingering obstruction, colour trail or light through a closed wall."
+        },
+        {
+          "id": "08.5",
+          "name": "Reconstruct stable bounce lighting",
+          "action": "Improve adaptive placement, importance sampling, radiance reuse, spatial filtering and temporal rejection. Budget both initial solve and updates.",
+          "test": "Compare a moving emitter and sky change to an offline reference. Publish settling time, noise, leaks, worst outliers and cost of rebuilding invalid links."
+        }
+      ]
+    },
+    {
+      "number": "09",
+      "head": "Keep reflections and glass coherent",
+      "tags": [
+        "Lighting",
+        "Materials"
+      ],
+      "state": "Planned",
+      "scene": "Afterimage and rainy Lower Sector",
+      "description": "A reflected car should remain a car when it leaves the camera. Glass should retain thickness, tint and correct depth ordering.",
+      "files": [
+        "docs/hierarchical_reflections.md",
+        "docs/transmission.md"
+      ],
+      "tasks": [
+        {
+          "id": "09.1",
+          "name": "Hand off screen misses",
+          "action": "Track hit confidence and transition from fine screen rays to traced world surfaces, local probes and finally the sky.",
+          "test": "Watch a bright sign cross the screen boundary. The reflected source stays in place without popping or doubling."
+        },
+        {
+          "id": "09.2",
+          "name": "Shade accurate hits",
+          "action": "Sample material, local light, visibility and indirect contribution at the hit. Choose extra rays for close mirrors and use cheaper rough-cone filtering elsewhere.",
+          "test": "Moving and hidden lights affect mirror, brushed metal and wet asphalt correctly. Compare with a separately rendered mirror view."
+        },
+        {
+          "id": "09.3",
+          "name": "Denoise glossy motion",
+          "action": "Filter by hit distance, normal, material, roughness and motion. Reject history when reflected objects move independently.",
+          "test": "A moving clock, tail lights and highlights leave no persistent trails. Track ghost duration and the worst reflection crop."
+        },
+        {
+          "id": "09.4",
+          "name": "Handle layered transmission",
+          "action": "Improve depth sorting, absorption, thickness, refraction, transparent shadows, frosted glass and overlapping panes beyond the present four groups.",
+          "test": "A camera crosses stacked, tinted and intersecting panes without lost layers, black borders or a wrong foreground sample."
+        },
+        {
+          "id": "09.5",
+          "name": "Choose high-end tracing separately",
+          "action": "Evaluate native hardware rays only where supported and justified by remaining mirror or dynamic-scene failures. Keep browser software tracing as its own target.",
+          "test": "Record whether the extra path is warranted. A native result cannot count as a browser pass."
+        }
+      ]
+    },
+    {
+      "number": "10",
+      "head": "Preserve detail in motion",
+      "tags": [
+        "Pipeline",
+        "Materials"
+      ],
+      "state": "Planned",
+      "scene": "Slipstream and Lower Sector",
+      "description": "Judge how detail holds together over time, including freshly revealed pixels. A single still hides the most distracting failures.",
+      "files": [
+        "docs/upscale.md",
+        "benchmarks/Temporal/README.md"
+      ],
+      "tasks": [
+        {
+          "id": "10.1",
+          "name": "Complete motion vectors",
+          "action": "Cover skinned meshes, foliage, ocean displacement, moving material coordinates and instanced geometry. Carry stable identities across stream changes.",
+          "test": "Compare per-pixel velocity against projected positions. Check leaves, limbs, spokes, foam and a newly visible wall."
+        },
+        {
+          "id": "10.2",
+          "name": "Reject unreliable history",
+          "action": "Add transparency and emissive masks, depth and motion checks, disocclusion filling and neighbourhood clamping. Reset local history on material and page changes.",
+          "test": "Reduce the known uncovered-wheel error against the spatial control. No stale lamp, rain or cut frame survives the change."
+        },
+        {
+          "id": "10.3",
+          "name": "Reconstruct at lower scales",
+          "action": "Tune jitter, subpixel weighting, specular filtering, thin edges, sharpening and dynamic resolution. Test 50%, 67%, 75% and 100% input.",
+          "test": "Compare stills and moving clips against a high-sample reference at equal output size. Report shimmer, ghosting and fine text separately."
+        },
+        {
+          "id": "10.4",
+          "name": "Calibrate colour and exposure",
+          "action": "Align linear colour, white balance, tone curve, adaptation, bloom and highlight roll-off. Keep fixed exposure and an identical display transform for the diagnostic pass.",
+          "test": "Grey and colour charts match within recorded tolerance. Interior-to-exterior motion recovers naturally without clipped neon or an exposure pulse."
+        },
+        {
+          "id": "10.5",
+          "name": "Add optical effects selectively",
+          "action": "Verify depth of field, bokeh, motion blur, glare and HDR output where supported. Expose a neutral mode and cost per effect.",
+          "test": "Small lights, glass and foreground silhouettes hold up during a focus pull. Always keep an ungraded, unblurred diagnostic pair."
+        }
+      ]
+    },
+    {
+      "number": "11",
+      "head": "Turn weather into a full-scene test",
+      "tags": [
+        "Materials",
+        "Lighting"
+      ],
+      "state": "Planned",
+      "scene": "OceanResearch",
+      "description": "Finish this first external project through the toolkit. Keep City Sample, Valley of the Ancient and Froxel Lighting queued.",
+      "files": [
+        "docs/weather.md",
+        "docs/air_and_foliage.md"
+      ],
+      "tasks": [
+        {
+          "id": "11.1",
+          "name": "Integrate water and buoyancy",
+          "action": "Validate the integrated local swell and hull prototypes against the source scene. Use the imported wave parameters, six support points and camera. Use one clock for physics and displaced vertices.",
+          "test": "CPU and shader heights, normals and phase agree at fixed samples. The boat floats and pitches in calm and rough seas and respects the island."
+        },
+        {
+          "id": "11.2",
+          "name": "Finish the water surface",
+          "action": "Add depth-dependent absorption, refraction, reflected sky and boat, shoreline contact, crest foam, trailing wake, spray and rain impacts.",
+          "test": "Inspect the bow, stern, horizon and waterline through a turn. Foam travels with the water and the wake curves and decays behind the boat."
+        },
+        {
+          "id": "11.3",
+          "name": "Light the air",
+          "action": "Connect the cloud and storm work. Add height-dependent scattering, local fog volumes, shadowed light shafts and temporally stable volumetric lighting.",
+          "test": "A lamp, the sun and a moving blocker affect fog and water consistently. Record cloud and volume cost and history recovery."
+        },
+        {
+          "id": "11.4",
+          "name": "Reproduce all weather states",
+          "action": "Read the six source presets, transitions and wave multipliers. Coordinate rain, wetness, wind, lightning, shelter and particle contacts. Include reduced-flash controls.",
+          "test": "Replay clear, cloudy, fog, rain, storm and heavy storm plus interrupted transitions. No stale reflection after a flash or rain falling through shelter."
+        },
+        {
+          "id": "11.5",
+          "name": "Prove the import",
+          "action": "Package a camera tour and free inspection with weather switches. Compare the first toolkit pass, the finished version and a matched source run when available.",
+          "test": "Rebuild from clean inputs. Verify boat and terrain provenance, document behaviour differences and publish only permitted content."
+        }
+      ]
+    },
+    {
+      "number": "12",
+      "head": "Render living scenes",
+      "tags": [
+        "Materials",
+        "Geometry"
+      ],
+      "state": "Planned",
+      "scene": "Namaqualand and an animated test",
+      "description": "Add the subjects missing from architecture and prop tests before making a general claim about game graphics.",
+      "files": [
+        "docs/air_and_foliage.md",
+        "docs/animation.md"
+      ],
+      "tasks": [
+        {
+          "id": "12.1",
+          "name": "Improve dense vegetation",
+          "action": "Combine alpha coverage, leaf transmission, wind, distance transitions, overdraw control and shadow motion.",
+          "test": "Fly from a single backlit leaf to a canopy. No disappearing silhouettes, crawling highlights or frozen shadows."
+        },
+        {
+          "id": "12.2",
+          "name": "Refine terrain",
+          "action": "Join streamed terrain, high-frequency displacement, material blending, rocks, decals and contact detail.",
+          "test": "Inspect the ground from walking height and above. No floating props, texture repetition at the test scale or cracks between levels."
+        },
+        {
+          "id": "12.3",
+          "name": "Animate on the GPU",
+          "action": "Extend skinned rendering with morph targets, accurate bounds, previous poses, tangents and coherent shadow and lighting proxies.",
+          "test": "A moving close-up and a repeated-character scene follow the CPU reference pose with stable shading, motion vectors and culling."
+        },
+        {
+          "id": "12.4",
+          "name": "Validate organic materials",
+          "action": "Evaluate skin scattering, eyes, hair, cloth, fuzz and two-sided materials on a licensed reference subject under varying light.",
+          "test": "Review close-ups in neutral, backlit and coloured lighting. Do not extrapolate results from a metal or stone test to people."
+        },
+        {
+          "id": "12.5",
+          "name": "Combine moving effects",
+          "action": "Add depth-aware GPU particles, soft intersections, sorting or order-independent blending, lit smoke, sparks and collision response.",
+          "test": "Moving particles cross glass, fog and shadows without hard depth cuts, reorder flashes or uncontrolled overdraw."
+        }
+      ]
+    },
+    {
+      "number": "13",
+      "head": "Qualify a release and publish the evidence",
+      "tags": [
+        "Test",
+        "Pipeline"
+      ],
+      "state": "Planned",
+      "scene": "All target scenes",
+      "description": "Report the quality tier that passed, where it passed and where it failed. Repeat these checks as each milestone lands.",
+      "files": [
+        "benchmarks/WebGPU/README.md",
+        "docs/budgets.md"
+      ],
+      "tasks": [
+        {
+          "id": "13.1",
+          "name": "Test the full stack",
+          "action": "Run the chosen modules together on a city at day and night, coastline, foliage, interior, wet vehicle, ocean and animated scene. Include held-out cameras.",
+          "test": "Each scene has an explicit supported, limited, failed or untested result per backend. No strongest-shot-only summary."
+        },
+        {
+          "id": "13.2",
+          "name": "Review blind comparisons",
+          "action": "Randomise identical-size A/B clips, include ties and collect defect reports. Combine blinded review with error maps and worst-frame inspection.",
+          "test": "Apply a predeclared non-inferiority margin and uncertainty per scene family. Mark too few observations inconclusive and keep any repeatable major defect open."
+        },
+        {
+          "id": "13.3",
+          "name": "Measure sustained performance",
+          "action": "Run cold and warm replays, interactive travel and a long soak on integrated and discrete GPUs. Collect CPU, GPU, presented frame times, memory, load and traffic.",
+          "test": "Publish median, p95, p99, missed refreshes, worst hitch and peaks. Note the exact browser and native support matrix and any unavailable metrics."
+        },
+        {
+          "id": "13.4",
+          "name": "Protect regressions",
+          "action": "Save representative raw frames, motion clips, manifests and timing limits. Run deterministic tests on every change and hardware comparisons for releases.",
+          "test": "A deliberate bad shader, missing asset, streaming hole and timing regression each trip the expected check. Small optional builds still pass."
+        },
+        {
+          "id": "13.5",
+          "name": "Close only verified items",
+          "action": "Refresh the tracker with commit, test, before/after, measured trade-off, unresolved limitations and a live Pages link. Maintain offline builds and the import recipe.",
+          "test": "Verify the deployed URL, controls and fallback. Separate Schwartz improvements, Unreal comparisons and speed claims in every report."
+        }
+      ]
+    }
+  ],
+  "systems": [
+    [
+      "Lighting",
+      "Lightwell and Lower Sector",
+      "lightwell",
+      19,
+      "docs/layered_cards.md",
+      "Screen traces, off-screen surfaces, up to four extra diffuse bounces, moving lamps and hierarchical reflections work in selected scenes.",
+      "The city capture spans 60 × 30 × 60 m. Movable blockers are limited to eight opaque boxes. General moving geometry, long-range tracing and mirror detail remain open.",
+      "Lower Sector’s Street view at 768 × 432 had 69,362 missing diagnostic pixels. An extra 15,000 projections reduced that to 56,538. This measures surface coverage. It cannot establish visual quality."
+    ],
+    [
+      "Geometry",
+      "Smuggler’s Cove",
+      "smugglers-cove",
+      17,
+      "benchmarks/Hierarchy/README.md",
+      "Hierarchical clusters, compressed pages, fallbacks and optional GPU visibility and draw selection work. Cove streams four rock meshes and two sand patches.",
+      "Extend it to a whole route with consistent shadow and reflection detail. The compute path for tiny triangles has sometimes been slower.",
+      "At 1080p the settled stream differed from Schwartz Full in 83 pixels at the jetty and 36,389 at the lagoon. This check used CPU requests and a WebGPU renderer."
+    ],
+    [
+      "Materials",
+      "Lower Sector",
+      "lower-sector",
+      18,
+      "docs/rendering.md",
+      "WGSL and GLSL cover textured surfaces, decals, glass, soft shadows, contact shading, vegetation and camera effects.",
+      "A small graph compiler and Dynamo test are local. General material import, complex shading models, precise motion and predictable compilation need work.",
+      "The contact shading and layered-capture examples compare two Schwartz settings. Use the reference tab to inspect a separate game running the original scene."
+    ],
+    [
+      "Pipeline",
+      "Dyson Sphere and Lower Sector",
+      "dyson-sphere",
+      16,
+      "benchmarks/Surface/transfers.md",
+      "WebGPU and WebGL 2 run five tours. WebGPU can cull work, validate pass dependencies and reuse temporary textures.",
+      "Earlier geometry, shadow and lighting passes need integration. Shadow batching and retained geometry tables have local prototypes. Mobile and other GPUs need separate validation.",
+      "In the Lower Sector daylight test, reuse saved 8,553,600 nominal target bytes with identical output. Timings showed no clear speed gain."
+    ]
+  ],
+  "rules": [
+    [
+      "Reference",
+      "Start with Unreal Engine 5.9.0, High scalability and software Lumen on a compatible desktop GPU. Record what actually ran, including Nanite on eligible meshes. Treat Epic settings and hardware tracing as separate comparisons. Use the same authored content in each engine."
+    ],
+    [
+      "Two kinds of comparison",
+      "First use an identical internal resolution, output, pose, light state, physical exposure and neutral display transform. Then enable each renderer’s normal finishing and reconstruction at the same output and time budget. Preserve both result sets."
+    ],
+    [
+      "Test scenes",
+      "Begin with Lower Sector Street and Bridge. Add Smuggler’s Cove, Namaqualand and OceanResearch, then a moving vehicle, a room and an animated character with shared source assets. Lightwell, Sundial and Dyson Sphere are diagnostic fixtures until a corresponding Unreal scene exists."
+    ],
+    [
+      "Visual decision",
+      "Use colour, depth, normals, silhouettes, reflection masks and reprojected frame differences to find errors. Review the worst frames at normal speed and in slow motion. Any repeatable major leak, ghost, hole, missing material or popping object keeps the affected scene open."
+    ],
+    [
+      "Blind review",
+      "The proposed review hides the engine names, randomises sides, allows ties and counts each tie as half a win for each. Target a lower 95% confidence bound of at least 45% for Schwartz’s tie-adjusted preference. Resample by viewer and clip, never by pixel or frame. Pre-register the margin and sample size before showing held-out clips. Mark underpowered or ambiguous results inconclusive."
+    ],
+    [
+      "Performance",
+      "Proposed primary tier is 1920 × 1080 output at 60 fps on a named desktop adapter. Target p95 frame time ≤16.67 ms and p99 ≤20 ms across at least three warm replays, with no recurring >50 ms stall. Also report actual presented cadence and missed refreshes. Report a 30 fps tier separately. No current benchmark proves these targets."
+    ],
+    [
+      "Efficiency",
+      "Run release builds on the same machine, power mode and driver. Alternate engine order. Separate cold loading, shader creation, steady state and streaming. Measure CPU, GPU, memory, downloads and hitches. Claim a speed advantage only at comparable quality and with repeatable evidence beyond run-to-run variation."
+    ],
+    [
+      "Publication",
+      "Attach the input manifest, compared builds, original lossless frames, synchronised clip, worst crop and timing data to each change. Keep a Schwartz before/after separate from a matched Unreal comparison. Record a commit and an accessible proof link before marking the item verified."
+    ]
+  ],
+  "titles": {
+    "Lighting": "Lumen · lighting and reflections",
+    "Geometry": "Nanite · geometry",
+    "Materials": "GPU shaders and materials",
+    "Pipeline": "Rendering pipeline",
+    "Test": "Import and testing"
+  },
+  "refs": {
+    "Lighting": [
+      "Lumen",
+      "lumen-technical-details-in-unreal-engine"
+    ],
+    "Geometry": [
+      "Nanite",
+      "nanite-virtualized-geometry-in-unreal-engine"
+    ],
+    "Materials": [
+      "Shader development",
+      "shader-development-in-unreal-engine"
+    ],
+    "Pipeline": [
+      "Render dependency graph",
+      "render-dependency-graph-in-unreal-engine"
+    ],
+    "Shadows": [
+      "Virtual shadow maps",
+      "virtual-shadow-maps-in-unreal-engine"
+    ],
+    "Motion": [
+      "Temporal super resolution",
+      "temporal-super-resolution-in-unreal-engine"
+    ],
+    "Budget": [
+      "Lumen performance",
+      "lumen-performance-guide-for-unreal-engine"
+    ],
+    "PBR": [
+      "Physical materials",
+      "physically-based-materials-in-unreal-engine"
+    ],
+    "Air": [
+      "Volumetric fog",
+      "volumetric-fog-in-unreal-engine"
+    ]
+  },
+  "labels": {
+    "1": [
+      "Budget"
+    ],
+    "2": [
+      "PBR"
+    ],
+    "3": [
+      "Materials",
+      "PBR"
+    ],
+    "4": [
+      "Pipeline"
+    ],
+    "5": [
+      "Geometry"
+    ],
+    "6": [
+      "Geometry"
+    ],
+    "7": [
+      "Shadows"
+    ],
+    "8": [
+      "Lighting"
+    ],
+    "9": [
+      "Lighting"
+    ],
+    "10": [
+      "Motion"
+    ],
+    "11": [
+      "Air"
+    ],
+    "12": [
+      "PBR"
+    ],
+    "13": [
+      "Budget"
+    ]
+  },
+  "main": "41b94abb43ad3d5be9363a86466685f4b800d74e",
+  "page": "71178c751b223da49686722e105612d8d1b1028e"
+}

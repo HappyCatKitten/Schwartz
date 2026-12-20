@@ -1,5 +1,7 @@
 # Schwartz rendering guide
 
+[Rendering quality report](https://happycatkitten.github.io/Schwartz/extras/quality.html) · [Packaged UnrealGame and Schwartz frames](https://happycatkitten.github.io/Schwartz/extras/quality.html#pair) · [Input and camera checks](../benchmarks/Parity/README.md)
+
 Schwartz implements these rendering techniques in Rust, WebAssembly, GLSL and WGSL. The browser players run locally. A build can include only the [modules](modules.md) it uses. The comparisons below describe specific tested capabilities. Overall visual quality, scalability and speed relative to Unreal Engine remain unmeasured.
 
 | Area | Try it in a browser | Start reading |
@@ -52,5 +54,5 @@ The compiler validates the version of each target required by a pass. It can ski
 - [Matched before and after frames](https://happycatkitten.github.io/Schwartz/#upgrades/1) change individual features in Schwartz.
 - [Lower Sector trials](../benchmarks/Surface/transfers.md) measure the cost of additional light bounces, reuse of ray hits and temporary render targets across two quality profiles.
 - [Browser benchmarks](../benchmarks/WebGPU/README.md) compare WebGPU with WebGL 2 on the same scenes. Results vary by tour, resolution and device.
-- [Unreal reference views](https://happycatkitten.github.io/Schwartz/#compare) use converted geometry with different materials, exposure and lighting. They are visual references. There is no matched cross-engine frame-time benchmark here.
+- [Compare the two packaged reference views](https://happycatkitten.github.io/Schwartz/extras/quality.html#pair) with the browser player. Both cameras align. Materials, exposure and lighting still differ, and these images cannot establish frame time. The [earlier editor captures](https://happycatkitten.github.io/Schwartz/#compare) have separate settings.
 - The [conversion guide](unreal-conversion.md) explains how artwork and level data enter the engine. A converted level uses Schwartz's renderer and assets cooked for it.

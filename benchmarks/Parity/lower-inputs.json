@@ -1,0 +1,2499 @@
+{
+  "camera_size": [
+    1920,
+    1080
+  ],
+  "cameras": {
+    "bridge": {
+      "logged_pose": {
+        "horizontal_fov_deg": 87.467567,
+        "position_cm": [
+          -1423.392674,
+          3065.319671,
+          1406.449879
+        ],
+        "rotation_deg": [
+          -13.0,
+          -64.399959,
+          0.0
+        ]
+      },
+      "player_query": "?camera=2&light=day",
+      "projection": {
+        "in_frustum_vertices": 223469,
+        "landmarks": [
+          {
+            "actor": "StaticMeshActor_1123",
+            "cooked_px": [
+              115.74293121298378,
+              1.3155380114921602
+            ],
+            "depth_cm": 716.2510420554954,
+            "mesh": "Apartments01_wall",
+            "schwartz_m": [
+              -16.27958518266678,
+              16.199999809265137,
+              20.975305557250977
+            ],
+            "source_px": [
+              115.74286340848435,
+              1.3154568353140987
+            ],
+            "ue_cm": [
+              -1627.9584992927005,
+              2097.5305271126235,
+              1620.0
+            ],
+            "vertex": 3
+          },
+          {
+            "actor": "StaticMeshActor_508",
+            "cooked_px": [
+              956.6271471131605,
+              350.2853201289435
+            ],
+            "depth_cm": 3757.1491046282104,
+            "mesh": "CableTower01",
+            "schwartz_m": [
+              2.160697251558304,
+              12.53441372513771,
+              -3.8572511672973633
+            ],
+            "source_px": [
+              956.6271272314233,
+              350.2852926298523
+            ],
+            "ue_cm": [
+              216.06973344234714,
+              -385.7251112789289,
+              1253.4413717901696
+            ],
+            "vertex": 420
+          },
+          {
+            "actor": "StaticMeshActor_196",
+            "cooked_px": [
+              1422.6137578639111,
+              358.60699551650754
+            ],
+            "depth_cm": 1976.2058957452155,
+            "mesh": "Railing01",
+            "schwartz_m": [
+              2.6501999273896217,
+              13.100000381469727,
+              16.5
+            ],
+            "source_px": [
+              1422.6137766596798,
+              358.60698367268844
+            ],
+            "ue_cm": [
+              265.02000227570534,
+              1650.0,
+              1310.0
+            ],
+            "vertex": 157
+          },
+          {
+            "actor": "StaticMeshActor_210",
+            "cooked_px": [
+              1835.750774169117,
+              212.87002736174242
+            ],
+            "depth_cm": 1224.7169216744414,
+            "mesh": "Railing01",
+            "schwartz_m": [
+              0.9501999989151955,
+              15.199999809265137,
+              23.699999809265137
+            ],
+            "source_px": [
+              1835.7508570865266,
+              212.86995924570334
+            ],
+            "ue_cm": [
+              95.02000227570534,
+              2370.0000190734863,
+              1520.0
+            ],
+            "vertex": 1
+          },
+          {
+            "actor": "StaticMeshActor_482",
+            "cooked_px": [
+              2.4786112209557003,
+              626.7382643786008
+            ],
+            "depth_cm": 451.17123720294285,
+            "mesh": "Girder",
+            "schwartz_m": [
+              -16.255128812702587,
+              12.66956770812498,
+              24.907475312405833
+            ],
+            "source_px": [
+              2.4787856915167548,
+              626.7380966931759
+            ],
+            "ue_cm": [
+              -1625.5128041247551,
+              2490.747453521077,
+              1266.9567994227275
+            ],
+            "vertex": 21
+          },
+          {
+            "actor": "StaticMeshActor_33",
+            "cooked_px": [
+              501.57006521470106,
+              715.5744293358719
+            ],
+            "depth_cm": 1196.956940786124,
+            "mesh": "Cables_Large",
+            "schwartz_m": [
+              -14.329956370729464,
+              9.3311767578125,
+              18.197289164818923
+            ],
+            "source_px": [
+              501.5699918063112,
+              715.5744738267244
+            ],
+            "ue_cm": [
+              -1432.9956432782483,
+              1819.7290163653925,
+              933.1176567077637
+            ],
+            "vertex": 477
+          },
+          {
+            "actor": "StaticMeshActor_63",
+            "cooked_px": [
+              1439.5185182118403,
+              559.9780744144609
+            ],
+            "depth_cm": 1703.8754524413966,
+            "mesh": "Apartment01_balcony",
+            "schwartz_m": [
+              0.24999976158142045,
+              9.901059091091156,
+              19.268118381500244
+            ],
+            "source_px": [
+              1439.5185361707975,
+              559.9780497075104
+            ],
+            "ue_cm": [
+              24.99997615814206,
+              1926.8118381500244,
+              990.1059281826019
+            ],
+            "vertex": 210
+          },
+          {
+            "actor": "StaticMeshActor_198",
+            "cooked_px": [
+              1891.7081772830772,
+              544.2092325158684
+            ],
+            "depth_cm": 1207.0016547499235,
+            "mesh": "Railing01",
+            "schwartz_m": [
+              0.9501999989151955,
+              11.300000190734863,
+              24.899999618530273
+            ],
+            "source_px": [
+              1891.7082602022997,
+              544.2092328614361
+            ],
+            "ue_cm": [
+              95.02000227570534,
+              2490.0,
+              1130.0
+            ],
+            "vertex": 157
+          },
+          {
+            "actor": "StaticMeshActor_482",
+            "cooked_px": [
+              6.804607972098675,
+              733.7318934811098
+            ],
+            "depth_cm": 451.3669091335141,
+            "mesh": "Girder",
+            "schwartz_m": [
+              -16.285237144823817,
+              12.199999809265137,
+              25.01103194326535
+            ],
+            "source_px": [
+              6.8047833070051835,
+              733.7317087131655
+            ],
+            "ue_cm": [
+              -1628.5236369753973,
+              2501.103116712127,
+              1220.0000095367432
+            ],
+            "vertex": 164
+          },
+          {
+            "actor": "StaticMeshActor_33",
+            "cooked_px": [
+              504.9051190909992,
+              741.4326253765789
+            ],
+            "depth_cm": 1201.820022684818,
+            "mesh": "Cables_Large",
+            "schwartz_m": [
+              -14.324426203798923,
+              9.010167121887207,
+              18.22677404752325
+            ],
+            "source_px": [
+              504.90504639763424,
+              741.4326738600962
+            ],
+            "ue_cm": [
+              -1432.442626565165,
+              1822.6775046320686,
+              901.0166931152344
+            ],
+            "vertex": 316
+          },
+          {
+            "actor": "StaticMeshActor_835",
+            "cooked_px": [
+              1420.2802535010692,
+              1078.9329505699563
+            ],
+            "depth_cm": 1481.5071284355417,
+            "mesh": "Bottington",
+            "schwartz_m": [
+              -2.64119130363436,
+              2.978482246398926,
+              22.185661646029168
+            ],
+            "source_px": [
+              1420.2802205811024,
+              1078.932945785034
+            ],
+            "ue_cm": [
+              -264.1191341468911,
+              2218.5660859589166,
+              297.8482246398926
+            ],
+            "vertex": 3210
+          },
+          {
+            "actor": "StaticMeshActor_1184",
+            "cooked_px": [
+              1917.4793615559156,
+              975.5168817830499
+            ],
+            "depth_cm": 269.0386053930674,
+            "mesh": "Tower8x",
+            "schwartz_m": [
+              -10.899499792605639,
+              12.321481405518675,
+              29.63528347015381
+            ],
+            "source_px": [
+              1917.4794235129873,
+              975.516852014742
+            ],
+            "ue_cm": [
+              -1089.9500038454455,
+              2963.528385039457,
+              1232.1481596253539
+            ],
+            "vertex": 135
+          }
+        ],
+        "max_error_against_logged_pose_px": 0.0002409949009657703,
+        "max_error_px": 0.0002547185165168833,
+        "passed": true,
+        "pixel_tolerance": 1
+      },
+      "schwartz": [
+        -14.233926743494065,
+        14.064498788998051,
+        30.653196710699348,
+        0.4468050041320635,
+        -0.22689281024884367,
+        56.57575641747414
+      ],
+      "schwartz_m_to_pixel": [
+        [
+          1309.0676140595779,
+          -215.95301628112793,
+          -410.0152620626174,
+          34238.72184804185
+        ],
+        [
+          129.8180000669307,
+          -1099.1538982083837,
+          -270.95056612609017,
+          25612.36960106331
+        ],
+        [
+          0.4210120439529419,
+          -0.22495105862617493,
+          -0.8787183165550232,
+          36.092003601496685
+        ]
+      ],
+      "ue": {
+        "actor": "CineCameraActor_0",
+        "aperture": 2.799999952316284,
+        "filmback_mm": [
+          23.760000228881836,
+          13.364999771118164
+        ],
+        "focus_cm": 100000.0,
+        "horizontal_fov_deg": 87.46756744384766,
+        "lens_mm": 12.417041778564453,
+        "position_cm": [
+          -1423.3926743494064,
+          3065.319671069935,
+          1406.449878899805
+        ],
+        "quaternion_xyzw": [
+          0.06032327469922093,
+          0.09579181060685346,
+          -0.5294505694049687,
+          0.8407539034146542
+        ],
+        "rotation_deg": [
+          -13.000000429121386,
+          -64.39995899790746,
+          8.333053265434414e-13
+        ]
+      },
+      "ue_cm_to_pixel": [
+        [
+          1309.067710623186,
+          -410.015196524598,
+          -215.95301917584297,
+          3423872.1345407586
+        ],
+        [
+          129.8179862167159,
+          -270.95054118934866,
+          -1099.1540081136634,
+          2561237.015978118
+        ],
+        [
+          0.4210120471548305,
+          -0.8787183143743315,
+          -0.22495106164148837,
+          3609.2003915181394
+        ]
+      ]
+    },
+    "street": {
+      "logged_pose": {
+        "horizontal_fov_deg": 87.467567,
+        "position_cm": [
+          -1748.2699,
+          -2114.461746,
+          70.018477
+        ],
+        "rotation_deg": [
+          15.2,
+          59.000005,
+          0.0
+        ]
+      },
+      "player_query": "?camera=1&light=day",
+      "projection": {
+        "in_frustum_vertices": 216883,
+        "landmarks": [
+          {
+            "actor": "StaticMeshActor_1150",
+            "cooked_px": [
+              228.77960250974817,
+              8.070157977056402
+            ],
+            "depth_cm": 2267.1488510098047,
+            "mesh": "Cables_Large",
+            "schwartz_m": [
+              6.32438402642664,
+              18.242753524514484,
+              -13.601626381078527
+            ],
+            "source_px": [
+              228.77944441114963,
+              8.070037890431081
+            ],
+            "ue_cm": [
+              632.4383787398037,
+              -1360.1625983549213,
+              1824.2754287986188
+            ],
+            "vertex": 273
+          },
+          {
+            "actor": "StaticMeshActor_508",
+            "cooked_px": [
+              662.7346753889443,
+              357.5811812277875
+            ],
+            "depth_cm": 2704.1611216795986,
+            "mesh": "CableTower01",
+            "schwartz_m": [
+              2.1606972515583034,
+              12.53441372513771,
+              -4.007320165634155
+            ],
+            "source_px": [
+              662.7345554374539,
+              357.58115469697213
+            ],
+            "ue_cm": [
+              216.06973344234714,
+              -400.7320111126081,
+              1253.4413717901696
+            ],
+            "vertex": 428
+          },
+          {
+            "actor": "StaticMeshActor_495",
+            "cooked_px": [
+              1434.4735143410244,
+              230.54978649500651
+            ],
+            "depth_cm": 1969.726794659646,
+            "mesh": "BuildCorner01_low",
+            "schwartz_m": [
+              -16.496885299682617,
+              11.726766586303711,
+              -1.4194843769073482
+            ],
+            "source_px": [
+              1434.4733974504134,
+              230.54978731072205
+            ],
+            "ue_cm": [
+              -1649.6884656105688,
+              -141.94844712638758,
+              1172.6766777038574
+            ],
+            "vertex": 44
+          },
+          {
+            "actor": "StaticMeshActor_191",
+            "cooked_px": [
+              1919.2300161314772,
+              279.1832971724793
+            ],
+            "depth_cm": 1555.7017459257934,
+            "mesh": "Pipes_Frame",
+            "schwartz_m": [
+              -23.044599294662476,
+              8.681391477584839,
+              -1.5251923799514762
+            ],
+            "source_px": [
+              1919.2299477382473,
+              279.1833036131119
+            ],
+            "ue_cm": [
+              -2304.4600039123566,
+              -152.51923614731334,
+              868.1391701540757
+            ],
+            "vertex": 206
+          },
+          {
+            "actor": "StaticMeshActor_183",
+            "cooked_px": [
+              4.507451925483882,
+              645.1710762852435
+            ],
+            "depth_cm": 1170.7473267785194,
+            "mesh": "PowerCar",
+            "schwartz_m": [
+              -1.9419859647750854,
+              2.5855679512023926,
+              -16.926556169986725
+            ],
+            "source_px": [
+              4.507193380725515,
+              645.1710769264307
+            ],
+            "ue_cm": [
+              -194.198600049964,
+              -1692.655632370683,
+              258.55679512023926
+            ],
+            "vertex": 4099
+          },
+          {
+            "actor": "StaticMeshActor_431",
+            "cooked_px": [
+              622.083213400057,
+              680.9642690568318
+            ],
+            "depth_cm": 2087.2039142833387,
+            "mesh": "LightPole01",
+            "schwartz_m": [
+              -0.6877669841051102,
+              3.3429381400346756,
+              -6.840948224067688
+            ],
+            "source_px": [
+              622.0830749343561,
+              680.9642781266655
+            ],
+            "ue_cm": [
+              -68.77670150274645,
+              -684.0948411449865,
+              334.2938137054444
+            ],
+            "vertex": 68
+          },
+          {
+            "actor": "StaticMeshActor_838",
+            "cooked_px": [
+              1439.7457942962708,
+              620.3657138250283
+            ],
+            "depth_cm": 917.9211371640156,
+            "mesh": "Bottington",
+            "schwartz_m": [
+              -16.583082558118328,
+              2.397398134652178,
+              -11.1261368479819
+            ],
+            "source_px": [
+              1439.74566366399,
+              620.3657316814651
+            ],
+            "ue_cm": [
+              -1658.3082515536892,
+              -1112.61371053639,
+              239.7398134652181
+            ],
+            "vertex": 855
+          },
+          {
+            "actor": "StaticMeshActor_838",
+            "cooked_px": [
+              1625.129785117786,
+              709.2976214642915
+            ],
+            "depth_cm": 761.9104888934091,
+            "mesh": "Bottington",
+            "schwartz_m": [
+              -17.851408139557833,
+              1.4572749342356133,
+              -11.952114826133968
+            ],
+            "source_px": [
+              1625.1296282041878,
+              709.2976429525852
+            ],
+            "ue_cm": [
+              -1785.1408120427493,
+              -1195.2115047505774,
+              145.72749342356158
+            ],
+            "vertex": 3230
+          },
+          {
+            "actor": "StaticMeshActor_535",
+            "cooked_px": [
+              132.93968769823113,
+              983.7659109769448
+            ],
+            "depth_cm": 425.3796817733378,
+            "mesh": "SideWalk01",
+            "schwartz_m": [
+              -12.108999490737915,
+              7.674775482053675e-16,
+              -19.009000062942505
+            ],
+            "source_px": [
+              132.93938539003057,
+              983.7659743227046
+            ],
+            "ue_cm": [
+              -1210.8999911681854,
+              -1900.9000619015876,
+              7.674775482053675e-14
+            ],
+            "vertex": 3
+          },
+          {
+            "actor": "StaticMeshActor_446",
+            "cooked_px": [
+              620.0993881051197,
+              849.7618623388889
+            ],
+            "depth_cm": 1959.9835157915718,
+            "mesh": "Curbstep",
+            "schwartz_m": [
+              -1.2329991307382349,
+              7.163461032506187e-18,
+              -6.991738217888757
+            ],
+            "source_px": [
+              620.0992535598759,
+              849.7618910830786
+            ],
+            "ue_cm": [
+              -123.29991784219507,
+              -699.1738217888757,
+              7.163461032506187e-16
+            ],
+            "vertex": 22
+          },
+          {
+            "actor": "StaticMeshActor_838",
+            "cooked_px": [
+              1420.5539960354693,
+              891.6161359425195
+            ],
+            "depth_cm": 883.4854219751378,
+            "mesh": "Bottington",
+            "schwartz_m": [
+              -16.14946941892016,
+              0.028936287346880363,
+              -11.052255227931369
+            ],
+            "source_px": [
+              1420.5538562689203,
+              891.6161579811936
+            ],
+            "ue_cm": [
+              -1614.9469374241085,
+              -1105.2255497624476,
+              2.893628734688264
+            ],
+            "vertex": 468
+          },
+          {
+            "actor": "StaticMeshActor_838",
+            "cooked_px": [
+              1704.0206523809877,
+              908.85995247326
+            ],
+            "depth_cm": 689.8042185220916,
+            "mesh": "Bottington",
+            "schwartz_m": [
+              -18.096136856596182,
+              0.06169142383674853,
+              -12.234424032335381
+            ],
+            "source_px": [
+              1704.0204736525748,
+              908.8599691576603
+            ],
+            "ue_cm": [
+              -1809.6136845481142,
+              -1223.4424246758872,
+              6.169142383675082
+            ],
+            "vertex": 1416
+          }
+        ],
+        "max_error_against_logged_pose_px": 0.0003164997276172086,
+        "max_error_px": 0.0003088978981400543,
+        "passed": true,
+        "pixel_tolerance": 1
+      },
+      "schwartz": [
+        -17.48269899789823,
+        0.7001847675241559,
+        -21.144617456032005,
+        2.6005406727027016,
+        0.26529004432567355,
+        56.57575641747414
+      ],
+      "schwartz_m_to_pixel": [
+        [
+          -382.9399558438042,
+          251.70161247253418,
+          1310.8811733333962,
+          20847.019045818466
+        ],
+        [
+          403.8871096833855,
+          -826.7128132013293,
+          672.1810146561146,
+          21852.89842118166
+        ],
+        [
+          0.49702024459838867,
+          0.26218917965888977,
+          0.8271805644035339,
+          25.99609047757967
+        ]
+      ],
+      "ue": {
+        "actor": "CineCameraActor_1",
+        "aperture": 2.799999952316284,
+        "filmback_mm": [
+          23.760000228881836,
+          13.364999771118164
+        ],
+        "focus_cm": 100000.0,
+        "horizontal_fov_deg": 87.46756744384766,
+        "lens_mm": 12.417041778564453,
+        "position_cm": [
+          -1748.2698997898228,
+          -2114.4617456032006,
+          70.0184767524156
+        ],
+        "quaternion_xyzw": [
+          0.06512616707430881,
+          -0.11511009889153336,
+          0.48809792285246356,
+          0.8627100701872565
+        ],
+        "rotation_deg": [
+          15.199999886699631,
+          59.00000499797679,
+          7.067192502211935e-11
+        ]
+      },
+      "ue_cm_to_pixel": [
+        [
+          -382.9401681521019,
+          1310.8812174173725,
+          251.7016096620813,
+          2084701.6545533426
+        ],
+        [
+          403.8870612333601,
+          672.1810820119011,
+          -826.7129330197304,
+          2185289.9563827487
+        ],
+        [
+          0.4970201656805838,
+          0.8271806274999055,
+          0.2621891767325788,
+          2599.6091020247313
+        ]
+      ]
+    }
+  },
+  "daylight": {
+    "ambient": 1.78,
+    "decal_emission_factor": 0.26,
+    "exposure": {
+      "grade": 0.78,
+      "key": 0.125,
+      "maxEV": 1.55,
+      "minEV": -0.85,
+      "strength": 0.46,
+      "tint": 0.075,
+      "toe": -0.14,
+      "warmth": -0.1
+    },
+    "fog": 0.0017,
+    "lighting": "day",
+    "rain": 0,
+    "script_sha256": "822fe6701e960aa2341c921a64b8785963b056f0f5997495d15d037f27a89790",
+    "solar_power": 16.5,
+    "solar_warmth": 0,
+    "status": "Source setting audit only. No live player telemetry.",
+    "wetness": 0
+  },
+  "environment": {
+    "DirectionalLight_6": {
+      "position_cm": [
+        119.99999999999994,
+        369.9999999999998,
+        260.0
+      ],
+      "quaternion_xyzw": [
+        -0.12453906955980407,
+        0.5600201247518274,
+        -0.03211278946002147,
+        0.8184352440964541
+      ],
+      "settings": {
+        "cast_shadows": true,
+        "indirect_lighting_intensity": 1.85759699344635,
+        "intensity": 0.30000001192092896,
+        "light_color": [
+          58,
+          61,
+          60,
+          255
+        ],
+        "temperature": 6500.0,
+        "use_temperature": false,
+        "volumetric_scattering_intensity": 1.0
+      },
+      "type": "DirectionalLight"
+    },
+    "ExponentialHeightFog_0": {
+      "position_cm": [
+        -5600.0,
+        -50.0,
+        -6850.0
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "settings": {
+        "fog_density": 0.011640000157058239,
+        "fog_height_falloff": 0.20000000298023224,
+        "fog_inscattering_luminance": [
+          0.0065100002102553844,
+          0.01604500040411949,
+          0.04166699945926666,
+          1.0
+        ],
+        "start_distance": 0.0
+      },
+      "type": "ExponentialHeightFog"
+    },
+    "LightmassImportanceVolume_3": {
+      "position_cm": [
+        70.0,
+        420.0,
+        2280.0
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "settings": {},
+      "type": "LightmassImportanceVolume"
+    },
+    "PlayerStart_0": {
+      "position_cm": [
+        -1450.0,
+        -870.0,
+        127.0
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "settings": {},
+      "type": "PlayerStart"
+    },
+    "PostProcessVolume_1": {
+      "position_cm": [
+        -225.0,
+        575.0,
+        1355.0
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "settings": {},
+      "type": "PostProcessVolume"
+    },
+    "SkyAtmosphere_0": {
+      "position_cm": [
+        0.0,
+        0.0,
+        500.0
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "settings": {},
+      "type": "SkyAtmosphere"
+    },
+    "SkyLight_0": {
+      "position_cm": [
+        0.0,
+        0.0,
+        600.0
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "settings": {
+        "cast_shadows": true,
+        "indirect_lighting_intensity": 1.0,
+        "intensity": 3.0,
+        "light_color": [
+          153,
+          228,
+          247,
+          255
+        ],
+        "sky_distance_threshold": 150000.0,
+        "volumetric_scattering_intensity": 1.0
+      },
+      "type": "SkyLight"
+    },
+    "SphereReflectionCapture_2": {
+      "position_cm": [
+        -690.0,
+        724.0,
+        660.0
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "settings": {},
+      "type": "SphereReflectionCapture"
+    },
+    "SphereReflectionCapture_3": {
+      "position_cm": [
+        -690.0,
+        -1260.0,
+        660.0
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "settings": {},
+      "type": "SphereReflectionCapture"
+    },
+    "SphereReflectionCapture_4": {
+      "position_cm": [
+        -619.0,
+        3000.0,
+        559.0
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "settings": {},
+      "type": "SphereReflectionCapture"
+    }
+  },
+  "geometry": {
+    "excluded_replacements": {
+      "/Engine/BasicShapes/Cube": 19,
+      "/Engine/MapTemplates/SM_Template_Map_Floor": 1
+    },
+    "max_position_error_cm": 0.0006291360114132166,
+    "mesh_paths": {
+      "Apartment01_balcony": "/Game/LS_Mod/Models/Apartment01/Apartment01_balcony",
+      "Apartments01_trim1": "/Game/LS_Mod/Models/Apartment01/Apartments01_trim1",
+      "Apartments01_trim2": "/Game/LS_Mod/Models/Apartment01/Apartments01_trim2",
+      "Apartments01_wall": "/Game/LS_Mod/Models/Apartment01/Apartments01_wall",
+      "BG_Building01": "/Game/LS_Mod/Models/BG_Buildings/BG_Building01",
+      "BG_Building02": "/Game/LS_Mod/Models/BG_Buildings/BG_Building02",
+      "BG_Building03": "/Game/LS_Mod/Models/BG_Buildings/BG_Building03",
+      "BG_Building04": "/Game/LS_Mod/Models/BG_Buildings/BG_Building04",
+      "BG_Building05": "/Game/LS_Mod/Models/BG_Buildings/BG_Building05",
+      "Bottington": "/Game/LS_Mod/Models/Bot/Bottington",
+      "Bottington2": "/Game/LS_Mod/Models/Bot/Bottington2",
+      "BuildCorner01_low": "/Game/LS_Mod/Models/Building01/BuildCorner01_low",
+      "BuildMid01_low": "/Game/LS_Mod/Models/Building01/BuildMid01_low",
+      "BuildingPaneling01A": "/Game/LS_Mod/Models/BuildingPaneling01/BuildingPaneling01A",
+      "BuildingPaneling01B": "/Game/LS_Mod/Models/BuildingPaneling01/BuildingPaneling01B",
+      "CableTower01": "/Game/LS_Mod/Models/Cables/CableTower01",
+      "CableTower01_box": "/Game/LS_Mod/Models/Cables/CableTower01_box",
+      "CableTower01_box2": "/Game/LS_Mod/Models/Cables/CableTower01_box2",
+      "CableTower01_canisters": "/Game/LS_Mod/Models/Cables/CableTower01_canisters",
+      "Cable_Antenna1": "/Game/LS_Mod/Models/Cables/Cable_Antenna1",
+      "Cable_Antenna2": "/Game/LS_Mod/Models/Cables/Cable_Antenna2",
+      "Cable_Antenna3": "/Game/LS_Mod/Models/Cables/Cable_Antenna3",
+      "Cable_Port": "/Game/LS_Mod/Models/Cables/Cable_Port",
+      "Cable_Vent": "/Game/LS_Mod/Models/Cables/Cable_Vent",
+      "Cables_Large": "/Game/LS_Mod/Models/Cables/Cables_Large",
+      "ChargeHose_01": "/Game/LS_Mod/Models/PowerCar/ChargeHose_01",
+      "ConcretePillar01": "/Game/LS_Mod/Models/ConcreteWalls/ConcretePillar01",
+      "ConcreteWall01": "/Game/LS_Mod/Models/ConcreteWalls/ConcreteWall01",
+      "ConcreteWall02": "/Game/LS_Mod/Models/ConcreteWalls/ConcreteWall02",
+      "Curbstep": "/Game/LS_Mod/Models/LightProps/Curbstep",
+      "DoorLight01": "/Game/LS_Mod/Models/RollDoor01/DoorLight01",
+      "Entrance01": "/Game/LS_Mod/Models/Entrance01/Entrance01",
+      "Entrance01_Door": "/Game/LS_Mod/Models/Entrance01/Entrance01_Door",
+      "Entrance01top": "/Game/LS_Mod/Models/Entrance01_Top/Entrance01top",
+      "Entrance02": "/Game/LS_Mod/Models/Entrance02/Entrance02",
+      "EntrancePipes": "/Game/LS_Mod/Models/Entrance02/EntrancePipes",
+      "EntranceTrim1": "/Game/LS_Mod/Models/Entrance02/EntranceTrim1",
+      "EntranceTrim2": "/Game/LS_Mod/Models/Entrance02/EntranceTrim2",
+      "Girder": "/Game/LS_Mod/Models/Cables/Girder",
+      "LightPole01": "/Game/LS_Mod/Models/LightProps/LightPole01",
+      "Pipe1": "/Game/LS_Mod/Models/Pipes/Pipe1",
+      "Pipe1_3": "/Game/LS_Mod/Models/Pipes/Pipe1_3",
+      "Pipe1_4": "/Game/LS_Mod/Models/Pipes/Pipe1_4",
+      "Pipe1_5": "/Game/LS_Mod/Models/Pipes/Pipe1_5",
+      "Pipe1_T": "/Game/LS_Mod/Models/Pipes/Pipe1_T",
+      "Pipe1_X": "/Game/LS_Mod/Models/Pipes/Pipe1_X",
+      "PipeCap": "/Game/LS_Mod/Models/Pipes/PipeCap",
+      "PipeCon": "/Game/LS_Mod/Models/Pipes/PipeCon",
+      "PipeSM1": "/Game/LS_Mod/Models/Pipes/PipeSM1",
+      "PipeSM2": "/Game/LS_Mod/Models/Pipes/PipeSM2",
+      "PipeSM3": "/Game/LS_Mod/Models/Pipes/PipeSM3",
+      "PipeSM4": "/Game/LS_Mod/Models/Pipes/PipeSM4",
+      "PipeSM5": "/Game/LS_Mod/Models/Pipes/PipeSM5",
+      "Pipes_Frame": "/Game/LS_Mod/Models/Pipes/Pipes_Frame",
+      "PowerBox": "/Game/LS_Mod/Models/PowerBox/PowerBox",
+      "PowerCar": "/Game/LS_Mod/Models/PowerCar/PowerCar",
+      "PowerCar_02": "/Game/LS_Mod/Models/PowerCar/PowerCar_02",
+      "Railing01": "/Game/LS_Mod/Models/SideWalk/Railing01",
+      "Railing02": "/Game/LS_Mod/Models/SideWalk/Railing02",
+      "RollDoor01": "/Game/LS_Mod/Models/RollDoor01/RollDoor01",
+      "RollDoor01_A": "/Game/LS_Mod/Models/RollDoor01/RollDoor01_A",
+      "RollDoor01_B": "/Game/LS_Mod/Models/RollDoor01/RollDoor01_B",
+      "RoofTop_Wall": "/Game/LS_Mod/Models/RoofTop/RoofTop_Wall",
+      "RoofTop_sign": "/Game/LS_Mod/Models/RoofTop/RoofTop_sign",
+      "RoofTop_vent": "/Game/LS_Mod/Models/RoofTop/RoofTop_vent",
+      "SideWalk01": "/Game/LS_Mod/Models/SideWalk/SideWalk01",
+      "Sidewalk02": "/Game/LS_Mod/Models/SideWalk/Sidewalk02",
+      "SkyBridge": "/Game/LS_Mod/Models/Skybridge/SkyBridge",
+      "SkyBridge_panel": "/Game/LS_Mod/Models/Skybridge/SkyBridge_panel",
+      "SkyTower1": "/Game/LS_Mod/Models/SkyTower/SkyTower1",
+      "SkyTower2": "/Game/LS_Mod/Models/SkyTower/SkyTower2",
+      "SkyTower3": "/Game/LS_Mod/Models/SkyTower/SkyTower3",
+      "Table01": "/Game/LS_Mod/Models/Workshop/Table01",
+      "Table01_Shelf": "/Game/LS_Mod/Models/Workshop/Table01_Shelf",
+      "Tower8x": "/Game/LS_Mod/Models/Tower8x/Tower8x",
+      "Wall01_L0": "/Game/LS_Mod/Models/Wall01/Wall01_L0",
+      "Wall6x_01": "/Game/LS_Mod/Models/Wall6x/Wall6x_01",
+      "Workshop_Cont1": "/Game/LS_Mod/Models/Workshop/Workshop_Cont1",
+      "Workshop_Cont2": "/Game/LS_Mod/Models/Workshop/Workshop_Cont2",
+      "Workshop_Cont3": "/Game/LS_Mod/Models/Workshop/Workshop_Cont3",
+      "Workshop_Cont4": "/Game/LS_Mod/Models/Workshop/Workshop_Cont4",
+      "Workshop_Cont5": "/Game/LS_Mod/Models/Workshop/Workshop_Cont5",
+      "Workshop_Cont6": "/Game/LS_Mod/Models/Workshop/Workshop_Cont6",
+      "Workshop_Tool1": "/Game/LS_Mod/Models/Workshop/Workshop_Tool1",
+      "Workshop_Tool2": "/Game/LS_Mod/Models/Workshop/Workshop_Tool2",
+      "Workshop_Tool3": "/Game/LS_Mod/Models/Workshop/Workshop_Tool3",
+      "Workshop_Tool4": "/Game/LS_Mod/Models/Workshop/Workshop_Tool4",
+      "Workshop_Tool5": "/Game/LS_Mod/Models/Workshop/Workshop_Tool5",
+      "Workshop_Tool6": "/Game/LS_Mod/Models/Workshop/Workshop_Tool6",
+      "Workshop_drawers": "/Game/LS_Mod/Models/Workshop/Workshop_drawers"
+    },
+    "mirrored_placements": 144,
+    "placements": 1348,
+    "source_nanite_enabled": [],
+    "unique_project_meshes": 90,
+    "unplaced": {
+      "StaticMeshActor_1": "/Engine/EngineSky/SM_SkySphere",
+      "StaticMeshActor_1017": null,
+      "StaticMeshActor_1018": null,
+      "StaticMeshActor_459": null,
+      "StaticMeshActor_801": null
+    },
+    "verified_placements": 1328,
+    "verified_triangles": 312326
+  },
+  "known_differences": [
+    "Daylight retains the authored sun direction and local fixtures but normalizes power and tint. The night-only accent lights and wetness are removed.",
+    "Schwartz uses baked sky visibility, its own sky, haze, local reflection captures, emissive rescaling, exposure and colour grade.",
+    "Material names and vertex slots check assignment only. Packed maps and five special materials do not execute the original Unreal material graphs.",
+    "Engine floor and cube substitutes are excluded from landmark tests. The sky mesh and four empty hose actors have no matching stage mesh."
+  ],
+  "lighting": {
+    "counts": {
+      "PointLight": 5,
+      "RectLight": 9,
+      "SpotLight": 1
+    },
+    "direction_toward_sun": [
+      -0.370692457252088,
+      0.9086818211597351,
+      0.19205324790337738
+    ],
+    "extra_night_lights": 17,
+    "imported": [
+      {
+        "actor": "PointLight_3",
+        "mobility": "STATIONARY",
+        "position_cm": [
+          170.0,
+          1035.0,
+          275.0
+        ],
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "settings": {
+          "attenuation_radius": 234.61097717285156,
+          "cast_shadows": true,
+          "indirect_lighting_intensity": 1.0,
+          "intensity": 0.004999999888241291,
+          "intensity_units": "<LightUnits.CANDELAS: 1>",
+          "light_color": [
+            255,
+            178,
+            138,
+            255
+          ],
+          "source_length": 0.0,
+          "source_radius": 0.0,
+          "temperature": 6500.0,
+          "use_temperature": false,
+          "volumetric_scattering_intensity": 1.0
+        },
+        "stage_id": 1349,
+        "stage_power_rgb": [
+          1.625,
+          0.7234519751633841,
+          0.41299718030361454
+        ],
+        "type": "PointLight"
+      },
+      {
+        "actor": "PointLight_0",
+        "mobility": "STATIONARY",
+        "position_cm": [
+          265.0,
+          25.0,
+          150.0
+        ],
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "settings": {
+          "attenuation_radius": 238.2205352783203,
+          "cast_shadows": true,
+          "indirect_lighting_intensity": 1.0,
+          "intensity": 0.30000001192092896,
+          "intensity_units": "<LightUnits.CANDELAS: 1>",
+          "light_color": [
+            95,
+            49,
+            44,
+            255
+          ],
+          "source_length": 0.0,
+          "source_radius": 0.0,
+          "temperature": 6500.0,
+          "use_temperature": false,
+          "volumetric_scattering_intensity": 1.0
+        },
+        "stage_id": 1350,
+        "stage_power_rgb": [
+          11.157449402604428,
+          2.994560926477373,
+          2.455719000358695
+        ],
+        "type": "PointLight"
+      },
+      {
+        "actor": "RectLight_3",
+        "mobility": "STATIONARY",
+        "position_cm": [
+          370.39485824574297,
+          2109.999997189986,
+          654.4758191289696
+        ],
+        "quaternion_xyzw": [
+          0.0,
+          -0.6474064236257392,
+          0.0,
+          0.7621449485813901
+        ],
+        "settings": {
+          "attenuation_radius": 379.306884765625,
+          "cast_shadows": true,
+          "indirect_lighting_intensity": 1.0,
+          "intensity": 0.10000000149011612,
+          "intensity_units": "<LightUnits.CANDELAS: 1>",
+          "light_color": [
+            255,
+            158,
+            100,
+            255
+          ],
+          "source_height": 64.0,
+          "source_width": 64.0,
+          "temperature": 6500.0,
+          "use_temperature": false,
+          "volumetric_scattering_intensity": 1.0
+        },
+        "stage_id": 1351,
+        "stage_power_rgb": [
+          32.5,
+          11.112219132699837,
+          4.141724441808492
+        ],
+        "type": "RectLight"
+      },
+      {
+        "actor": "RectLight_4",
+        "mobility": "STATIONARY",
+        "position_cm": [
+          370.39485824574285,
+          2469.999998594026,
+          1103.3347267228323
+        ],
+        "quaternion_xyzw": [
+          0.0,
+          -0.36925666302759047,
+          0.0,
+          0.9293274540277654
+        ],
+        "settings": {
+          "attenuation_radius": 379.306884765625,
+          "cast_shadows": true,
+          "indirect_lighting_intensity": 1.0,
+          "intensity": 0.10000000149011612,
+          "intensity_units": "<LightUnits.CANDELAS: 1>",
+          "light_color": [
+            255,
+            158,
+            100,
+            255
+          ],
+          "source_height": 64.0,
+          "source_width": 64.0,
+          "temperature": 6500.0,
+          "use_temperature": false,
+          "volumetric_scattering_intensity": 1.0
+        },
+        "stage_id": 1352,
+        "stage_power_rgb": [
+          32.5,
+          11.112219132699837,
+          4.141724441808492
+        ],
+        "type": "RectLight"
+      },
+      {
+        "actor": "RectLight_7",
+        "mobility": "STATIONARY",
+        "position_cm": [
+          370.3948582457423,
+          2469.999991627565,
+          1525.7814955112517
+        ],
+        "quaternion_xyzw": [
+          1.1700468848856948e-17,
+          -0.6050808637088594,
+          -1.1700468848856948e-17,
+          0.7961640210241485
+        ],
+        "settings": {
+          "attenuation_radius": 335.24053955078125,
+          "cast_shadows": true,
+          "indirect_lighting_intensity": 1.0,
+          "intensity": 0.10000000149011612,
+          "intensity_units": "<LightUnits.CANDELAS: 1>",
+          "light_color": [
+            255,
+            158,
+            100,
+            255
+          ],
+          "source_height": 64.0,
+          "source_width": 64.0,
+          "temperature": 6500.0,
+          "use_temperature": false,
+          "volumetric_scattering_intensity": 1.0
+        },
+        "stage_id": 1353,
+        "stage_power_rgb": [
+          32.5,
+          11.112219132699837,
+          4.141724441808492
+        ],
+        "type": "RectLight"
+      },
+      {
+        "actor": "RectLight_0",
+        "mobility": "STATIONARY",
+        "position_cm": [
+          251.18919038946092,
+          2096.3802989645965,
+          391.31930083145807
+        ],
+        "quaternion_xyzw": [
+          -8.408797505875661e-17,
+          -0.8555643197787378,
+          8.408797505875661e-17,
+          -0.5176965276313389
+        ],
+        "settings": {
+          "attenuation_radius": 399.9999084472656,
+          "cast_shadows": true,
+          "indirect_lighting_intensity": 1.0,
+          "intensity": 0.009999999776482582,
+          "intensity_units": "<LightUnits.CANDELAS: 1>",
+          "light_color": [
+            185,
+            255,
+            237,
+            255
+          ],
+          "source_height": 1.0,
+          "source_width": 32.0,
+          "temperature": 6500.0,
+          "use_temperature": false,
+          "volumetric_scattering_intensity": 30.0
+        },
+        "stage_id": 1354,
+        "stage_power_rgb": [
+          1.5767373396799345,
+          3.25,
+          2.752337978650414
+        ],
+        "type": "RectLight"
+      },
+      {
+        "actor": "PointLight_2",
+        "mobility": "STATIONARY",
+        "position_cm": [
+          -985.0,
+          4490.0,
+          185.0
+        ],
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "settings": {
+          "attenuation_radius": 400.0,
+          "cast_shadows": true,
+          "indirect_lighting_intensity": 1.0,
+          "intensity": 0.00800000037997961,
+          "intensity_units": "<LightUnits.CANDELAS: 1>",
+          "light_color": [
+            255,
+            191,
+            145,
+            255
+          ],
+          "source_length": 0.0,
+          "source_radius": 0.0,
+          "temperature": 6500.0,
+          "use_temperature": false,
+          "volumetric_scattering_intensity": 1.0
+        },
+        "stage_id": 1355,
+        "stage_power_rgb": [
+          2.6000001430511475,
+          1.3545884795723202,
+          0.7361868299563553
+        ],
+        "type": "PointLight"
+      },
+      {
+        "actor": "SpotLight_1",
+        "mobility": "STATIONARY",
+        "position_cm": [
+          615.0,
+          545.0,
+          320.0
+        ],
+        "quaternion_xyzw": [
+          -0.0,
+          0.7071067811865475,
+          0.0,
+          0.7071067811865476
+        ],
+        "settings": {
+          "attenuation_radius": 1000.0,
+          "cast_shadows": true,
+          "indirect_lighting_intensity": 1.0,
+          "inner_cone_angle": 0.0,
+          "intensity": 0.10000000149011612,
+          "intensity_units": "<LightUnits.CANDELAS: 1>",
+          "light_color": [
+            176,
+            236,
+            255,
+            255
+          ],
+          "outer_cone_angle": 40.816001892089844,
+          "source_length": 0.0,
+          "source_radius": 48.0,
+          "temperature": 6500.0,
+          "use_temperature": false,
+          "volumetric_scattering_intensity": 1.0
+        },
+        "stage_id": 1356,
+        "stage_power_rgb": [
+          14.109993244837398,
+          27.260967133041163,
+          32.5
+        ],
+        "type": "SpotLight"
+      },
+      {
+        "actor": "RectLight_5",
+        "mobility": "STATIONARY",
+        "position_cm": [
+          -1525.2278754918732,
+          679.999993,
+          392.6047245002123
+        ],
+        "quaternion_xyzw": [
+          -0.766044443118978,
+          5.60938015156605e-09,
+          0.6427876096865393,
+          6.684998947855494e-09
+        ],
+        "settings": {
+          "attenuation_radius": 450.5064697265625,
+          "cast_shadows": true,
+          "indirect_lighting_intensity": 1.0,
+          "intensity": 0.057999998331069946,
+          "intensity_units": "<LightUnits.CANDELAS: 1>",
+          "light_color": [
+            185,
+            255,
+            237,
+            255
+          ],
+          "source_height": 64.0,
+          "source_width": 64.0,
+          "temperature": 6500.0,
+          "use_temperature": false,
+          "volumetric_scattering_intensity": 30.0
+        },
+        "stage_id": 1357,
+        "stage_power_rgb": [
+          9.145076755213639,
+          18.850000381469727,
+          15.963560599228897
+        ],
+        "type": "RectLight"
+      },
+      {
+        "actor": "RectLight_6",
+        "mobility": "STATIONARY",
+        "position_cm": [
+          -1525.227860819787,
+          1504.999993,
+          392.6047275003542
+        ],
+        "quaternion_xyzw": [
+          -0.766044443118978,
+          5.60938015156605e-09,
+          0.6427876096865393,
+          6.684998947855494e-09
+        ],
+        "settings": {
+          "attenuation_radius": 450.5064697265625,
+          "cast_shadows": true,
+          "indirect_lighting_intensity": 1.0,
+          "intensity": 0.057999998331069946,
+          "intensity_units": "<LightUnits.CANDELAS: 1>",
+          "light_color": [
+            185,
+            255,
+            237,
+            255
+          ],
+          "source_height": 64.0,
+          "source_width": 64.0,
+          "temperature": 6500.0,
+          "use_temperature": false,
+          "volumetric_scattering_intensity": 30.0
+        },
+        "stage_id": 1358,
+        "stage_power_rgb": [
+          9.145076755213639,
+          18.850000381469727,
+          15.963560599228897
+        ],
+        "type": "RectLight"
+      },
+      {
+        "actor": "PointLight_4",
+        "mobility": "STATIONARY",
+        "position_cm": [
+          752.773268006982,
+          17.090611258377617,
+          214.21215509281666
+        ],
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "settings": {
+          "attenuation_radius": 1000.0,
+          "cast_shadows": true,
+          "indirect_lighting_intensity": 1.0,
+          "intensity": 0.0005000000237487257,
+          "intensity_units": "<LightUnits.CANDELAS: 1>",
+          "light_color": [
+            103,
+            234,
+            255,
+            255
+          ],
+          "source_length": 0.0,
+          "source_radius": 0.0,
+          "temperature": 6500.0,
+          "use_temperature": false,
+          "volumetric_scattering_intensity": 30.0
+        },
+        "stage_id": 1359,
+        "stage_power_rgb": [
+          0.022040418406887006,
+          0.13370269832474066,
+          0.16250000894069672
+        ],
+        "type": "PointLight"
+      },
+      {
+        "actor": "RectLight_1",
+        "mobility": "STATIONARY",
+        "position_cm": [
+          1199.9999937335006,
+          -350.00001155955925,
+          380.0
+        ],
+        "quaternion_xyzw": [
+          -0.4999999969580094,
+          0.5000000030419905,
+          0.49999999695800945,
+          0.5000000030419904
+        ],
+        "settings": {
+          "attenuation_radius": 400.0,
+          "cast_shadows": true,
+          "indirect_lighting_intensity": 1.0,
+          "intensity": 0.009999999776482582,
+          "intensity_units": "<LightUnits.CANDELAS: 1>",
+          "light_color": [
+            185,
+            255,
+            237,
+            255
+          ],
+          "source_height": 64.0,
+          "source_width": 64.0,
+          "temperature": 6500.0,
+          "use_temperature": false,
+          "volumetric_scattering_intensity": 30.0
+        },
+        "stage_id": 1360,
+        "stage_power_rgb": [
+          1.5767373396799345,
+          3.25,
+          2.752337978650414
+        ],
+        "type": "RectLight"
+      },
+      {
+        "actor": "RectLight_2",
+        "mobility": "STATIONARY",
+        "position_cm": [
+          -1011.7605117354258,
+          3004.9999854950834,
+          747.2734471244389
+        ],
+        "quaternion_xyzw": [
+          -0.5416752197487916,
+          0.54167522109059,
+          0.45451947571032836,
+          0.4545194796337853
+        ],
+        "settings": {
+          "attenuation_radius": 450.5064697265625,
+          "cast_shadows": true,
+          "indirect_lighting_intensity": 1.0,
+          "intensity": 0.014999999664723873,
+          "intensity_units": "<LightUnits.CANDELAS: 1>",
+          "light_color": [
+            185,
+            255,
+            237,
+            255
+          ],
+          "source_height": 64.0,
+          "source_width": 64.0,
+          "temperature": 6500.0,
+          "use_temperature": false,
+          "volumetric_scattering_intensity": 30.0
+        },
+        "stage_id": 1361,
+        "stage_power_rgb": [
+          2.3651060095199017,
+          4.875,
+          4.128506967975621
+        ],
+        "type": "RectLight"
+      },
+      {
+        "actor": "RectLight_9",
+        "mobility": "STATIONARY",
+        "position_cm": [
+          -401.76051199999995,
+          3004.999985,
+          747.273447
+        ],
+        "quaternion_xyzw": [
+          -0.5416752211802791,
+          0.5416752196591246,
+          0.4545194769114662,
+          0.4545194784326211
+        ],
+        "settings": {
+          "attenuation_radius": 450.5064697265625,
+          "cast_shadows": true,
+          "indirect_lighting_intensity": 1.0,
+          "intensity": 0.014999999664723873,
+          "intensity_units": "<LightUnits.CANDELAS: 1>",
+          "light_color": [
+            185,
+            255,
+            237,
+            255
+          ],
+          "source_height": 64.0,
+          "source_width": 64.0,
+          "temperature": 6500.0,
+          "use_temperature": false,
+          "volumetric_scattering_intensity": 30.0
+        },
+        "stage_id": 1362,
+        "stage_power_rgb": [
+          2.3651060095199017,
+          4.875,
+          4.128506967975621
+        ],
+        "type": "RectLight"
+      },
+      {
+        "actor": "PointLight_1",
+        "mobility": "STATIONARY",
+        "position_cm": [
+          -425.0,
+          4490.0,
+          185.0
+        ],
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "settings": {
+          "attenuation_radius": 400.0,
+          "cast_shadows": true,
+          "indirect_lighting_intensity": 1.0,
+          "intensity": 0.00800000037997961,
+          "intensity_units": "<LightUnits.CANDELAS: 1>",
+          "light_color": [
+            255,
+            191,
+            145,
+            255
+          ],
+          "source_length": 0.0,
+          "source_radius": 0.0,
+          "temperature": 6500.0,
+          "use_temperature": false,
+          "volumetric_scattering_intensity": 1.0
+        },
+        "stage_id": 1363,
+        "stage_power_rgb": [
+          2.6000001430511475,
+          1.3545884795723202,
+          0.7361868299563553
+        ],
+        "type": "PointLight"
+      }
+    ],
+    "sky_tint": [
+      0.31854677812509186,
+      0.7758222183174236,
+      0.9301108583754237
+    ],
+    "source_sun_lux": 0.013689816424814375,
+    "stage_light_gain": 325.0,
+    "sun_tint": [
+      0.9272165014299187,
+      1.0226233882858682,
+      0.990215020691777
+    ]
+  },
+  "lighting_equivalence": "unverified",
+  "map": "/Game/LS_Mod/MA_Mod03",
+  "materials": {
+    "baked_placements": 1329,
+    "channels": {
+      "a": [
+        "baseR_srgb",
+        "baseG_srgb",
+        "baseB_srgb",
+        "occlusion"
+      ],
+      "b": [
+        "normalX_dx",
+        "normalY_dx",
+        "roughness",
+        "metallic"
+      ],
+      "c": [
+        "emissionR_srgb",
+        "emissionG_srgb",
+        "emissionB_srgb",
+        "tintMask"
+      ],
+      "d": [
+        "baseR_srgb",
+        "baseG_srgb",
+        "baseB_srgb",
+        "opacity"
+      ]
+    },
+    "emission_gain": 37.0,
+    "instances": {
+      "MI_Tower8x_Inst": {
+        "layer": 21,
+        "paintColor": [
+          0.457929,
+          0.71875,
+          0.145426
+        ]
+      },
+      "MI_Tower8x_Inst1": {
+        "layer": 21,
+        "paintColor": [
+          0.138127,
+          0.140625,
+          0.129962
+        ]
+      },
+      "MI_Tower8x_Inst2": {
+        "layer": 21,
+        "paintColor": [
+          0.953125,
+          0.54818,
+          0.0
+        ]
+      },
+      "MI_Tower8x_Inst3": {
+        "layer": 21,
+        "paintColor": [
+          0.916667,
+          0.101448,
+          0.285524
+        ]
+      },
+      "MI_Wall6x_Inst": {
+        "layer": 23,
+        "paintColor": [
+          0.046925,
+          0.432955,
+          0.604167
+        ]
+      },
+      "MI_Wall6x_Inst1": {
+        "layer": 23,
+        "paintColor": [
+          0.885417,
+          0.853973,
+          0.056364
+        ]
+      },
+      "MI_Wall6x_Inst2": {
+        "layer": 23,
+        "paintColor": [
+          0.212972,
+          0.213542,
+          0.203594
+        ]
+      }
+    },
+    "layers": 25,
+    "mapping": {
+      "/Engine/EngineMaterials/DefaultMaterial": {
+        "source_type": "Material",
+        "status": "No direct mesh or decal assignment in the imported stage"
+      },
+      "/Engine/EngineMaterials/WorldGridMaterial": {
+        "source_type": "Material",
+        "status": "No direct mesh or decal assignment in the imported stage"
+      },
+      "/Engine/EngineSky/M_SimpleSkyDome": {
+        "source_type": "Material",
+        "status": "No direct mesh or decal assignment in the imported stage"
+      },
+      "/Engine/EngineSky/M_Sky_Panning_Clouds2": {
+        "source_type": "Material",
+        "status": "No direct mesh or decal assignment in the imported stage"
+      },
+      "/Game/LS_Mod/Materials/Emiss_blue": {
+        "placements": 8,
+        "source_type": "Material",
+        "special": "Emiss_blue"
+      },
+      "/Game/LS_Mod/Materials/FlickerlIght": {
+        "placements": 3,
+        "source_type": "Material",
+        "special": "FlickerlIght"
+      },
+      "/Game/LS_Mod/Materials/Glass": {
+        "placements": 6,
+        "source_type": "Material",
+        "special": "Glass"
+      },
+      "/Game/LS_Mod/Materials/M_Hose_temp": {
+        "placements": 2,
+        "source_type": "Material",
+        "special": "M_Hose_temp"
+      },
+      "/Game/LS_Mod/Materials/NewMaterial4": {
+        "placements": 2,
+        "source_type": "Material",
+        "special": "NewMaterial4"
+      },
+      "/Game/LS_Mod/Materials/Street01/ground_Street01_BaseColor_Mat": {
+        "layer": 0,
+        "placements": 1,
+        "source_type": "Material"
+      },
+      "/Game/LS_Mod/Models/Apartment01/M_Apartment01": {
+        "layer": 1,
+        "placements": 84,
+        "source_type": "Material"
+      },
+      "/Game/LS_Mod/Models/BG_Buildings/M_BG_Building01": {
+        "layer": 2,
+        "placements": 17,
+        "source_type": "Material"
+      },
+      "/Game/LS_Mod/Models/Bot/M_Bottington": {
+        "layer": 3,
+        "placements": 6,
+        "source_type": "Material"
+      },
+      "/Game/LS_Mod/Models/Building01/M_B01_Corner01": {
+        "layer": 4,
+        "placements": 9,
+        "source_type": "Material"
+      },
+      "/Game/LS_Mod/Models/Building01/M_B01_Mid01": {
+        "layer": 5,
+        "placements": 9,
+        "source_type": "Material"
+      },
+      "/Game/LS_Mod/Models/BuildingPaneling01/M_BuildingPaneling01": {
+        "layer": 6,
+        "placements": 18,
+        "source_type": "Material"
+      },
+      "/Game/LS_Mod/Models/Cables/M_CablePower": {
+        "layer": 7,
+        "placements": 99,
+        "source_type": "Material"
+      },
+      "/Game/LS_Mod/Models/ConcreteWalls/M_ConcreteWalls01": {
+        "layer": 8,
+        "placements": 41,
+        "source_type": "Material"
+      },
+      "/Game/LS_Mod/Models/Decals/DecalFace": {
+        "decal": {
+          "emission": [
+            0,
+            0,
+            0
+          ],
+          "layer": 2,
+          "roughness": 0.5,
+          "roughnessFromRed": false,
+          "tint": [
+            1,
+            1,
+            1
+          ]
+        },
+        "projectors": 3,
+        "source_type": "Material"
+      },
+      "/Game/LS_Mod/Models/Decals/DecalFace03": {
+        "decal": {
+          "emission": [
+            0,
+            0,
+            0
+          ],
+          "layer": 3,
+          "roughness": 0.5,
+          "roughnessFromRed": false,
+          "tint": [
+            1,
+            1,
+            1
+          ]
+        },
+        "projectors": 1,
+        "source_type": "Material"
+      },
+      "/Game/LS_Mod/Models/Decals/DecalFace1": {
+        "decal": {
+          "emission": [
+            0.05,
+            0.05,
+            0.05
+          ],
+          "layer": 2,
+          "roughness": 0.5,
+          "roughnessFromRed": false,
+          "tint": [
+            1,
+            1,
+            1
+          ]
+        },
+        "projectors": 1,
+        "source_type": "Material"
+      },
+      "/Game/LS_Mod/Models/Decals/Decal_CC0": {
+        "decal": {
+          "emission": [
+            0.00216254,
+            0.00940253,
+            0.01
+          ],
+          "layer": 0,
+          "roughness": 0.5,
+          "roughnessFromRed": false,
+          "tint": [
+            1,
+            1,
+            1
+          ]
+        },
+        "projectors": 2,
+        "source_type": "Material"
+      },
+      "/Game/LS_Mod/Models/Decals/Decal_CC0_Horiz": {
+        "decal": {
+          "emission": [
+            0.00216254,
+            0.00940253,
+            0.01
+          ],
+          "layer": 1,
+          "roughness": 0.5,
+          "roughnessFromRed": false,
+          "tint": [
+            1,
+            1,
+            1
+          ]
+        },
+        "projectors": 2,
+        "source_type": "Material"
+      },
+      "/Game/LS_Mod/Models/Decals/Decal_Num01": {
+        "decal": {
+          "emission": [
+            0,
+            0,
+            0
+          ],
+          "layer": 4,
+          "roughness": 0.5,
+          "roughnessFromRed": false,
+          "tint": [
+            0.36134,
+            0.369792,
+            0.338027
+          ]
+        },
+        "projectors": 8,
+        "source_type": "Material"
+      },
+      "/Game/LS_Mod/Models/Decals/Decal_Num02": {
+        "decal": {
+          "emission": [
+            0,
+            0,
+            0
+          ],
+          "layer": 5,
+          "roughness": 0.5,
+          "roughnessFromRed": false,
+          "tint": [
+            0.36134,
+            0.369792,
+            0.338027
+          ]
+        },
+        "projectors": 1,
+        "source_type": "Material"
+      },
+      "/Game/LS_Mod/Models/Decals/Decal_Num03": {
+        "decal": {
+          "emission": [
+            0,
+            0,
+            0
+          ],
+          "layer": 6,
+          "roughness": 0.5,
+          "roughnessFromRed": false,
+          "tint": [
+            0.36134,
+            0.369792,
+            0.338027
+          ]
+        },
+        "projectors": 3,
+        "source_type": "Material"
+      },
+      "/Game/LS_Mod/Models/Decals/Decal_Paintline01_Red": {
+        "decal": {
+          "emission": [
+            0,
+            0,
+            0
+          ],
+          "layer": 8,
+          "roughness": 0.4,
+          "roughnessFromRed": false,
+          "tint": [
+            1,
+            1,
+            1
+          ]
+        },
+        "projectors": 1,
+        "source_type": "Material"
+      },
+      "/Game/LS_Mod/Models/Decals/Decal_Paintline_red": {
+        "decal": {
+          "emission": [
+            0,
+            0,
+            0
+          ],
+          "layer": 7,
+          "roughness": 0.4,
+          "roughnessFromRed": false,
+          "tint": [
+            0.505208,
+            0.031575,
+            0.031575
+          ]
+        },
+        "projectors": 7,
+        "source_type": "Material"
+      },
+      "/Game/LS_Mod/Models/Decals/Decal_Paintline_white_Inst": {
+        "decal": {
+          "emission": [
+            0,
+            0,
+            0
+          ],
+          "layer": 7,
+          "roughness": 0.4,
+          "roughnessFromRed": false,
+          "tint": [
+            0.505208,
+            0.486789,
+            0.486789
+          ]
+        },
+        "parent": "/Game/LS_Mod/Models/Decals/Decal_Paintline_red",
+        "projectors": 11,
+        "scalar": {
+          "RefractionDepthBias": 0.0
+        },
+        "source_type": "MaterialInstanceConstant",
+        "vector": {
+          "Paint Color": [
+            0.5052080154418945,
+            0.4867889881134033,
+            0.4867889881134033,
+            1.0
+          ]
+        }
+      },
+      "/Game/LS_Mod/Models/Decals/Decal_Skelly": {
+        "decal": {
+          "emission": [
+            0,
+            0,
+            0
+          ],
+          "layer": 9,
+          "roughness": 0.5,
+          "roughnessFromRed": false,
+          "tint": [
+            1,
+            1,
+            1
+          ]
+        },
+        "projectors": 2,
+        "source_type": "Material"
+      },
+      "/Game/LS_Mod/Models/Decals/Decal_Skelly_Emis": {
+        "decal": {
+          "emission": [
+            0.025,
+            0.025,
+            0.025
+          ],
+          "layer": 9,
+          "roughness": 0.5,
+          "roughnessFromRed": false,
+          "tint": [
+            1,
+            1,
+            1
+          ]
+        },
+        "projectors": 3,
+        "source_type": "Material"
+      },
+      "/Game/LS_Mod/Models/Decals/Decal_WallGraphic1": {
+        "decal": {
+          "emission": [
+            0,
+            0,
+            0
+          ],
+          "layer": 10,
+          "roughness": 0.5,
+          "roughnessFromRed": true,
+          "tint": [
+            1,
+            1,
+            1
+          ]
+        },
+        "projectors": 3,
+        "source_type": "Material"
+      },
+      "/Game/LS_Mod/Models/Decals/M_Decal_Ground01": {
+        "decal": {
+          "emission": [
+            0,
+            0,
+            0
+          ],
+          "layer": 11,
+          "roughness": 0.5,
+          "roughnessFromRed": false,
+          "tint": [
+            1,
+            1,
+            1
+          ]
+        },
+        "projectors": 3,
+        "source_type": "Material"
+      },
+      "/Game/LS_Mod/Models/Entrance01/M_Entrance01": {
+        "layer": 9,
+        "placements": 17,
+        "source_type": "Material"
+      },
+      "/Game/LS_Mod/Models/Entrance01_Top/M_EntranceTop01": {
+        "layer": 10,
+        "placements": 1,
+        "source_type": "Material"
+      },
+      "/Game/LS_Mod/Models/Entrance02/M_Entrance02": {
+        "layer": 11,
+        "placements": 46,
+        "source_type": "Material"
+      },
+      "/Game/LS_Mod/Models/LightProps/M_Lightpole01": {
+        "layer": 12,
+        "placements": 34,
+        "source_type": "Material"
+      },
+      "/Game/LS_Mod/Models/Pipes/M_Pipes1": {
+        "layer": 13,
+        "placements": 297,
+        "source_type": "Material"
+      },
+      "/Game/LS_Mod/Models/PowerBox/M_PowerBox": {
+        "layer": 14,
+        "placements": 2,
+        "source_type": "Material"
+      },
+      "/Game/LS_Mod/Models/PowerCar/M_PowerCar": {
+        "layer": 15,
+        "placements": 4,
+        "source_type": "Material"
+      },
+      "/Game/LS_Mod/Models/RollDoor01/M_RollDoor01": {
+        "layer": 16,
+        "placements": 17,
+        "source_type": "Material"
+      },
+      "/Game/LS_Mod/Models/RoofTop/M_RoofTop": {
+        "layer": 17,
+        "placements": 10,
+        "source_type": "Material"
+      },
+      "/Game/LS_Mod/Models/SideWalk/M_SideWalk": {
+        "layer": 18,
+        "placements": 149,
+        "source_type": "Material"
+      },
+      "/Game/LS_Mod/Models/SkyTower/M_SkyTower": {
+        "layer": 20,
+        "placements": 245,
+        "source_type": "Material"
+      },
+      "/Game/LS_Mod/Models/Skybridge/M_Skybridge": {
+        "layer": 19,
+        "placements": 52,
+        "source_type": "Material"
+      },
+      "/Game/LS_Mod/Models/Tower8x/MI_Tower8x_Inst": {
+        "layer": 21,
+        "parent": "/Game/LS_Mod/Models/Tower8x/M_Tower8x",
+        "placements": 14,
+        "scalar": {
+          "RefractionDepthBias": 0.0
+        },
+        "source_type": "MaterialInstanceConstant",
+        "vector": {
+          "PaintColor": [
+            0.45792898535728455,
+            0.71875,
+            0.14542600512504578,
+            1.0
+          ]
+        }
+      },
+      "/Game/LS_Mod/Models/Tower8x/MI_Tower8x_Inst1": {
+        "layer": 21,
+        "parent": "/Game/LS_Mod/Models/Tower8x/M_Tower8x",
+        "placements": 20,
+        "scalar": {
+          "RefractionDepthBias": 0.0
+        },
+        "source_type": "MaterialInstanceConstant",
+        "vector": {
+          "PaintColor": [
+            0.13812699913978577,
+            0.140625,
+            0.1299619972705841,
+            1.0
+          ]
+        }
+      },
+      "/Game/LS_Mod/Models/Tower8x/MI_Tower8x_Inst2": {
+        "layer": 21,
+        "parent": "/Game/LS_Mod/Models/Tower8x/M_Tower8x",
+        "placements": 9,
+        "scalar": {
+          "RefractionDepthBias": 0.0
+        },
+        "source_type": "MaterialInstanceConstant",
+        "vector": {
+          "PaintColor": [
+            0.953125,
+            0.5481799840927124,
+            0.0,
+            1.0
+          ]
+        }
+      },
+      "/Game/LS_Mod/Models/Tower8x/MI_Tower8x_Inst3": {
+        "layer": 21,
+        "parent": "/Game/LS_Mod/Models/Tower8x/M_Tower8x",
+        "placements": 2,
+        "scalar": {
+          "RefractionDepthBias": 0.0
+        },
+        "source_type": "MaterialInstanceConstant",
+        "vector": {
+          "PaintColor": [
+            0.9166669845581055,
+            0.10144799947738647,
+            0.28552401065826416,
+            1.0
+          ]
+        }
+      },
+      "/Game/LS_Mod/Models/Tower8x/M_Tower8x": {
+        "layer": 21,
+        "placements": 2,
+        "source_type": "Material"
+      },
+      "/Game/LS_Mod/Models/Wall01/M_Wall01": {
+        "layer": 22,
+        "placements": 19,
+        "source_type": "Material"
+      },
+      "/Game/LS_Mod/Models/Wall6x/MI_Wall6x_Inst": {
+        "layer": 23,
+        "parent": "/Game/LS_Mod/Models/Wall6x/M_Wall6x",
+        "placements": 21,
+        "scalar": {
+          "RefractionDepthBias": 0.0
+        },
+        "source_type": "MaterialInstanceConstant",
+        "vector": {
+          "PaintColor": [
+            0.046925000846385956,
+            0.4329549968242645,
+            0.6041669845581055,
+            1.0
+          ]
+        }
+      },
+      "/Game/LS_Mod/Models/Wall6x/MI_Wall6x_Inst1": {
+        "layer": 23,
+        "parent": "/Game/LS_Mod/Models/Wall6x/M_Wall6x",
+        "placements": 3,
+        "scalar": {
+          "RefractionDepthBias": 0.0
+        },
+        "source_type": "MaterialInstanceConstant",
+        "vector": {
+          "PaintColor": [
+            0.8854169845581055,
+            0.8539729714393616,
+            0.05636399984359741,
+            1.0
+          ]
+        }
+      },
+      "/Game/LS_Mod/Models/Wall6x/M_Wall6x": {
+        "layer": 23,
+        "placements": 2,
+        "source_type": "Material"
+      },
+      "/Game/LS_Mod/Models/Workshop/M_Workshop": {
+        "layer": 24,
+        "placements": 77,
+        "source_type": "Material"
+      }
+    },
+    "night_wetness": 0.87,
+    "slots": 30,
+    "source_materials": 55,
+    "specials": {
+      "Emiss_blue": {
+        "color": [
+          0.141639,
+          0.664807,
+          0.854167
+        ],
+        "emissionGain": 0.1,
+        "metallic": 0.0,
+        "opacity": 1.0,
+        "roughness": 0.5
+      },
+      "FlickerlIght": {
+        "color": [
+          0.854167,
+          0.0,
+          0.0
+        ],
+        "emissionGain": 0.25,
+        "metallic": 0.0,
+        "opacity": 1.0,
+        "roughness": 0.5,
+        "sineHz": 1.0
+      },
+      "Glass": {
+        "color": [
+          0.103382,
+          0.269869,
+          0.317708
+        ],
+        "emissionGain": 0.0,
+        "fresnelIor": [
+          1.0,
+          1.52
+        ],
+        "metallic": 1.0,
+        "opacity": 0.6,
+        "roughness": 0.22
+      },
+      "M_Hose_temp": {
+        "color": [
+          0.300544,
+          0.009721,
+          0.003035
+        ],
+        "emissionGain": 0.0,
+        "metallic": 0.0,
+        "opacity": 1.0,
+        "roughness": 0.5
+      },
+      "NewMaterial4": {
+        "color": [
+          0.146537,
+          0.694463,
+          0.916667
+        ],
+        "emissionGain": 0.2,
+        "metallic": 0.0,
+        "opacity": 1.0,
+        "roughness": 0.5
+      }
+    }
+  },
+  "projection_passed": true,
+  "projection_scope": "Analytic mesh and unjittered camera projections without depth testing. Includes occluded vertices. No image, motion or photometric verdict.",
+  "rotation_order": "pitch,yaw,roll in UE degrees. Schwartz x,y,z metres, yaw,pitch radians, vertical FOV degrees.",
+  "sha256": {
+    "actors.json": "dd0600ea6cbe27d20cde8a33f86164e7aac6db781f62cba57f29f94c409afc4b",
+    "archive": "09f5a0582b785b2e4b480a96f663ff0f820ddc1e8b235864ae1acc69c4b491eb",
+    "canonical_lenses": "d2334a7c857196e91c9fe7346680e8488be45da4200bd16090c819583a8ca710",
+    "canonical_scene": "e7f0e4c79b954ebf42d769aa3e57218b33496938afa02b46e43f882d7987049b",
+    "component_export": "d68dacf30e88981815917a50496c94f30342722a6e752e3712a9b5194e9e8ac2",
+    "map": "9191a4b18a4d5ddc352f001470a6fbd3e6617a5fceed52c6a1611c442ff0e673",
+    "materials": "ace1b7bb7d8a4fac12a62664144fb8283d79bfb07b883c0e74a651f553388491",
+    "meta.json": "7394311cd215789fba60cd1b4fa305a60a574142aef49556190d7980a48c9b59",
+    "pack.json": "9d1189f4e5c2d30f4f728b23db44f66175f385f89022bfd81436e1ca64bac463",
+    "stage.scw": "458fba7a76beeb7155c06696113a30ebb6816bbf14a15ca03d4c3697eab8792a"
+  },
+  "source_postprocess": {
+    "auto_exposure_bias": 2.0,
+    "auto_exposure_max_brightness": 8.0,
+    "auto_exposure_method": "<AutoExposureMethod.AEM_BASIC: 1>",
+    "auto_exposure_min_brightness": 0.029999999329447746,
+    "bloom_intensity": 0.675000011920929,
+    "bloom_threshold": -1.0,
+    "color_contrast": "<Struct 'Vector4' {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}>",
+    "color_gain": "<Struct 'Vector4' {x: 1.100000, y: 1.100000, z: 1.100000, w: 1.000000}>",
+    "color_gamma": "<Struct 'Vector4' {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}>",
+    "color_offset": "<Struct 'Vector4' {x: 0.000000, y: 0.000000, z: 0.000000, w: 0.000000}>",
+    "color_saturation": "<Struct 'Vector4' {x: 1.100000, y: 1.100000, z: 1.100000, w: 1.000000}>",
+    "film_black_clip": 0.0,
+    "film_shoulder": 0.25999999046325684,
+    "film_slope": 0.8799999952316284,
+    "film_toe": 0.550000011920929,
+    "vignette_intensity": 0.5,
+    "white_temp": 5500.0,
+    "white_tint": 0.11360599845647812
+  },
+  "version": 1
+}

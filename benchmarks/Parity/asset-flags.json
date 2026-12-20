@@ -1,0 +1,1041 @@
+{
+  "schema": 1,
+  "map": "/Game/LS_Mod/MA_Mod03",
+  "engine": "5.9.0-61469031+++UE5+Release-5.9",
+  "scope": "Authored static mesh flags and light components. Runtime raster paths require a separate check.",
+  "counts": {
+    "mapComponents": 1328,
+    "mapDisabled": 90,
+    "otherComponents": 21,
+    "otherDisabled": 3
+  },
+  "meshes": {
+    "/Engine/BasicShapes/Cube": {
+      "enabled": false,
+      "components": 19,
+      "disallowed": 0,
+      "visible": 19,
+      "autoScreenSize": null
+    },
+    "/Engine/EngineSky/SM_SkySphere": {
+      "enabled": false,
+      "components": 1,
+      "disallowed": 0,
+      "visible": 1,
+      "autoScreenSize": null
+    },
+    "/Engine/MapTemplates/SM_Template_Map_Floor": {
+      "enabled": false,
+      "components": 1,
+      "disallowed": 0,
+      "visible": 1,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Apartment01/Apartment01_balcony": {
+      "enabled": false,
+      "components": 10,
+      "disallowed": 0,
+      "visible": 10,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Apartment01/Apartments01_trim1": {
+      "enabled": false,
+      "components": 24,
+      "disallowed": 0,
+      "visible": 24,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Apartment01/Apartments01_trim2": {
+      "enabled": false,
+      "components": 17,
+      "disallowed": 0,
+      "visible": 17,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Apartment01/Apartments01_wall": {
+      "enabled": false,
+      "components": 33,
+      "disallowed": 0,
+      "visible": 33,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/BG_Buildings/BG_Building01": {
+      "enabled": false,
+      "components": 5,
+      "disallowed": 0,
+      "visible": 5,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/BG_Buildings/BG_Building02": {
+      "enabled": false,
+      "components": 5,
+      "disallowed": 0,
+      "visible": 5,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/BG_Buildings/BG_Building03": {
+      "enabled": false,
+      "components": 1,
+      "disallowed": 0,
+      "visible": 1,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/BG_Buildings/BG_Building04": {
+      "enabled": false,
+      "components": 4,
+      "disallowed": 0,
+      "visible": 4,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/BG_Buildings/BG_Building05": {
+      "enabled": false,
+      "components": 2,
+      "disallowed": 0,
+      "visible": 2,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Bot/Bottington": {
+      "enabled": false,
+      "components": 4,
+      "disallowed": 0,
+      "visible": 4,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Bot/Bottington2": {
+      "enabled": false,
+      "components": 2,
+      "disallowed": 0,
+      "visible": 2,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Building01/BuildCorner01_low": {
+      "enabled": false,
+      "components": 9,
+      "disallowed": 0,
+      "visible": 9,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Building01/BuildMid01_low": {
+      "enabled": false,
+      "components": 9,
+      "disallowed": 0,
+      "visible": 9,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/BuildingPaneling01/BuildingPaneling01A": {
+      "enabled": false,
+      "components": 8,
+      "disallowed": 0,
+      "visible": 8,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/BuildingPaneling01/BuildingPaneling01B": {
+      "enabled": false,
+      "components": 10,
+      "disallowed": 0,
+      "visible": 10,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Cables/CableTower01": {
+      "enabled": false,
+      "components": 2,
+      "disallowed": 0,
+      "visible": 2,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Cables/CableTower01_box": {
+      "enabled": false,
+      "components": 10,
+      "disallowed": 0,
+      "visible": 10,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Cables/CableTower01_box2": {
+      "enabled": false,
+      "components": 3,
+      "disallowed": 0,
+      "visible": 3,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Cables/CableTower01_canisters": {
+      "enabled": false,
+      "components": 5,
+      "disallowed": 0,
+      "visible": 5,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Cables/Cable_Antenna1": {
+      "enabled": false,
+      "components": 4,
+      "disallowed": 0,
+      "visible": 4,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Cables/Cable_Antenna2": {
+      "enabled": false,
+      "components": 7,
+      "disallowed": 0,
+      "visible": 7,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Cables/Cable_Antenna3": {
+      "enabled": false,
+      "components": 9,
+      "disallowed": 0,
+      "visible": 9,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Cables/Cable_Port": {
+      "enabled": false,
+      "components": 9,
+      "disallowed": 0,
+      "visible": 9,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Cables/Cable_Vent": {
+      "enabled": false,
+      "components": 5,
+      "disallowed": 0,
+      "visible": 5,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Cables/Cables_Large": {
+      "enabled": false,
+      "components": 6,
+      "disallowed": 0,
+      "visible": 6,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Cables/Girder": {
+      "enabled": false,
+      "components": 39,
+      "disallowed": 0,
+      "visible": 39,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/ConcreteWalls/ConcretePillar01": {
+      "enabled": false,
+      "components": 11,
+      "disallowed": 0,
+      "visible": 11,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/ConcreteWalls/ConcreteWall01": {
+      "enabled": false,
+      "components": 15,
+      "disallowed": 0,
+      "visible": 15,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/ConcreteWalls/ConcreteWall02": {
+      "enabled": false,
+      "components": 15,
+      "disallowed": 0,
+      "visible": 15,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Entrance01/Entrance01": {
+      "enabled": false,
+      "components": 2,
+      "disallowed": 0,
+      "visible": 2,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Entrance01/Entrance01_Door": {
+      "enabled": false,
+      "components": 15,
+      "disallowed": 0,
+      "visible": 15,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Entrance01_Top/Entrance01top": {
+      "enabled": false,
+      "components": 1,
+      "disallowed": 0,
+      "visible": 1,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Entrance02/Entrance02": {
+      "enabled": false,
+      "components": 3,
+      "disallowed": 0,
+      "visible": 3,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Entrance02/EntrancePipes": {
+      "enabled": false,
+      "components": 5,
+      "disallowed": 0,
+      "visible": 5,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Entrance02/EntranceTrim1": {
+      "enabled": false,
+      "components": 32,
+      "disallowed": 0,
+      "visible": 32,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Entrance02/EntranceTrim2": {
+      "enabled": false,
+      "components": 6,
+      "disallowed": 0,
+      "visible": 6,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/LightProps/Curbstep": {
+      "enabled": false,
+      "components": 31,
+      "disallowed": 0,
+      "visible": 31,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/LightProps/LightPole01": {
+      "enabled": false,
+      "components": 3,
+      "disallowed": 0,
+      "visible": 3,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Pipes/Pipe1": {
+      "enabled": false,
+      "components": 28,
+      "disallowed": 0,
+      "visible": 28,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Pipes/Pipe1_3": {
+      "enabled": false,
+      "components": 15,
+      "disallowed": 0,
+      "visible": 15,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Pipes/Pipe1_4": {
+      "enabled": false,
+      "components": 34,
+      "disallowed": 0,
+      "visible": 34,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Pipes/Pipe1_5": {
+      "enabled": false,
+      "components": 33,
+      "disallowed": 0,
+      "visible": 33,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Pipes/Pipe1_T": {
+      "enabled": false,
+      "components": 20,
+      "disallowed": 0,
+      "visible": 20,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Pipes/Pipe1_X": {
+      "enabled": false,
+      "components": 2,
+      "disallowed": 0,
+      "visible": 2,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Pipes/PipeCap": {
+      "enabled": false,
+      "components": 46,
+      "disallowed": 0,
+      "visible": 46,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Pipes/PipeCon": {
+      "enabled": false,
+      "components": 59,
+      "disallowed": 0,
+      "visible": 59,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Pipes/PipeSM1": {
+      "enabled": false,
+      "components": 1,
+      "disallowed": 0,
+      "visible": 1,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Pipes/PipeSM2": {
+      "enabled": false,
+      "components": 9,
+      "disallowed": 0,
+      "visible": 9,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Pipes/PipeSM3": {
+      "enabled": false,
+      "components": 16,
+      "disallowed": 0,
+      "visible": 16,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Pipes/PipeSM4": {
+      "enabled": false,
+      "components": 11,
+      "disallowed": 0,
+      "visible": 11,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Pipes/PipeSM5": {
+      "enabled": false,
+      "components": 12,
+      "disallowed": 0,
+      "visible": 12,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Pipes/Pipes_Frame": {
+      "enabled": false,
+      "components": 11,
+      "disallowed": 0,
+      "visible": 11,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/PowerBox/PowerBox": {
+      "enabled": false,
+      "components": 2,
+      "disallowed": 0,
+      "visible": 2,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/PowerCar/ChargeHose_01": {
+      "enabled": false,
+      "components": 2,
+      "disallowed": 0,
+      "visible": 2,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/PowerCar/PowerCar": {
+      "enabled": false,
+      "components": 2,
+      "disallowed": 0,
+      "visible": 2,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/PowerCar/PowerCar_02": {
+      "enabled": false,
+      "components": 2,
+      "disallowed": 0,
+      "visible": 2,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/RollDoor01/DoorLight01": {
+      "enabled": false,
+      "components": 11,
+      "disallowed": 0,
+      "visible": 11,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/RollDoor01/RollDoor01": {
+      "enabled": false,
+      "components": 1,
+      "disallowed": 0,
+      "visible": 1,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/RollDoor01/RollDoor01_A": {
+      "enabled": false,
+      "components": 1,
+      "disallowed": 0,
+      "visible": 1,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/RollDoor01/RollDoor01_B": {
+      "enabled": false,
+      "components": 4,
+      "disallowed": 0,
+      "visible": 4,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/RoofTop/RoofTop_Wall": {
+      "enabled": false,
+      "components": 4,
+      "disallowed": 0,
+      "visible": 4,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/RoofTop/RoofTop_sign": {
+      "enabled": false,
+      "components": 2,
+      "disallowed": 0,
+      "visible": 2,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/RoofTop/RoofTop_vent": {
+      "enabled": false,
+      "components": 4,
+      "disallowed": 0,
+      "visible": 4,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/SideWalk/Railing01": {
+      "enabled": false,
+      "components": 53,
+      "disallowed": 0,
+      "visible": 53,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/SideWalk/Railing02": {
+      "enabled": false,
+      "components": 6,
+      "disallowed": 0,
+      "visible": 6,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/SideWalk/SideWalk01": {
+      "enabled": false,
+      "components": 24,
+      "disallowed": 0,
+      "visible": 24,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/SideWalk/Sidewalk02": {
+      "enabled": false,
+      "components": 66,
+      "disallowed": 0,
+      "visible": 66,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/SkyTower/SkyTower1": {
+      "enabled": false,
+      "components": 53,
+      "disallowed": 0,
+      "visible": 53,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/SkyTower/SkyTower2": {
+      "enabled": false,
+      "components": 114,
+      "disallowed": 0,
+      "visible": 114,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/SkyTower/SkyTower3": {
+      "enabled": false,
+      "components": 78,
+      "disallowed": 0,
+      "visible": 78,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Skybridge/SkyBridge": {
+      "enabled": false,
+      "components": 45,
+      "disallowed": 0,
+      "visible": 45,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Skybridge/SkyBridge_panel": {
+      "enabled": false,
+      "components": 7,
+      "disallowed": 0,
+      "visible": 7,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Tower8x/Tower8x": {
+      "enabled": false,
+      "components": 47,
+      "disallowed": 0,
+      "visible": 47,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Wall01/Wall01_L0": {
+      "enabled": false,
+      "components": 19,
+      "disallowed": 0,
+      "visible": 19,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Wall6x/Wall6x_01": {
+      "enabled": false,
+      "components": 26,
+      "disallowed": 0,
+      "visible": 26,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Workshop/Table01": {
+      "enabled": false,
+      "components": 1,
+      "disallowed": 0,
+      "visible": 1,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Workshop/Table01_Shelf": {
+      "enabled": false,
+      "components": 7,
+      "disallowed": 0,
+      "visible": 7,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Workshop/Workshop_Cont1": {
+      "enabled": false,
+      "components": 15,
+      "disallowed": 0,
+      "visible": 15,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Workshop/Workshop_Cont2": {
+      "enabled": false,
+      "components": 5,
+      "disallowed": 0,
+      "visible": 5,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Workshop/Workshop_Cont3": {
+      "enabled": false,
+      "components": 6,
+      "disallowed": 0,
+      "visible": 6,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Workshop/Workshop_Cont4": {
+      "enabled": false,
+      "components": 6,
+      "disallowed": 0,
+      "visible": 6,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Workshop/Workshop_Cont5": {
+      "enabled": false,
+      "components": 12,
+      "disallowed": 0,
+      "visible": 12,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Workshop/Workshop_Cont6": {
+      "enabled": false,
+      "components": 5,
+      "disallowed": 0,
+      "visible": 5,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Workshop/Workshop_Tool1": {
+      "enabled": false,
+      "components": 2,
+      "disallowed": 0,
+      "visible": 2,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Workshop/Workshop_Tool2": {
+      "enabled": false,
+      "components": 3,
+      "disallowed": 0,
+      "visible": 3,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Workshop/Workshop_Tool3": {
+      "enabled": false,
+      "components": 4,
+      "disallowed": 0,
+      "visible": 4,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Workshop/Workshop_Tool4": {
+      "enabled": false,
+      "components": 3,
+      "disallowed": 0,
+      "visible": 3,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Workshop/Workshop_Tool5": {
+      "enabled": false,
+      "components": 3,
+      "disallowed": 0,
+      "visible": 3,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Workshop/Workshop_Tool6": {
+      "enabled": false,
+      "components": 2,
+      "disallowed": 0,
+      "visible": 2,
+      "autoScreenSize": null
+    },
+    "/Game/LS_Mod/Models/Workshop/Workshop_drawers": {
+      "enabled": false,
+      "components": 3,
+      "disallowed": 0,
+      "visible": 3,
+      "autoScreenSize": null
+    }
+  },
+  "lights": [
+    {
+      "name": "DirectionalLight_6",
+      "kind": "DirectionalLightComponent",
+      "positionCm": [
+        120.0,
+        370.0,
+        260.0
+      ],
+      "intensity": 0.30000001192092896,
+      "units": "None",
+      "color": [
+        58,
+        61,
+        60
+      ],
+      "mobility": "STATIONARY",
+      "shadows": true,
+      "sourceWidth": null,
+      "sourceHeight": null,
+      "radius": null,
+      "visible": true
+    },
+    {
+      "name": "PointLight_0",
+      "kind": "PointLightComponent",
+      "positionCm": [
+        265.0,
+        25.0,
+        150.0
+      ],
+      "intensity": 0.30000001192092896,
+      "units": "CANDELAS",
+      "color": [
+        95,
+        49,
+        44
+      ],
+      "mobility": "STATIONARY",
+      "shadows": true,
+      "sourceWidth": null,
+      "sourceHeight": null,
+      "radius": 238.2205352783203,
+      "visible": true
+    },
+    {
+      "name": "PointLight_1",
+      "kind": "PointLightComponent",
+      "positionCm": [
+        -425.0,
+        4490.0,
+        185.0
+      ],
+      "intensity": 0.00800000037997961,
+      "units": "CANDELAS",
+      "color": [
+        255,
+        191,
+        145
+      ],
+      "mobility": "STATIONARY",
+      "shadows": true,
+      "sourceWidth": null,
+      "sourceHeight": null,
+      "radius": 400.0,
+      "visible": true
+    },
+    {
+      "name": "PointLight_2",
+      "kind": "PointLightComponent",
+      "positionCm": [
+        -985.0,
+        4490.0,
+        185.0
+      ],
+      "intensity": 0.00800000037997961,
+      "units": "CANDELAS",
+      "color": [
+        255,
+        191,
+        145
+      ],
+      "mobility": "STATIONARY",
+      "shadows": true,
+      "sourceWidth": null,
+      "sourceHeight": null,
+      "radius": 400.0,
+      "visible": true
+    },
+    {
+      "name": "PointLight_3",
+      "kind": "PointLightComponent",
+      "positionCm": [
+        170.0,
+        1035.0,
+        275.0
+      ],
+      "intensity": 0.004999999888241291,
+      "units": "CANDELAS",
+      "color": [
+        255,
+        178,
+        138
+      ],
+      "mobility": "STATIONARY",
+      "shadows": true,
+      "sourceWidth": null,
+      "sourceHeight": null,
+      "radius": 234.61097717285156,
+      "visible": true
+    },
+    {
+      "name": "PointLight_4",
+      "kind": "PointLightComponent",
+      "positionCm": [
+        752.773268,
+        17.090611,
+        214.212155
+      ],
+      "intensity": 0.0005000000237487257,
+      "units": "CANDELAS",
+      "color": [
+        103,
+        234,
+        255
+      ],
+      "mobility": "STATIONARY",
+      "shadows": true,
+      "sourceWidth": null,
+      "sourceHeight": null,
+      "radius": 1000.0,
+      "visible": true
+    },
+    {
+      "name": "RectLight_0",
+      "kind": "RectLightComponent",
+      "positionCm": [
+        251.18919,
+        2096.380299,
+        391.319301
+      ],
+      "intensity": 0.009999999776482582,
+      "units": "CANDELAS",
+      "color": [
+        185,
+        255,
+        237
+      ],
+      "mobility": "STATIONARY",
+      "shadows": true,
+      "sourceWidth": 32.0,
+      "sourceHeight": 1.0,
+      "radius": 399.9999084472656,
+      "visible": true
+    },
+    {
+      "name": "RectLight_1",
+      "kind": "RectLightComponent",
+      "positionCm": [
+        1199.999994,
+        -350.000012,
+        380.0
+      ],
+      "intensity": 0.009999999776482582,
+      "units": "CANDELAS",
+      "color": [
+        185,
+        255,
+        237
+      ],
+      "mobility": "STATIONARY",
+      "shadows": true,
+      "sourceWidth": 64.0,
+      "sourceHeight": 64.0,
+      "radius": 400.0,
+      "visible": true
+    },
+    {
+      "name": "RectLight_2",
+      "kind": "RectLightComponent",
+      "positionCm": [
+        -1011.760512,
+        3004.999985,
+        747.273447
+      ],
+      "intensity": 0.014999999664723873,
+      "units": "CANDELAS",
+      "color": [
+        185,
+        255,
+        237
+      ],
+      "mobility": "STATIONARY",
+      "shadows": true,
+      "sourceWidth": 64.0,
+      "sourceHeight": 64.0,
+      "radius": 450.5064697265625,
+      "visible": true
+    },
+    {
+      "name": "RectLight_3",
+      "kind": "RectLightComponent",
+      "positionCm": [
+        370.394858,
+        2109.999997,
+        654.475819
+      ],
+      "intensity": 0.10000000149011612,
+      "units": "CANDELAS",
+      "color": [
+        255,
+        158,
+        100
+      ],
+      "mobility": "STATIONARY",
+      "shadows": true,
+      "sourceWidth": 64.0,
+      "sourceHeight": 64.0,
+      "radius": 379.306884765625,
+      "visible": true
+    },
+    {
+      "name": "RectLight_4",
+      "kind": "RectLightComponent",
+      "positionCm": [
+        370.394858,
+        2469.999999,
+        1103.334727
+      ],
+      "intensity": 0.10000000149011612,
+      "units": "CANDELAS",
+      "color": [
+        255,
+        158,
+        100
+      ],
+      "mobility": "STATIONARY",
+      "shadows": true,
+      "sourceWidth": 64.0,
+      "sourceHeight": 64.0,
+      "radius": 379.306884765625,
+      "visible": true
+    },
+    {
+      "name": "RectLight_5",
+      "kind": "RectLightComponent",
+      "positionCm": [
+        -1525.227875,
+        679.999993,
+        392.604725
+      ],
+      "intensity": 0.057999998331069946,
+      "units": "CANDELAS",
+      "color": [
+        185,
+        255,
+        237
+      ],
+      "mobility": "STATIONARY",
+      "shadows": true,
+      "sourceWidth": 64.0,
+      "sourceHeight": 64.0,
+      "radius": 450.5064697265625,
+      "visible": true
+    },
+    {
+      "name": "RectLight_6",
+      "kind": "RectLightComponent",
+      "positionCm": [
+        -1525.227861,
+        1504.999993,
+        392.604728
+      ],
+      "intensity": 0.057999998331069946,
+      "units": "CANDELAS",
+      "color": [
+        185,
+        255,
+        237
+      ],
+      "mobility": "STATIONARY",
+      "shadows": true,
+      "sourceWidth": 64.0,
+      "sourceHeight": 64.0,
+      "radius": 450.5064697265625,
+      "visible": true
+    },
+    {
+      "name": "RectLight_7",
+      "kind": "RectLightComponent",
+      "positionCm": [
+        370.394858,
+        2469.999992,
+        1525.781496
+      ],
+      "intensity": 0.10000000149011612,
+      "units": "CANDELAS",
+      "color": [
+        255,
+        158,
+        100
+      ],
+      "mobility": "STATIONARY",
+      "shadows": true,
+      "sourceWidth": 64.0,
+      "sourceHeight": 64.0,
+      "radius": 335.24053955078125,
+      "visible": true
+    },
+    {
+      "name": "RectLight_9",
+      "kind": "RectLightComponent",
+      "positionCm": [
+        -401.760512,
+        3004.999985,
+        747.273447
+      ],
+      "intensity": 0.014999999664723873,
+      "units": "CANDELAS",
+      "color": [
+        185,
+        255,
+        237
+      ],
+      "mobility": "STATIONARY",
+      "shadows": true,
+      "sourceWidth": 64.0,
+      "sourceHeight": 64.0,
+      "radius": 450.5064697265625,
+      "visible": true
+    },
+    {
+      "name": "SkyLight_0",
+      "kind": "SkyLightComponent",
+      "positionCm": [
+        0.0,
+        0.0,
+        600.0
+      ],
+      "intensity": 3.0,
+      "units": "None",
+      "color": [
+        153,
+        228,
+        247
+      ],
+      "mobility": "MOVABLE",
+      "shadows": true,
+      "sourceWidth": null,
+      "sourceHeight": null,
+      "radius": null,
+      "visible": true
+    },
+    {
+      "name": "SpotLight_1",
+      "kind": "SpotLightComponent",
+      "positionCm": [
+        615.0,
+        545.0,
+        320.0
+      ],
+      "intensity": 0.10000000149011612,
+      "units": "CANDELAS",
+      "color": [
+        176,
+        236,
+        255
+      ],
+      "mobility": "STATIONARY",
+      "shadows": true,
+      "sourceWidth": null,
+      "sourceHeight": null,
+      "radius": 1000.0,
+      "visible": true
+    }
+  ]
+}

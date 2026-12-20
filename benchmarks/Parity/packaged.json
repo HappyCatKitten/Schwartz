@@ -1,0 +1,401 @@
+{
+  "schema": 1,
+  "scope": "Input freeze and untimed capability audit only. No parity result.",
+  "target": {
+    "version": "5.9.0",
+    "changelist": 61469031,
+    "profile": "High",
+    "groups": {
+      "ViewDistanceQuality": 2,
+      "AntiAliasingQuality": 2,
+      "ShadowQuality": 2,
+      "GlobalIlluminationQuality": 2,
+      "ReflectionQuality": 2,
+      "PostProcessQuality": 2,
+      "TextureQuality": 2,
+      "EffectsQuality": 2,
+      "FoliageQuality": 2,
+      "ShadingQuality": 2,
+      "LandscapeQuality": 2
+    },
+    "map": "/Game/LS_Mod/MA_Mod03",
+    "platform": "VULKAN_SM6",
+    "output": [
+      1920,
+      1080
+    ],
+    "lighting": "software Lumen",
+    "shadows": "virtual",
+    "antiAliasing": "TSR",
+    "nanite": "enabled on eligible assets, require per-mesh evidence",
+    "cvars": {
+      "r.RayTracing": 0,
+      "r.GenerateMeshDistanceFields": 1,
+      "r.DynamicGlobalIlluminationMethod": 1,
+      "r.ReflectionMethod": 1,
+      "r.Lumen.DiffuseIndirect.Allow": 1,
+      "r.Lumen.Reflections.Allow": 1,
+      "r.Shadow.Virtual.Enable": 1,
+      "r.AntiAliasingMethod": 4,
+      "r.Nanite.ProjectEnabled": 1,
+      "r.Nanite": 1,
+      "r.Lumen.HardwareRayTracing": 0,
+      "r.DynamicRes.OperationMode": 0,
+      "r.TextureStreaming": 1,
+      "r.ScreenPercentage": 100,
+      "r.VSync": 0,
+      "t.MaxFPS": 0
+    },
+    "browser": {
+      "backend": "webgpu",
+      "fallback": "webgl2",
+      "pack": "full",
+      "quality": 3
+    }
+  },
+  "host": {
+    "os": "Ubuntu 26.04.1 LTS",
+    "kernel": "7.0.0-43-generic",
+    "architecture": "x86_64",
+    "cpu": "AMD Ryzen 7 PRO 6850U with Radeon Graphics",
+    "drm": [
+      {
+        "vendor": "0x1002",
+        "device": "0x1681",
+        "kernelDriver": "amdgpu",
+        "reportedVramBytes": 3221225472
+      }
+    ]
+  },
+  "source": {
+    "projectSha256": "36f2b734afb93ddfba3ab31894743aaf42fc995216ab072181c7a0e8a8750fec",
+    "level": "/Game/LS_Mod/MA_Mod03",
+    "mapSha256": "9191a4b18a4d5ddc352f001470a6fbd3e6617a5fceed52c6a1611c442ff0e673",
+    "packages": {
+      "files": 270,
+      "types": {
+        ".uasset": 268,
+        ".umap": 2
+      },
+      "bytes": 290475785,
+      "sha256": "e18e07ee14290a51afd814fe1de04d78e6cde36b785069e10bb4dad0f9bbb5a2"
+    },
+    "originalMap": true,
+    "archiveSha256": "09f5a0582b785b2e4b480a96f663ff0f820ddc1e8b235864ae1acc69c4b491eb",
+    "originalArchive": true
+  },
+  "unreal": {
+    "installation": {
+      "version": "5.9.0",
+      "changelist": 61469031
+    },
+    "matchesBuild": true,
+    "installedShippingExecutableSha256": "87d5e1432dc46dc6f0619baa94388352dabf677681266f27eecbc6502179c8a5",
+    "installedDevelopmentExecutableSha256": "4a41fca7738d0bc2a2456c7307568118151d2dff96184c47380f6029887a24be",
+    "explicitProjectRendererSettings": {
+      "r.RayTracing": 0,
+      "r.GenerateMeshDistanceFields": 1,
+      "r.DynamicGlobalIlluminationMethod": 1,
+      "r.ReflectionMethod": 1,
+      "r.Shadow.Virtual.Enable": 1,
+      "r.AntiAliasingMethod": 4,
+      "r.Nanite.ProjectEnabled": 1
+    },
+    "explicitSystemSettings": {
+      "r.Lumen.HardwareRayTracing": 0,
+      "r.Nanite": 1,
+      "r.ScreenPercentage": 100,
+      "r.DynamicRes.OperationMode": 0,
+      "r.VSync": 0
+    },
+    "log": {
+      "source": "standalone UnrealGame log",
+      "targetDifferences": {
+        "groups": {
+          "different": {},
+          "unreported": []
+        },
+        "cvars": {
+          "different": {
+            "r.TextureStreaming": 0.0
+          },
+          "unreported": []
+        },
+        "runtime": {
+          "different": {
+            "textureStreamingDisabled": true
+          },
+          "unreported": []
+        }
+      },
+      "observations": {
+        "build": "5.9.0-61469031+++UE5+Release-5.9",
+        "configuration": "Development",
+        "cook": false,
+        "unrealGame": true,
+        "editor": false,
+        "profile": "Linux",
+        "loadedOriginalLevel": true,
+        "requestedOutput": [
+          1920,
+          1080
+        ],
+        "textureStreamingDisabled": true,
+        "adapter": "AMD Radeon Graphics (RADV REMBRANDT)",
+        "driver": "Mesa 26.0.8-1ubuntu0.3",
+        "vulkan": "1.4.335",
+        "shaderPlatform": "VULKAN_SM6",
+        "driverDisabledRayTracing": true,
+        "groupsObserved": {
+          "ViewDistanceQuality": 2,
+          "AntiAliasingQuality": 2,
+          "ShadowQuality": 2,
+          "GlobalIlluminationQuality": 2,
+          "ReflectionQuality": 2,
+          "PostProcessQuality": 2,
+          "TextureQuality": 2,
+          "EffectsQuality": 2,
+          "FoliageQuality": 2,
+          "ShadingQuality": 2,
+          "LandscapeQuality": 2
+        },
+        "groupsQueried": {
+          "ViewDistanceQuality": 2,
+          "AntiAliasingQuality": 2,
+          "ShadowQuality": 2,
+          "GlobalIlluminationQuality": 2,
+          "ReflectionQuality": 2,
+          "PostProcessQuality": 2,
+          "TextureQuality": 2,
+          "EffectsQuality": 2,
+          "FoliageQuality": 2,
+          "ShadingQuality": 2,
+          "LandscapeQuality": 2
+        },
+        "cvarsObserved": {
+          "r.RayTracing": 0.0,
+          "r.GenerateMeshDistanceFields": 1.0,
+          "r.DynamicGlobalIlluminationMethod": 1.0,
+          "r.ReflectionMethod": 1.0,
+          "r.Lumen.DiffuseIndirect.Allow": 1.0,
+          "r.Lumen.Reflections.Allow": 1.0,
+          "r.Shadow.Virtual.Enable": 1.0,
+          "r.AntiAliasingMethod": 4.0,
+          "r.Nanite.ProjectEnabled": 1.0,
+          "r.Nanite": 1.0,
+          "r.Lumen.HardwareRayTracing": 0.0,
+          "r.DynamicRes.OperationMode": 0.0,
+          "r.TextureStreaming": 0.0,
+          "r.ScreenPercentage": 100.0,
+          "r.VSync": 0.0,
+          "t.MaxFPS": 0.0
+        },
+        "cvarsQueried": {
+          "r.RayTracing": 0.0,
+          "r.GenerateMeshDistanceFields": 1.0,
+          "r.DynamicGlobalIlluminationMethod": 1.0,
+          "r.ReflectionMethod": 1.0,
+          "r.Lumen.DiffuseIndirect.Allow": 1.0,
+          "r.Lumen.Reflections.Allow": 1.0,
+          "r.Shadow.Virtual.Enable": 1.0,
+          "r.AntiAliasingMethod": 4.0,
+          "r.Nanite.ProjectEnabled": 1.0,
+          "r.Nanite": 1.0,
+          "r.Lumen.HardwareRayTracing": 0.0,
+          "r.DynamicRes.OperationMode": 0.0,
+          "r.TextureStreaming": 0.0,
+          "r.ScreenPercentage": 100.0,
+          "r.VSync": 0.0,
+          "t.MaxFPS": 0.0
+        }
+      },
+      "drawnFeatures": {
+        "nanitePerMesh": null,
+        "lumenPasses": null,
+        "shadowPages": null,
+        "internalResolution": null
+      },
+      "scope": "Startup CVars and log messages cannot establish that the matching passes rendered."
+    },
+    "cook": {
+      "source": "cook diagnostic",
+      "targetDifferences": {
+        "groups": {
+          "different": {},
+          "unreported": []
+        },
+        "cvars": {
+          "different": {},
+          "unreported": [
+            "r.TextureStreaming",
+            "t.MaxFPS"
+          ]
+        },
+        "runtime": {
+          "different": {
+            "loadedOriginalLevel": false,
+            "requestedOutput": [
+              null,
+              null
+            ]
+          },
+          "unreported": []
+        }
+      },
+      "observations": {
+        "build": "5.9.0-61469031+++UE5+Release-5.9",
+        "configuration": "Development",
+        "cook": true,
+        "unrealGame": false,
+        "editor": true,
+        "profile": "LinuxEditor",
+        "loadedOriginalLevel": false,
+        "requestedOutput": [
+          null,
+          null
+        ],
+        "textureStreamingDisabled": false,
+        "adapter": null,
+        "driver": null,
+        "vulkan": null,
+        "shaderPlatform": "VULKAN_SM6",
+        "driverDisabledRayTracing": false,
+        "groupsObserved": {
+          "ViewDistanceQuality": 2,
+          "AntiAliasingQuality": 2,
+          "ShadowQuality": 2,
+          "GlobalIlluminationQuality": 2,
+          "ReflectionQuality": 2,
+          "PostProcessQuality": 2,
+          "TextureQuality": 2,
+          "EffectsQuality": 2,
+          "FoliageQuality": 2,
+          "ShadingQuality": 2,
+          "LandscapeQuality": 2
+        },
+        "groupsQueried": {},
+        "cvarsObserved": {
+          "r.RayTracing": 0.0,
+          "r.GenerateMeshDistanceFields": 1.0,
+          "r.DynamicGlobalIlluminationMethod": 1.0,
+          "r.ReflectionMethod": 1.0,
+          "r.Lumen.DiffuseIndirect.Allow": 1.0,
+          "r.Lumen.Reflections.Allow": 1.0,
+          "r.Shadow.Virtual.Enable": 1.0,
+          "r.AntiAliasingMethod": 4.0,
+          "r.Nanite.ProjectEnabled": 1.0,
+          "r.Nanite": 1.0,
+          "r.Lumen.HardwareRayTracing": 0.0,
+          "r.DynamicRes.OperationMode": 0.0,
+          "r.ScreenPercentage": 100.0,
+          "r.VSync": 0.0
+        },
+        "cvarsQueried": {}
+      },
+      "drawnFeatures": {
+        "nanitePerMesh": null,
+        "lumenPasses": null,
+        "shadowPages": null,
+        "internalResolution": null
+      },
+      "scope": "Startup CVars and log messages cannot establish that the matching passes rendered."
+    }
+  },
+  "schwartz": {
+    "site": {
+      "files": 16,
+      "types": {
+        ".bin": 14,
+        ".html": 1,
+        ".json": 1
+      },
+      "bytes": 78071419,
+      "sha256": "ea27d6720d190e7759a0ce6a1cd1291f200999b3fda27c853474fd492ff80b8a"
+    },
+    "indexSha256": "348eea13f61bd3e98e158f65b03f0fe8588fffbc8c8953ff83fcc69d75949362",
+    "revision": "41b94abb43ad3d5be9363a86466685f4b800d74e",
+    "pagesRevision": "71178c751b223da49686722e105612d8d1b1028e",
+    "probe": {
+      "product": "Brave Browser 155.1.97.56",
+      "chromium": "155.0.8059.40",
+      "headless": true,
+      "flags": [
+        "--enable-unsafe-webgpu",
+        "--enable-gpu",
+        "--use-angle=vulkan",
+        "--enable-features=Vulkan",
+        "--ignore-gpu-blocklist",
+        "--use-vulkan=native",
+        "--disable-dev-shm-usage",
+        "--disable-gpu-shader-disk-cache"
+      ],
+      "runs": [
+        {
+          "requested": "webgpu",
+          "actual": "webgpu",
+          "adapter": "WebGPU amd rdna-2",
+          "software": false,
+          "deviceFeatures": [
+            "core-features-and-limits"
+          ],
+          "quality": 3,
+          "taa": true,
+          "frame": {
+            "timeSec": 0,
+            "warmDraws": 8,
+            "nonuniform": true,
+            "internal": [
+              1920,
+              1080
+            ],
+            "output": [
+              1920,
+              1080
+            ]
+          },
+          "active": {
+            "cards": 212171,
+            "reflections": true,
+            "shadowPages": 0,
+            "extraBounces": 0,
+            "cachedRayHits": false
+          },
+          "fallback": false,
+          "errors": []
+        },
+        {
+          "requested": "webgl2",
+          "actual": "webgl2",
+          "adapter": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+          "software": false,
+          "deviceFeatures": null,
+          "quality": 3,
+          "taa": true,
+          "frame": {
+            "timeSec": 0,
+            "warmDraws": 8,
+            "nonuniform": true,
+            "internal": [
+              1920,
+              1080
+            ],
+            "output": [
+              1920,
+              1080
+            ]
+          },
+          "active": {
+            "cards": 212171,
+            "reflections": true,
+            "shadowPages": 0,
+            "extraBounces": 0,
+            "cachedRayHits": false
+          },
+          "fallback": false,
+          "errors": []
+        }
+      ]
+    },
+    "issues": []
+  }
+}

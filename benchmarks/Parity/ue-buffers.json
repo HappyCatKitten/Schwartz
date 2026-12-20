@@ -1,0 +1,218 @@
+{
+  "mode": "High, TSR at 100%",
+  "runtime": {
+    "adapter": "AMD Radeon Graphics (RADV REMBRANDT)",
+    "build": "5.9.0-61469031+++UE5+Release-5.9",
+    "configuration": "Development",
+    "cook": false,
+    "cvarsObserved": {
+      "r.AntiAliasingMethod": 4.0,
+      "r.DynamicGlobalIlluminationMethod": 1.0,
+      "r.DynamicRes.OperationMode": 0.0,
+      "r.GenerateMeshDistanceFields": 1.0,
+      "r.Lumen.DiffuseIndirect.Allow": 1.0,
+      "r.Lumen.HardwareRayTracing": 0.0,
+      "r.Lumen.Reflections.Allow": 1.0,
+      "r.Nanite": 1.0,
+      "r.Nanite.ProjectEnabled": 1.0,
+      "r.RayTracing": 0.0,
+      "r.ReflectionMethod": 1.0,
+      "r.ScreenPercentage": 100.0,
+      "r.Shadow.Virtual.Enable": 1.0,
+      "r.TextureStreaming": 0.0,
+      "r.VSync": 0.0,
+      "t.MaxFPS": 0.0
+    },
+    "cvarsQueried": {
+      "r.AntiAliasingMethod": 4.0,
+      "r.DynamicGlobalIlluminationMethod": 1.0,
+      "r.DynamicRes.OperationMode": 0.0,
+      "r.GenerateMeshDistanceFields": 1.0,
+      "r.Lumen.DiffuseIndirect.Allow": 1.0,
+      "r.Lumen.HardwareRayTracing": 0.0,
+      "r.Lumen.Reflections.Allow": 1.0,
+      "r.Nanite": 1.0,
+      "r.Nanite.ProjectEnabled": 1.0,
+      "r.RayTracing": 0.0,
+      "r.ReflectionMethod": 1.0,
+      "r.ScreenPercentage": 100.0,
+      "r.Shadow.Virtual.Enable": 1.0,
+      "r.TextureStreaming": 0.0,
+      "r.VSync": 0.0,
+      "t.MaxFPS": 0.0
+    },
+    "driver": "Mesa 26.0.8-1ubuntu0.3",
+    "driverDisabledRayTracing": true,
+    "editor": true,
+    "groupsObserved": {
+      "AntiAliasingQuality": 2,
+      "EffectsQuality": 2,
+      "FoliageQuality": 2,
+      "GlobalIlluminationQuality": 2,
+      "LandscapeQuality": 2,
+      "PostProcessQuality": 2,
+      "ReflectionQuality": 2,
+      "ShadingQuality": 2,
+      "ShadowQuality": 2,
+      "TextureQuality": 2,
+      "ViewDistanceQuality": 2
+    },
+    "groupsQueried": {
+      "AntiAliasingQuality": 2,
+      "EffectsQuality": 2,
+      "FoliageQuality": 2,
+      "GlobalIlluminationQuality": 2,
+      "LandscapeQuality": 2,
+      "PostProcessQuality": 2,
+      "ReflectionQuality": 2,
+      "ShadingQuality": 2,
+      "ShadowQuality": 2,
+      "TextureQuality": 2,
+      "ViewDistanceQuality": 2
+    },
+    "loadedOriginalLevel": true,
+    "profile": "LinuxEditor",
+    "requestedOutput": [
+      1920,
+      1080
+    ],
+    "shaderPlatform": "VULKAN_SM6",
+    "textureStreamingDisabled": true,
+    "unrealGame": false,
+    "vulkan": "1.4.335"
+  },
+  "schema": 1,
+  "scope": "Offscreen editor -game diagnostics. Separate packaged UnrealGame frame timings.",
+  "views": {
+    "bridge": {
+      "files": {
+        "BaseColor": {
+          "codec_name": "exr",
+          "filename": "ScreenShot00001_BaseColor.exr",
+          "height": 1080,
+          "pix_fmt": "gbrapf16le",
+          "sha256": "79c9e69a1e1c16e4595d35229e8c44bf963fa28c299a838d45026466f949f137",
+          "width": 1920
+        },
+        "Metallic": {
+          "codec_name": "exr",
+          "filename": "ScreenShot00001_Metallic.exr",
+          "height": 1080,
+          "pix_fmt": "gbrapf16le",
+          "sha256": "3e3d585cb8c9b693f8de4faaa4119ea9d153bf03a36d80ad8cfcacea2005f70b",
+          "width": 1920
+        },
+        "Roughness": {
+          "codec_name": "exr",
+          "filename": "ScreenShot00001_Roughness.exr",
+          "height": 1080,
+          "pix_fmt": "gbrapf16le",
+          "sha256": "dea70787bf75216231b7eab1726ab37f959a1409765cf313d33ee9eecd049140",
+          "width": 1920
+        },
+        "SceneDepthWorldUnits": {
+          "codec_name": "exr",
+          "filename": "ScreenShot00001_SceneDepthWorldUnits.exr",
+          "height": 1080,
+          "pix_fmt": "gbrapf16le",
+          "sha256": "ab3c3f898c52d7a9b726a2da7c6244605edff334500aaccc775bdb6832d809d0",
+          "width": 1920
+        },
+        "WorldNormal": {
+          "codec_name": "exr",
+          "filename": "ScreenShot00001_WorldNormal.exr",
+          "height": 1080,
+          "pix_fmt": "gbrapf16le",
+          "sha256": "075f7f0fc333902a07547e629eac797f6dbe2a7beac9317dc5eb0aada5ced203",
+          "width": 1920
+        },
+        "image": {
+          "codec_name": "png",
+          "filename": "ScreenShot00001.png",
+          "height": 1080,
+          "pix_fmt": "rgba",
+          "sha256": "30817111e1295d03b6c1fe144bf97d4f50544ce8885e993cb6b5b5de4e713e4c",
+          "width": 1920
+        }
+      },
+      "pose": {
+        "horizontal_fov_deg": 87.467567,
+        "position_cm": [
+          -1423.392674,
+          3065.319671,
+          1406.449879
+        ],
+        "rotation_deg": [
+          -13.0,
+          -64.399959,
+          0.0
+        ]
+      }
+    },
+    "street": {
+      "files": {
+        "BaseColor": {
+          "codec_name": "exr",
+          "filename": "ScreenShot00000_BaseColor.exr",
+          "height": 1080,
+          "pix_fmt": "gbrapf16le",
+          "sha256": "8c9d11b8f6b2cd394c76095298c855fe9f1be96501c00b304eb44a8a15b20460",
+          "width": 1920
+        },
+        "Metallic": {
+          "codec_name": "exr",
+          "filename": "ScreenShot00000_Metallic.exr",
+          "height": 1080,
+          "pix_fmt": "gbrapf16le",
+          "sha256": "95eca484f0ba14df86e697801b938aac3b16928da7ddd79e1a4f5ae0e15dfc5e",
+          "width": 1920
+        },
+        "Roughness": {
+          "codec_name": "exr",
+          "filename": "ScreenShot00000_Roughness.exr",
+          "height": 1080,
+          "pix_fmt": "gbrapf16le",
+          "sha256": "7e88ee0be3c37ec7af14dda5c88897af3f6335e08aa9e2ac1dd146a079b349ee",
+          "width": 1920
+        },
+        "SceneDepthWorldUnits": {
+          "codec_name": "exr",
+          "filename": "ScreenShot00000_SceneDepthWorldUnits.exr",
+          "height": 1080,
+          "pix_fmt": "gbrapf16le",
+          "sha256": "ddf7c7d901af9f6c8d173a550adb0bab88b0977448428500b6d184cd11a10422",
+          "width": 1920
+        },
+        "WorldNormal": {
+          "codec_name": "exr",
+          "filename": "ScreenShot00000_WorldNormal.exr",
+          "height": 1080,
+          "pix_fmt": "gbrapf16le",
+          "sha256": "5add8de0c99b58ec4c13912682b94c85bd956d333d2160916419e9fd0ea52615",
+          "width": 1920
+        },
+        "image": {
+          "codec_name": "png",
+          "filename": "ScreenShot00000.png",
+          "height": 1080,
+          "pix_fmt": "rgba",
+          "sha256": "b8a35a4e98bfc0ce8d780f5bd7492425753f6b51838f06f442819e421123f780",
+          "width": 1920
+        }
+      },
+      "pose": {
+        "horizontal_fov_deg": 87.467567,
+        "position_cm": [
+          -1748.2699,
+          -2114.461746,
+          70.018477
+        ],
+        "rotation_deg": [
+          15.2,
+          59.000005,
+          0.0
+        ]
+      }
+    }
+  }
+}

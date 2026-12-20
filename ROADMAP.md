@@ -1,5 +1,7 @@
 # Schwartz engine checklist
 
+[Track the 65 rendering checks](https://happycatkitten.github.io/Schwartz/extras/quality.html) · [Compare two cameras against standalone UnrealGame](https://happycatkitten.github.io/Schwartz/extras/quality.html#pair) · [Reproduce the measurements](benchmarks/Parity/README.md)
+
 The runtime is written in Rust and targets browsers, Linux and Windows. Every system should be optional, explain its dependencies and have a working example or test. The scope is a game runtime and the command-line tools needed to build games. An editor is outside this project.
 
 **Working** means the named capability has run in a game or test. **Partial** means some pieces work. **In progress** means integration or validation is underway. **Planned** means the scope is defined and still needs an implementation. The descriptions spell out the limits of each claim.

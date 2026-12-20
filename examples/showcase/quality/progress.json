@@ -1,0 +1,66 @@
+{
+  "lede": "Two cameras, two real-time renderers. Inspect the first 1080p reference frames and track 65 tests for lighting, geometry, materials and frame delivery.",
+  "latest": "Lower Sector now runs in standalone UnrealGame and in Schwartz. The original Street and Bridge cameras align. Lighting, roughness and texture differences remain visible.",
+  "items": {
+    "01.1": {
+      "state": "Verified",
+      "note": "UE 5.9.0 High and the browser build were identified on the same AMD host. The game used software Lumen settings, TSR at 100% and virtual shadows. All 90 authored map meshes have Nanite disabled. Both views used resident textures.",
+      "path": "benchmarks/Parity/packaged.json"
+    },
+    "01.2": {
+      "state": "Testing",
+      "note": "The camera projection check covers 1,328 placements and 312,326 triangles. Both original cameras agree within 0.001 pixel in the vertex test. In two unjittered frames, 99.84% and 99.98% of visible pixels agree within 2 cm or 0.25% of depth, whichever is larger. Most residuals are near the player spawn. Materials and lighting still differ.",
+      "path": "benchmarks/Parity/lower-comparison-static.json"
+    },
+    "01.3": {
+      "state": "Local",
+      "note": "The camera and lamp tracks are in local testing."
+    },
+    "01.4": {
+      "state": "Local",
+      "note": "Both cameras rendered at 1920 × 1080. The game cook processed 798 packages. Pass-level verification and motion checks remain open."
+    },
+    "02.2": {
+      "state": "Local",
+      "note": "The OceanResearch importer recovered the vessel sections and terrain height samples."
+    },
+    "03.1": {
+      "state": "Local",
+      "note": "The compiler and Dynamo test scene have local prototypes."
+    },
+    "04.1": {
+      "state": "Local",
+      "note": "Coverage for earlier render passes has local tests."
+    },
+    "04.3": {
+      "state": "Local",
+      "note": "Batching and table reuse have local prototypes."
+    },
+    "07.4": {
+      "state": "Local",
+      "note": "A change to dynamic lighting on prelit surfaces awaits integration."
+    },
+    "11.1": {
+      "state": "Local",
+      "note": "Wave sampling, weather and hull motion have been tested locally."
+    }
+  },
+  "pairs": [
+    {
+      "title": "Street",
+      "left": "UnrealGame",
+      "right": "Schwartz",
+      "a": "quality-01-street-ue",
+      "b": "quality-01-street-sc",
+      "note": "Look at the grid of luminous squares on the left and the light around signs on the right. The building edges agree, but the surfaces and highlights differ."
+    },
+    {
+      "title": "Bridge",
+      "left": "UnrealGame",
+      "right": "Schwartz",
+      "a": "quality-01-bridge-ue",
+      "b": "quality-01-bridge-sc",
+      "note": "Trace the hanging cables across the frame. Compare the reflections on the near wall, the shadow under the canopy and the ground beneath the bridge."
+    }
+  ]
+}
