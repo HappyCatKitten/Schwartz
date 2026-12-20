@@ -1,0 +1,399 @@
+"""Open an Unreal level as an editable Schwartz scene, with a record of conversion losses."""
+
+from collections import Counter
+import math
+import os
+from pathlib import Path
+import re
+import shutil
+import tempfile
+
+from .project import (
+    NAME,
+    PRIMITIVES,
+    digest,
+    inside,
+    new_project,
+    project,
+    read,
+    validate_actor,
+    write,
+)
+from .workspace import source_path
+
+
+def unique(label, used):
+    base = re.sub(r"[^a-zA-Z0-9._-]+", "-", str(label)).strip("._-")[:68] or "actor"
+    key = base
+    n = 1
+    while key.casefold() in used:
+        n += 1
+        key = f"{base}-{n}"
+    used.add(key.casefold())
+    return key
+
+
+def transform(row):
+    """Factor a reflected UE transform into a proper rotation and one reusable X mirror."""
+    import numpy as np
+    from tools.surface_cook import degrees, direction, point, rotation
+
+    scale = direction(row.get("s", [1, 1, 1]))
+    basis = rotation(row.get("q", [0, 0, 0, 1]))
+    signs = np.sign(scale)
+    if np.any(signs == 0):
+        raise ValueError("zero scale")
+    mirror = bool(np.prod(signs) < 0)
+    if mirror:
+        signs[0] *= -1
+    pose = dict(
+        at=point(row["p"]).tolist(),
+        rotation=degrees(basis * signs).tolist(),
+        scale=np.abs(scale).tolist(),
+    )
+    if mirror:
+        pose["mirror_x"] = True
+    return pose
+
+
+def camera(row):
+    import numpy as np
+    from tools.surface_cook import point, direction, normalize
+
+    position = point(row["p"])
+    look = normalize(direction(row.get("forward", [1, 0, 0])))
+    if np.linalg.norm(look) < 0.9:
+        raise ValueError("camera has no forward direction")
+    cfg = row.get("settings", {})
+    aspect = float(cfg.get("aspect_ratio") or 16 / 9)
+    horizontal = float(cfg.get("field_of_view") or 75)
+    vfov = math.degrees(2 * math.atan(math.tan(math.radians(horizontal) / 2) / aspect))
+    return dict(
+        position=position.tolist(),
+        target=(position + look * 6).tolist(),
+        fov=max(15, min(110, vfov)),
+    )
+
+
+def convert_scene(source, root, size=256, selected=None, extra_warnings=()):
+    from tools.surface_cook import direction, point, normalize
+    from .asset_maps import check_size
+    from .assets import import_asset
+    from .scene import assemble
+
+    check_size(size)
+    data = read(source)
+    if (
+        not isinstance(data, dict)
+        or data.get("version") != 1
+        or not isinstance(data.get("actors"), list)
+    ):
+        raise ValueError("Expected scene.json from schwartz unreal export")
+    origin = data["source"]
+    if origin.get("units") != "cm" or origin.get("up") != "Z":
+        raise ValueError("Expected Unreal centimetres with Z up")
+    title = Path(str(origin["project"])).stem
+    level = origin["map"]
+    new_project(root, title, True)
+    doc = project(root)
+    doc.update(actors=[], terrain="void", unreal=dict(project=title, level=level))
+    issues = list(extra_warnings) + list(data.get("warnings", []))
+    issues.append(
+        "Static map only. Port Blueprint and C++ behaviour, UI and gameplay systems separately."
+    )
+    issues.append(
+        "Lights are approximations. The imported level starts in free flight without Unreal collision."
+    )
+    meshes = {}
+    failures = set()
+    used = set()
+    used_assets = set(PRIMITIVES)
+    skipped = Counter(data.get("skipped", {}))
+    unsupported = Counter(data.get("unsupported", {}))
+    rows = []
+    cameras = []
+    sun = False
+    lights = spawns = instances = 0
+    triangle_count = 0
+    material_count = texture_count = 0
+
+    def model(ref):
+        nonlocal material_count, texture_count
+        if ref in failures:
+            return None
+        if ref in meshes:
+            return meshes[ref]
+        rec = data["meshes"].get(ref)
+        if not rec or not rec.get("file"):
+            failures.add(ref)
+            issues.append(f"{ref} has no exported geometry.")
+            return None
+        path = inside(source.parent, rec["file"])
+        if path.suffix.lower() != ".glb":
+            raise ValueError("Only GLB meshes are accepted in an Unreal scene bundle.")
+        key = unique(rec.get("name") or path.stem, used_assets)
+        target = inside(root, "assets", key)
+        target.mkdir(parents=True)
+        try:
+            info = import_asset(path, target, size=size)
+        except (ValueError, FileNotFoundError) as error:
+            failures.add(ref)
+            issues.append(f"{ref} could not be imported. {error}")
+            shutil.rmtree(target)
+            return None
+        material_count += len(info["materials"])
+        texture_count += len(info["layers"])
+        if material_count > 1024:
+            raise ValueError("Level exceeds 1,024 materials. Split the level.")
+        doc["assets"][key] = dict(source=path.name, sha256=digest(path), unreal=ref)
+        issues.extend(f"{key} — {msg}" for msg in info["warnings"])
+        meshes[ref] = (key, info)
+        return key, info
+
+    for row in data["actors"]:
+        if not row.get("visible", True):
+            skipped["Hidden"] += 1
+            continue
+        cls = row["cls"]
+        label = row.get("label") or row["name"]
+        key = unique(label, used)
+        settings = row.get("settings", {})
+        base = dict(name=key, at=point(row["p"]).tolist())
+        if row.get("mesh"):
+            loaded = model(row["mesh"])
+            if loaded is None:
+                skipped["Missing or invalid mesh"] += 1
+                continue
+            asset, info = loaded
+            try:
+                base.update(transform(row), asset=asset)
+                validate_actor(base)
+            except ValueError as exc:
+                skipped["Invalid transform"] += 1
+                issues.append(f"{key} — {exc}")
+                continue
+            triangle_count += info["triangles"]
+            instances += len(info["meshes"])
+        elif cls in ("CameraActor", "CineCameraActor"):
+            cameras.append(dict(label=label, name=row["name"], camera=camera(row)))
+            continue
+        elif cls == "PlayerStart":
+            base["asset"] = "spawn"
+            spawns += 1
+        elif cls in ("PointLight", "SpotLight", "RectLight"):
+            if lights >= 32:
+                skipped["Local light limit"] += 1
+                continue
+            rgb = settings.get("light_color") or [255, 255, 255]
+            factor = 255 if max(rgb[:3]) > 1 else 1
+            intensity = max(0, float(settings.get("intensity", 1)))
+            base.update(
+                asset="light",
+                color=[min(1, max(0, c / factor)) for c in rgb[:3]],
+                range=max(0.05, min(500, settings.get("attenuation_radius", 1000) * 0.01)),
+                glow=min(250, 20 * math.sqrt(intensity)),
+            )
+            lights += 1
+        elif cls == "DirectionalLight" and not sun:
+            x, y, z = -normalize(direction(row.get("forward", [0, 0, -1])))
+            doc["lighting"].update(
+                azimuth=math.degrees(math.atan2(x, -z)),
+                elevation=math.degrees(math.atan2(y, math.hypot(x, z))),
+                power=min(30, 5 * math.sqrt(max(0, settings.get("intensity", 1)))),
+            )
+            sun = True
+            continue
+        else:
+            unsupported[cls] += 1
+            continue
+        validate_actor(base)
+        doc["actors"].append(base)
+        instances += int(base["asset"] in ("light", "spawn"))
+        rows.append(
+            dict(
+                name=key,
+                label=label,
+                cls=row.get("actor_cls") or cls,
+                asset=base["asset"],
+                at=base["at"],
+                source=row["name"],
+            )
+        )
+    if not triangle_count:
+        raise ValueError(
+            "No visible static geometry converted. Check the map, export log and mesh files. "
+            + " ".join(issues[-3:])
+        )
+    if instances > 4096:
+        raise ValueError(f"{instances} instances exceed the 4096 limit. Export a smaller level.")
+    if selected:
+        choices = [item for item in cameras if selected in (item["name"], item["label"])]
+        if len(choices) != 1:
+            raise ValueError(
+                "Choose one camera by label or unique name. Available names: "
+                + ", ".join(item["name"] for item in cameras)
+            )
+        doc["camera"] = choices[0]["camera"]
+    elif cameras:
+        doc["camera"] = cameras[0]["camera"]
+    elif spawns:
+        spawn = next(
+            row
+            for row in data["actors"]
+            if row["cls"] == "PlayerStart" and row.get("visible", True)
+        )
+        doc["camera"] = camera(spawn)
+    if cameras:
+        doc["unreal"]["cameras"] = cameras
+    if not texture_count:
+        issues.append("No mapped textures were exported. The scene uses material factors only.")
+    if skipped:
+        issues.extend(f"{reason} ({count})" for reason, count in skipped.items() if count)
+    write(root / NAME, doc)
+    # Verify the same scene and surface budgets even for an offline, no-build conversion.
+    with tempfile.TemporaryDirectory(dir=root) as work:
+        world, pack, _ = assemble(root, doc, Path(work))
+        world.write(Path(work) / "validate.scw")
+    stats = dict(
+        actors=len(rows),
+        meshes=len(world.meshes),
+        assets=len(meshes),
+        triangles=triangle_count,
+        materials=len(pack["materials"]),
+        textures=len(pack["layers"]),
+        lights=lights + int(sun),
+        cameras=len(cameras),
+        spawns=spawns,
+        skipped=sum(skipped.values()) + sum(unsupported.values()),
+    )
+    return dict(
+        project=title,
+        level=level,
+        engine=str(origin.get("engine") or ""),
+        built=False,
+        preview=False,
+        stats=stats,
+        unsupported=dict(unsupported),
+        skipped=dict(skipped),
+        warnings=list(dict.fromkeys(issues)),
+        actors=rows,
+        cameras=cameras,
+    )
+
+
+def unreal(root, opt, sandbox=None):
+    from .unreal_project import scan, export_project
+
+    src = source_path(root, opt.source, sandbox)
+    if opt.sub == "scan":
+        return scan(src)
+    launch = getattr(opt, "open", False)
+    if launch and (sandbox or not opt.build):
+        raise ValueError("Use --open with a local CLI conversion and web build.")
+    is_project = src.suffix.lower() == ".uproject"
+    if is_project and sandbox and os.getenv("SCHWARTZ_MCP_UE") != "1":
+        raise ValueError(
+            "Opening a project can execute project code. Use an exported scene.json or start the MCP server with SCHWARTZ_MCP_UE=1 for trusted projects."
+        )
+    if not is_project and (opt.sub != "convert" or src.suffix.lower() != ".json" or opt.map):
+        raise ValueError("Use a .uproject file, or convert an exported scene.json without --map.")
+    dest = root / opt.out
+    if dest.is_symlink() or (sandbox and not dest.resolve().is_relative_to(sandbox)):
+        raise ValueError("Select an output folder inside the workspace.")
+    dest = dest.resolve()
+    if dest.is_relative_to(src.parent) and is_project:
+        raise ValueError("Create the new project outside the Unreal source directory.")
+    if dest.exists():
+        raise ValueError(f"Choose a new destination. {dest} already exists.")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
+        tmp = Path(tmp)
+        stage = tmp / "project"
+        warnings = []
+        if is_project:
+            exported = export_project(src, opt.map, tmp / "export")
+            if opt.sub == "export":
+                (tmp / "export").rename(dest)
+                return dict(exported, directory=str(dest), scene=str(dest / "scene.json"))
+            src = Path(exported["scene"])
+            warnings = exported["warnings"]
+        from .asset_maps import shared_images
+
+        with shared_images():
+            report = convert_scene(src, stage, opt.size, opt.camera, warnings)
+        info = stage / "conversion"
+        info.mkdir()
+        summary = dict(
+            directory=str(dest),
+            report=str(dest / "conversion" / "report.json"),
+            gallery=str(dest / "conversion" / "index.html"),
+        )
+        from .packager import build
+
+        if opt.build:
+            product = build(stage)
+            summary.update(html=str(dest / "dist" / "index.html"), bytes=product["bytes"])
+            report["built"] = True
+        if opt.preview:
+            from .checks import run_browser
+
+            product = build(stage, agent=True)
+            shots = tmp / "capture"
+            shots.mkdir()
+            result = run_browser(
+                dict(
+                    mode="inspect",
+                    camera="scene",
+                    html=product["html"],
+                    width=1440,
+                    height=810,
+                    angles=1,
+                    output=str(shots),
+                ),
+                tmp,
+            )
+            shot = result["shots"][0]
+            if not shot["visible"] or not shot["triangles"]:
+                report["warnings"].append(
+                    "Camera sees no geometry. Choose another camera or frame the scene manually."
+                )
+            shutil.copyfile(inside(shots, shot["file"]), info / "preview.png")
+            report.update(preview=True, capture=shot)
+            summary.update(preview=str(dest / "conversion" / "preview.png"))
+        from .unreal_report import report_page
+
+        write(info / "report.json", report)
+        report_page(info, report)
+        if dest.exists():
+            raise ValueError(
+                "Output directory was created during conversion. Choose a new destination."
+            )
+        stage.rename(dest)
+        summary.update(
+            {
+                k: report[k]
+                for k in (
+                    "project",
+                    "engine",
+                    "level",
+                    "built",
+                    "stats",
+                    "unsupported",
+                    "skipped",
+                    "warnings",
+                )
+            }
+        )
+        if launch:
+            import webbrowser
+
+            try:
+                opened = webbrowser.open((dest / "dist" / "index.html").as_uri())
+            except (OSError, webbrowser.Error):
+                opened = False
+            summary["opened"] = opened
+            if not opened:
+                summary["warnings"].append(
+                    "No default browser opened. Open the generated dist/index.html manually."
+                )
+        return summary

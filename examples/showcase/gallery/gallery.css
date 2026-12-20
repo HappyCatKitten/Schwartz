@@ -56,7 +56,7 @@ h1.long{font-size:clamp(69px,min(8.35vw,13.3vh),166px)}
 #quality[aria-expanded=true] .down{transform:rotate(180deg)}
 #quality-list{position:absolute;bottom:calc(100% + 6px);left:0;background:#12161c;border:1px solid var(--edge);padding:5px;width:min(307px,84vw);border-radius:13px;box-shadow:0 9px 40px #0007}
 #quality-list button{display:flex;justify-content:space-between;gap:12px;text-align:left;width:100%;padding:11px;border-radius:8px}
-#quality-list button:hover,#games button:hover,.bar button:hover,.pair-choices button[aria-pressed=true]{background:#ffffff13}
+#quality-list button:hover,:is(#games,#agent-cards) button:hover,.bar button:hover,.pair-choices button[aria-pressed=true]{background:#ffffff13}
 #quality-list small{display:block;font-size:11px;color:var(--faint)}
 #quality-list .size{margin-left:auto;font:500 12px var(--mono);color:#d2d7db}
 #quality-list svg{opacity:0;width:17px}
@@ -115,13 +115,13 @@ dialog::backdrop{background:#020408c9;backdrop-filter:blur(15px)}
 #library{border-radius:18px;border:1px solid var(--edge);width:min(920px,94vw);max-height:90dvh;padding:clamp(19px,3vw,38px);background:#0e1218}
 #library h2{font-size:clamp(40px,5vw,68px);margin-top:12px}
 .splash{justify-content:space-between;margin-bottom:26px}
-#games{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-#games button{border:1px solid var(--edge);border-radius:10px;background:#161b22;padding:10px;text-align:left;justify-content:flex-start;gap:14px}
-#games button:hover{background:#202832}
-#games img{width:34%;aspect-ratio:1.7;object-fit:cover;border-radius:6px}
-#games b{font-size:15px}
-#games small{display:block;font-size:12px;color:#b8c0c8}
-#games svg{margin-left:auto;width:17px;color:var(--hot)}
+:is(#games,#agent-cards){display:grid;grid-template-columns:1fr 1fr;gap:12px}
+:is(#games,#agent-cards) button{border:1px solid var(--edge);border-radius:10px;background:#161b22;padding:10px;text-align:left;justify-content:flex-start;gap:14px}
+:is(#games,#agent-cards) button:hover{background:#202832}
+:is(#games,#agent-cards) img{width:34%;aspect-ratio:1.7;object-fit:cover;border-radius:6px}
+:is(#games,#agent-cards) b{font-size:15px}
+:is(#games,#agent-cards) small{display:block;font-size:12px;color:#b8c0c8}
+:is(#games,#agent-cards) svg{margin-left:auto;width:17px;color:var(--hot)}
 #library footer{font-size:12px;color:#a8b1ba;margin-top:18px}
 #pair{background:#05070a}
 .pair-choices{border:1px solid var(--edge);border-radius:8px;padding:3px;background:#101419}
@@ -169,7 +169,7 @@ dialog::backdrop{background:#020408c9;backdrop-filter:blur(15px)}
   .bar button{font-size:12px;gap:5px;min-width:35px;padding:0 7px}
   #fullscreen,#playerPrev{margin:0}.navPlayer{gap:0}#player .now{padding-left:11px}
   .pair-choices button{padding-inline:10px}
-  #games{grid-template-columns:1fr}.viewport .caption{font-size:11px;top:9px;left:9px}.viewport .sc{left:auto;right:9px}
+  :is(#games,#agent-cards){grid-template-columns:1fr}.viewport .caption{font-size:11px;top:9px;left:9px}.viewport .sc{left:auto;right:9px}
 }
 @media(max-width:620px) and (orientation:portrait){
   #home{min-height:max(680px,100svh)}
@@ -193,7 +193,7 @@ dialog::backdrop{background:#020408c9;backdrop-filter:blur(15px)}
   #pair-title{display:none}.pair-bottom{padding:14px 18px 28px}.pair-bottom .primary{flex:0 0 auto;padding:0 13px}
   #return span{display:none}.pair-bottom p{font-size:12px}
 }
-@media(max-width:385px){:root{--gutter:16px}.actions{gap:7px}#index{display:none}.bar button span{display:none}#games img{width:27%}}
+@media(max-width:385px){:root{--gutter:16px}.actions{gap:7px}#index{display:none}.bar button span{display:none}:is(#games,#agent-cards) img{width:27%}}
 @media(max-height:650px) and (orientation:landscape){
   :root{--film:46px;--gutter:4vw}#home{min-height:max(438px,100svh)}
   .mast{padding-top:9px}.stage{padding-block:14px 8px}
@@ -309,3 +309,13 @@ dialog::backdrop{background:#020408c9;backdrop-filter:blur(15px)}
  .upgrade-tools button{padding:5px 12px;min-width:0;min-height:28px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+#toolkit-link svg{color:var(--hot);stroke-width:2.5}
+.agent-label{display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:15px;margin:18px 0 12px}
+.agent-label a{display:flex;align-items:center;gap:6px;color:var(--hot);font-size:13px}
+.agent-label svg{width:14px;height:14px}
+#agent-cards small{line-height:1.45;margin-top:3px}
+#library .splash{margin-bottom:14px}
+@media(min-width:761px) and (max-width:970px){.mast nav{gap:clamp(12px,1.8vw,17px)}.mast nav a.repo{padding-left:12px}#brand span{display:none}}
+@media(max-width:415px){.mast nav{gap:2px}.mast nav a{min-width:32px}.mast #brand{gap:6px;font-size:14px}}
+@media(max-width:355px){.mast nav a{min-width:30px}.mast #brand b{display:none}.agent-label{font-size:13px}.agent-label a{font-size:12px}}

@@ -1,0 +1,8 @@
+{
+  "name": "schwartz-agent-browser",
+  "private": true,
+  "description": "Development-only browser automation for the Schwartz Agent Toolkit",
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}

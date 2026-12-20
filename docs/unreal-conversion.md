@@ -1,0 +1,77 @@
+# Open an Unreal level in Schwartz
+
+Use the [Agent Toolkit](agent-toolkit.md) to turn one map in a source `.uproject` into an editable Schwartz project. The default conversion also builds an offline HTML player. The resulting world supports camera inspection and free flight. **Original Blueprint and C++ gameplay still needs to be ported.**
+
+![A street-level camera from Lower Sector, converted from the Unreal map and running in the Schwartz WebGL player](media/toolkit-sector.png)
+
+## Try a project
+
+First follow the [toolkit setup](agent-toolkit.md#install). Set `UE_EDITOR` to the absolute path of a compatible UnrealEditor-Cmd executable. Use a project you trust. Opening a project can load its native modules and plugins. The scanner only reads files and can run without Unreal installed.
+
+```sh
+export UE_EDITOR="/absolute/path/to/Engine/Binaries/Linux/UnrealEditor-Cmd"
+schwartz unreal scan "/projects/City/City.uproject" --json
+```
+
+Read `maps`, `default_map`, `engine`, `plugins` and `warnings`. Pick a package path exactly as listed, without a `.umap` extension. Use a new destination outside the Unreal project. From a desktop terminal, `--open` launches the completed build in your default browser. Omit it on a headless machine.
+
+```sh
+schwartz unreal convert "/projects/City/City.uproject" \
+  --map /Game/Maps/Downtown --out city-web --preview --open
+schwartz --project city-web doctor --json
+schwartz --project city-web inspect --camera scene --view normals --out checks/normals
+```
+
+**Open `city-web/conversion/index.html` first.** Review the captured image, search for actors by label or asset, and check the skipped classes and warnings. **Open build** starts `city-web/dist/index.html`. Drag to orbit, scroll to zoom, or choose **Play** to explore. Use WASD to move, the mouse to look, Space to ascend, Q to descend, and Esc to return to the camera.
+
+![Conversion report with a Schwartz frame, import totals, skipped classes, warnings and searchable actors](media/toolkit-unreal.png)
+
+| Option | Effect |
+| --- | --- |
+| `--map /Game/…` | Choose a source map. Omit to use a detected startup map or the only available map. |
+| `--camera NAME` | Choose an exported camera by label or unique name. The default is the first camera, then a PlayerStart, then automatic framing. |
+| `--size 256` | Set texture resolution. Shared, identical packed layers are reused. Higher values raise memory and file size. |
+| `--preview` | Compile the inspection build and render a 1440 × 810 preview into the report. Requires Playwright and WebGL 2. |
+| `--no-build` | Produce the editable project without compiling a release. Omit `--preview` too to avoid the web toolchain. |
+| `--json` | Print counts, loss summaries, output paths and warnings as one JSON object. The complete actor mapping stays in `conversion/report.json`. |
+
+## Separate extraction from conversion
+
+The editor step runs a [Python commandlet](https://dev.epicgames.com/documentation/en-us/unreal-engine/scripting-the-unreal-editor-using-python) with PythonScriptPlugin, EditorScriptingUtilities and GLTFExporter. The bridge requests these plugins for the launch. Build any project modules required by your editor version first. The bridge saves its export in a new directory. Unreal itself may populate its normal caches. The original source remains the reference for later exports.
+
+```sh
+schwartz unreal export /projects/City/City.uproject --map /Game/Maps/Downtown --out city-export
+schwartz unreal convert city-export/scene.json --out city-port --no-build
+schwartz --project city-port build --web
+```
+
+Keep the entire `city-export/` directory together. Its `scene.json` contains the Unreal transforms, component identities, camera and light settings and conversion warnings. `glb/` contains mesh and material variants. Relative image references point into `glb/textures/`. Move this folder to another machine to do the conversion without Unreal installed.
+
+After conversion, edit `schwartz.json` or use the CLI. For example, copy an actor name from the conversion report and use `schwartz --project city-port move NAME --at 2,1,-3`, then rebuild. The report is a snapshot of the import. Re-export changed Unreal data into a fresh folder to preserve your local edits.
+
+For MCP clients, use `schwartz_unreal_scan`, `schwartz_unreal_export` and `schwartz_unreal_convert`. The server allows scanning and exported scene conversion by default. Launching the editor through MCP requires an explicit `SCHWARTZ_MCP_UE=1` in the server environment and a trusted workspace. The desktop `--open` option is CLI-only. With `preview: true` the conversion tool also returns a JPEG preview to the agent.
+
+## What transfers
+
+| Source | Result |
+| --- | --- |
+| Loaded, visible static mesh components, including supported components on Blueprint actors and instances | Reusable static geometry. Actor and component transforms convert from centimetres, Z up to metres, Y up. Mirrored instances get corrected winding and tangent frames. |
+| Direct texture samples, constants and supported material parameters | Packed PBR layers with normals, roughness, metallic, occlusion and emission where available. UV or node graphs may simplify. Unsupported glass may become opaque. Check the warnings and compare with the original. |
+| Perspective cameras, CineCameraActors and PlayerStart | Converted camera position, forward direction and approximate vertical field of view. The camera list stays in the scene metadata. Lens effects, camera roll and Sequencer animation are outside the conversion. |
+| One directional sun and up to 32 local lights | Approximate direction, colour, range and energy. Spot and rectangular lights become point lights. Schwartz supplies the sky. Rebuild lighting with `schwartz lighting bake` if appropriate. |
+| Niagara, decals, skeletal animation, landscapes, navigation, gameplay logic, UI, audio and Unreal collision | Require separate work. Free flight lets you inspect the map without relying on missing collision. Report counts describe loaded actors and encountered components. They do not enumerate hidden dependencies or unloaded World Partition cells. |
+
+The converter reads a source project with loose `Content/*.umap` files or the bridge's exported manifest. Packaged games, cooked archives and arbitrary individual `.uasset` files are outside this workflow. The resident stage supports 4,096 runtime instances, 256 meshes, 1,024 materials, 256 distinct texture layers, a 32-megapixel layer budget per channel group and a 64 MiB geometry file. Split larger levels before conversion. These limits apply to the generated stage, including extra mesh parts and mirrored variants.
+
+## Verified example
+
+The screenshots show the [Lower Sector](../examples/showcase/export/lower/README.md) city by Michael Altuna. This test used a scratch copy of its staged Unreal 5.9 project and the general converter. The CLI invoked the editor, exported the map, built the browser player and rendered its preview.
+
+```sh
+schwartz unreal convert ue/Sector.uproject --map /Game/LS_Mod/MA_Mod03 \
+  --camera CineCameraActor_1 --out sector --preview --json
+```
+
+The original conversion included **1,348 static mesh placements**, 313,334 placed triangles, 101 mesh and material combinations, 27 distinct packed texture layers, 16 lights, two cameras and a player start. The report counted 64 skipped or substituted items, including 51 decals and a sky dome. Animated emission, glass and two layered colours required approximations. This test covers the Linux 5.9 commandlet on a static level. Other project versions, plugins and game systems can need different preparation.
+
+The [public demo](https://happycatkitten.github.io/Schwartz/#demo/sector-conversion) and [downloadable project](https://github.com/HappyCatKitten/Schwartz/releases/tag/agent-toolkit-v1) use Schwartz boxes for five engine mesh variants across 20 placements. The public version retains the artist’s surfaces and all 1,348 placements, with 312,566 placed triangles. The screenshots above show this version. See the [recipe and credits](../examples/agent/README.md).

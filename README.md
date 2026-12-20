@@ -4,7 +4,7 @@
 
 Write gameplay in JavaScript for the browser or use the engine directly from Rust. Pick the systems your game needs and let Cargo omit the rest.
 
-**[Run the live showcase](https://happycatkitten.github.io/Schwartz/)** · [Download the demos](https://github.com/HappyCatKitten/Schwartz/releases/latest)** · [Build a game](#build-a-game) · [Choose modules](docs/modules.md) · [View the roadmap](ROADMAP.md)
+**[Run the live showcase](https://happycatkitten.github.io/Schwartz/)** · [Download the demos](https://github.com/HappyCatKitten/Schwartz/releases/latest) · [Build a game](#build-a-game) · [Choose modules](docs/modules.md) · [Agent Toolkit](https://happycatkitten.github.io/Schwartz/toolkit/) · [Convert Unreal levels](docs/unreal-conversion.md) · [View the roadmap](ROADMAP.md)
 
 Schwartz is an experimental, editor-free runtime. The WebAssembly, Linux and Windows players share the Rust simulation, geometry, animation and rendering logic. A small JavaScript host connects the browser to WebGL 2, optional [WebGPU](docs/webgpu.md), input and Web Audio. The native players use OpenGL with X11 or EGL on Linux and WGL on Windows. The engine has no third-party Rust crates or npm runtime dependencies.
 
@@ -12,11 +12,28 @@ Schwartz is an experimental, editor-free runtime. The WebAssembly, Linux and Win
 
 [![Schwartz real-time gallery](docs/media/showcase.webp)](https://happycatkitten.github.io/Schwartz/)
 
-Choose [Lower Sector](https://happycatkitten.github.io/Schwartz/#run/lower-sector/compact), [Namaqualand](https://happycatkitten.github.io/Schwartz/#run/namaqualand/compact) or [Smuggler’s Cove](https://happycatkitten.github.io/Schwartz/#run/smugglers-cove/compact). Use **Next scene** or **Auto-advance** to play them one at a time. Choose **Full detail** for larger textures or **Watch film** for video playback. [More demos](https://happycatkitten.github.io/Schwartz/#demos) opens eight earlier projects.
+Choose [Lower Sector](https://happycatkitten.github.io/Schwartz/#run/lower-sector/compact), [Namaqualand](https://happycatkitten.github.io/Schwartz/#run/namaqualand/compact) or [Smuggler’s Cove](https://happycatkitten.github.io/Schwartz/#run/smugglers-cove/compact). Use **Next scene** or **Auto-advance** to play them one at a time. Choose **Full detail** for larger textures or **Watch film** for video playback. [More demos](https://happycatkitten.github.io/Schwartz/#demos) includes Orbiter, Relay Arena, a converted Unreal level and the Relay starter alongside earlier projects.
 
 [Compare renders](https://happycatkitten.github.io/Schwartz/#compare) shows two matched camera views of Lower Sector in Unreal Engine and Schwartz. Lighting, materials and exposure differ. These ports use CC0 art and layouts from [Michael Altuna](https://michaelaltuna.com/lowersector) and [Poly Haven](https://polyhaven.com/collections). The browser runs Schwartz in Rust, WebAssembly and WebGL 2. Unreal Editor is only used for offline extraction and reference captures.
 
 [Showcase source](examples/showcase/) · [Rebuild the scenes](examples/showcase/REBUILD.md) · [Generated site](https://github.com/HappyCatKitten/Schwartz/tree/gh-pages)
+
+## Build with an agent
+
+Give your coding agent the [quick start](docs/agents.md) or [connect an MCP client](docs/agent-toolkit.md#connect-an-agent). The [interactive toolkit](https://happycatkitten.github.io/Schwartz/toolkit/) pairs 13 worked examples with screenshots, prompts, MCP calls and terminal commands. Import assets, edit named actors, bake lighting, inspect camera angles, test gameplay and compare renders before packaging a browser build. [Convert an Unreal map](docs/unreal-conversion.md) into a separate editable project and review what transferred.
+
+[![Agent Toolkit with Orbiter render passes and playable examples](docs/media/toolkit-showcase.webp)](https://happycatkitten.github.io/Schwartz/toolkit/)
+
+[Toolkit manual](docs/agent-toolkit.md) · [24 MCP tool schemas](https://happycatkitten.github.io/Schwartz/toolkit/tools.json) · [Download projects and offline guide](https://github.com/HappyCatKitten/Schwartz/releases/tag/agent-toolkit-v1)
+
+```sh
+# After the toolkit setup, run from the engine directory.
+python3 examples/agent/demo.py dock
+./schwartz --project dock inspect --focus orbiter --angles 8 --elevation 10
+./schwartz --project dock build --web
+```
+
+Open `dock/.schwartz/inspect/index.html` to review the images or `dock/dist/index.html` to run the scene.
 
 ## Watch Neon Run
 
