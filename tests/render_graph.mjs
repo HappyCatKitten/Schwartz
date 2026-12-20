@@ -215,7 +215,8 @@ async function graphTest({hardware,timings,lightwell,lean,prefix,evidence}){
             }
             check(s.logicalBytes===ref.allocatedBytes,label+" incompatible equal-size reference");
             check(trial.device.calls===reference.device.calls-s.pruned,label+" incorrect physical draw count");
-            for(const k of [0,5])check(trial.stats[k]===reference.stats[k]-s.pruned,label+" incorrect profiler counters");
+            for(const k of [0,5])check(trial.stats[k]===reference.stats[k]-s.pruned-(k===5?s.mergedAtlas:0),
+                label+" incorrect profiler counters");
             return s;
         }
         const enable=(pins=[])=>trial.setRenderGraph(true,pins);

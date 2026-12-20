@@ -31,6 +31,36 @@ Geometry classification, indirect draw construction, early depth, occlusion and 
 
 Use `node tests/render_graph_unit.mjs` to inject malformed commands without a browser. `node tests/render_graph.mjs --hardware --prefix` compares the original and enabled paths for shadows, current and stored probe faces, virtual geometry, visibility resolve, a resize and disabled effects. Set `SCHWARTZ_GRAPH_EVIDENCE` to a private directory for presentation PNGs and a JSON report. Both previews show the same camera. The complete comparison includes motion, temporal colour, exposure and other inspectable attachments read from the GPU before PNG encoding.
 
+## Batching consecutive writes
+
+Enable pass batching separately from texture pooling. Both settings are off by default. This lets a game retain texture reuse on a device where combining passes takes longer.
+
+```js
+e.setRenderGraph(true)
+e.setRenderGraphBatching(true)
+e.draw(0)
+const { merged, mergedAtlas, attachmentBytes } = e.renderGraphStats()
+```
+
+Adjacent tiles in one panel shadow atlas, directional shadow atlas or reflection probe can share a render pass. The primary terrain and plant continuations can also share the preceding opaque pass. Every tile retains its viewport, scissor, clear, dynamic uniform offset, bindings and draw order. A target change or independent clear closes the pass. There is still a single queue submission for the scene.
+
+`merged` counts omitted pass boundaries. `mergedAtlas` counts the subset from atlas updates. The engine already counts the main G-buffer as one logical pass, so only atlas merges reduce its pass counter. `attachmentBytes` estimates one full store and one reload per omitted boundary, at four nominal bytes per pixel per attachment. This is separate from allocated storage. Tiling, compression and cache behaviour determine the actual external bandwidth.
+
+### Choosing a mode on the target device
+
+```sh
+node tests/render_graph_unit.mjs
+node tests/render_graph.mjs --hardware --prefix --timings
+node tests/local_lighting_webgpu.mjs --hardware --graph --sector "$LOWER" --timings
+node tests/geometry_residency.mjs --hardware --timings
+```
+
+Supply an unpacked Lower Sector scene containing `index.html` and `chunks/`. Its test requires all nine moving panel tiles in one pass and no updates on the static second draw. It checks presentation, resolved HDR and both temporal targets byte for byte, including four moving viewpoints. The optional `SCHWARTZ_GRAPH_EVIDENCE` directory receives matched PNGs of the initial street and a later route frame.
+
+The 576 × 324 timing run moves the street camera on a closed loop. All nine panels alternate between positions 2 cm apart to dirty every tile. After 32 warm-up frames, the test measures four pairs of 64-frame loops, reversing order on every other pair. Both modes use the same graph, allocations and poses. Queue waits sit outside the synchronous CPU interval. No image readback occurs inside those loops.
+
+The [comparison helper](../tests/render_policy.mjs) reports the median of each mode's per-loop CPU and GPU p95 times. The larger value is a bottleneck estimate. It does not measure end-to-end latency. For each adjacent pair it also subtracts the original loop’s larger p95 from the trial loop’s larger p95. A negative `paired.medianDeltaMs` favours the trial. A recommendation requires a lower overall estimate and wins in a strict majority of paired loops. A tie, unpaired loop, missing GPU timing or unequal sample count keeps the original path. Use the resulting `recommendation.enabled` on the tested device and workload. The [retained geometry table](gpu_geometry.md#retained-page-tables) is independently selectable.
+
 ## Lifetimes and inspection
 
 The host records the submitted passes from main lighting through presentation. Opaque geometry, directional shadow pages, mirrors, probes, card relighting and radiosity updates execute earlier as usual. The host snapshots the borrowed Wasm draw lists for glass. It encodes the retained passes in their original order in the existing command buffer, without a GPU readback or a second queue submission.

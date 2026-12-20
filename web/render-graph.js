@@ -9,6 +9,14 @@ class RenderPrefix {
         this.versions=new Map();
         this.tiles=new Set();
         this.supported=true;
+        this.last=0;
+        this.merged=this.mergedAtlas=this.attachmentBytes=0;
+    }
+    join(id,out,flags){
+        if(!this.host.renderGraph?.batching||!this.supported||!this.host.open||this.last!==out)return false;
+        if(out===6)return (id===10||id===12)&&flags===17;
+        if(out===27||out===43)return id===2&&flags===3;
+        return out===31&&id===14&&flags===1;
     }
     add(stage,reads,writes,loads=[],fresh=[],discard=[],expected=null){
         const index=this.nodes.length,deps=[];
@@ -84,10 +92,18 @@ class RenderPrefix {
     select(job){
         if(!job)return;
         const table=["views","nodes","batches"];
-        const upload=this.add("tableUpload",[],table);
-        upload.bytes=job.views*32+job.candidates*48+job.batches*16;
-        this.add("classify",["frame","views","nodes","instances","priorState"],["selection"],[],
-            ["frame","instances",...table]);
+        const needs=["frame","instances"];
+// @if geometry_residency
+        if(job.changed!==undefined){
+            if(job.changed)this.add("viewUpdate",[],["views"],["views"]).bytes=job.changed*32;
+        }else
+// @end
+        {
+            const upload=this.add("tableUpload",[],table);
+            upload.bytes=job.views*32+job.candidates*48+job.batches*16;
+            needs.push(...table);
+        }
+        this.add("classify",["frame","views","nodes","instances","priorState"],["selection"],[],needs);
         this.add("indirect",["views","nodes","batches","instances","selection"],
             ["commands","compacted"],[],["selection"]);
     }
@@ -110,8 +126,10 @@ class RenderPrefix {
 // @end
     }
 // @end
-    record(id,out,flags,x,y,z,w){
+    record(id,out,flags,x,y,z,w,joined=false){
         if(!this.supported)return;
+        if(joined&&!this.join(id,out,flags))throw Error("Invalid joined pass");
+        this.last=out;
         const h=this.host,t=h.targets[out];
         const unknown=()=>{this.supported=false};
         if(!t)return unknown();
@@ -214,7 +232,14 @@ class RenderPrefix {
                 break;
             default:return unknown();
         }
-        this.add(kind,reads,writes,loads,fresh,discard);
+        const node=this.add(kind,reads,writes,loads,fresh,discard);
+        if(joined){
+            node.joined=true;
+            this.merged++;
+            if(out!==6)this.mergedAtlas++;
+            // One store and reload at four nominal bytes per pixel.
+            this.attachmentBytes+=8*t.width*t.height*t.slots.length;
+        }
     }
     lighting(){
         if(!this.supported)return;
@@ -474,6 +499,7 @@ class RenderGraph {
     constructor(host){
         this.host=host;
         this.enabled=false;
+        this.batching=false;
         this.pins=new Set();
         this.plans=new Map();
         this.pool=new Set();
@@ -585,6 +611,7 @@ class RenderGraph {
     }
     begin(uniforms,bytes=0,instances=0){
         this.prefix=this.enabled?new RenderPrefix(this.host):null;
+        this.joined=false;
         this.prefix?.uploads(this.pending,bytes,instances);
         // Fixed Frame prefix, shared by every optional shader combination.
         if(this.enabled){
@@ -610,9 +637,13 @@ class RenderGraph {
         this.copied=0;
     }
     record(id,out,flags,x,y,z,w){
+        this.joined=false;
         if(!this.enabled||this.executing)return false;
         if(!this.commands){
-            if(id!==3||out!==11)return false;
+            if(id!==3||out!==11){
+                this.joined=this.prefix.join(id,out,flags);
+                return false;
+            }
             this.prefix.lighting();
             this.commands=[];
         }
@@ -817,6 +848,8 @@ class RenderGraph {
             logicalTargets,physicalTargets:seen.size,logicalBytes,allocatedBytes,
             savedBytes:logicalBytes-allocatedBytes,memory:this.memory(allocatedBytes),
             passes:plan?.passes??0,pruned:this.pruned,
+            batching:this.batching,merged:this.prefix?.merged??0,mergedAtlas:this.prefix?.mergedAtlas??0,
+            attachmentBytes:this.prefix?.attachmentBytes??0,
             prefix:RenderPrefix.inspect(this.prefix?.nodes??[]),
             pinned:[...this.pins],inactive:plan?.inactive.slice()??[],
             forwarded:plan?.forward?[{source:11,target:19}]:[],

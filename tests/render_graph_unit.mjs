@@ -2,6 +2,7 @@
 // The unstripped feature blocks in this file's input include both optional
 // geometry stages. Browser tests separately exercise specialised SDK builds.
 import assert from "node:assert/strict";
+import {chooseMode} from "./render_policy.mjs";
 import {readFileSync} from "node:fs";
 import {runInNewContext} from "node:vm";
 
@@ -239,3 +240,69 @@ for(let mask=0;mask<128;mask++){
 }
 runtime.dispose();
 console.log(JSON.stringify({topologies:128,disposal:"clean",lateTraversal:"isolated"}));
+
+
+// Preserve per-tile dependencies and independent clears while joining a pass.
+const batching=host();
+batching.renderGraph={batching:false};
+batching.open={};
+const trace=new RenderPrefix(batching);
+trace.record(2,43,3,0,0,32,-2);
+assert(!trace.join(2,43,3));
+batching.renderGraph.batching=true;
+for(let i=1;i<9;i++){
+    assert(trace.join(2,43,3));
+    trace.record(2,43,3,i,i,32,-2,true);
+}
+assert.equal(trace.merged,8);
+assert.equal(trace.mergedAtlas,8);
+assert.equal(trace.attachmentBytes,8*8*128*128);
+assert.equal(trace.versions.get(43),9);
+assert(!trace.join(2,27,3));
+assert(!trace.join(2,43,0));
+assert.throws(()=>trace.record(2,27,3,2,0,0,16,true),/Invalid joined/);
+trace.record(11,6,1);
+assert(!trace.join(11,6,1));
+assert(trace.join(10,6,17));
+trace.record(10,6,17,0,0,0,0,true);
+assert.equal(trace.mergedAtlas,8);
+assert.equal(trace.merged,9);
+batching.open=null;
+assert(!trace.join(12,6,17));
+for(const changed of [0,1,7]){
+    const resident=new RenderPrefix(batching);
+    resident.uploads(new Map(),512,80);
+    resident.select({views:16,candidates:32,batches:3,changed});
+    const rows=resident.nodes.filter(n=>n.stage==="viewUpdate");
+    assert.equal(rows.length,changed?1:0);
+    assert.equal(rows[0]?.bytes??0,changed*32);
+    assert(!resident.nodes.some(n=>n.stage==="tableUpload"));
+}
+console.log(JSON.stringify({panelPasses:[9,1],refitCases:3}));
+
+const timed=(enabled,cpu,gpu)=>({enabled,cpu_ms:{count:64,p95:cpu},gpu_ms:{count:64,p95:gpu}});
+assert(chooseMode([timed(false,4,8),timed(true,5,7)]).enabled);
+assert(!chooseMode([timed(false,4,8),timed(true,5,8)]).enabled);
+assert(!chooseMode([timed(false,4,8),timed(true,9,7)]).enabled);
+assert(!chooseMode([timed(false,4,null),timed(true,3,7)]).complete);
+assert(!chooseMode([]).enabled);
+
+{
+    const sample=(off,on)=>[timed(false,4,off),timed(true,4,on)];
+    const noisy=chooseMode([
+        ...sample(8.87,9.26),...sample(11.55,8.79).reverse(),
+        ...sample(11.79,15.26),...sample(9.27,10.67).reverse()
+    ]);
+    assert(noisy.complete&&noisy.on.bottleneckP95<noisy.off.bottleneckP95);
+    assert(!noisy.enabled&&noisy.paired.wins===1&&noisy.paired.pairs===4&&noisy.paired.medianDeltaMs>0);
+    assert(!chooseMode([...sample(8,5),...sample(7,8)]).enabled);
+    assert(!chooseMode([...sample(8,7).reverse(),...sample(7,6),...sample(7,8)]).enabled);
+    assert(chooseMode([...sample(8,7).reverse(),...sample(8,6),...sample(7,8)]).enabled);
+    const [a,b]=sample(9,8);
+    assert(!chooseMode([a,b,a]).complete);
+    assert(!chooseMode([a,a,b,b]).complete);
+    assert(!chooseMode([{...a,run:1},{...b,run:2}]).complete);
+    assert(!chooseMode([a,{...b,gpu_ms:{count:63,p95:8}}]).complete);
+    assert(!chooseMode([a,{...b,cpu_ms:{count:-1,p95:4}}]).complete);
+    assert(!chooseMode([a,b,null,a]).complete);
+}

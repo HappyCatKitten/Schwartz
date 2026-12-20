@@ -1,6 +1,6 @@
 {
   "lede": "Two cameras, two real-time renderers. Inspect the first 1080p reference frames and track 65 tests for lighting, geometry, materials and frame delivery.",
-  "latest": "Explore the early passes in a recorded frame and check the same glass scene before and after temporary storage is reused.",
+  "latest": "Compare nine shadow passes with one and measure how much geometry data changes when 512 placements move across a frame.",
   "items": {
     "01.1": {
       "state": "Verified",
@@ -44,8 +44,10 @@
       "pair": "early"
     },
     "04.3": {
-      "state": "Local",
-      "note": "Batching and table reuse have local prototypes."
+      "state": "Verified",
+      "note": "Nine shadow passes became one. GPU time at 1080p changed little and the 576 px repeat favoured separate passes. Reusing the geometry tables won all four timing pairs on a 512-placement grid. Both optimisations remain optional.",
+      "path": "benchmarks/Frame/batching.md",
+      "pair": "batch"
     },
     "07.4": {
       "state": "Local",
@@ -779,6 +781,97 @@
             59382888
           ],
           "unit": "B"
+        }
+      ]
+    },
+    {
+      "id": "batch",
+      "title": "Night street",
+      "group": "Frame graph",
+      "scene": "WebGPU · Night street",
+      "description": "Here, the same nine moving lights cast shadows into adjacent tiles of one texture. The bars show the first four paired loops at 1920 × 1080. The evidence includes a repeat and lower resolution tests.",
+      "left": "Separate",
+      "right": "Batched",
+      "a": "upgrade-30-street-before",
+      "b": "upgrade-30-street-after",
+      "note": "Nine panel shadows fit in one pass. On this GPU at 1080p, the combined pass won five of eight timing pairs, with a small change in GPU time. The 576 px test favoured separate passes.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Frame/batching.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Frame/batching.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/tests/local_lighting_webgpu.mjs",
+      "author": "Test harness ↗",
+      "help": "The preview shows the same pose on both sides. The settings change how the engine schedules work, so a correct result keeps the pixels identical.",
+      "stats": [
+        {
+          "name": "Shadow passes",
+          "values": [
+            9,
+            1
+          ]
+        },
+        {
+          "name": "CPU p95",
+          "values": [
+            9.25,
+            9.8
+          ],
+          "unit": "ms",
+          "digits": 2
+        },
+        {
+          "name": "GPU p95",
+          "values": [
+            72.62464,
+            72.47387
+          ],
+          "unit": "ms",
+          "digits": 2
+        }
+      ]
+    },
+    {
+      "id": "retain",
+      "title": "512 placements",
+      "group": "Frame graph",
+      "scene": "WebGPU · 512 placements",
+      "description": "Windward’s outcrop mesh is repeated on a 32 × 16 grid. In this stress test the engine reuses the admitted pages and updates only the changed range of placements. The bars show the first run.",
+      "left": "Rebuild",
+      "right": "Reuse",
+      "a": "upgrade-30-grid-before",
+      "b": "upgrade-30-grid-after",
+      "note": "The blue wall hides part of a moving grid of rocks. Keeping the geometry tables cut uploads from 1,521,664 to 114,688 bytes over eight checked frames. It won all four timing pairs.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Frame/batching.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Frame/batching.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/tests/geometry_residency.mjs",
+      "author": "Test harness ↗",
+      "help": "The preview shows the same pose on both sides. The settings change how the engine schedules work, so a correct result keeps the pixels identical.",
+      "stats": [
+        {
+          "name": "Table uploads",
+          "values": [
+            1521664,
+            114688
+          ],
+          "unit": "B"
+        },
+        {
+          "name": "CPU p95",
+          "values": [
+            1.2675,
+            0.8575
+          ],
+          "unit": "ms",
+          "digits": 2
+        },
+        {
+          "name": "GPU p95",
+          "values": [
+            2.93245,
+            1.8049
+          ],
+          "unit": "ms",
+          "digits": 2
         }
       ]
     }

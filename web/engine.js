@@ -94,6 +94,9 @@ class Schwartz {
 // @end
 // @if gpu_geometry
         this.device.imports.geometry_jobs??=()=>0;
+// @if geometry_residency
+        this.device.imports.geometry_residency??=()=>0;
+// @end
 // @end
 // @if geometry_feedback
         this.device.imports.geometry_feedback??=()=>0;
@@ -531,12 +534,18 @@ class Schwartz {
             throw new RangeError("Expected render target slots 1..127 or pyramid.");
         this.device.renderGraph?.set(enabled,pins);
     }
+    setRenderGraphBatching(enabled=true){
+        this.assertActive();
+        if(typeof enabled!=="boolean")throw new TypeError("Expected boolean batching mode.");
+        if(this.device.renderGraph)this.device.renderGraph.batching=enabled;
+    }
     renderGraphStats(){
         this.assertActive();
         return this.device.renderGraph?.stats()??{supported:false,enabled:false,active:false,
             reason:"WebGPU required",frames:0,compiled:0,reused:0,copiedBytes:0,logicalTargets:0,
             physicalTargets:0,logicalBytes:0,allocatedBytes:0,savedBytes:0,passes:0,pruned:0,
-            pinned:[],inactive:[],lifetimes:[],forwarded:[],dependencies:[],prefix:[],memory:null};
+            pinned:[],inactive:[],lifetimes:[],forwarded:[],dependencies:[],prefix:[],memory:null,
+            batching:false,merged:0,mergedAtlas:0,attachmentBytes:0};
     }
 // @end
 // @if hierarchical_reflections
@@ -627,6 +636,13 @@ class Schwartz {
         this.assertActive();
         return this.device.geometryJobs?.stats()??{enabled:false};
     }
+// @if geometry_residency
+    setGeometryResidency(enabled=true){
+        this.assertActive();
+        if(typeof enabled!=="boolean")throw new TypeError("Expected a boolean residency mode.");
+        this.device.geometryJobs?.setResidency(enabled);
+    }
+// @end
 // @if geometry_feedback
     setGeometryFeedback(enabled=true){
         this.assertActive();
@@ -1026,7 +1042,8 @@ class Schwartz {
         // Every pruned screen pass would have issued one full-screen draw.
         const skipped=this.device.renderGraph?.pruned??0;
         this.stats[0]-=skipped;
-        this.stats[5]-=skipped;
+        // Rust already counts primary geometry as one logical pass.
+        this.stats[5]-=skipped+(this.device.renderGraph?.prefix?.mergedAtlas??0);
 // @end
 // @if virtual_geometry
         this.virtual.service();

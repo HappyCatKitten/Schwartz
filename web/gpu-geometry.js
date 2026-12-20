@@ -14,6 +14,11 @@ class GpuGeometryJobs {
         this.reason=null;
         this.disposed=false;
         this.diagnostic=null;
+// @if geometry_residency
+        this.retained=null;
+        this.retain=false;
+        this.hits=this.misses=0;
+// @end
 // @if geometry_feedback
         this.feedback=new GeometryFeedback(this);
 // @end
@@ -45,6 +50,9 @@ class GpuGeometryJobs {
     }
 // @end
     setEnabled(enabled,hierarchicalZ=false){
+// @if geometry_residency
+        if(!enabled)this.retained=null;
+// @end
 // @if geometry_feedback
         if(enabled!==this.enabled||hierarchicalZ!==this.hierarchicalZ)this.invalidatePlans();
 // @end
@@ -78,6 +86,9 @@ class GpuGeometryJobs {
         this.pending=null;
         if(!this.enabled||this.disposed)return 0;
         if(!nv&&!nn&&!nb){this.reason=null;return 1;}
+// @if geometry_residency
+        this.retained=null;
+// @end
         if(nv<1||nv>8192||nn<1||nn>8192||nb<1||nb>nn)
             return this.reject("Geometry job limit");
         const h=this.host, d=h.gpu;
@@ -110,20 +121,70 @@ class GpuGeometryJobs {
             upload("views",views,nv,32);
             upload("nodes",nodes,nn,48);
             upload("batches",batches,nb,16);
-            const prior=this.current;
-            const slot=prior?.slot===0?1:0;
-            const state=this.reserve("state"+slot,nn,16,GPUBufferUsage.COPY_SRC);
-            this.reserve("compacted",nn,80,GPUBufferUsage.VERTEX);
-            this.reserve("commands",nb,24,GPUBufferUsage.INDIRECT|GPUBufferUsage.COPY_SRC);
-            const old=prior?.state??this.reserve("empty",1,16);
-            this.pending={deformed,views:nv,candidates:nn,batches:nb,triangleLimit:triangles>>>0,
-                sourceBytes,slot,state,old,oldCount:prior?.candidates??1,drawn:false};
-            this.reason=null;
+            this.schedule(nv,nn,nb,triangles,sourceBytes,deformed);
+// @if geometry_residency
+            if(this.retain){
+                this.retained=this.pending;
+// @if visibility_buffer
+                this.retained.logical=h.visibility.enabled?h.visibility.logical:null;
+// @end
+                this.misses++;
+                return 2;
+            }
+// @end
             return 1;
         }catch(error){
             return this.reject(String(error.message||error));
         }
     }
+    schedule(nv,nn,nb,triangles,sourceBytes,deformed){
+        const prior=this.current;
+        const slot=prior?.slot===0?1:0;
+        const state=this.reserve("state"+slot,nn,16,GPUBufferUsage.COPY_SRC);
+        this.reserve("compacted",nn,80,GPUBufferUsage.VERTEX);
+        this.reserve("commands",nb,24,GPUBufferUsage.INDIRECT|GPUBufferUsage.COPY_SRC);
+        const old=prior?.state??this.reserve("empty",1,16);
+        this.pending={deformed,views:nv,candidates:nn,batches:nb,triangleLimit:triangles>>>0,
+            sourceBytes,slot,state,old,oldCount:prior?.candidates??1,drawn:false};
+        this.reason=null;
+    }
+// @if geometry_residency
+    setResidency(enabled){
+        if(enabled!==this.retain)this.retained=null;
+        this.retain=enabled;
+    }
+    // Rust compared the full terminal list and placement keys. A missing
+    // host table rejects this hint and forces full staging before drawing.
+    reuse(ptr,first,count){
+        const p=this.retained,h=this.host;
+        this.retained=null;
+        if(!p||p!==this.current||!p.drawn||this.pending||!this.enabled||!this.retain||
+            this.disposed||!Number.isInteger(first)||!Number.isInteger(count)||first<0||count<0||
+            first+count>p.views||(!count&&first!==0))return 0;
+// @if visibility_buffer
+        if(p.logical!==(h.visibility.enabled?h.visibility.logical:null))return 0;
+// @end
+        try{
+            let source=p.sourceBytes;
+            if(count){
+                const memory=h.memory.buffer;
+                if(!first){
+                    source=(new Uint32Array(memory,ptr,8)[4]+p.views)*80;
+                    if(source>h.gpu.limits.maxStorageBufferBindingSize)return 0;
+                }
+                h.gpu.queue.writeBuffer(this.buffers.views,first*32,new Uint8Array(memory,ptr,count*32));
+            }
+            this.schedule(p.views,p.candidates,p.batches,p.triangleLimit,source,p.deformed);
+            this.retained=this.pending;
+            this.pending.changed=count;
+// @if visibility_buffer
+            this.pending.logical=p.logical;
+// @end
+            this.hits++;
+            return 1;
+        }catch{return 0}
+    }
+// @end
     bind(p){
         const h=this.host,b=this.buffers;
         const {slot,state,old,oldCount,views,candidates,batches,sourceBytes}=p;
@@ -341,7 +402,13 @@ class GpuGeometryJobs {
             feedback,
 // @end
             candidates:p?.candidates??0,indirectCalls:p?.batches??0,triangleLimit:p?.triangleLimit??0,
+// @if geometry_residency
+            residency:{enabled:this.retain,reused:p?.changed!==undefined,hits:this.hits,misses:this.misses,
+                changedViews:p?.changed??p?.views??0},
+            uploadBytes:p?.changed!==undefined?p.changed*32:p?p.views*32+p.candidates*48+p.batches*16:0,
+// @else
             uploadBytes:p?p.views*32+p.candidates*48+p.batches*16:0,
+// @end
             hierarchicalZ:this.hierarchicalZ,depthActive:!!p?.earlyCalls,depthSkip:p?.depthSkip??null,
             earlyCalls:p?.earlyCalls??0,earlyTriangleLimit:p?.earlyTriangleLimit??0,
             depthBytes:this.sharedDepth?this.pyramidBytes:this.pyramid?.size??0,workspaceBytes,

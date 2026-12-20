@@ -1,0 +1,2496 @@
+{
+  "device": "WebGPU amd rdna-2",
+  "tests": [
+    "tests/render_graph.mjs",
+    "tests/local_lighting_webgpu.mjs",
+    "tests/geometry_residency.mjs"
+  ],
+  "inputs": {
+    "lowerSector": "e030ee996ad85f9dccbd9e73434ca9abbf339148de8992497f62b3c51761610c"
+  },
+  "prefix": {
+    "device": "WebGPU amd rdna-2",
+    "frames": 7,
+    "comparedBytes": 32604816,
+    "checks": {},
+    "prefix": {
+      "stages": [
+        "uploads",
+        "tableUpload",
+        "classify",
+        "indirect",
+        "panelUpload",
+        "panel",
+        "panelUpload",
+        "panel",
+        "panelUpload",
+        "panel",
+        "panelUpload",
+        "panel",
+        "panelUpload",
+        "panel",
+        "panelUpload",
+        "panel",
+        "panelUpload",
+        "panel",
+        "panelUpload",
+        "panel",
+        "panelUpload",
+        "panel",
+        "probe",
+        "probe",
+        "probe",
+        "probe",
+        "probe",
+        "probe",
+        "shadow",
+        "shadow",
+        "pageUpload",
+        "page",
+        "pageUpload",
+        "page",
+        "pageUpload",
+        "page",
+        "mirror",
+        "mirrorLighting",
+        "earlyDepth",
+        "hierarchicalZ",
+        "occlusion",
+        "visibilityUpload",
+        "visibility",
+        "solid",
+        "terrain",
+        "plants",
+        "horizon",
+        "lighting"
+      ],
+      "scratch": {
+        "pyramidBytes": 29240,
+        "reflectionBytes": 131040,
+        "logicalBytes": 160280,
+        "allocatedBytes": 131040,
+        "shared": true,
+        "savedBytes": 29240
+      },
+      "labels": [
+        "panelDepth",
+        "panelDepth",
+        "panelDepth",
+        "panelDepth",
+        "panelDepth",
+        "panelDepth",
+        "panelDepth",
+        "panelDepth",
+        "panelDepth",
+        "probeFace",
+        "probeFace",
+        "probeFace",
+        "probeFace",
+        "probeFace",
+        "probeFace",
+        "nearDepth",
+        "farDepth",
+        "pageDepth",
+        "pageDepth",
+        "pageDepth",
+        "mirrorMesh",
+        "mirrorLighting",
+        "geometry early depth",
+        "visibility IDs",
+        "mesh",
+        "ground",
+        "mesh",
+        "horizonAO",
+        "lighting",
+        "indirect",
+        "scatter",
+        "resolve",
+        "particles",
+        "temporal",
+        "brightPass",
+        "blurX",
+        "blurY",
+        "meter",
+        "present",
+        "panelDepth",
+        "probeFace",
+        "nearDepth",
+        "farDepth",
+        "pageDepth",
+        "mirrorMesh",
+        "mirrorLighting",
+        "geometry early depth",
+        "visibility IDs",
+        "mesh",
+        "horizonAO",
+        "lighting",
+        "indirect",
+        "scatter",
+        "resolve",
+        "particles",
+        "temporal",
+        "brightPass",
+        "blurX",
+        "blurY",
+        "meter",
+        "present"
+      ],
+      "merged": 17,
+      "attachmentBytes": 248823808,
+      "rejected": 18,
+      "pinned": {
+        "pyramidBytes": 29240,
+        "reflectionBytes": 131040,
+        "logicalBytes": 160280,
+        "allocatedBytes": 160280,
+        "shared": false,
+        "savedBytes": 0
+      },
+      "timings": [
+        {
+          "merged": 0,
+          "attachmentBytes": 0,
+          "cpu_ms": {
+            "count": 64,
+            "min": 0.2849998474121094,
+            "max": 0.934999942779541,
+            "mean": 0.535781241953373,
+            "p50": 0.5199999809265137,
+            "p95": 0.7249999046325684
+          },
+          "gpu_ms": {
+            "count": 64,
+            "min": 4.25296,
+            "max": 6.06338,
+            "mean": 4.4524440625,
+            "p50": 4.26888,
+            "p95": 5.877
+          }
+        },
+        {
+          "merged": 10,
+          "attachmentBytes": 192466944,
+          "cpu_ms": {
+            "count": 64,
+            "min": 0.2649998664855957,
+            "max": 0.8249998092651367,
+            "mean": 0.5234374925494194,
+            "p50": 0.5150003433227539,
+            "p95": 0.7599997520446777
+          },
+          "gpu_ms": {
+            "count": 64,
+            "min": 4.22844,
+            "max": 5.87578,
+            "mean": 4.313509687500002,
+            "p50": 4.2454,
+            "p95": 4.40008
+          }
+        }
+      ]
+    }
+  },
+  "lower": [
+    {
+      "width": 1920,
+      "height": 1080,
+      "quality": 2,
+      "webgpu": "WebGPU amd rdna-2",
+      "webgpuChanges": {
+        "maps": {
+          "mean": 0.0158,
+          "rms": 0.03804,
+          "peak": 0.8647,
+          "changed": 2076028
+        },
+        "shadows": {
+          "mean": 0.008408,
+          "rms": 0.03106,
+          "peak": 0.8375,
+          "changed": 921548
+        },
+        "panels": {
+          "mean": 0.001505,
+          "rms": 0.006699,
+          "peak": 0.6862,
+          "changed": 85752
+        }
+      },
+      "timings": [
+        {
+          "run": 0,
+          "fused": false,
+          "merged": 0,
+          "cpu_ms": {
+            "count": 64,
+            "min": 5.199999809265137,
+            "max": 15.599999904632568,
+            "mean": 6.804687552154064,
+            "p50": 6.200000286102295,
+            "p95": 9
+          },
+          "gpu_ms": {
+            "count": 64,
+            "min": 36.12372,
+            "max": 78.73864,
+            "mean": 61.87785156250001,
+            "p50": 60.52024,
+            "p95": 71.85037
+          }
+        },
+        {
+          "run": 0,
+          "fused": true,
+          "merged": 8,
+          "cpu_ms": {
+            "count": 64,
+            "min": 5.699999809265137,
+            "max": 13.5,
+            "mean": 7.532812491059303,
+            "p50": 7.200000286102295,
+            "p95": 9.599999904632568
+          },
+          "gpu_ms": {
+            "count": 64,
+            "min": 36.49024,
+            "max": 79.2694,
+            "mean": 58.436144687500004,
+            "p50": 60.06352,
+            "p95": 74.10257
+          }
+        },
+        {
+          "run": 1,
+          "fused": true,
+          "merged": 8,
+          "cpu_ms": {
+            "count": 64,
+            "min": 5.800000190734863,
+            "max": 10.5,
+            "mean": 7.234375014901161,
+            "p50": 6.800000190734863,
+            "p95": 10
+          },
+          "gpu_ms": {
+            "count": 64,
+            "min": 43.78268,
+            "max": 80.95532,
+            "mean": 61.74720687499998,
+            "p50": 63.95812,
+            "p95": 68.11929
+          }
+        },
+        {
+          "run": 1,
+          "fused": false,
+          "merged": 0,
+          "cpu_ms": {
+            "count": 64,
+            "min": 5.5,
+            "max": 10.800000190734863,
+            "mean": 7.220312498509884,
+            "p50": 6.700000286102295,
+            "p95": 9.599999904632568
+          },
+          "gpu_ms": {
+            "count": 64,
+            "min": 50.17592,
+            "max": 87.28862,
+            "mean": 65.494840625,
+            "p50": 64.70588,
+            "p95": 73.39891
+          }
+        },
+        {
+          "run": 2,
+          "fused": false,
+          "merged": 0,
+          "cpu_ms": {
+            "count": 64,
+            "min": 5.300000190734863,
+            "max": 10.699999809265137,
+            "mean": 7.0796875059604645,
+            "p50": 6.700000286102295,
+            "p95": 9.5
+          },
+          "gpu_ms": {
+            "count": 64,
+            "min": 38.40144,
+            "max": 85.73203,
+            "mean": 62.06725374999998,
+            "p50": 63.61617,
+            "p95": 76.86608
+          }
+        },
+        {
+          "run": 2,
+          "fused": true,
+          "merged": 8,
+          "cpu_ms": {
+            "count": 64,
+            "min": 5.700000286102295,
+            "max": 11.900000095367432,
+            "mean": 7.968750014901161,
+            "p50": 7.600000381469727,
+            "p95": 10.699999809265137
+          },
+          "gpu_ms": {
+            "count": 64,
+            "min": 35.92156,
+            "max": 82.13198,
+            "mean": 56.944039374999996,
+            "p50": 58.4286,
+            "p95": 74.80451
+          }
+        },
+        {
+          "run": 3,
+          "fused": true,
+          "merged": 8,
+          "cpu_ms": {
+            "count": 64,
+            "min": 5.100000381469727,
+            "max": 11.699999809265137,
+            "mean": 6.865625023841858,
+            "p50": 6.5,
+            "p95": 9.300000190734863
+          },
+          "gpu_ms": {
+            "count": 64,
+            "min": 38.66744,
+            "max": 81.6261,
+            "mean": 57.12216203124998,
+            "p50": 57.09741,
+            "p95": 70.84517
+          }
+        },
+        {
+          "run": 3,
+          "fused": false,
+          "merged": 0,
+          "cpu_ms": {
+            "count": 64,
+            "min": 5,
+            "max": 9.599999904632568,
+            "mean": 5.951562479138374,
+            "p50": 5.799999713897705,
+            "p95": 7.699999809265137
+          },
+          "gpu_ms": {
+            "count": 64,
+            "min": 36.92536,
+            "max": 72.69307,
+            "mean": 55.614160468750015,
+            "p50": 55.5396,
+            "p95": 61.022
+          }
+        }
+      ],
+      "cases": {
+        "street": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 197939728,
+          "allocatedBytes": 163720728,
+          "savedBytes": 34219000,
+          "merged": 8,
+          "attachmentBytes": 150994944
+        },
+        "cached": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 197939728,
+          "allocatedBytes": 163720728,
+          "savedBytes": 34219000,
+          "merged": 0,
+          "attachmentBytes": 0
+        },
+        "noCapture": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 197939728,
+          "allocatedBytes": 163720728,
+          "savedBytes": 34219000,
+          "merged": 0,
+          "attachmentBytes": 0
+        },
+        "noShadow": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 188502548,
+          "allocatedBytes": 154283548,
+          "savedBytes": 34219000,
+          "merged": 0,
+          "attachmentBytes": 0
+        },
+        "cone": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 188502548,
+          "allocatedBytes": 154283548,
+          "savedBytes": 34219000,
+          "merged": 0,
+          "attachmentBytes": 0
+        },
+        "bridge": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 197939728,
+          "allocatedBytes": 163720728,
+          "savedBytes": 34219000,
+          "merged": 8,
+          "attachmentBytes": 150994944
+        },
+        "route0": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 197939728,
+          "allocatedBytes": 163720728,
+          "savedBytes": 34219000,
+          "merged": 8,
+          "attachmentBytes": 150994944
+        },
+        "route17": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 197939728,
+          "allocatedBytes": 163720728,
+          "savedBytes": 34219000,
+          "merged": 8,
+          "attachmentBytes": 150994944
+        },
+        "route32": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 197939728,
+          "allocatedBytes": 163720728,
+          "savedBytes": 34219000,
+          "merged": 8,
+          "attachmentBytes": 150994944
+        },
+        "route49": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 197939728,
+          "allocatedBytes": 163720728,
+          "savedBytes": 34219000,
+          "merged": 8,
+          "attachmentBytes": 150994944
+        }
+      },
+      "recommendation": {
+        "off": {
+          "cpuP95": 9.25,
+          "gpuP95": 72.62464,
+          "bottleneckP95": 72.62464
+        },
+        "on": {
+          "cpuP95": 9.799999952316284,
+          "gpuP95": 72.47387,
+          "bottleneckP95": 72.47387
+        },
+        "complete": true,
+        "paired": {
+          "pairs": 4,
+          "wins": 2,
+          "medianDeltaMs": 0.09531499999999937
+        },
+        "enabled": false
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "quality": 2,
+      "webgpu": "WebGPU amd rdna-2",
+      "webgpuChanges": {
+        "maps": {
+          "mean": 0.0158,
+          "rms": 0.03804,
+          "peak": 0.8647,
+          "changed": 2076028
+        },
+        "shadows": {
+          "mean": 0.008408,
+          "rms": 0.03106,
+          "peak": 0.8375,
+          "changed": 921548
+        },
+        "panels": {
+          "mean": 0.001505,
+          "rms": 0.006699,
+          "peak": 0.6862,
+          "changed": 85752
+        }
+      },
+      "timings": [
+        {
+          "run": 0,
+          "fused": false,
+          "merged": 0,
+          "cpu_ms": {
+            "count": 64,
+            "min": 5.200000286102295,
+            "max": 36.30000019073486,
+            "mean": 7.473437502980232,
+            "p50": 6.200000286102295,
+            "p95": 11.900000095367432
+          },
+          "gpu_ms": {
+            "count": 64,
+            "min": 36.5214,
+            "max": 147.32784,
+            "mean": 60.8733340625,
+            "p50": 58.89108,
+            "p95": 100.37795
+          }
+        },
+        {
+          "run": 0,
+          "fused": true,
+          "merged": 8,
+          "cpu_ms": {
+            "count": 64,
+            "min": 5,
+            "max": 11.100000381469727,
+            "mean": 6.417187429964542,
+            "p50": 6.199999809265137,
+            "p95": 8.599999904632568
+          },
+          "gpu_ms": {
+            "count": 64,
+            "min": 36.73715,
+            "max": 86.60318,
+            "mean": 60.39303609375,
+            "p50": 61.30532,
+            "p95": 73.22319
+          }
+        },
+        {
+          "run": 1,
+          "fused": true,
+          "merged": 8,
+          "cpu_ms": {
+            "count": 64,
+            "min": 5.099999904632568,
+            "max": 14.199999809265137,
+            "mean": 6.426562510430813,
+            "p50": 6.199999809265137,
+            "p95": 8
+          },
+          "gpu_ms": {
+            "count": 64,
+            "min": 36.45688,
+            "max": 76.84086,
+            "mean": 59.54809046875002,
+            "p50": 60.66596,
+            "p95": 71.17425
+          }
+        },
+        {
+          "run": 1,
+          "fused": false,
+          "merged": 0,
+          "cpu_ms": {
+            "count": 64,
+            "min": 5.5,
+            "max": 8.600000381469727,
+            "mean": 6.603124983608723,
+            "p50": 6.400000095367432,
+            "p95": 7.899999618530273
+          },
+          "gpu_ms": {
+            "count": 64,
+            "min": 58.97968,
+            "max": 77.20303,
+            "mean": 65.02014171874998,
+            "p50": 64.27556,
+            "p95": 71.85385
+          }
+        },
+        {
+          "run": 2,
+          "fused": false,
+          "merged": 0,
+          "cpu_ms": {
+            "count": 64,
+            "min": 5,
+            "max": 15.699999809265137,
+            "mean": 6.470312520861626,
+            "p50": 6.099999904632568,
+            "p95": 8.300000190734863
+          },
+          "gpu_ms": {
+            "count": 64,
+            "min": 36.66804,
+            "max": 75.00278,
+            "mean": 60.12366421875,
+            "p50": 60.52368,
+            "p95": 68.15674
+          }
+        },
+        {
+          "run": 2,
+          "fused": true,
+          "merged": 8,
+          "cpu_ms": {
+            "count": 64,
+            "min": 5.099999904632568,
+            "max": 8.400000095367432,
+            "mean": 6.104687504470348,
+            "p50": 6,
+            "p95": 7.599999904632568
+          },
+          "gpu_ms": {
+            "count": 64,
+            "min": 37.10401,
+            "max": 74.53149,
+            "mean": 57.09874609375001,
+            "p50": 58.6108,
+            "p95": 67.7968
+          }
+        },
+        {
+          "run": 3,
+          "fused": true,
+          "merged": 8,
+          "cpu_ms": {
+            "count": 64,
+            "min": 4.900000095367432,
+            "max": 14.299999713897705,
+            "mean": 6.2437500059604645,
+            "p50": 6,
+            "p95": 8.700000286102295
+          },
+          "gpu_ms": {
+            "count": 64,
+            "min": 35.99822,
+            "max": 70.95982,
+            "mean": 49.08263640625,
+            "p50": 49.35864,
+            "p95": 64.70296
+          }
+        },
+        {
+          "run": 3,
+          "fused": false,
+          "merged": 0,
+          "cpu_ms": {
+            "count": 64,
+            "min": 5,
+            "max": 10.599999904632568,
+            "mean": 6.3796874806284904,
+            "p50": 6,
+            "p95": 8.099999904632568
+          },
+          "gpu_ms": {
+            "count": 64,
+            "min": 36.20018,
+            "max": 63.37608,
+            "mean": 44.26469453124997,
+            "p50": 42.9434,
+            "p95": 56.76032
+          }
+        }
+      ],
+      "cases": {
+        "street": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 197939728,
+          "allocatedBytes": 163720728,
+          "savedBytes": 34219000,
+          "merged": 8,
+          "attachmentBytes": 150994944
+        },
+        "cached": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 197939728,
+          "allocatedBytes": 163720728,
+          "savedBytes": 34219000,
+          "merged": 0,
+          "attachmentBytes": 0
+        },
+        "noCapture": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 197939728,
+          "allocatedBytes": 163720728,
+          "savedBytes": 34219000,
+          "merged": 0,
+          "attachmentBytes": 0
+        },
+        "noShadow": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 188502548,
+          "allocatedBytes": 154283548,
+          "savedBytes": 34219000,
+          "merged": 0,
+          "attachmentBytes": 0
+        },
+        "cone": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 188502548,
+          "allocatedBytes": 154283548,
+          "savedBytes": 34219000,
+          "merged": 0,
+          "attachmentBytes": 0
+        },
+        "bridge": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 197939728,
+          "allocatedBytes": 163720728,
+          "savedBytes": 34219000,
+          "merged": 8,
+          "attachmentBytes": 150994944
+        },
+        "route0": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 197939728,
+          "allocatedBytes": 163720728,
+          "savedBytes": 34219000,
+          "merged": 8,
+          "attachmentBytes": 150994944
+        },
+        "route17": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 197939728,
+          "allocatedBytes": 163720728,
+          "savedBytes": 34219000,
+          "merged": 8,
+          "attachmentBytes": 150994944
+        },
+        "route32": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 197939728,
+          "allocatedBytes": 163720728,
+          "savedBytes": 34219000,
+          "merged": 8,
+          "attachmentBytes": 150994944
+        },
+        "route49": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 197939728,
+          "allocatedBytes": 163720728,
+          "savedBytes": 34219000,
+          "merged": 8,
+          "attachmentBytes": 150994944
+        }
+      },
+      "recommendation": {
+        "off": {
+          "cpuP95": 8.200000047683716,
+          "gpuP95": 70.00529499999999,
+          "bottleneckP95": 70.00529499999999
+        },
+        "on": {
+          "cpuP95": 8.299999952316284,
+          "gpuP95": 69.485525,
+          "bottleneckP95": 69.485525
+        },
+        "complete": true,
+        "paired": {
+          "pairs": 4,
+          "wins": 3,
+          "medianDeltaMs": -0.5197699999999941
+        },
+        "enabled": true
+      }
+    },
+    {
+      "width": 576,
+      "height": 324,
+      "quality": 2,
+      "webgpu": "WebGPU amd rdna-2",
+      "webgpuChanges": {
+        "maps": {
+          "mean": 0.02004,
+          "rms": 0.04804,
+          "peak": 0.8725,
+          "changed": 218252
+        },
+        "shadows": {
+          "mean": 0.01281,
+          "rms": 0.04251,
+          "peak": 0.8422,
+          "changed": 117807
+        },
+        "panels": {
+          "mean": 0.001553,
+          "rms": 0.006618,
+          "peak": 0.5843,
+          "changed": 8419
+        }
+      },
+      "timings": [
+        {
+          "run": 0,
+          "fused": false,
+          "merged": 0,
+          "cpu_ms": {
+            "count": 64,
+            "min": 4.5,
+            "max": 6.400000095367432,
+            "mean": 5.303125023841858,
+            "p50": 5.299999713897705,
+            "p95": 6
+          },
+          "gpu_ms": {
+            "count": 64,
+            "min": 8.07948,
+            "max": 15.11622,
+            "mean": 9.9150615625,
+            "p50": 9.62895,
+            "p95": 11.546
+          }
+        },
+        {
+          "run": 0,
+          "fused": true,
+          "merged": 8,
+          "cpu_ms": {
+            "count": 64,
+            "min": 4.699999809265137,
+            "max": 6,
+            "mean": 5.295312471687794,
+            "p50": 5.299999713897705,
+            "p95": 5.900000095367432
+          },
+          "gpu_ms": {
+            "count": 64,
+            "min": 8.10369,
+            "max": 14.59824,
+            "mean": 9.58795421875,
+            "p50": 9.50918,
+            "p95": 11.71381
+          }
+        },
+        {
+          "run": 1,
+          "fused": true,
+          "merged": 8,
+          "cpu_ms": {
+            "count": 64,
+            "min": 4.699999809265137,
+            "max": 6.599999904632568,
+            "mean": 5.309375017881393,
+            "p50": 5.299999713897705,
+            "p95": 5.899999618530273
+          },
+          "gpu_ms": {
+            "count": 64,
+            "min": 7.86236,
+            "max": 19.53068,
+            "mean": 10.414906249999996,
+            "p50": 10.25647,
+            "p95": 13.12358
+          }
+        },
+        {
+          "run": 1,
+          "fused": false,
+          "merged": 0,
+          "cpu_ms": {
+            "count": 64,
+            "min": 4.400000095367432,
+            "max": 7.599999904632568,
+            "mean": 5.103124983608723,
+            "p50": 5.099999904632568,
+            "p95": 6.099999904632568
+          },
+          "gpu_ms": {
+            "count": 64,
+            "min": 8.16954,
+            "max": 12.704,
+            "mean": 10.39662796875,
+            "p50": 10.39939,
+            "p95": 12.20549
+          }
+        },
+        {
+          "run": 2,
+          "fused": false,
+          "merged": 0,
+          "cpu_ms": {
+            "count": 64,
+            "min": 4.299999713897705,
+            "max": 7.300000190734863,
+            "mean": 5.053124964237213,
+            "p50": 5,
+            "p95": 5.899999618530273
+          },
+          "gpu_ms": {
+            "count": 64,
+            "min": 8.00989,
+            "max": 13.69926,
+            "mean": 10.849416093749996,
+            "p50": 10.77607,
+            "p95": 13.12627
+          }
+        },
+        {
+          "run": 2,
+          "fused": true,
+          "merged": 8,
+          "cpu_ms": {
+            "count": 64,
+            "min": 3.9000000953674316,
+            "max": 7.5,
+            "mean": 4.979687482118607,
+            "p50": 5,
+            "p95": 5.800000190734863
+          },
+          "gpu_ms": {
+            "count": 64,
+            "min": 7.79062,
+            "max": 26.00492,
+            "mean": 10.540193906250002,
+            "p50": 9.3852,
+            "p95": 18.02475
+          }
+        },
+        {
+          "run": 3,
+          "fused": true,
+          "merged": 8,
+          "cpu_ms": {
+            "count": 64,
+            "min": 4,
+            "max": 5.900000095367432,
+            "mean": 4.7046875059604645,
+            "p50": 4.600000381469727,
+            "p95": 5.400000095367432
+          },
+          "gpu_ms": {
+            "count": 64,
+            "min": 7.4584,
+            "max": 10.52582,
+            "mean": 8.579745781249997,
+            "p50": 8.50028,
+            "p95": 9.87338
+          }
+        },
+        {
+          "run": 3,
+          "fused": false,
+          "merged": 0,
+          "cpu_ms": {
+            "count": 64,
+            "min": 4,
+            "max": 5.5,
+            "mean": 4.600000008940697,
+            "p50": 4.599999904632568,
+            "p95": 5.300000190734863
+          },
+          "gpu_ms": {
+            "count": 64,
+            "min": 7.77039,
+            "max": 9.0651,
+            "mean": 8.403295781250002,
+            "p50": 8.36061,
+            "p95": 8.7733
+          }
+        }
+      ],
+      "cases": {
+        "street": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 65399680,
+          "allocatedBytes": 62315784,
+          "savedBytes": 3083896,
+          "merged": 8,
+          "attachmentBytes": 150994944
+        },
+        "cached": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 65399680,
+          "allocatedBytes": 62315784,
+          "savedBytes": 3083896,
+          "merged": 0,
+          "attachmentBytes": 0
+        },
+        "noCapture": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 65399680,
+          "allocatedBytes": 62315784,
+          "savedBytes": 3083896,
+          "merged": 0,
+          "attachmentBytes": 0
+        },
+        "noShadow": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 55962500,
+          "allocatedBytes": 52878604,
+          "savedBytes": 3083896,
+          "merged": 0,
+          "attachmentBytes": 0
+        },
+        "cone": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 55962500,
+          "allocatedBytes": 52878604,
+          "savedBytes": 3083896,
+          "merged": 0,
+          "attachmentBytes": 0
+        },
+        "bridge": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 65399680,
+          "allocatedBytes": 62315784,
+          "savedBytes": 3083896,
+          "merged": 8,
+          "attachmentBytes": 150994944
+        },
+        "route0": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 65399680,
+          "allocatedBytes": 62315784,
+          "savedBytes": 3083896,
+          "merged": 8,
+          "attachmentBytes": 150994944
+        },
+        "route17": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 65399680,
+          "allocatedBytes": 62315784,
+          "savedBytes": 3083896,
+          "merged": 8,
+          "attachmentBytes": 150994944
+        },
+        "route32": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 65399680,
+          "allocatedBytes": 62315784,
+          "savedBytes": 3083896,
+          "merged": 8,
+          "attachmentBytes": 150994944
+        },
+        "route49": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 65399680,
+          "allocatedBytes": 62315784,
+          "savedBytes": 3083896,
+          "merged": 8,
+          "attachmentBytes": 150994944
+        }
+      },
+      "recommendation": {
+        "off": {
+          "cpuP95": 5.949999809265137,
+          "gpuP95": 11.875744999999998,
+          "bottleneckP95": 11.875744999999998
+        },
+        "on": {
+          "cpuP95": 5.849999904632568,
+          "gpuP95": 12.418695,
+          "bottleneckP95": 12.418695
+        },
+        "complete": true,
+        "paired": {
+          "pairs": 4,
+          "wins": 0,
+          "medianDeltaMs": 1.0090849999999998
+        },
+        "enabled": false
+      }
+    },
+    {
+      "webgpu": "WebGPU amd rdna-2",
+      "webgpuChanges": {
+        "maps": {
+          "mean": 0.02004,
+          "rms": 0.04804,
+          "peak": 0.8725,
+          "changed": 218252
+        },
+        "shadows": {
+          "mean": 0.01281,
+          "rms": 0.04251,
+          "peak": 0.8422,
+          "changed": 117807
+        },
+        "panels": {
+          "mean": 0.001553,
+          "rms": 0.006618,
+          "peak": 0.5843,
+          "changed": 8419
+        }
+      },
+      "timings": [
+        {
+          "run": 0,
+          "fused": false,
+          "merged": 0,
+          "cpu_ms": {
+            "count": 64,
+            "min": 4.400000095367432,
+            "max": 7.099999904632568,
+            "mean": 5.373437523841858,
+            "p50": 5.300000190734863,
+            "p95": 6.100000381469727
+          },
+          "gpu_ms": {
+            "count": 64,
+            "min": 9.19759,
+            "max": 21.57043,
+            "mean": 12.18050375,
+            "p50": 11.38825,
+            "p95": 16.89747
+          }
+        },
+        {
+          "run": 0,
+          "fused": true,
+          "merged": 8,
+          "cpu_ms": {
+            "count": 64,
+            "min": 4.700000286102295,
+            "max": 8,
+            "mean": 5.342187523841858,
+            "p50": 5.299999713897705,
+            "p95": 6
+          },
+          "gpu_ms": {
+            "count": 64,
+            "min": 9.70643,
+            "max": 14.26097,
+            "mean": 10.98504171875,
+            "p50": 10.82168,
+            "p95": 12.54044
+          }
+        },
+        {
+          "run": 1,
+          "fused": true,
+          "merged": 8,
+          "cpu_ms": {
+            "count": 64,
+            "min": 4,
+            "max": 6.5,
+            "mean": 4.9812499806284904,
+            "p50": 5,
+            "p95": 5.5
+          },
+          "gpu_ms": {
+            "count": 64,
+            "min": 7.93878,
+            "max": 15.83423,
+            "mean": 10.649229531249997,
+            "p50": 10.6576,
+            "p95": 12.4032
+          }
+        },
+        {
+          "run": 1,
+          "fused": false,
+          "merged": 0,
+          "cpu_ms": {
+            "count": 64,
+            "min": 4.099999904632568,
+            "max": 5.800000190734863,
+            "mean": 4.859375007450581,
+            "p50": 4.700000286102295,
+            "p95": 5.599999904632568
+          },
+          "gpu_ms": {
+            "count": 64,
+            "min": 7.55562,
+            "max": 12.65239,
+            "mean": 9.680437968749997,
+            "p50": 9.54797,
+            "p95": 11.52513
+          }
+        },
+        {
+          "run": 2,
+          "fused": false,
+          "merged": 0,
+          "cpu_ms": {
+            "count": 64,
+            "min": 4.699999809265137,
+            "max": 8.5,
+            "mean": 5.676562502980232,
+            "p50": 5.5,
+            "p95": 7.100000381469727
+          },
+          "gpu_ms": {
+            "count": 64,
+            "min": 9.70536,
+            "max": 58.58489,
+            "mean": 22.341929062500004,
+            "p50": 13.96069,
+            "p95": 43.45018
+          }
+        },
+        {
+          "run": 2,
+          "fused": true,
+          "merged": 8,
+          "cpu_ms": {
+            "count": 64,
+            "min": 4.900000095367432,
+            "max": 7.599999904632568,
+            "mean": 5.723437517881393,
+            "p50": 5.599999904632568,
+            "p95": 6.800000190734863
+          },
+          "gpu_ms": {
+            "count": 64,
+            "min": 10.36604,
+            "max": 49.87208,
+            "mean": 23.250808906250008,
+            "p50": 21.17421,
+            "p95": 41.68253
+          }
+        },
+        {
+          "run": 3,
+          "fused": true,
+          "merged": 8,
+          "cpu_ms": {
+            "count": 64,
+            "min": 5,
+            "max": 9.800000190734863,
+            "mean": 6.043749995529652,
+            "p50": 5.800000190734863,
+            "p95": 7.900000095367432
+          },
+          "gpu_ms": {
+            "count": 64,
+            "min": 10.99342,
+            "max": 41.20829,
+            "mean": 22.993596562500006,
+            "p50": 21.25675,
+            "p95": 38.61908
+          }
+        },
+        {
+          "run": 3,
+          "fused": false,
+          "merged": 0,
+          "cpu_ms": {
+            "count": 64,
+            "min": 5,
+            "max": 8.400000095367432,
+            "mean": 5.885937504470348,
+            "p50": 5.699999809265137,
+            "p95": 7.900000095367432
+          },
+          "gpu_ms": {
+            "count": 64,
+            "min": 10.0435,
+            "max": 58.19926,
+            "mean": 23.565387187500004,
+            "p50": 18.83893,
+            "p95": 43.25796
+          }
+        }
+      ],
+      "cases": {
+        "street": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 65399680,
+          "allocatedBytes": 62315784,
+          "savedBytes": 3083896,
+          "merged": 8,
+          "attachmentBytes": 150994944
+        },
+        "cached": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 65399680,
+          "allocatedBytes": 62315784,
+          "savedBytes": 3083896,
+          "merged": 0,
+          "attachmentBytes": 0
+        },
+        "noCapture": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 65399680,
+          "allocatedBytes": 62315784,
+          "savedBytes": 3083896,
+          "merged": 0,
+          "attachmentBytes": 0
+        },
+        "noShadow": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 55962500,
+          "allocatedBytes": 52878604,
+          "savedBytes": 3083896,
+          "merged": 0,
+          "attachmentBytes": 0
+        },
+        "cone": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 55962500,
+          "allocatedBytes": 52878604,
+          "savedBytes": 3083896,
+          "merged": 0,
+          "attachmentBytes": 0
+        },
+        "bridge": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 65399680,
+          "allocatedBytes": 62315784,
+          "savedBytes": 3083896,
+          "merged": 8,
+          "attachmentBytes": 150994944
+        },
+        "route0": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 65399680,
+          "allocatedBytes": 62315784,
+          "savedBytes": 3083896,
+          "merged": 8,
+          "attachmentBytes": 150994944
+        },
+        "route17": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 65399680,
+          "allocatedBytes": 62315784,
+          "savedBytes": 3083896,
+          "merged": 8,
+          "attachmentBytes": 150994944
+        },
+        "route32": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 65399680,
+          "allocatedBytes": 62315784,
+          "savedBytes": 3083896,
+          "merged": 8,
+          "attachmentBytes": 150994944
+        },
+        "route49": {
+          "matched": [
+            0,
+            17,
+            19,
+            18
+          ],
+          "logicalBytes": 65399680,
+          "allocatedBytes": 62315784,
+          "savedBytes": 3083896,
+          "merged": 8,
+          "attachmentBytes": 150994944
+        }
+      },
+      "recommendation": {
+        "off": {
+          "cpuP95": 6.600000381469727,
+          "gpuP95": 30.077714999999998,
+          "bottleneckP95": 30.077714999999998
+        },
+        "on": {
+          "cpuP95": 6.400000095367432,
+          "gpuP95": 25.57976,
+          "bottleneckP95": 25.57976
+        },
+        "complete": true,
+        "paired": {
+          "pairs": 4,
+          "wins": 3,
+          "medianDeltaMs": -3.0623400000000007
+        },
+        "enabled": true
+      },
+      "width": 576,
+      "height": 324,
+      "quality": 2,
+      "context": "Other GPU activity during the first 576 px pass. Excluded from the recommendation."
+    }
+  ],
+  "retention": {
+    "device": "WebGPU amd rdna-2",
+    "cases": {
+      "windward": {
+        "frames": 5,
+        "runs": [
+          {
+            "upload": 117280,
+            "hits": 0,
+            "views": 61,
+            "nodes": 395,
+            "batches": 159,
+            "pages": 227,
+            "triangles": 166131,
+            "occluded": 0
+          },
+          {
+            "upload": 0,
+            "hits": 5,
+            "views": 61,
+            "nodes": 395,
+            "batches": 159,
+            "pages": 227,
+            "triangles": 166131,
+            "occluded": 0
+          }
+        ],
+        "timings": [
+          {
+            "enabled": false,
+            "hits": 0,
+            "upload": 1125888,
+            "cpu_ms": {
+              "count": 48,
+              "min": 0.19500017166137695,
+              "max": 0.7899999618530273,
+              "mean": 0.3348958690961202,
+              "p50": 0.33500003814697266,
+              "p95": 0.42999982833862305
+            },
+            "gpu_ms": {
+              "count": 48,
+              "min": 0.6972,
+              "max": 1.93633,
+              "mean": 1.0260333333333334,
+              "p50": 0.91172,
+              "p95": 1.84565
+            }
+          },
+          {
+            "enabled": true,
+            "hits": 48,
+            "upload": 0,
+            "cpu_ms": {
+              "count": 48,
+              "min": 0.18999958038330078,
+              "max": 0.47499990463256836,
+              "mean": 0.3410416742165883,
+              "p50": 0.3600001335144043,
+              "p95": 0.4650001525878906
+            },
+            "gpu_ms": {
+              "count": 48,
+              "min": 0.69736,
+              "max": 1.79648,
+              "mean": 0.8207583333333338,
+              "p50": 0.78628,
+              "p95": 0.96468
+            }
+          },
+          {
+            "enabled": true,
+            "hits": 48,
+            "upload": 0,
+            "cpu_ms": {
+              "count": 48,
+              "min": 0.1550002098083496,
+              "max": 0.4250001907348633,
+              "mean": 0.26385417580604553,
+              "p50": 0.26999998092651367,
+              "p95": 0.36999988555908203
+            },
+            "gpu_ms": {
+              "count": 48,
+              "min": 0.7054,
+              "max": 2.03532,
+              "mean": 0.9997145833333335,
+              "p50": 0.92332,
+              "p95": 1.85361
+            }
+          },
+          {
+            "enabled": false,
+            "hits": 0,
+            "upload": 1125888,
+            "cpu_ms": {
+              "count": 48,
+              "min": 0.1700000762939453,
+              "max": 0.5399999618530273,
+              "mean": 0.3111458321412404,
+              "p50": 0.30500030517578125,
+              "p95": 0.41499996185302734
+            },
+            "gpu_ms": {
+              "count": 48,
+              "min": 0.69928,
+              "max": 1.79319,
+              "mean": 0.8084947916666666,
+              "p50": 0.78256,
+              "p95": 0.91468
+            }
+          }
+        ],
+        "recommendation": {
+          "off": {
+            "cpuP95": 0.4224998950958252,
+            "gpuP95": 1.380165,
+            "bottleneckP95": 1.380165
+          },
+          "on": {
+            "cpuP95": 0.41750001907348633,
+            "gpuP95": 1.409145,
+            "bottleneckP95": 1.409145
+          },
+          "complete": true,
+          "paired": {
+            "pairs": 2,
+            "wins": 1,
+            "medianDeltaMs": 0.02897999999999995
+          },
+          "enabled": false
+        }
+      },
+      "grid": {
+        "frames": 8,
+        "runs": [
+          {
+            "upload": 1521664,
+            "hits": 0,
+            "views": 512,
+            "nodes": 3584,
+            "batches": 112,
+            "pages": 960,
+            "triangles": 612960,
+            "occluded": 1088
+          },
+          {
+            "upload": 114688,
+            "hits": 8,
+            "views": 512,
+            "nodes": 3584,
+            "batches": 112,
+            "pages": 960,
+            "triangles": 612960,
+            "occluded": 1088
+          }
+        ],
+        "timings": [
+          {
+            "enabled": false,
+            "hits": 0,
+            "upload": 9129984,
+            "cpu_ms": {
+              "count": 48,
+              "min": 0.6550002098083496,
+              "max": 1.8299999237060547,
+              "mean": 0.9035416642824808,
+              "p50": 0.7799997329711914,
+              "p95": 1.385000228881836
+            },
+            "gpu_ms": {
+              "count": 48,
+              "min": 0.7868,
+              "max": 5.99679,
+              "mean": 1.9344579166666662,
+              "p50": 1.83128,
+              "p95": 3.68105
+            }
+          },
+          {
+            "enabled": true,
+            "hits": 48,
+            "upload": 786432,
+            "cpu_ms": {
+              "count": 48,
+              "min": 0.4250001907348633,
+              "max": 1.0399999618530273,
+              "mean": 0.6683333118756613,
+              "p50": 0.7150001525878906,
+              "p95": 0.8700003623962402
+            },
+            "gpu_ms": {
+              "count": 48,
+              "min": 0.94516,
+              "max": 2.39532,
+              "mean": 1.3554668750000003,
+              "p50": 1.22316,
+              "p95": 2.333
+            }
+          },
+          {
+            "enabled": true,
+            "hits": 48,
+            "upload": 786432,
+            "cpu_ms": {
+              "count": 48,
+              "min": 0.40000009536743164,
+              "max": 1.0099997520446777,
+              "mean": 0.5871874888737997,
+              "p50": 0.5,
+              "p95": 0.8449997901916504
+            },
+            "gpu_ms": {
+              "count": 48,
+              "min": 0.79244,
+              "max": 1.96665,
+              "mean": 1.0104441666666668,
+              "p50": 0.96576,
+              "p95": 1.2768
+            }
+          },
+          {
+            "enabled": false,
+            "hits": 0,
+            "upload": 9129984,
+            "cpu_ms": {
+              "count": 48,
+              "min": 0.6150002479553223,
+              "max": 1.4200000762939453,
+              "mean": 0.8112500210603079,
+              "p50": 0.679999828338623,
+              "p95": 1.1500000953674316
+            },
+            "gpu_ms": {
+              "count": 48,
+              "min": 0.7782,
+              "max": 2.31047,
+              "mean": 1.2580337499999998,
+              "p50": 1.04076,
+              "p95": 2.18385
+            }
+          }
+        ],
+        "recommendation": {
+          "off": {
+            "cpuP95": 1.2675001621246338,
+            "gpuP95": 2.9324500000000002,
+            "bottleneckP95": 2.9324500000000002
+          },
+          "on": {
+            "cpuP95": 0.8575000762939453,
+            "gpuP95": 1.8049,
+            "bottleneckP95": 1.8049
+          },
+          "complete": true,
+          "paired": {
+            "pairs": 2,
+            "wins": 2,
+            "medianDeltaMs": -1.1275499999999998
+          },
+          "enabled": true
+        }
+      },
+      "visibility": {
+        "frames": 5,
+        "runs": [
+          {
+            "upload": 951040,
+            "hits": 0,
+            "views": 512,
+            "nodes": 3584,
+            "batches": 112,
+            "pages": 960,
+            "triangles": 612960,
+            "occluded": 1088
+          },
+          {
+            "upload": 65536,
+            "hits": 5,
+            "views": 512,
+            "nodes": 3584,
+            "batches": 112,
+            "pages": 960,
+            "triangles": 612960,
+            "occluded": 1088
+          }
+        ],
+        "timings": [
+          {
+            "enabled": false,
+            "hits": 0,
+            "upload": 9129984,
+            "cpu_ms": {
+              "count": 48,
+              "min": 0.6500000953674316,
+              "max": 1.25,
+              "mean": 0.8884374996026357,
+              "p50": 0.869999885559082,
+              "p95": 1.1750001907348633
+            },
+            "gpu_ms": {
+              "count": 48,
+              "min": 0.89488,
+              "max": 3.71614,
+              "mean": 1.6110602083333327,
+              "p50": 1.438,
+              "p95": 2.96782
+            }
+          },
+          {
+            "enabled": true,
+            "hits": 48,
+            "upload": 786432,
+            "cpu_ms": {
+              "count": 48,
+              "min": 0.4250001907348633,
+              "max": 0.945000171661377,
+              "mean": 0.6089583237965902,
+              "p50": 0.505000114440918,
+              "p95": 0.8350000381469727
+            },
+            "gpu_ms": {
+              "count": 48,
+              "min": 0.90472,
+              "max": 2.64053,
+              "mean": 1.3726343749999999,
+              "p50": 1.2726,
+              "p95": 2.50736
+            }
+          },
+          {
+            "enabled": true,
+            "hits": 48,
+            "upload": 786432,
+            "cpu_ms": {
+              "count": 48,
+              "min": 0.41499996185302734,
+              "max": 1.125,
+              "mean": 0.6184374789396921,
+              "p50": 0.5799999237060547,
+              "p95": 0.869999885559082
+            },
+            "gpu_ms": {
+              "count": 48,
+              "min": 1.01732,
+              "max": 2.64986,
+              "mean": 1.4004887500000003,
+              "p50": 1.2218,
+              "p95": 2.41191
+            }
+          },
+          {
+            "enabled": false,
+            "hits": 0,
+            "upload": 9129984,
+            "cpu_ms": {
+              "count": 48,
+              "min": 0.630000114440918,
+              "max": 1.429999828338623,
+              "mean": 0.8864583373069763,
+              "p50": 0.7649998664855957,
+              "p95": 1.294999599456787
+            },
+            "gpu_ms": {
+              "count": 48,
+              "min": 0.88888,
+              "max": 2.61583,
+              "mean": 1.1842833333333334,
+              "p50": 0.95844,
+              "p95": 2.26283
+            }
+          }
+        ],
+        "recommendation": {
+          "off": {
+            "cpuP95": 1.2349998950958252,
+            "gpuP95": 2.6153250000000003,
+            "bottleneckP95": 2.6153250000000003
+          },
+          "on": {
+            "cpuP95": 0.8524999618530273,
+            "gpuP95": 2.459635,
+            "bottleneckP95": 2.459635
+          },
+          "complete": true,
+          "paired": {
+            "pairs": 2,
+            "wins": 1,
+            "medianDeltaMs": -0.1556900000000001
+          },
+          "enabled": false
+        }
+      },
+      "roots": {
+        "frames": 5,
+        "runs": [
+          {
+            "upload": 206080,
+            "hits": 0,
+            "views": 512,
+            "nodes": 512,
+            "batches": 16,
+            "pages": 251,
+            "triangles": 160138,
+            "occluded": 261
+          },
+          {
+            "upload": 0,
+            "hits": 5,
+            "views": 512,
+            "nodes": 512,
+            "batches": 16,
+            "pages": 251,
+            "triangles": 160138,
+            "occluded": 261
+          }
+        ]
+      },
+      "cuts": {
+        "frames": 6,
+        "runs": [
+          {
+            "upload": 247296,
+            "hits": 0,
+            "views": 512,
+            "nodes": 512,
+            "batches": 16,
+            "pages": 512,
+            "triangles": 326656,
+            "occluded": 0
+          },
+          {
+            "upload": 81920,
+            "hits": 6,
+            "views": 512,
+            "nodes": 512,
+            "batches": 16,
+            "pages": 512,
+            "triangles": 326656,
+            "occluded": 0
+          }
+        ]
+      },
+      "feedback": {
+        "reads": 37,
+        "pages": 128,
+        "upload": 0
+      },
+      "traversal": {
+        "reads": 34,
+        "pages": 128,
+        "upload": 0
+      }
+    },
+    "bytesCompared": 62668800
+  },
+  "retentionRepeat": {
+    "device": "WebGPU amd rdna-2",
+    "cases": {
+      "windward": {
+        "frames": 5,
+        "runs": [
+          {
+            "upload": 117280,
+            "hits": 0,
+            "views": 61,
+            "nodes": 395,
+            "batches": 159,
+            "pages": 227,
+            "triangles": 166131,
+            "occluded": 0
+          },
+          {
+            "upload": 0,
+            "hits": 5,
+            "views": 61,
+            "nodes": 395,
+            "batches": 159,
+            "pages": 227,
+            "triangles": 166131,
+            "occluded": 0
+          }
+        ],
+        "timings": [
+          {
+            "enabled": false,
+            "hits": 0,
+            "upload": 1125888,
+            "cpu_ms": {
+              "count": 48,
+              "min": 0.22500038146972656,
+              "max": 0.9900002479553223,
+              "mean": 0.4096875488758087,
+              "p50": 0.315000057220459,
+              "p95": 0.684999942779541
+            },
+            "gpu_ms": {
+              "count": 48,
+              "min": 1.24628,
+              "max": 4.8657,
+              "mean": 3.0492781250000007,
+              "p50": 2.86153,
+              "p95": 4.8538
+            }
+          },
+          {
+            "enabled": true,
+            "hits": 48,
+            "upload": 0,
+            "cpu_ms": {
+              "count": 48,
+              "min": 0.19999980926513672,
+              "max": 0.559999942779541,
+              "mean": 0.3551041781902313,
+              "p50": 0.3450002670288086,
+              "p95": 0.5150003433227539
+            },
+            "gpu_ms": {
+              "count": 48,
+              "min": 1.49832,
+              "max": 4.8737,
+              "mean": 2.310243958333334,
+              "p50": 2.09964,
+              "p95": 3.38279
+            }
+          },
+          {
+            "enabled": true,
+            "hits": 48,
+            "upload": 0,
+            "cpu_ms": {
+              "count": 48,
+              "min": 0.17500019073486328,
+              "max": 0.5149998664855957,
+              "mean": 0.3163541754086812,
+              "p50": 0.3000001907348633,
+              "p95": 0.5
+            },
+            "gpu_ms": {
+              "count": 48,
+              "min": 1.09968,
+              "max": 1.85829,
+              "mean": 1.400808541666667,
+              "p50": 1.39672,
+              "p95": 1.59772
+            }
+          },
+          {
+            "enabled": false,
+            "hits": 0,
+            "upload": 1125888,
+            "cpu_ms": {
+              "count": 48,
+              "min": 0.21500015258789062,
+              "max": 0.7249999046325684,
+              "mean": 0.4141666491826375,
+              "p50": 0.4050002098083496,
+              "p95": 0.6750001907348633
+            },
+            "gpu_ms": {
+              "count": 48,
+              "min": 1.17824,
+              "max": 2.45616,
+              "mean": 1.6330766666666667,
+              "p50": 1.64344,
+              "p95": 2.23836
+            }
+          }
+        ],
+        "recommendation": {
+          "off": {
+            "cpuP95": 0.6800000667572021,
+            "gpuP95": 3.54608,
+            "bottleneckP95": 3.54608
+          },
+          "on": {
+            "cpuP95": 0.507500171661377,
+            "gpuP95": 2.490255,
+            "bottleneckP95": 2.490255
+          },
+          "complete": true,
+          "paired": {
+            "pairs": 2,
+            "wins": 2,
+            "medianDeltaMs": -1.055825
+          },
+          "enabled": true
+        }
+      },
+      "grid": {
+        "frames": 8,
+        "runs": [
+          {
+            "upload": 1521664,
+            "hits": 0,
+            "views": 512,
+            "nodes": 3584,
+            "batches": 112,
+            "pages": 960,
+            "triangles": 612960,
+            "occluded": 1088
+          },
+          {
+            "upload": 114688,
+            "hits": 8,
+            "views": 512,
+            "nodes": 3584,
+            "batches": 112,
+            "pages": 960,
+            "triangles": 612960,
+            "occluded": 1088
+          }
+        ],
+        "timings": [
+          {
+            "enabled": false,
+            "hits": 0,
+            "upload": 9129984,
+            "cpu_ms": {
+              "count": 48,
+              "min": 0.755000114440918,
+              "max": 1.635000228881836,
+              "mean": 1.0229166944821675,
+              "p50": 0.9000000953674316,
+              "p95": 1.4749999046325684
+            },
+            "gpu_ms": {
+              "count": 48,
+              "min": 1.27976,
+              "max": 6.5996,
+              "mean": 4.068562916666667,
+              "p50": 3.34445,
+              "p95": 6.55225
+            }
+          },
+          {
+            "enabled": true,
+            "hits": 48,
+            "upload": 786432,
+            "cpu_ms": {
+              "count": 48,
+              "min": 0.4200000762939453,
+              "max": 1.059999942779541,
+              "mean": 0.6607291301091512,
+              "p50": 0.554999828338623,
+              "p95": 0.945000171661377
+            },
+            "gpu_ms": {
+              "count": 48,
+              "min": 0.95964,
+              "max": 2.44957,
+              "mean": 1.7029347916666666,
+              "p50": 1.7988,
+              "p95": 2.36821
+            }
+          },
+          {
+            "enabled": true,
+            "hits": 48,
+            "upload": 786432,
+            "cpu_ms": {
+              "count": 48,
+              "min": 0.4249997138977051,
+              "max": 0.9899997711181641,
+              "mean": 0.5867708126703898,
+              "p50": 0.48000001907348633,
+              "p95": 0.929999828338623
+            },
+            "gpu_ms": {
+              "count": 48,
+              "min": 0.85772,
+              "max": 2.44737,
+              "mean": 1.2931152083333333,
+              "p50": 1.07344,
+              "p95": 2.14732
+            }
+          },
+          {
+            "enabled": false,
+            "hits": 0,
+            "upload": 9129984,
+            "cpu_ms": {
+              "count": 48,
+              "min": 0.7249999046325684,
+              "max": 1.7249999046325684,
+              "mean": 1.1184375087420146,
+              "p50": 1.0649995803833008,
+              "p95": 1.5450000762939453
+            },
+            "gpu_ms": {
+              "count": 48,
+              "min": 1.99732,
+              "max": 3.85313,
+              "mean": 2.731479166666667,
+              "p50": 2.50432,
+              "p95": 3.83309
+            }
+          }
+        ],
+        "recommendation": {
+          "off": {
+            "cpuP95": 1.5099999904632568,
+            "gpuP95": 5.19267,
+            "bottleneckP95": 5.19267
+          },
+          "on": {
+            "cpuP95": 0.9375,
+            "gpuP95": 2.257765,
+            "bottleneckP95": 2.257765
+          },
+          "complete": true,
+          "paired": {
+            "pairs": 2,
+            "wins": 2,
+            "medianDeltaMs": -2.9349049999999997
+          },
+          "enabled": true
+        }
+      },
+      "visibility": {
+        "frames": 5,
+        "runs": [
+          {
+            "upload": 951040,
+            "hits": 0,
+            "views": 512,
+            "nodes": 3584,
+            "batches": 112,
+            "pages": 960,
+            "triangles": 612960,
+            "occluded": 1088
+          },
+          {
+            "upload": 65536,
+            "hits": 5,
+            "views": 512,
+            "nodes": 3584,
+            "batches": 112,
+            "pages": 960,
+            "triangles": 612960,
+            "occluded": 1088
+          }
+        ],
+        "timings": [
+          {
+            "enabled": false,
+            "hits": 0,
+            "upload": 9129984,
+            "cpu_ms": {
+              "count": 48,
+              "min": 0.755000114440918,
+              "max": 1.4700002670288086,
+              "mean": 0.9590624968210856,
+              "p50": 0.8249998092651367,
+              "p95": 1.4200000762939453
+            },
+            "gpu_ms": {
+              "count": 48,
+              "min": 0.939,
+              "max": 3.82754,
+              "mean": 1.851124583333333,
+              "p50": 1.8318,
+              "p95": 2.63856
+            }
+          },
+          {
+            "enabled": true,
+            "hits": 48,
+            "upload": 786432,
+            "cpu_ms": {
+              "count": 48,
+              "min": 0.44499969482421875,
+              "max": 0.994999885559082,
+              "mean": 0.6560416221618652,
+              "p50": 0.6149997711181641,
+              "p95": 0.9049997329711914
+            },
+            "gpu_ms": {
+              "count": 48,
+              "min": 0.89152,
+              "max": 2.62389,
+              "mean": 1.3215249999999998,
+              "p50": 1.13552,
+              "p95": 2.54884
+            }
+          },
+          {
+            "enabled": true,
+            "hits": 48,
+            "upload": 786432,
+            "cpu_ms": {
+              "count": 48,
+              "min": 0.440000057220459,
+              "max": 0.9149999618530273,
+              "mean": 0.6301041940848032,
+              "p50": 0.49000024795532227,
+              "p95": 0.875
+            },
+            "gpu_ms": {
+              "count": 48,
+              "min": 0.89668,
+              "max": 2.65389,
+              "mean": 1.3007239583333334,
+              "p50": 1.11756,
+              "p95": 2.57397
+            }
+          },
+          {
+            "enabled": false,
+            "hits": 0,
+            "upload": 9129984,
+            "cpu_ms": {
+              "count": 48,
+              "min": 0.684999942779541,
+              "max": 1.4000000953674316,
+              "mean": 0.9091667036215464,
+              "p50": 0.7849998474121094,
+              "p95": 1.304999828338623
+            },
+            "gpu_ms": {
+              "count": 48,
+              "min": 0.88884,
+              "max": 2.45461,
+              "mean": 1.321414791666667,
+              "p50": 1.14396,
+              "p95": 2.40406
+            }
+          }
+        ],
+        "recommendation": {
+          "off": {
+            "cpuP95": 1.3624999523162842,
+            "gpuP95": 2.5213099999999997,
+            "bottleneckP95": 2.5213099999999997
+          },
+          "on": {
+            "cpuP95": 0.8899998664855957,
+            "gpuP95": 2.561405,
+            "bottleneckP95": 2.561405
+          },
+          "complete": true,
+          "paired": {
+            "pairs": 2,
+            "wins": 1,
+            "medianDeltaMs": 0.040095000000000214
+          },
+          "enabled": false
+        }
+      },
+      "roots": {
+        "frames": 5,
+        "runs": [
+          {
+            "upload": 206080,
+            "hits": 0,
+            "views": 512,
+            "nodes": 512,
+            "batches": 16,
+            "pages": 251,
+            "triangles": 160138,
+            "occluded": 261
+          },
+          {
+            "upload": 0,
+            "hits": 5,
+            "views": 512,
+            "nodes": 512,
+            "batches": 16,
+            "pages": 251,
+            "triangles": 160138,
+            "occluded": 261
+          }
+        ]
+      },
+      "cuts": {
+        "frames": 6,
+        "runs": [
+          {
+            "upload": 247296,
+            "hits": 0,
+            "views": 512,
+            "nodes": 512,
+            "batches": 16,
+            "pages": 512,
+            "triangles": 326656,
+            "occluded": 0
+          },
+          {
+            "upload": 81920,
+            "hits": 6,
+            "views": 512,
+            "nodes": 512,
+            "batches": 16,
+            "pages": 512,
+            "triangles": 326656,
+            "occluded": 0
+          }
+        ]
+      },
+      "feedback": {
+        "reads": 37,
+        "pages": 128,
+        "upload": 0
+      },
+      "traversal": {
+        "reads": 34,
+        "pages": 128,
+        "upload": 0
+      }
+    },
+    "bytesCompared": 62668800
+  }
+}

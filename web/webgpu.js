@@ -113,6 +113,9 @@ class WebGpuDevice {
 // @if gpu_geometry
         this.geometryJobs=new GpuGeometryJobs(this);
         this.imports.geometry_jobs=this.geometryJobs.stage.bind(this.geometryJobs);
+// @if geometry_residency
+        this.imports.geometry_residency=(ptr,first,count)=>this.geometryJobs.reuse(ptr,first,count);
+// @end
 // @end
 // @if geometry_feedback
         this.imports.geometry_feedback=(ptr,count)=>this.geometryJobs.feedback.request(ptr,count);
@@ -420,6 +423,9 @@ class WebGpuDevice {
 // @end
             ;
         if(page){
+// @if geometry_residency
+            this.geometryJobs.retained=null;
+// @end
             const data=new Float32Array(this.memory.buffer,vertices,bytes/4);
             m.deformed=false;
             for(let i=11;i<data.length;i+=12){
@@ -451,6 +457,9 @@ class WebGpuDevice {
     }
     release(id){
         const m=this.meshes[id];
+// @if geometry_residency
+        if(m?.deformed!==undefined)this.geometryJobs.retained=null;
+// @end
         if(m){m.vertices.destroy();m.indices?.destroy();this.meshes[id]=null;}
     }
 
@@ -933,8 +942,10 @@ class WebGpuDevice {
     pass(id,out,flags,x,y,z,w){
 // @if render_graph
         if(this.renderGraph.record(id,out,flags,x,y,z,w))return;
-// @end
+        if(!this.renderGraph.joined)this.open?.end();
+// @else
         this.open?.end();
+// @end
 // @if hierarchical_reflections
         if(id===6)this.reflectionDepth.encode();
 // @end
@@ -958,19 +969,18 @@ class WebGpuDevice {
 // @if gpu_geometry
         // The solid list starts with virtual geometry. Wait for the list
         // before opening its render pass so cheap real draws can seed depth.
-        this.open=null;
         this.deferSolid=id===11&&out===6&&flags===1&&!!this.geometryJobs.current&&(
 // @if visibility_buffer
             this.visibility.enabled||
 // @end
             this.geometryJobs.hierarchicalZ);
-        if(this.deferSolid)return;
+        if(this.deferSolid){this.open=null;return;}
         this.beginPass(id,out,flags,x,y,z,w);
     }
     beginPass(id,out,flags,x,y,z,w){
 // @end
 // @if render_graph
-        if(!this.renderGraph.executing)this.renderGraph.prefix?.record(id,out,flags,x,y,z,w);
+        if(!this.renderGraph.executing)this.renderGraph.prefix?.record(id,out,flags,x,y,z,w,this.renderGraph.joined);
 // @end
         const t=this.targets[out];
         let key;
@@ -1085,10 +1095,20 @@ class WebGpuDevice {
         const resolve=id===11&&out===6&&flags===1&&this.visibility.active;
         if(resolve)attachments.depthStencilAttachment.depthLoadOp="load";
 // @end
+// @if render_graph
+        let pass=this.renderGraph.joined?this.open:null;
+        if(!pass){
+// @if profiling
+            this.profileTimer?.stamp(attachments);
+// @end
+            pass=this.encoder.beginRenderPass(attachments);
+        }
+// @else
 // @if profiling
         this.profileTimer?.stamp(attachments);
 // @end
         const pass=this.encoder.beginRenderPass(attachments);
+// @end
         this.open=pass;
 // @if visibility_buffer
         if(resolve)this.visibility.resolve(pass);

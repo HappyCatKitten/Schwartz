@@ -53,6 +53,7 @@ function hazards(h,check){
 // readback of presentation, motion, histories and all inspectable targets.
 export async function verifyPrefix({trial,reference,both,compare,check,timings,healthy}){
     const engines=[reference,trial],lamps=new Map(),anchors=new Map();
+    trial.setRenderGraphBatching(true);
     const data=new Uint8Array(await(await fetch("/outcrop.scmesh")).arrayBuffer());
     for(const e of engines){
         e.actors=[];
@@ -96,7 +97,11 @@ export async function verifyPrefix({trial,reference,both,compare,check,timings,h
         check(result.scratch.shared&&result.scratch.savedBytes>0,
             "Expected storage reuse between early depth and reflections "+JSON.stringify(result.scratch));
         result.labels=labels;
-        check(s.active&&labels.filter(k=>k==="panelDepth").length===18,"Expected separate atlas draws");
+        result.merged=s.merged;
+        result.attachmentBytes=s.attachmentBytes;
+        check(s.active&&s.merged>=8&&labels.filter(k=>k==="panelDepth").length===10,
+            "Expected 9 separate and 1 fused panel pass");
+        check(labels.filter(k=>k==="probeFace").length===7,"Expected 6 separate and 1 fused probe pass");
         check(s.prefix.filter(n=>n.stage==="panel").length===9,"Lost panel draws");
         for(const n of ["uploads","tableUpload","classify","indirect","earlyDepth","hierarchicalZ"])
             check(result.stages.includes(n),"Missing "+n);
@@ -138,5 +143,31 @@ export async function verifyPrefix({trial,reference,both,compare,check,timings,h
         });
         await compare("disabled effects");
     }finally{p.beginRenderPass=start}
+    if(timings){
+        // Hold texture reuse, topology, shader compilation, camera and motion
+        // fixed. Disable only render-pass joining on the reference.
+        reference.setRenderGraph(true);
+        reference.setRenderGraphBatching(false);
+        try{
+            both(e=>{e.canvas.width=960;e.canvas.height=540;e.setRenderScale(100)});
+            const frame=async i=>{
+                for(const e of i&1?[trial,reference]:engines){
+                    for(const lamp of lamps.get(e))lamp[4]+=(i&1) ? .02 : -.02;
+                    e.updateActors();e.draw(0);
+                    await e.device.gpu.queue.onSubmittedWorkDone();
+                }
+            };
+            for(let i=0;i<16;i++)await frame(i);
+            both(e=>e.startProfile({capacity:64}));
+            for(let i=0;i<64;i++)await frame(i);
+            healthy();
+            result.timings=engines.map(e=>{
+                const {cpu_ms,gpu_ms}=e.stopProfile().metrics;
+                const {merged,attachmentBytes}=e.renderGraphStats();
+                return {merged,attachmentBytes,cpu_ms,gpu_ms};
+            });
+            check(result.timings[0].merged===0&&result.timings[1].merged>=8,"Timing fixture lost panel motion");
+        }finally{reference.setRenderGraphBatching(false)}
+    }
     return result;
 }

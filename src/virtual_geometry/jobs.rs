@@ -7,6 +7,8 @@ use std::mem::size_of;
 
 #[cfg(feature = "geometry_feedback")]
 mod feedback;
+#[cfg(feature = "geometry_residency")]
+mod residency;
 #[cfg(feature = "geometry_traversal")]
 mod traversal;
 
@@ -63,6 +65,8 @@ pub(super) struct Plan {
     links: Vec<Link>,
     lookup: Vec<u32>,
     triangles: u32,
+    #[cfg(feature = "geometry_residency")]
+    resident: residency::Table,
     #[cfg(feature = "geometry_feedback")]
     feedback: feedback::Refinements,
     #[cfg(all(feature = "geometry_traversal", target_arch = "wasm32"))]
@@ -92,6 +96,8 @@ impl Plan {
         error_px: f32,
         debug: bool,
     ) -> bool {
+        #[cfg(feature = "geometry_residency")]
+        self.resident.invalidate();
         self.views.clear();
         self.nodes.clear();
         self.groups.clear();
@@ -223,7 +229,7 @@ impl Plan {
     }
 
     #[cfg(target_arch = "wasm32")]
-    fn stage(&self) -> bool {
+    fn stage(&self) -> u32 {
         // SAFETY: The host synchronously copies all three initialized repr(C)
         // arrays into its own GPU/CPU buffers before returning.
         unsafe {
@@ -235,13 +241,51 @@ impl Plan {
                 self.groups.as_ptr().cast(),
                 self.groups.len(),
                 self.triangles,
-            ) != 0
+            )
         }
     }
 }
 
 #[cfg(target_arch = "wasm32")]
 impl Cache {
+    fn stage_jobs(&mut self, first: u32, labels: bool) -> bool {
+        #[cfg(not(any(feature = "geometry_residency", feature = "geometry_feedback")))]
+        let _ = labels;
+        // A terminal feedback label is a per-frame request index. Never
+        // reuse a table across that mutation, even at the same frontier.
+        #[cfg(feature = "geometry_residency")]
+        if !labels && self.reuse_jobs(first) {
+            return true;
+        }
+        if !self.jobs.build(
+            &self.models,
+            &self.work,
+            &self.draws,
+            first,
+            self.budget.error_px,
+            self.debug_clusters,
+        ) {
+            return false;
+        }
+        #[cfg(feature = "geometry_feedback")]
+        if labels {
+            self.jobs.feedback.mark(
+                &self.models,
+                &self.todo,
+                &mut self.jobs.nodes,
+                self.budget.error_px,
+            );
+        }
+        let accepted = self.jobs.stage();
+        #[cfg(feature = "geometry_residency")]
+        if accepted == 2 && !labels {
+            self.jobs
+                .resident
+                .remember(&self.draws, self.total_evictions, self.budget.error_px);
+        }
+        accepted != 0
+    }
+
     #[cfg(feature = "geometry_traversal")]
     pub(super) fn traverse(&mut self, list: &mut List, instances: &mut Vec<Instance>) -> bool {
         let mode = traversal::Planner::mode();
@@ -251,17 +295,7 @@ impl Cache {
         let mut planner = std::mem::take(&mut self.jobs.traversal);
         let ready = planner.plan(self, mode);
         self.jobs.traversal = planner;
-        if ready
-            && self.jobs.build(
-                &self.models,
-                &self.work,
-                &self.draws,
-                instances.len() as u32,
-                self.budget.error_px,
-                self.debug_clusters,
-            )
-            && self.jobs.stage()
-        {
+        if ready && self.stage_jobs(instances.len() as u32, false) {
             self.publish(list, instances);
             return true;
         }
@@ -276,28 +310,11 @@ impl Cache {
     }
 
     pub(super) fn indirect(&mut self, list: &mut List, instances: &mut Vec<Instance>) -> bool {
-        if !self.jobs.build(
-            &self.models,
-            &self.work,
-            &self.draws,
-            instances.len() as u32,
-            self.budget.error_px,
-            self.debug_clusters,
-        ) {
-            return false;
-        }
         #[cfg(feature = "geometry_feedback")]
         let feedback = !self.todo.is_empty() && feedback::Refinements::active();
-        #[cfg(feature = "geometry_feedback")]
-        if feedback {
-            self.jobs.feedback.mark(
-                &self.models,
-                &self.todo,
-                &mut self.jobs.nodes,
-                self.budget.error_px,
-            );
-        }
-        if !self.jobs.stage() {
+        #[cfg(not(feature = "geometry_feedback"))]
+        let feedback = false;
+        if !self.stage_jobs(instances.len() as u32, feedback) {
             return false;
         }
         #[cfg(feature = "geometry_feedback")]

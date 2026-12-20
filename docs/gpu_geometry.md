@@ -52,6 +52,34 @@ game.dispose()
 
 The default path never maps these buffers or waits for GPU completion. While indirect draws are active, synchronous `geometryStats()` page, triangle and error values describe conservative planning limits. Its instance count includes the admission margin. The frame profiler likewise reports the triangle upper bound. Draw counts include empty indirect calls. Cache statistics and I/O counts always come from the actual CPU cache.
 
+## Retained page tables
+
+The optional `geometry_residency` module includes `gpu_geometry`. Request retention after enabling the GPU geometry path.
+
+```js
+game.setGpuGeometry(true, true)
+game.setGeometryResidency(true)
+game.draw(0)
+const { residency, uploadBytes } = game.gpuGeometryStats()
+```
+
+The [Rust table](../src/virtual_geometry/jobs/residency.rs) compares every admitted terminal page, placement index and physical handle in order. It also checks the error threshold, object IDs, mount generations and eviction counter. An exact match avoids rebuilding and sorting the ancestor closure and reuses GPU node and batch buffers. The planner still evaluates the current budget. The instance stream, selection dispatch, depth culling, visibility and rendering still run with the current camera. For 8,192 admitted nodes the additional key storage is bounded by 96 KiB.
+
+A changed placement uploads one contiguous span from the first through the last modified row. Unchanged rows between the two endpoints count toward `changedViews`. Stationary views need no write. The graph records a cold `tableUpload`, a partial `viewUpdate` or imported tables before the next indirect dispatch. `uploadBytes` counts view, node and batch writes only. `residency.reused` describes this frame. `hits` and `misses` count accepted retained and full stages while enabled.
+
+An eviction, asset replacement or revised page buffer invalidates reuse. Dynamic feedback labels get fresh indices. A rejected retained table immediately retries full staging. A declined full stage falls back to ordinary geometry. Large changes of viewpoint can miss every frame. Disable retention with `setGeometryResidency(false)` when the target device or scene benefits from ordinary staging.
+
+```sh
+cargo test --lib --features geometry_residency,geometry_traversal,visibility_buffer virtual_geometry
+node tests/geometry_residency.mjs --hardware --timings
+```
+
+The hardware test uses Windward and a moving 512-placement outcrop grid. It compares final colour, motion tags, visibility IDs, page selections, GPU commands and observed queue writes. It exercises a single moving placement, camera reversals, remounting, rejected staging, allocation failure, feedback and traversal. Each timing case runs four blocks in off, on, on, off order. Each block warms 12 frames and measures 48 frames. The test waits every four draws to keep the timer ring available. These waits are outside the measured CPU submission time. Each case produces its own [device recommendation](render_graph.md#choosing-a-mode-on-the-target-device).
+
+Set `SCHWARTZ_GRAPH_EVIDENCE` to an output folder to save the last checked frame of the Windward, grid and visibility runs with retention off and on. These reads are outside the timed interval. The [paired results](../benchmarks/Frame/batching.md) include CPU and GPU timings at the same camera positions.
+
+Optional `--cove "$COVE" --full` needs a six-scan Cove build with `geometry_residency,render_graph,profiling` in its WebGPU SDK. It tests a small camera motion near two imported views. Omit `--full` for the compact profile.
+
 ## Feedback for missing detail
 
 Add `geometry_feedback` to an SDK to let the GPU prioritize the next page reads. It includes `gpu_geometry`. Feedback starts disabled. With WebGL 2 or native rendering the CPU continues to choose all reads.

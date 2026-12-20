@@ -703,5 +703,25 @@
         "note": "Watch the red strip through the glass. With the new camera, the two outputs still match byte for byte. Here 1,368,584 bytes of target storage can be reused."
       }
     ]
+  },
+  {
+    "id": 30,
+    "title": "Nine lights, one shadow pass",
+    "caption": "A moving city camera and a grid of repeated rocks test two ways to reduce WebGPU work. The colour stays identical. The measurements show which workloads benefit.",
+    "scene": "Lower Sector · Windward",
+    "views": [
+      {
+        "key": "street",
+        "title": "Night street",
+        "captureWidth": 1920,
+        "note": "Nine panel shadows fit in one pass. On this GPU at 1080p, the combined pass won five of eight timing pairs, with a small change in GPU time. The 576 px test favoured separate passes."
+      },
+      {
+        "key": "grid",
+        "title": "512 placements",
+        "captureWidth": 640,
+        "note": "The blue wall hides part of a moving grid of rocks. Keeping the geometry tables cut uploads from 1,521,664 to 114,688 bytes over eight checked frames. It won all four timing pairs."
+      }
+    ]
   }
 ]

@@ -1,6 +1,7 @@
 // End-to-end local lighting, comparing scene-linear HDR before and after SSR.
 //   node tests/local_lighting_webgpu.mjs [--hardware] [--sector path/to/lower-sector] [--graph | --adaptive | --horizon <out> [--day] [--timings] [--hd]]
 // The optional directory is an unpacked showcase scene with index.html and chunks/.
+import {chooseMode} from "./render_policy.mjs";
 import {measureHorizonSector} from "./horizon_sector.mjs";
 import {measureAdaptiveSector} from "./adaptive_sector.mjs";
 import {execFileSync} from "node:child_process";
@@ -21,10 +22,20 @@ const adaptive=args.includes("--adaptive");
 const horizon=args.includes("--horizon")?resolve(args[args.indexOf("--horizon")+1]):null;
 const day=!!horizon&&args.includes("--day");
 const timings=args.includes("--timings");
+const evidence=process.env.SCHWARTZ_GRAPH_EVIDENCE;
 const graph=args.includes("--graph")||adaptive||!!horizon;
 if(graph&&!sector)throw Error("--graph, --adaptive and --horizon require --sector path/to/lower-sector");
 const root=fileURLToPath(new URL("../",import.meta.url));
 const dir=mkdtempSync(join(tmpdir(),"schwartz-panels-"));
+
+// The room fixture is single-layer. A published compact scene may use either
+// format, independently of whether we are measuring panels, probes or AO.
+function cardModule(bytes){
+    const magic=bytes?.toString("latin1",0,8);
+    if(magic==="SCCARDS1")return "";
+    if(magic==="SCCARDS2")return ",layered_cards";
+    throw Error("Missing or unsupported Lower Sector surface cache");
+}
 
 // Read the same byte ranges as the gallery. The checkout builds both
 // renderers from source. Only --horizon loads the local film presets.
@@ -51,14 +62,16 @@ function unpack(folder,resources){
     resources.set("/scene.json",Buffer.from(JSON.stringify({meta,pack})));
     const level=join(dir,"stage.scw");
     writeFileSync(level,gunzipSync(buffers[network.sdk.project]));
-    return level;
+    return {level,cache:cardModule(resources.get("/"+meta.surfaceCache.file))};
 }
 
-async function exercise({name,sector,hardware,graph}){
+async function exercise({name,sector,hardware,graph,timings,evidence,hd}){
+    const readFrame=graph?(await import("/frames.mjs")).readFrame:null;
+    const displayed=new Map();
     const {createEngine}=await import("/"+name+".mjs");
     const check=(ok,message)=>{if(!ok)throw new Error(message)};
-    const width=sector?576:320,height=sector?324:180;
-    const cases={},reference={},results={};
+    const width=sector?(hd&&graph?1920:576):320,height=width*9/16;
+    const cases={},reference={},results={width,height,quality:2};
     const bytes=async file=>new Uint8Array(await (await fetch("/"+file)).arrayBuffer());
     const errors=[];
     const precision=x=>+x.toPrecision(4);
@@ -76,7 +89,7 @@ async function exercise({name,sector,hardware,graph}){
     }
     // Read the two half-float targets immediately after drawing. WebGL's
     // framebuffer origin is lower left. WebGPU's copy direction is top down.
-    async function read(e,id){
+    async function read(e,id,measure=true){
         const {targets,gl,gpu,textures}=e.device;
         const t=targets[id],w=t.width,h=t.height;
         check(w===width&&h===height,"Unexpected resolution");
@@ -97,6 +110,13 @@ async function exercise({name,sector,hardware,graph}){
                 data=new Float16Array(buffer.getMappedRange()).slice();
             }finally{buffer.destroy()}
             check(!e.device.error&&!errors.length,e.device.error?.message||errors[0]);
+        }
+        if(!measure){
+            for(let i=0;i<data.length;i+=4)for(let c=0;c<3;c++){
+                const v=data[i+c];
+                check(v>=0&&Number.isFinite(v),"Invalid radiance");
+            }
+            return {raw:new Uint8Array(data.buffer,data.byteOffset,data.byteLength)};
         }
         const image=new Float32Array(w*h*3);
         for(let y=0;y<h;y++)for(let x=0;x<w;x++){
@@ -140,6 +160,7 @@ async function exercise({name,sector,hardware,graph}){
             e.quality=2;e.taa=graph;e.setRenderScale(100);
             if(graph){
                 e.setRenderGraph(enabled);
+                e.setRenderGraphBatching(enabled);
                 e.setRadiosity(2);
                 e.setHierarchicalReflections(true);
             }
@@ -150,18 +171,45 @@ async function exercise({name,sector,hardware,graph}){
                 // The graph reuses t11, so compare the resolved HDR and both
                 // temporal histories without pinning a full-size intermediate.
                 const slots=graph?[17,19,18]:[11,19];
-                const pair=await Promise.all(slots.map(id=>read(e,id)));
-                shots[key]=pair;
+                const pixels=graph?readFrame(e):null;
+                const deltaShot=graph&&["cached","noCapture","noShadow","cone"].includes(key);
+                const pair=await Promise.all(slots.map((id,i)=>read(e,id,!graph||deltaShot&&i===1)));
+                if(graph){
+                    const rgba=await pixels;
+                    if(enabled){
+                        const original=displayed.get(key);
+                        check(original.length===rgba.length&&rgba.every((v,i)=>v===original[i]),"Presentation changed at "+key);
+                        displayed.delete(key);
+                    }else displayed.set(key,rgba);
+                    if(evidence&&(key==="street"||key==="route49")){
+                        const output=Object.assign(document.createElement("canvas"),{width,height});
+                        const ctx=output.getContext("2d"),im=ctx.createImageData(width,height);
+                        im.data.set(rgba);ctx.putImageData(im,0,0);
+                        const suffix=enabled?"after":"before";
+                        (results.previews??={})[key+"-"+suffix]=output.toDataURL().split(",")[1];
+                    }
+                }
+                // Retain every raw byte until comparison, but keep float RGB
+                // copies only for the four lighting difference measurements.
+                if(!graph)shots[key]=pair;
+                else if(deltaShot)shots[key]=[null,pair[1]];
                 if(graph&&enabled){
-                    const {active,logicalBytes,allocatedBytes,savedBytes}=e.renderGraphStats();
+                    const {active,logicalBytes,allocatedBytes,savedBytes,prefix,merged,attachmentBytes}=e.renderGraphStats();
                     check(active&&savedBytes>=width*height*16,key+" insufficient graph reuse");
                     for(let i=0;i<slots.length;i++){
                         const a=reference[key][i].raw,b=pair[i].raw;
                         check(a.length===b.length&&a.every((v,j)=>v===b[j]),key+" graph mismatch at "+slots[i]);
                     }
-                    cases[key]={matched:slots,logicalBytes,allocatedBytes,savedBytes};
+                    const panels=prefix.filter(n=>n.stage==="panel").length;
+                    if(key==="street")check(panels===9&&merged>=8&&attachmentBytes>=8*8*1536*1536,
+                        "Expected all nine local shadow tiles in one pass");
+                    if(key==="cached")check(!panels,"Warm frame encoded extra shadow tiles");
+                    if(key.startsWith("route"))check(panels===9&&merged>=8,"Lost moving shadows");
+                    cases[key]={matched:[0,...slots],logicalBytes,allocatedBytes,savedBytes,merged,attachmentBytes};
+                    delete reference[key];
                 }
-                else if(graph||backend==="webgl2")reference[key]=pair;
+                else if(graph)reference[key]=pair.map(x=>({raw:x.raw}));
+                else if(backend==="webgl2")reference[key]=pair;
                 else{
                     const trial=cases[key]={lighting:compare(pair[0],reference[key][0]),
                                              resolve:compare(pair[1],reference[key][1])};
@@ -208,6 +256,53 @@ async function exercise({name,sector,hardware,graph}){
                     maps:delta("noCapture","cached"),shadows:delta("noShadow","cached"),panels:delta("cone","noShadow")};
                 check(change.maps.mean>.002&&change.shadows.changed>50&&change.panels.changed>100,
                     "Imported local lighting lost a contribution");
+                if(graph){
+                    // The same 64-pose street loop on both paths. Move all nine
+                    // lights between adjacent heights so every tile is dirty.
+                    const lights=e.actors.filter(a=>a[1]===15&&(a[2]&512)).map(a=>[a,a[4]]);
+                    const move=i=>{
+                        const phase=(i&63)*Math.PI/32;
+                        e.camera=pose(-13+.55*Math.sin(phase),.48+.05*Math.sin(phase*2),
+                            -16.55+.45*Math.cos(phase),-6.58,4.27,3.8,42);
+                        for(const [a,base] of lights)a[4]=base+((i&1)?.01:-.01);
+                        e.updateActors();
+                    };
+                    e.reset=true;
+                    for(const i of [0,17,32,49]){
+                        move(i);
+                        const s=await draw("route"+i);
+                        check(s.panels.refreshed===9,"Moving route missed a shadow refresh");
+                    }
+                    if(enabled&&timings){
+                        const frame=async(i,fused)=>{
+                            e.setRenderGraphBatching(fused);
+                            move(i);
+                            e.draw(0);
+                            await e.device.gpu.queue.onSubmittedWorkDone();
+                        };
+                        results.timings=[];
+                        for(let i=32;i<64;i++)await frame(i,!!(i&1));
+                        // Four balanced pairs of complete, identical loops.
+                        // The sequence off/on, on/off controls order effects.
+                        for(let run=0;run<4;run++){
+                            for(const fused of run&1?[true,false]:[false,true]){
+                                e.startProfile({capacity:64});
+                                for(let i=0;i<64;i++){
+                                    await frame(i,fused);
+                                    check(e.lightingStats().panels.refreshed===9&&
+                                        e.device.renderGraph.prefix.mergedAtlas===(fused?8:0),
+                                        "Panel refresh changed during the benchmark");
+                                }
+                                const {samples,metrics}=e.stopProfile();
+                                const {cpu_ms,gpu_ms}=metrics;
+                                check(samples.length===64&&!e.device.error&&!errors.length,
+                                    e.device.error?.message||errors[0]||"Missing profiler rows");
+                                results.timings.push({run,fused,merged:fused?8:0,cpu_ms,gpu_ms});
+                            }
+                        }
+                    }
+                }
+
                 return;
             }
             Object.assign(e.settings,{4:0,6:0,7:0,11:0});
@@ -314,11 +409,14 @@ async function exercise({name,sector,hardware,graph}){
     }
     await run(graph?"webgpu":"webgl2");
     await run("webgpu",true);
+    if(graph)check(displayed.size===0&&Object.keys(reference).length===0,"Uncompared graph outputs");
     return {...results,cases};
 }
 async function main(){
     const resources=new Map();
-    const modules="webgpu,rect_lights,reflection_maps,upscale"+(adaptive?",adaptive_probes":"");
+    if(graph)resources.set("/frames.mjs",readFileSync(join(root,"tests/webgpu_web.mjs")));
+    const modules="webgpu,rect_lights,reflection_maps,upscale"+(adaptive?",adaptive_probes":"")+
+        (timings&&graph&&!adaptive&&!horizon?",profiling":"");
     const build=(name,features,extra=[])=>{
         const file=join(dir,name+".mjs");
         execFileSync(PYTHON||"python3",["build.py","--modules",features,...extra,
@@ -334,8 +432,11 @@ async function main(){
     }
     const extra=horizon?",render_graph,horizon_ao,profiling,transmission,volumetrics,weather,shadows,bloom":
         graph?",render_graph,radiosity,card_guides,transmission,volumetrics,hierarchical_reflections":"";
-    if(sector)build("city",modules+extra+",skies,surfaces,surface_cache,radiance,indirect,cinematic,exposure",
-        ["--level",unpack(sector,resources)]);
+    if(sector){
+        const {level,cache}=unpack(sector,resources);
+        build("city",modules+extra+cache+",skies,surfaces,surface_cache,radiance,indirect,cinematic,exposure",
+            ["--level",level]);
+    }
     const browser=await chromium.launch({executablePath:CHROME_BIN,headless:true,
         args:["--enable-gpu","--enable-unsafe-webgpu","--ignore-gpu-blocklist","--enable-features=Vulkan",
             ...(hardware?["--use-angle=vulkan","--use-vulkan=native"]:
@@ -358,7 +459,14 @@ async function main(){
         await page.goto("http://127.0.0.1/"+(day?"?light=day":""));
         for(const name of graph?["city"]:sector?["test","city"]:["test"]){
             const result=await page.evaluate(horizon?measureHorizonSector:adaptive?measureAdaptiveSector:exercise,
-                {name,sector:name==="city",hardware,graph,day,timings,hd:args.includes("--hd")});
+                {name,sector:name==="city",hardware,graph,day,timings,evidence:!!evidence,hd:args.includes("--hd")});
+            if(graph&&!horizon&&!adaptive&&result.timings)result.recommendation=chooseMode(result.timings,"fused");
+            for(const [key,png] of Object.entries(result.previews??{})){
+                if(!/^(street|route49)-(after|before)$/.test(key))throw Error("Invalid graph image name");
+                mkdirSync(evidence,{recursive:true});
+                writeFileSync(join(evidence,"panels-"+key+".png"),Buffer.from(png,"base64"));
+            }
+            delete result.previews;
             console.log(name,JSON.stringify(result));
         }
     }finally{await browser.close()}

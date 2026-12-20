@@ -110,6 +110,7 @@ assert.equal(exported.has("vg_mount_detail"), has("instancing") && has("virtual_
 const imports = WebAssembly.Module.imports(binary);
 assert.equal(imports.some(i=>i.module==="gpu"&&i.name==="geometry_feedback"),has("geometry_feedback"));
 assert.equal(imports.some(i=>i.module==="gpu"&&i.name==="geometry_traversal"),has("geometry_traversal"));
+assert.equal(imports.some(i=>i.module==="gpu"&&i.name==="geometry_residency"),has("geometry_residency"));
 assert.equal(imports.some(i => i.module === "gpu" && i.name === "upload_rgba8"),
     rgbaUpload, "RGBA8 upload import");
 assert.equal(imports.some(i => i.module === "gpu" && i.name === "max_texture_size"),
@@ -610,6 +611,8 @@ async function checkRenderer() {
         assert.throws(()=>engine.setRenderGraph(1),TypeError);
         assert.throws(()=>engine.setRenderGraph(true,[0]),RangeError);
         engine.setRenderGraph(true,[11]);
+        assert.throws(()=>engine.setRenderGraphBatching(1),TypeError);
+        engine.setRenderGraphBatching(true);
         assert.equal(engine.renderGraphStats().supported,false);
     }
     assert.equal(sdk.includes("class ReflectionDepth"), wgsl && has("hierarchical_reflections"));
@@ -631,6 +634,11 @@ async function checkRenderer() {
     }
     assert.equal(sdk.includes("class GeometryFeedback"), wgsl && has("geometry_feedback"));
     assert.equal(sdk.includes("class GeometryTraversal"), wgsl && has("geometry_traversal"));
+    if(has("geometry_residency")){
+        assert.throws(()=>engine.setGeometryResidency(1),TypeError);
+        engine.setGeometryResidency(true);
+        assert.equal(engine.gpuGeometryStats().enabled,false);
+    }
     if(has("geometry_traversal")){
         assert.throws(()=>engine.setGeometryTraversal("yes"),TypeError);
         engine.setGeometryTraversal(true);
@@ -710,7 +718,8 @@ async function checkRenderer() {
         setGpuGeometry: "gpu_geometry", gpuGeometryStats: "gpu_geometry", readGpuGeometry: "gpu_geometry",
         setGeometryFeedback: "geometry_feedback",
         setGeometryTraversal: "geometry_traversal",
-        setRenderGraph: "render_graph", renderGraphStats: "render_graph",
+        setGeometryResidency: "geometry_residency",
+        setRenderGraph: "render_graph", renderGraphStats: "render_graph", setRenderGraphBatching: "render_graph",
         setVisibilityBuffer: "visibility_buffer", visibilityBufferStats: "visibility_buffer",
         setVisibilityBatching: "visibility_batching",
         setMicroTriangles: "microtriangles", microTriangleStats: "microtriangles", readMicroTriangles: "microtriangles",
