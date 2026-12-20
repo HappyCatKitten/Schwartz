@@ -302,6 +302,10 @@ def rebuild(args):
             modules += ",virtual_geometry"
         if args.webgpu:
             modules += ",visibility_buffer" if args.geometry else ",webgpu"
+            if args.graph:
+                modules += ",geometry_traversal"
+            if args.scene == "lower":
+                modules += ",hierarchical_reflections"
         run(python, ROOT / "build.py", "--level", cooked / "stage.scw", "--compact",
             "--modules", modules, "--sdk-only", "--sdk", cooked / "sdk.mjs",
             "--report", cooked / "build.json")

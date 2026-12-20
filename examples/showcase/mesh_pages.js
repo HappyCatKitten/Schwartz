@@ -82,14 +82,44 @@ async function mountTourGeometry(engine,geometry,compact,blobs,refresh,fine=1.25
     const paths={cpu:"CPU",gpu:"GPU",hiz:"GPU + Hi-Z",visibility:"Visibility",combined:"Visibility + Hi-Z"};
     const requested=queryParams.get("raster");
     let path=gpu?(Object.hasOwn(paths,requested)?requested:"gpu"):"cpu";
+    const planners={cpu:"Standard"};
+    if(gpu&&engine.setGeometryFeedback)planners.feedback="Feedback";
+    if(gpu&&engine.setGeometryTraversal)planners.traversal="Traversal";
+    const initial=queryParams.get("demand");
+    let preference=Object.hasOwn(planners,initial)?initial:"cpu",demand="cpu",selector=null;
+    const guide="Feedback filters CPU requests."+(planners.traversal?" Traversal searches the mesh hierarchy on the GPU.":"");
+    function remember(key,value){
+        if(!hosted)return;
+        const url=new URL(location.href);
+        url.searchParams.set(key,value);
+        history.replaceState(history.state,"",url);
+    }
+    function selectDemand(){
+        const available=path!=="cpu"&&(mode==="stream"||mode==="pages");
+        const next=available?preference:"cpu";
+        if(next!==demand){
+            // These are exclusive alternatives. Leave resident pages intact
+            // when changing policy so the current cut stays drawable.
+            engine.setGeometryFeedback?.(next==="feedback");
+            engine.setGeometryTraversal?.(next==="traversal");
+            demand=next;
+        }
+        if(selector){
+            selector.disabled=!available;
+            selector.parentElement.querySelector("small").textContent=available?guide:
+                "Choose Stream and a GPU renderer to use these options.";
+        }
+    }
     function selectPath(value){
         path=value;
         if(!gpu)return;
         engine.setGpuGeometry(path!=="cpu",path==="hiz"||path==="combined");
         engine.setVisibilityBuffer(path==="visibility"||path==="combined");
+        selectDemand();
     }
     function apply(){
         engine.setGeometryMode(mode!=="roots",mode==="pages");
+        selectDemand();
     }
     if(mode!=="resident"){
         engine.setGeometryBudget({pages:compact?256:384,bytes:(compact?32:40)<<20,
@@ -109,12 +139,19 @@ async function mountTourGeometry(engine,geometry,compact,blobs,refresh,fine=1.25
         selectPath(path);
         apply();
     }
+    function readback(job){
+        return (job?.feedback?.totalBytes??0)+(job?.traversal?.totalBytes??0);
+    }
     function update(){
         if(mode==="resident"||panel.hidden)return;
         const s=engine.geometryStats();
         const job=engine.gpuGeometryStats?.(),visibility=engine.visibilityBufferStats?.();
+        const plan=job?.[demand],bytes=readback(job);
         const text=s.resident+" pages in memory · "+s.calls+" page draws"+
-            (hosted?" · "+(traffic.fetched/1e6).toFixed(2)+" MB loaded":" · offline")+
+            (hosted?" · "+(traffic.fetched/1e6).toFixed(2)+" MB mesh data":" · offline")+
+            (bytes?" · "+(bytes/1000).toFixed(1)+" kB GPU readback":"")+
+            (plan?.fallback?" · CPU scheduling":plan?.waiting?" · Waiting for GPU":
+                plan?.reused?" · Reusing GPU plan":plan?.active?" · "+planners[demand]+" active":"")+
             (s.faults||traffic.failures?" · missing detail, using fallback":"")+
             (job?.active?" · "+job.candidates+" candidates · "+job.indirectCalls+" indirect draws":"")+
             (job?.depthActive?" · Hi-Z active":"")+(visibility?.active?" · ID resolve active":"")+
@@ -136,12 +173,22 @@ async function mountTourGeometry(engine,geometry,compact,blobs,refresh,fine=1.25
         },choices);
         if(mode!=="resident"){
             if(gpu)option("geometry-raster","Page renderer",
-                "Hi-Z skips hidden pages. Visibility shades the nearest triangle at each pixel.",path,selectPath,paths);
+                "Hi-Z skips hidden pages. Visibility shades the nearest triangle at each pixel.",path,value=>{
+                    selectPath(value);remember("raster",value);
+                },paths);
+            if(Object.keys(planners).length>1){
+                option("geometry-demand","Page requests",guide,preference,value=>{
+                    preference=value;selectDemand();remember("demand",value);
+                },planners);
+                selector=tourUI("fx-geometry-demand");
+                selectDemand();
+            }
             option("geometry-error","Page detail","Finer detail loads more pages.",String(errorPx),
                 value=>engine.setGeometryBudget({errorPx:Number(value)}),
                 {"0":"Maximum",[fine]:"Fine",[2*fine]:"Balanced",[4*fine]:"Light"});
             tourUI("options").append(output);
         }
     }
-    return {controls,update,stats:()=>({mode,path,...traffic})};
+    return {controls,update,stats:()=>({mode,path,demand,preference,...traffic,
+        detailBytes:traffic.fetched-traffic.rootBytes,readbackBytes:readback(engine.gpuGeometryStats?.())})};
 }

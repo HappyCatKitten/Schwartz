@@ -68,3 +68,27 @@ The [spatial run](../Geometry/cove.json) uses 2.5 px Compact and 1.25 px Full. T
 | Full graph | 140,274,017 | 151,167,028 | 0.2598 |
 
 The four compressed startup chunks fell from 1,199,027 to 390,476 bytes. All optional page bodies fell from 14,743,367 to 12,013,071 bytes. There were no repeated GETs on either eight-shot route. Full streaming opened with fewer bytes than conventional delivery, then exceeded it after the tour visited the whole island. Ordinary Compact omits the high-detail meshes altogether, so the two Compact comparisons measure a change in content as well as a change in delivery. The runs also test page pressure and damaged root and refinement responses. They do not establish a frame-time advantage.
+
+## GPU page requests
+
+Cook Cove with `--graph --webgpu` and package with `--geometry`. The [browser test](../../tests/showcase/cove_demand.mjs) compares the standard CPU planner, GPU feedback and [GPU traversal](../../docs/gpu_geometry.md#gpu-traversal-of-the-full-hierarchy). All three keep the same WebGPU renderer, current-frame depth, mesh archives and profile budgets.
+
+```sh
+node tests/showcase/cove_demand.mjs --hardware --tour --profile both \
+    --site dist/site/scenes/smugglers-cove --out dist/cove-demand.json
+```
+
+Omit `--tour --profile both` for a single-view Compact smoke test. Use `--width` to change the render width. The test also switches the requester, page renderer, temporal AA and coarse coverage at a fixed clock, and checks that WebGL 2 uses CPU requests.
+
+The [recorded run](demand.json) used AMD RDNA 2 at 900 × 506. Each row starts with a fresh browser context. The same cache then visits 5, 9, 13, 17, 21, 1, 25 and 29 seconds. A loopback server counts every compressed mesh response body, including four roots totaling 390,476 bytes. It excludes unrelated assets and HTTP headers. GPU readback counts proposal bytes copied during convergence. Dedicated diagnostic reads and the subsequent 16 still frames are excluded. The renderer resets the same temporal phase before comparing images.
+
+| Profile | Page requests | Mesh GETs | Mesh bytes | GPU readback bytes | Frames to settle first shot |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Compact | Standard | 118 | 8,275,852 | 0 | 12 |
+| Compact | Feedback | 106 | 7,494,524 | 764 | 14 |
+| Compact | Traversal | 106 | 7,494,524 | 17,936 | 8 |
+| Full | Standard | 165 | 11,667,046 | 0 | 10 |
+| Full | Feedback | 161 | 11,419,857 | 928 | 14 |
+| Full | Traversal | 162 | 11,505,206 | 28,728 | 9 |
+
+Both GPU modes reduced Compact mesh transfers by 9.4%. In Full, feedback transferred the least geometry. Traversal can request descendants before their parents arrive, at the cost of a larger GPU readback. The largest mean absolute RGB change from the standard planner was 0.01134 on a 0–255 scale across all settled frames. Network and callback timing affect convergence counts. These results do not establish an FPS advantage.

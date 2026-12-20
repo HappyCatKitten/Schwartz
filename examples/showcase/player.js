@@ -295,6 +295,12 @@ async function startTour(){
         option("gloss","World rays","Trace reflections beyond the camera.",specular,on=>{
             specular=on;apply();
         });
+        if(engine.backend==="webgpu"&&engine.setHierarchicalReflections){
+            const sharp=queryParams.get("rays")==="hierarchical";
+            engine.setHierarchicalReflections(sharp);
+            option("hierarchical","Fine reflections","Follow thin features in polished surfaces at High and Ultra.",
+                sharp,on=>engine.setHierarchicalReflections(on));
+        }
     }
     if(meta.radiance){
         option("radiance","Dynamic bounce","Light from surfaces beyond the screen.",true,on=>engine.setRadiance(on));

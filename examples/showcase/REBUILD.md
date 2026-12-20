@@ -142,6 +142,10 @@ The current site uses `--graph --webgpu` in the Cove SDK and `--geometry` for ho
 
 The offline `--geometry` edition embeds all four archives once and loads detail into graphics memory as needed. Its disk size includes the whole hierarchy. Omit the switch for the original offline layout. See [the runtime API and limits](../../docs/virtual_geometry.md#streamed-detail-for-painted-instances) and [the page delivery check](../../tests/showcase/README.md#cove-geometry).
 
+With `--graph --webgpu` the [streamed cove](https://happycatkitten.github.io/Schwartz/#run/smugglers-cove/compact/stream/2/5/traversal) also offers **Page requests** under **R**. Standard uses CPU requests, Feedback filters them by GPU visibility, and Traversal walks mesh hierarchies on the GPU. Use `?geometry=stream&shot=2&pose=5&demand=traversal` or `demand=feedback` in the standalone player. Selecting CPU rendering or WebGL 2 returns to the standard planner. See [matched downloads and image differences](../../benchmarks/Hierarchy/README.md).
+
+For [Lower Sector at night](https://happycatkitten.github.io/Schwartz/#run/lower-sector/compact/1/rain/hierarchical), the dual-renderer SDK includes **Fine reflections** under **R** on WebGPU. Standalone players accept `?camera=1&rays=hierarchical`. The [hierarchical reflection search](../../docs/hierarchical_reflections.md) is optional. It can recover thin distant features and adds work to the reflection pass.
+
 ## Optional static lighting
 
 Keep the full material profile for tracing. Use `--stages bake,cook,sdk,pack` to refresh lighting after geometry, material or light changes. The driver copies `examples/lower-sector/lights.json` into the scratch baker to keep the runtime lamps and the static local lighting in sync. The Lower Sector pass produces both the sky and sun atlas and a colored local-light atlas. The two landscapes produce ground visibility and placement coefficients. Cove also traces a separate receiver at the original waterline.
