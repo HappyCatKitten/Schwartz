@@ -33,6 +33,17 @@
     "project": false
   },
   {
+    "slug": "physics-flow",
+    "name": "Flow Lab",
+    "description": "Watch a one-second delay, then press K to flip a switch and count each press.",
+    "stat": "2 variables",
+    "new": true,
+    "url": "flow.html?play=1&variables=1&v=098567d0ee4b",
+    "thumb": "flow.webp",
+    "bytes": 313540,
+    "project": false
+  },
+  {
     "slug": "physics-course",
     "name": "Vehicle course",
     "description": "Drive the imported test track with W, A, S and D. Brake with Space.",
