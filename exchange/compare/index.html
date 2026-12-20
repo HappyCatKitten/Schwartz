@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exchange · City comparisons</title>
+<link rel="icon" href="../../mark.svg">
+<meta name="description" content="Compare the original Schwartz districts, Crosswind and Exchange, with captures from Unreal Engine City Sample.">
+<meta property="og:image" content="https://happycatkitten.github.io/Schwartz/exchange/compare/media/Schwartz-Exchange-1.webp">
+<style>
+:root{color-scheme:dark;--text:#f4f4f0;--faint:#a5adb5;--green:#d2f66d;--stroke:#30343b;--panel:#16191d;background:#0d0f12;color:var(--text);font:500 15px/1.5 system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0 auto;width:min(1920px,94vw);padding-bottom:50px}
+main{width:100%}header,.row,.heading,.pair,.foot,.sceneLinks{display:flex;align-items:center;justify-content:space-between;gap:14px}
+header{height:78px;border-bottom:1px solid var(--stroke)}
+h1,h2,h3,p,figure{margin:0}
+svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+a,button{font:inherit;text-decoration:none;color:inherit;cursor:pointer;background:none;padding:0;border:none}
+[hidden]{display:none!important}
+a:focus-visible,button:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+.word{display:flex;align-items:center;font-size:14px;letter-spacing:.11em;font-weight:840;text-transform:uppercase;gap:13px}
+.word i{width:6px;display:inline-block;height:15px;transform:skew(-22deg);color:var(--green);background:currentColor;box-shadow:8px 0 currentColor,16px 0 currentColor;margin:0 16px 0 3px}
+.launch{background:var(--green);font-size:14px;font-weight:670;color:#14200a;border-radius:7px;display:inline-flex;align-items:center;gap:14px;padding:10px 15px}
+.launch:hover{background:#e2fc9e}
+header .row>a:first-child{color:var(--faint);font-size:13px;padding:6px}
+header .row>a:first-child:hover{color:var(--text)}
+.heading{margin:clamp(22px,3vw,54px) 0 22px;align-items:end}
+h1{font-size:clamp(28px,3vw,55px);letter-spacing:-.043em;font-weight:580;line-height:1.1}
+h1 span{color:var(--faint);font-weight:420}
+.heading p{color:var(--faint);font-size:14px;margin-top:12px}
+#choose{background:var(--panel);border:1px solid var(--stroke);border-radius:8px;padding:4px;display:inline-flex;flex-shrink:0;gap:3px}
+#choose button{padding:9px 16px;border-radius:5px;font-size:13px;color:var(--faint);white-space:nowrap;line-height:1.3}
+#choose button:hover{color:white}
+#choose button[aria-pressed=true]{background:#30353a;color:var(--text)}
+#views{display:flex;align-items:center;gap:26px;margin:6px 0 18px;border-bottom:1px solid var(--stroke);flex-wrap:wrap}
+#views button{position:relative;font-size:14px;padding:10px 0;color:var(--faint)}
+#views button[aria-pressed=true]{color:var(--green)}
+#views button[aria-pressed=true]::after{content:"";position:absolute;inset:auto 0 -1px;background:var(--green);height:2px}
+.pair{align-items:flex-start;gap:clamp(12px,1.3vw,24px)}
+figure{min-width:0;flex:1}
+.frame{display:block;position:relative;line-height:0;border-radius:8px;overflow:hidden;background:var(--panel);width:100%;isolation:isolate}
+.frame:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 1px #ffffff18;border-radius:inherit;pointer-events:none}
+img{display:block;width:100%;height:auto;aspect-ratio:16 / 9;object-fit:contain}
+.frame svg{position:absolute;bottom:12px;right:12px;color:white;background:#080b0fbd;padding:7px;width:33px;height:33px;border-radius:6px;opacity:0;transition:.16s}
+.frame:hover svg,.frame:focus-visible svg{opacity:1}
+.frame,#large{container-type:inline-size}
+.ue,.sw{position:absolute;left:2.1%;top:3.72%;display:flex;align-items:center;gap:.8em;font-size:clamp(10px,1.42cqw,20px);background:#0e131afb;backdrop-filter:blur(10px);border:1px solid #ffffff36;padding:.7em 1em;color:white;border-radius:5px;line-height:1.1;font-weight:730;letter-spacing:.06em;text-transform:uppercase}
+.frame .ue,.frame .sw{font-size:clamp(11px,.91vw,17px)}
+.sw{min-width:23cqw;min-height:3.5cqw;justify-content:center}
+.sw i{width:.32em;display:inline-block;height:.86em;transform:skew(-22deg);color:var(--green);background:currentColor;box-shadow:.47em 0 currentColor,.94em 0 currentColor;margin:.03em .94em 0 .11em}
+.ue i{width:.62em;height:.62em;border-radius:50%;background:#83cafc}
+.ue small,.sw small{border-left:1px solid #ffffff45;padding:0 0 0 .95em;font-size:.95em;text-transform:none;font-weight:450;letter-spacing:.012em}
+figcaption{padding:15px 1px 5px}
+figcaption small,#overlay small{display:flex;align-items:center;gap:7px;color:var(--green);font-size:11px;letter-spacing:.135em;text-transform:uppercase}
+figcaption small:before{content:"";width:6px;height:6px;background:currentColor;display:inline-block;border-radius:50%}
+figure.reference small.kind{color:#8bcdf5}
+h2{font-size:clamp(19px,1.6vw,27px);line-height:1.2;font-weight:580;letter-spacing:-.025em;margin-top:6px}
+figcaption p{font-size:13px;color:var(--faint);line-height:1.5;margin:6px 0}
+.foot{border-top:1px solid var(--stroke);margin-top:27px;padding-top:22px;align-items:start}
+.foot p{font-size:13px;color:var(--faint);max-width:76ch}
+.foot b{font-weight:600;color:var(--text)}
+.foot a{color:var(--green);font-size:14px;white-space:nowrap}
+.sceneLinks{margin:28px 0 16px}
+.sceneLinks h2{font-size:19px}
+.sceneLinks span{color:var(--faint);font-size:12px}
+.shots{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.shots button{container-type:inline-size;background:var(--panel);border-radius:6px;text-align:left;overflow:hidden;border:1px solid transparent;position:relative}
+.shots button:hover{border-color:var(--green)}
+.shots span{display:block;padding:9px 12px;color:#e5e8e9;font-size:13px}
+.shots b{display:block;position:absolute;top:3.62%;left:2.05%;min-width:23cqw;text-align:center;background:#0e131aff;color:#fff;padding:3px 7px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;border-radius:3px}
+dialog{background:#0c0e12;color:white;border:none;max-width:min(98vw,1800px);max-height:97dvh;margin:auto;width:96vw;padding:16px;border-radius:9px}
+dialog::backdrop{background:#060809ed}
+dialog .row{margin-bottom:13px}
+dialog button{background:#23272b;padding:8px 12px;border-radius:5px;font-size:13px;min-height:36px}
+dialog h3{font-size:16px;font-weight:550}
+#large{width:min(100%,calc((94dvh - 72px)*16/9));position:relative;margin:0 auto}
+#large .ue,#large .sw{font-size:clamp(11px,1.27cqw,21px)}
+@media(max-width:940px){
+  .heading{align-items:start;flex-direction:column;gap:15px;margin-bottom:8px}
+  .shots{grid-template-columns:repeat(2,1fr)}
+  .pair{display:grid;grid-template-columns:1fr;margin:0 auto;gap:19px}
+  figcaption{padding-top:10px}.foot{flex-wrap:wrap}.frame .ue,.frame .sw{font-size:12px}
+  body{max-width:800px}header{height:66px}
+}
+@media(max-width:625px){
+  body{width:92vw}header .row>a:first-child{display:none}.launch{padding:9px 12px;gap:8px;font-size:12px}
+  .word{font-size:12px}.word i{width:5px;height:12px;box-shadow:7px 0 currentColor,14px 0 currentColor;margin-right:13px}
+  h1 span{display:none}#choose{width:100%}#choose button{flex:1;padding:9px 5px;font-size:12px}
+  #views{gap:16px;margin-bottom:13px}#views button{font-size:13px}
+  .shots{gap:9px}.shots b{font-size:8px;top:4px;left:4px}.shots span{padding:7px;font-size:12px}
+  .sceneLinks span{display:none}.heading p{font-size:13px}.ue{font-size:10px}
+  .frame .ue,.frame .sw{font-size:10px}dialog{padding:10px}dialog h3{font-size:13px}dialog .row{gap:7px}dialog button{padding:6px}
+}
+</style>
+</head>
+<body>
+<header>
+<a class="word" href="../../" title="Schwartz showcase"><i></i>Schwartz</a>
+<div class="row"><a href="../../city-sample/">City Sample study</a><a class="launch" href="../">Fly in Exchange <svg viewBox="0 0 20 20"><path d="M5 15 15 5M6 5h9v9"/></svg></a></div>
+</header>
+<main>
+<section class="heading">
+ <div><h1>Exchange <span>/ City views</span></h1><p id="subtitle"></p></div>
+ <div id="choose" aria-label="Comparison">
+   <button id="before" aria-pressed="true">Before &amp; after</button>
+   <button id="unreal" aria-pressed="false">Unreal Engine reference</button>
+ </div>
+</section>
+<nav id="views" aria-label="Camera"></nav>
+<section class="pair" aria-label="Side by side">
+ <figure id="a">
+   <button class="frame"><img alt=""><span class="ue" hidden><i></i>Unreal Engine<small>City Sample</small></span><span class="sw"><i></i>Schwartz<small>Crosswind</small></span><svg viewBox="0 0 20 20"><path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/></svg></button>
+   <figcaption><small class="kind"></small><h2></h2><p></p></figcaption>
+ </figure>
+ <figure id="b">
+   <button class="frame"><img alt=""><span class="sw"><i></i>Schwartz<small>Exchange</small></span><svg viewBox="0 0 20 20"><path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/></svg></button>
+   <figcaption><small class="kind"></small><h2></h2><p></p></figcaption>
+ </figure>
+</section>
+<div class="foot">
+ <p id="note"></p>
+ <a id="openScene" href="../">Open this view in Schwartz ↗</a>
+</div>
+<section class="sceneLinks"><h2>More from Exchange</h2><span>Schwartz WebGPU · Select a frame to enlarge it</span></section>
+<div class="shots" id="shots"></div>
+<section class="foot">
+<p>Exchange and Crosswind are original Schwartz scenes. The Unreal Engine frames show Epic Games’ City Sample recorded during an Eagle 3D Streaming demonstration. The captures use different camera positions and lighting.</p>
+<a href="../../">Main showcase ↗</a>
+</section>
+</main>
+<dialog id="overlay">
+<div class="row"><h3 id="largeTitle"></h3><button id="close" autofocus>Close</button></div>
+<div id="large"><img alt=""><span class="ue" hidden><i></i>Unreal Engine<small>City Sample</small></span><span class="sw"><i></i>Schwartz<small>Exchange</small></span></div>
+</dialog>
+<script>
+const $=s=>document.querySelector(s), id=s=>document.getElementById(s);
+const current=new URL(location.href);
+let mode=current.searchParams.get("mode")==="unreal"?"unreal":"before";
+let selected=0;
+const descriptions=[
+  [1,"King Avenue","Moving traffic, an elevated railway and the clock tower in late sunlight."],
+  [2,"Crossing","Street-level view of the junction, wet asphalt and traffic in both directions."],
+  [3,"Clocktower","From the roofs toward the tower and the commuter line."],
+  [4,"Skyline","Looking back toward King Avenue from 146 metres up."],
+  [5,"Arts plaza","The curved theatre, bronze rings and the steps down to the avenue."],
+  [6,"Uptown","Looking south beneath the elevated railway."],
+  ["day","Daylight","The same avenue in stronger overhead light."],
+  ["low","Low sun","The same avenue with the sun close to the horizon."]
+];
+const variants={
+  before:[
+    ["Boulevard",2,"Crosswind","The original streaming test used repeated office blocks and rows of parked cars.",1],
+    ["High street",1,"Crosswind","The earlier opening view, high between two office buildings.",3],
+    ["Skyline",4,"Crosswind","Distant building shapes in the 12.8 km streaming stress test.",4]
+  ],
+  unreal:[
+    ["Boulevard","03-Boulevard","City Sample","Captured during the earlier streamed City Sample session.",1],
+    ["Flight","04-Flight","City Sample","Looking down the avenue in the streamed flight.",3],
+    ["Plaza","01-Plaza","City Sample","The plaza in the streamed demonstration.",5]
+  ]
+};
+function exchange([number,name,desc]){
+  return {src:"media/Schwartz-Exchange-"+number+".webp",text:"Exchange · "+name,desc,number};
+}
+function open(frame){
+  id("largeTitle").textContent=(frame.unreal?"Unreal Engine":"Schwartz")+" · "+frame.text;
+  const image=$("#large img");
+  image.src=frame.src;
+  image.alt=id("largeTitle").textContent;
+  $("#large .ue").hidden=!frame.unreal;
+  $("#large .sw").hidden=!!frame.unreal;
+  $("#large .sw small").textContent=frame.text.split(" · ")[0];
+  id("overlay").showModal();
+}
+function render(side,frame,stamp){
+  const fig=id(side);
+  fig.classList.toggle("reference",!!frame.unreal);
+  const image=fig.querySelector("img");
+  image.src=frame.src;
+  image.alt=(frame.unreal?"Unreal Engine":"Schwartz")+" · "+frame.text;
+  const tag=fig.querySelector(".ue");
+  if(tag)tag.hidden=!frame.unreal;
+  fig.querySelector(".sw").hidden=!!frame.unreal;
+  const btn=fig.querySelector(".frame");
+  btn.onclick=()=>open(frame);
+  btn.setAttribute("aria-label","Enlarge "+image.alt);
+  fig.querySelector(".kind").textContent=stamp;
+  fig.querySelector("h2").textContent=frame.text;
+  fig.querySelector("p").textContent=frame.desc;
+}
+function show(index){
+  selected=index;
+  const [name,key,heading,desc,target]=variants[mode][index];
+  const ref=mode==="unreal";
+  const old="media/"+(ref?"Unreal-":"Schwartz-Crosswind-")+key+".webp";
+  render("a",{src:old,text:heading,desc,unreal:ref},ref?"Unreal Engine · Reference":"Schwartz · Before");
+  render("b",exchange(descriptions[target-1]),ref?"Schwartz · Original district":"Schwartz · After");
+  id("openScene").href="../?view="+target;
+  for(const [i,n] of Array.from(id("views").children).entries())n.setAttribute("aria-pressed",String(index===i));
+}
+function choose(next){
+  mode=next;
+  const ref=mode==="unreal";
+  id("before").setAttribute("aria-pressed",String(!ref));
+  id("unreal").setAttribute("aria-pressed",String(ref));
+  id("views").replaceChildren();
+  id("subtitle").textContent=ref?"Epic’s City Sample in Unreal Engine and an original Schwartz district.":"Two generations of the Schwartz city demo, captured in WebGPU.";
+  id("note").textContent=ref?"These are different cities and camera positions. The Unreal frames are visual references. Exchange runs live in Schwartz and uses its own geometry, lighting and traffic.":"Crosswind tests streaming across a large area. Exchange concentrates detail along a 2.4 km avenue. Both the scene and renderer changed, so these views show visual progress across the demos.";
+  variants[mode].forEach(([name],index)=>{
+    const b=document.createElement("button");
+    b.textContent=name;b.onclick=()=>show(index);id("views").append(b);
+  });
+  show(0);
+}
+id("close").onclick=()=>id("overlay").close();
+id("overlay").onclick=ev=>{if(ev.target===id("overlay"))id("overlay").close();};
+for(const mode of ["unreal","before"])id(mode).onclick=()=>choose(mode);
+for(const data of descriptions){
+  const shot=exchange(data),b=document.createElement("button"),img=document.createElement("img");
+  img.alt="Schwartz · "+shot.text;img.src=shot.src;
+  const name=document.createElement("span"),tag=document.createElement("b");
+  name.textContent=data[1];tag.textContent="Schwartz";
+  b.append(img,name,tag);b.onclick=()=>open(shot);id("shots").append(b);
+}
+document.addEventListener("keydown",ev=>{
+  if(id("overlay").open)return;
+  if(ev.key==="ArrowLeft")show((selected+2)%3);
+  if(ev.key==="ArrowRight")show((selected+1)%3);
+});
+choose(mode);
+</script>
+</body>
+</html>

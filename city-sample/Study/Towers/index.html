@@ -60,6 +60,10 @@ footer a{text-decoration:underline;text-underline-offset:3px;color:#e0e5e9}
 @media(max-width:710px){body{width:94%;min-height:0}header{height:58px;gap:12px}.brand{gap:7px;font-size:12px}.brand img{width:24px}.compare span,.location span,.location i{display:none}.compare{padding:8px;font-size:12px}.location{font-size:13px;line-height:1.15;padding-left:9px}main{width:100%;margin:12px auto}.topline{flex-direction:column;align-items:stretch;gap:14px;margin:6px 0 12px}.status{justify-content:center}.modes button{flex:1;padding:7px 3px;font-size:12px}.frame{inset:auto 9px 9px}#pose{font-size:11px}.controls{gap:12px 10px;display:grid;grid-template-columns:1fr auto auto;margin:15px 0}.controls input{grid-column:1/-1;width:100%;grid-row:1/2}.controls label output{min-width:52px}.controls label{font-size:12px}.zoom button{width:29px;height:33px}.zoom output{min-width:40px}#reset{padding:0 10px}.hint{margin-bottom:5px}footer{font-size:11px}}
 @media(max-width:370px){.brand b{display:none}.location{padding-left:11px}.controls label{font-size:0}.controls label output{text-align:left}.status{font-size:10px;gap:5px}}
 @media(max-height:515px) and (orientation:landscape){header{height:50px}.topline{min-height:50px}.controls{min-height:46px}.screen{max-height:84svh}.hint{margin-bottom:10px}}
+#renderer-credit{position:absolute;z-index:2;top:clamp(7px,1.3vw,16px);left:clamp(7px,1.3vw,16px);display:flex;align-items:center;gap:11px;background:#0e131ae6;box-shadow:0 2px 8px #0001;border:1px solid #ffffff36;backdrop-filter:blur(8px);padding:9px 13px;border-radius:6px;pointer-events:none;color:#f5f6f7;font:800 12px/1.26 system-ui,sans-serif;letter-spacing:.085em}
+#renderer-credit i{width:4px;height:12px;background:#d2f66d;transform:skew(-22deg);box-shadow:6px 0 #d2f66d,12px 0 #d2f66d;margin:0 12px 0 2px}
+#renderer-credit small{border-left:1px solid #ffffff44;padding-left:11px;font-size:11px;letter-spacing:0;font-weight:450}
+@media(max-width:520px){#renderer-credit{font-size:10px;padding:6px 8px;gap:7px}#renderer-credit small{font-size:10px;padding-left:7px}}
 </style>
 </head>
 <body>
@@ -80,6 +84,7 @@ footer a{text-decoration:underline;text-underline-offset:3px;color:#e0e5e9}
   </div>
  </div>
  <div class="screen" id="screen">
+  <span id="renderer-credit"><i></i>SCHWARTZ<small>MatrixCity · Reconstruction</small></span>
   <canvas width="1920" height="1080" aria-label="The towers reconstructed from MatrixCity, rendered by Schwartz. Drag to move the camera." tabindex="0"></canvas>
   <div id="loading" role="status"><b>Opening The towers</b><span id="loadText">Preparing the scene…</span></div>
   <div class="frame"><output id="pose">Test camera</output><button class="full" aria-label="Full screen" title="Full screen (F)">

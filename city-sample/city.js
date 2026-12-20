@@ -33,13 +33,13 @@ function selectPlot(key){
   const file=before?'First':'Unreal'
   $('#reference').src='Study/'+scene.folder+'/'+file+'.webp'
   $('#reference').alt=(before?'Earlier Schwartz rendering of ':'Withheld Unreal view of ')+scene.title
-  $('#leftFlag').textContent=before?'First mesh':'Unreal'
+  $('#leftFlag').textContent=before?'Schwartz · First':'Unreal Engine'
   $('#changes').hidden=!before
   const pct=n=>(100*n.coverage).toFixed(2)+'%'
   const score=n=>n.luma_ssim.toFixed(3)
   $('#changes').textContent='Coverage rose from '+pct(scene.first)+' to '+pct(scene.stats)+'. SSIM went from '+score(scene.first)+' to '+score(scene.stats)+'. The first mesh used '+scene.first.source_count+' views and '+scene.first.triangles.toLocaleString('en-US')+' triangles.'
   const img={unreal:'Unreal',normals:'Normals',schwartz:'Schwartz',split:'Schwartz',progress:'Schwartz'}[key]
-  const tag={unreal:'Unreal reference',normals:'Surface normals',schwartz:'Schwartz',split:'Schwartz',progress:'Revised'}[key]
+  const tag={unreal:'Unreal Engine',normals:'Schwartz · Normals',schwartz:'Schwartz',split:'Schwartz',progress:'Schwartz · Revised'}[key]
   $('#result').src='Study/'+scene.folder+'/'+img+'.webp'
   $('#result').alt=tag+' · '+scene.title
   $('#rightFlag').textContent=tag
@@ -54,8 +54,8 @@ function adjustSplit(){
   $('#matched').style.setProperty('--split',x+'%')
   knob.setAttribute('aria-label',plot==='progress'?'Earlier mesh share':'Unreal reference share')
   knob.setAttribute('aria-valuetext',plot==='progress'?x+' percent first mesh, '+(100-x)+' percent revised mesh':x+' percent Unreal, '+(100-x)+' percent Schwartz')
-  $('#leftFlag').hidden=(plot!=='split'&&plot!=='progress')||x<8
-  $('#rightFlag').hidden=(plot==='split'||plot==='progress')&&x>92
+  $('#leftFlag').hidden=(plot!=='split'&&plot!=='progress')||x===0
+  $('#rightFlag').hidden=(plot==='split'||plot==='progress')&&x===100
 }
 $('#matched .scrub').oninput=adjustSplit
 for(const button of $$('[data-plot]'))button.onclick=()=>selectPlot(button.dataset.plot)
@@ -67,7 +67,7 @@ for(const [i,scene] of tests.entries()){
  img.alt=''
  label.textContent=scene.title
  b.append(img,label)
- b.title=b.ariaLabel=scene.title
+ b.title=b.ariaLabel='Schwartz · '+scene.title
  b.onclick=()=>{chooseScene(i);savePage(scene.folder.toLowerCase())}
  $('#studyStrip').append(b)
 }
