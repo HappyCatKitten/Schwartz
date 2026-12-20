@@ -223,9 +223,8 @@ fn reflectedLight(s: Screen, color: vec3f, point: vec3f, dist: f32, depth: f32) 
 // @if surfaces
     let baked = textureLoad(irradianceTex,pixel,0);
     var sky = mix(vec3f(0.09, 0.097, 0.1) * day, skyColor(ray, 8.2 * rough), horizon) * skyLight();
-    if baked.a > 0.0 { sky *= specularVisibility(baked); }
 // @if radiance
-    else if g.radiance.w > 0.0 {
+    if baked.a == 0.0 && g.radiance.w > 0.0 {
         sky = radianceSpecular(point, n, ray, rough, sky);
     }
 // @end
@@ -239,6 +238,15 @@ fn reflectedLight(s: Screen, color: vec3f, point: vec3f, dist: f32, depth: f32) 
 // @end
 // @if stellar
     if g.star.w>0.0 { sky=stellarSpecular(point,ray,rough,1.0); }
+// @end
+// @if probes
+    if g.probe.w>0.0 && rough<0.54 {sky=localReflection(sky,point,ray,rough);}
+// @end
+// @if surfaces
+    if baked.a > 0.0 { sky *= specularVisibility(baked); }
+// @end
+// @if reflection_maps
+    sky = captureReflection(sky, point, ray, rough);
 // @end
 // @if surface_cache
     // Both traces replace the same preintegrated environment lobe.

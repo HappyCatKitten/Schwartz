@@ -29,8 +29,11 @@ struct Varyings {
 // @if surfaces
     @location(7) tangent: vec4f,
 // @end
-// @if stellar
+// @if mesh_local
     @location(8) local: vec3f,
+// @end
+// @if coatings
+    @location(9) localNormal: vec3f,
 // @end
 }
 // @if surfaces
@@ -88,8 +91,11 @@ fn meshOutput(v: Vertex) -> Varyings {
 // @if surfaces
         place.tangent,
 // @end
-// @if stellar
+// @if mesh_local
         v.position,
+// @end
+// @if coatings
+        v.normal,
 // @end
     );
 }
@@ -102,8 +108,11 @@ fn meshOutput(v: Vertex) -> Varyings {
 // @if surfaces
         vec4f(0),
 // @end
-// @if stellar
+// @if mesh_local
         v.position,
+// @end
+// @if coatings
+        v.normal,
 // @end
     );
 }
@@ -204,6 +213,10 @@ fn commonMaterial(v: Varyings, mirror: bool) -> GBuffer {
     let stx = dpdx(v.uv);
     let sty = dpdy(v.uv);
 // @end
+// @if coatings
+    let localX = dpdx(v.local);
+    let localY = dpdy(v.local);
+// @end
 // @if stellar
     let localWidth = fwidth(v.local);
 // @end
@@ -219,6 +232,9 @@ fn commonMaterial(v: Varyings, mirror: bool) -> GBuffer {
 // @end
 // @if water
     if mirror && v.world.y<g.lake.x-0.04 {discard;}
+// @if weather
+    if mirror && g.lake.z>1.5 && g.lake.z<2.5 && v.world.y<g.lake.x-0.001 {discard;}
+// @end
 // @end
 // @if surfaces
     if v.style >= 32.0 {
@@ -234,8 +250,11 @@ fn commonMaterial(v: Varyings, mirror: bool) -> GBuffer {
 // @if mesh_uv
         stx,sty,
 // @end
-// @if textures
+// @if mesh_dx
         dx,dy,
+// @end
+// @if coatings
+        localX,localY,
 // @end
     );
 }
@@ -246,8 +265,11 @@ fn shadeMaterial(v: Varyings,
 // @if mesh_uv
     stx: vec2f, sty: vec2f,
 // @end
-// @if textures
+// @if mesh_dx
     dx: vec3f, dy: vec3f,
+// @end
+// @if coatings
+    localX: vec3f, localY: vec3f,
 // @end
 ) -> GBuffer {
 // @end
@@ -262,12 +284,24 @@ fn shadeMaterial(v: Varyings,
         base *= streamedColor(v.uv,stx,sty);
     }
 // @end
+// @if finishes
+    if (v.style == 0.0 || v.style == 8.0 || v.style == 9.0) && v.surface.w < -1.5 && v.surface.w > -5.5 {
+        finishSurface(v.surface.w, v.world, max(length(dx),length(dy)), &base, &n, &rough);
+    }
+// @end
 // @if textures
-    if v.style == 0.0 && v.surface.w >= 0.0 {
+    if (v.style == 0.0 || v.style == 8.0 || v.style == 9.0) && v.surface.w >= 0.0 {
         let sample = triplanar(v.world,dx,dy,n,i32(v.surface.w),select(0.276,0.63,v.surface.w==3.0));
         base *= sample.base;
         n = sample.n;
         rough = clamp(rough*sample.roughness*1.35,0.06,1.0);
+    }
+// @end
+// @if coatings
+    if v.style == 8.0 || v.style == 9.0 {
+        let glass = v.style == 9.0;
+        if glass && any(v.tint < vec3f(0.999)) { base = v.tint; }
+        coatSurface(glass, v, dx, dy, localX, localY, &n, &base, &rough, &metal);
     }
 // @end
 // @if terrain

@@ -38,7 +38,7 @@ Only the frontmost visible surfaces are available. Thin geometry can be missed, 
 
 ## Local HDR reflection maps
 
-The optional `reflection_maps` module adds a scene-specific environment to desktop OpenGL and WebGL 2. A polished surface can show a row of buildings behind the camera. Where the screen trace finds a valid hit, current lighting replaces the matching part of the stored environment. The shader rejects samples across depth and normal breaks before widening the filter for rough materials.
+The optional `reflection_maps` module adds a scene-specific environment to desktop OpenGL, WebGL 2 and WebGPU. A polished surface can show a row of buildings behind the camera. Where the screen trace finds a valid hit, current lighting replaces the matching part of the stored environment. The shader rejects samples across depth and normal breaks before widening the filter for rough materials.
 
 Load a [baked atlas](../examples/showcase/bake/reflections/README.md) with the native player's `--reflection-maps night.scre` flag or the browser SDK.
 
@@ -53,6 +53,8 @@ console.log(engine.lightingStats().reflectionMaps);
 In [Lower Sector](https://happycatkitten.github.io/Schwartz/#upgrades/4), three original reflection volumes and four street-level or elevated captures cover the tour. Press **R** in the running scene to toggle the maps. The hosted player downloads one atlas for the selected time of day. Standalone files carry both. Each atlas packs six prefiltered levels for each of seven cubemaps in 12.31 MiB of RGBA8 texture storage. Sampling uses the two strongest local influences, a ray-box intersection, and the measured radial hit distance for polished materials. The second sample fades out at a change in probe selection.
 
 Captured objects stay fixed until a new atlas is supplied. The proxy boxes approximate the surrounding geometry. Moving objects rely on screen-space hits or the separate [moving probe](local_lighting.md) system. The roughness filter cannot recover detail finer than a capture texel. Run `node tests/reflections_gpu.mjs` for the screen-space regression and [the showcase checks](../tests/showcase/README.md) with `--captures` for a controlled off-camera gradient.
+
+The [WebGPU sampler](../web/gpu/captures.wgsl) reads the same SCRE atlas and radial depths. Environment lighting and the [screen-space pass](../web/gpu/reflections.wgsl) apply identical probe selection and roughness weights, so a valid hit replaces the corresponding environment contribution once. A rejected file leaves the previous maps intact. Clearing the maps returns the texture to a 1 × 1 placeholder. The [browser comparison](local_lighting.md#compare-the-browser-backends) checks these transitions and the effect of valid screen hits on a mirror.
 
 ## Diffuse return and occlusion
 

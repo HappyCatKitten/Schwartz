@@ -66,6 +66,9 @@ fn lakeColor(uv: vec2f, ray: vec3f, dist: f32, thickness: f32, shade: f32) -> ve
     if g.lake.z > 2.5 { return seaColor(uv, ray, dist, thickness, shade); }
 // @end
     let p = g.eye.xyz + ray * dist;
+// @if weather
+    if g.lake.z>1.5 {return weatherFilm(uv,p.xz,dist,ray);}
+// @end
     let wave = lakeNormal(p.xz, dist);
     let n = wave.xyz;
     let nv = saturate(dot(n, -ray));

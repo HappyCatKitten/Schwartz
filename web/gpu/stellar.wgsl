@@ -49,7 +49,14 @@ fn collectorLighting(m: Surface, p:vec3f, rough:f32, ao:f32, envelope:vec3f, sha
     cool.alpha2=max(m.alpha2,0.0049);
     cool.foliage=false;
     let rim=directLight(cool,safeUnit(vec3f(-0.62,0.52,0.587)))*vec3f(0.61,1.12,2.1)*limb*g.plasma.z;
-    let reflected=stellarSpecular(p,reflect(-m.view,m.normal),rough,vis);
+    let ray=reflect(-m.view,m.normal);
+    var reflected=stellarSpecular(p,ray,rough,vis);
+// @if probes
+    if g.probe.w>0.0 && rough<0.54 {reflected=localReflection(reflected,p,ray,rough);}
+// @end
+// @if reflection_maps
+    reflected=captureReflection(reflected,p,ray,rough);
+// @end
     let ambient=m.diffuse*stellarFill(m.normal)*ao
 // @if surfaces
         *skyLight();

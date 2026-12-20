@@ -142,7 +142,30 @@ class WebGpuDevice {
 // @if surfaces
         work.push(this.surfaces.prepare(src));
 // @end
+// @if transmission
+        pipeline("glass",{
+            vertex:{module:src.lighting,entryPoint:"glassVertex",buffers},
+            fragment:{module:src.lighting,entryPoint:"glass",targets:[{format:"rgba16float"}]},
+            depthStencil:{format:"depth24plus",depthWriteEnabled:true,depthCompare:"less"}
+        });
+// @end
         geometry("mesh",false);
+// @if probes
+        const facePipeline=(name,vs,fs,clear)=>pipeline(name,{
+            vertex:{module:src.geometry,entryPoint:vs,buffers:clear?[]:buffers},
+            fragment:{module:src.geometry,entryPoint:fs,targets:[{format:"rgba8unorm"}]},
+            depthStencil:{format:"depth24plus",depthWriteEnabled:true,depthCompare:clear?"always":"less"}
+        });
+        facePipeline("probeFace","probeVertex","probeColor",false);
+        facePipeline("clearFace","clearFace","emptyFace",true);
+        // Bind a fixed face number per pass. The six records are immutable.
+        this.probeStride=Math.max(16,d.limits.minUniformBufferOffsetAlignment);
+        this.probeIndices=d.createBuffer({label:"capture directions",size:6*this.probeStride,
+            usage:GPUBufferUsage.UNIFORM,mappedAtCreation:true});
+        const faces=new Uint32Array(this.probeIndices.getMappedRange());
+        for(let i=0;i<6;i++)faces[i*this.probeStride/4]=i;
+        this.probeIndices.unmap();
+// @end
 // @if water
         geometry("mirrorMesh",false);
 // @end
@@ -152,6 +175,16 @@ class WebGpuDevice {
 // @if shadows
         geometry("nearDepth",true);
         geometry("farDepth",true);
+// @if rect_lights
+        geometry("panelDepth",true);
+        pipeline("clearPanel",{vertex:{module:src.geometry,entryPoint:"clearPanel"},
+            depthStencil:{format:"depth24plus",depthWriteEnabled:true,depthCompare:"always"}});
+        // Queue writes for one submission must occupy independent records.
+        this.panelStride=Math.max(16,d.limits.minUniformBufferOffsetAlignment);
+        this.panelBuffer=d.createBuffer({label:"rectangular shadow tiles",size:16*this.panelStride,
+            usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
+        this.panelParams=new Float32Array(4);
+// @end
 // @if shadow_pages
         geometry("pageDepth",true);
         pipeline("clearPage",{vertex:{module:src.lighting,entryPoint:"clearPage"},
@@ -169,6 +202,14 @@ class WebGpuDevice {
             fragment:{module,entryPoint,targets:[{format}]}
         });
         screen(src.lighting,"lighting");
+// @if particles
+        pipeline("particles",{
+            vertex:{module:src.lighting,entryPoint:"particleVertex"},
+            fragment:{module:src.lighting,entryPoint:"particles",targets:[{format:"rgba16float",blend:{
+                color:{srcFactor:"one",dstFactor:"one"},alpha:{srcFactor:"zero",dstFactor:"one"}
+            }}]}
+        });
+// @end
 // @if volumetrics
         screen(src.lighting,"scatter");
 // @end
@@ -227,6 +268,15 @@ class WebGpuDevice {
 // @end
 // @if water
             1:"mirrorMesh",
+// @end
+// @if probes
+            14:"probeFace",
+// @end
+// @if particles
+            13:"particles",
+// @end
+// @if transmission
+            15:"glass",
 // @end
 // @if exposure
             16:"meter",17:"adapt",
@@ -360,6 +410,9 @@ class WebGpuDevice {
     target(id,width,height,format){
         const old=this.targets[id];
         if(old&&old.width===width&&old.height===height&&old.format===format)return;
+// @if transmission
+        old?.glassDepth?.destroy();
+// @end
         if(old)for(const slot of old.slots)this.textures[slot].tex.destroy();
         const t={width,height,format,colors:[],slots:[]};
         const storage=(slot,fmt)=>{
@@ -371,6 +424,9 @@ class WebGpuDevice {
 // @if visibility_buffer
                     (slot===6||slot===7?GPUTextureUsage.COPY_SRC:0)|
 // @end
+// @if probes
+                    (slot===31?GPUTextureUsage.COPY_SRC:0)|
+// @end
 // @if surfaces
                     (slot===39||slot===40?GPUTextureUsage.COPY_SRC:0)|
 // @end
@@ -380,6 +436,9 @@ class WebGpuDevice {
 // @end
 // @if surface_cache
                     (slot>=54&&slot<=58?GPUTextureUsage.COPY_SRC:0)|
+// @end
+// @if transmission
+                    (slot===45?GPUTextureUsage.COPY_DST|GPUTextureUsage.COPY_SRC:0)|
 // @end
                     ([8,10,11,17,18,19].includes(slot)?GPUTextureUsage.COPY_SRC:0)});
             const view=tex.createView();
@@ -395,6 +454,15 @@ class WebGpuDevice {
 // @end
             t.depth=storage(id+3,"depth24plus");
         }else if(format===2)t.depth=storage(id,"depth24plus");
+// @if probes
+        else if(format===5){
+            t.colors.push(storage(id,"rgba8unorm"));
+            t.depth=storage(id+1,"depth24plus");
+        }
+// @end
+// @if rect_lights
+        else if(format===6)t.depth=storage(id,"depth24plus");
+// @end
 // @if surface_cache
         else if(format===4)t.colors.push(storage(id,"rgba8unorm"));
 // @end
@@ -407,6 +475,9 @@ class WebGpuDevice {
         if(this.error)throw this.error;
 // @if radiance
         if(!this.textures[26])this.upload_rgba8(26,1,1,0);
+// @end
+// @if reflection_maps
+        if(!this.textures[44])this.upload_rgba8(44,1,1,0);
 // @end
 // @if texture_stream
         if(!this.textures[28])this.upload_rgba8(28,1,1,0);
@@ -454,6 +525,15 @@ class WebGpuDevice {
 // @end
             case "lighting":
                 frame();
+// @if rect_lights
+                bind(72,view(43));
+// @end
+// @if reflection_maps
+                bind(70,view(44));bind(14,this.linear);
+// @end
+// @if probes
+                bind(79,view(31));bind(80,this.linear);
+// @end
                 for(let i=0;i<4;i++)bind(1+i,view((key==="lighting"?6:22)+i));
 // @if shadows
                 bind(5,view(4));bind(6,view(5));bind(7,view(20));bind(8,this.compare);
@@ -501,10 +581,39 @@ class WebGpuDevice {
 // @end
                 break;
 // @end
+// @if particles
+            case "particles":frame();bind(4,view(9));break;
+// @end
+// @if transmission
+            case "glass":
+                frame();bind(4,view(9));bind(74,view(45));
+// @if shadows
+                bind(5,view(4));bind(6,view(5));bind(7,view(20));bind(8,this.compare);
+// @end
+// @if shadow_pages
+                bind(12,view(27));
+// @end
+// @if skies
+                bind(9,view(2));bind(10,this.sky);
+// @end
+// @if landscapes
+                this.surfaces.bindSky(bind,i=>bind(i,view(i)));
+// @end
+// @if reflection_maps
+                bind(70,view(44));bind(14,this.linear);
+// @end
+// @if probes
+                bind(79,view(31));bind(80,this.linear);
+// @end
+                break;
+// @end
             case "resolve":
                 frame();bind(13,view(11));
 // @if resolve_filter
                 bind(14,this.linear);
+// @end
+// @if reflection_maps
+                bind(70,view(44));
 // @end
 // @if screen_effects
                 bind(4,view(9));
@@ -524,6 +633,9 @@ class WebGpuDevice {
                 bind(9,view(2));bind(10,this.sky);
 // @end
 // @if reflections
+// @if probes
+                bind(79,view(31));bind(80,this.linear);
+// @end
 // @if surface_cache
                 bind(58,view(58));
 // @end
@@ -587,6 +699,12 @@ class WebGpuDevice {
 // @if shadow_pages
             case "pageDepth":frame();bind(4,{buffer:this.pageBuffer,offset,size:16});break;
 // @end
+// @if rect_lights
+            case "panelDepth":frame();bind(73,{buffer:this.panelBuffer,offset,size:16});break;
+// @end
+// @if probes
+            case "probeFace":frame();bind(81,{buffer:this.probeIndices,offset,size:4});break;
+// @end
             default:frame();
         }
 // @if surfaces
@@ -646,6 +764,15 @@ class WebGpuDevice {
             case 9:key="present";break;
             case 10:key="ground";break;
             case 11:key="mesh";break;
+// @if probes
+            case 14:key="probeFace";flags|=16;break;
+// @end
+// @if particles
+            case 13:key="particles";flags|=16;break;
+// @end
+// @if transmission
+            case 15:key="glass";break;
+// @end
 // @if exposure
             case 16:key="meter";break;
 // @end
@@ -665,6 +792,18 @@ class WebGpuDevice {
 // @if exposure
         if(id===9)offset=y;
 // @end
+// @if probes
+        if(id===14)offset=x*this.probeStride;
+// @end
+// @if rect_lights
+        if(out===43){
+            key="panelDepth";
+            flags|=16;
+            offset=y*this.panelStride;
+            this.panelParams[0]=x;this.panelParams[1]=z;
+            this.gpu.queue.writeBuffer(this.panelBuffer,offset,this.panelParams);
+        }
+// @end
 // @if shadow_pages
         if(out===27){
             key="pageDepth";
@@ -679,6 +818,25 @@ class WebGpuDevice {
         const attachments={label:key,colorAttachments:colors.map(view=>({
             view,loadOp,clearValue:[0,0,0,0],storeOp:"store"
         }))};
+// @if transmission
+        if(id===15){
+            const copy=this.targets[45];
+            if(out!==19||!copy||copy.width!==t.width||copy.height!==t.height)
+                throw new Error("Missing or mismatched glass copy target.");
+            // The previous layer stays sampleable while this group writes
+            // to t19. Preserve color every time, depth only between groups.
+            this.encoder.copyTextureToTexture({texture:this.textures[19].tex},
+                {texture:this.textures[45].tex},[t.width,t.height]);
+            if(!t.glassDepth){
+                t.glassDepth=this.gpu.createTexture({label:"glass depth",size:[t.width,t.height],
+                    format:"depth24plus",usage:GPUTextureUsage.RENDER_ATTACHMENT});
+                t.glassView=t.glassDepth.createView();
+            }
+            attachments.colorAttachments[0].loadOp="load";
+            attachments.depthStencilAttachment={view:t.glassView,depthClearValue:1,
+                depthLoadOp:loadOp,depthStoreOp:"store"};
+        }
+// @end
         if(t?.depth)attachments.depthStencilAttachment={
             view:t.depth,depthClearValue:1,depthLoadOp:loadOp,depthStoreOp:"store"
         };
@@ -705,6 +863,25 @@ class WebGpuDevice {
             pass.draw(3);
         }
 // @end
+// @if rect_lights
+        if(out===43){
+            // Preserve all cached emitters, including when this tile goes empty.
+            const left=(y&3)*z,top=(y>>2)*z;
+            pass.setViewport(left,top,z,z,0,1);
+            pass.setScissorRect(left,top,z,z);
+            pass.setPipeline(this.pipelines.clearPanel);
+            pass.draw(3);
+        }
+// @end
+// @if probes
+        if(id===14){
+            const side=t.width/3,left=(x%3)*side,top=Math.floor(x/3)*side;
+            pass.setViewport(left,top,side,side,0,1);
+            pass.setScissorRect(left,top,side,side);
+            pass.setPipeline(this.pipelines.clearFace);
+            pass.draw(3);
+        }
+// @end
         pass.setPipeline(this.pipelines[key]);
         let input=id>=7&&id<=9?x:0;
 // @if exposure
@@ -714,6 +891,10 @@ class WebGpuDevice {
         if(id===4||id===20||id===22)input=x;
 // @end
         pass.setBindGroup(0,this.group(key,offset,input));
+// @if particles
+        // firstInstance carries the split between ambient and splash vertices.
+        if(id===13){pass.draw(x,1,0,y);this.calls++;this.triangles+=x/3;return;}
+// @end
         if(flags&1)pass.setVertexBuffer(1,this.instances);
         else{pass.draw(3);this.calls++;}
     }
@@ -769,9 +950,18 @@ class WebGpuDevice {
 // @if surfaces
         this.surfaces.dispose();
 // @end
+// @if transmission
+        this.targets[19]?.glassDepth?.destroy();
+// @end
         for(const item of this.textures)item?.tex.destroy();
 // @if shadow_pages
         this.pageBuffer?.destroy();
+// @end
+// @if rect_lights
+        this.panelBuffer?.destroy();
+// @end
+// @if probes
+        this.probeIndices?.destroy();
 // @end
 // @if gpu_geometry
         this.geometryJobs.dispose();

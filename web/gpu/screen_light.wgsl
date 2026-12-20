@@ -44,7 +44,11 @@ fn atmosphere(s: Screen, inputColor: vec3f, ray: vec3f, dist: f32, sky: bool, wa
         color = mix(color,fogColor(ray),air.a)+air.rgb;
     }
 // @end
+// @if weather
+    return weatherAir(color,s.uv,ray,dist);
+// @else
     return color;
+// @end
 }
 
 fn screenLight(s: Screen, center: vec4f) -> vec4f {
@@ -112,6 +116,11 @@ fn screenLight(s: Screen, center: vec4f) -> vec4f {
         dist = hit;
         sky = false;
         alpha = log2(1.0 + hit) / 13.0;
+    }
+// @end
+// @if contact_shadows
+    if !sky && g.contacts[0].x > 0.0 && dist < 50.0 {
+        color *= contactVisibility(g.eye.xyz + ray * dist);
     }
 // @end
     let lit = atmosphere(s, color, ray, dist, sky, water);

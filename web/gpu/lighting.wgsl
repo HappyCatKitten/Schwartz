@@ -59,7 +59,11 @@ fn skyColor(ray: vec3f, lod: f32) -> vec3f {
     let width = 0.000035 + square(lod) * 0.00055;
     let disk = smoothstep(1.0 - width, 1.0 - 0.6 * width, mu);
     sky += sunlight() * disk * (6.0 / (1.0 + square(lod) * 3.0));
+// @if weather
+    return weatherSky(max(vec3f(0.0),sky*g.sky.w),ray,lod);
+// @else
     return max(vec3f(0.0), sky * g.sky.w);
+// @end
 }
 
 fn fogColor(ray: vec3f) -> vec3f {
@@ -220,7 +224,14 @@ fn directLight(m: Surface, light: vec3f) -> vec3f {
     }
     return lighted;
 }
+// @if rect_lights
+fn localLighting(m: Surface, point: vec3f, uv: vec2f, mirror: bool,
+                 receiverPlane: vec3f, pixel: vec2f) -> vec3f {
+    var panel: PanelLobe;
+    var prepared = false;
+// @else
 fn localLighting(m: Surface, point: vec3f, uv: vec2f, mirror: bool) -> vec3f {
+// @end
     // CPU binning enumerates 16 x 8 tiles from the bottom of the view.
     let coord = vec2f(uv.x, 1.0 - uv.y) * vec2f(16, 8);
     let tile = vec2u(clamp(coord, vec2f(0), vec2f(15, 7)));
@@ -235,8 +246,19 @@ fn localLighting(m: Surface, point: vec3f, uv: vec2f, mirror: bool) -> vec3f {
         let d2 = dot(delta, delta);
         let radius2 = square(light.posRadius.w);
         if (d2 >= radius2) { continue; }
+        let cutoff = square(saturate(1.0 - square(d2 / radius2)));
+// @if rect_lights
+        if light.cone.w < 0.0 {
+            if !prepared {
+                panel = panelLobe(m.normal,m.view,m.nv,sqrt(m.alpha2));
+                prepared = true;
+            }
+            result += panelLight(light,delta,receiverPlane,panel,m.diffuse,m.energy.spec,cutoff,pixel);
+            continue;
+        }
+// @end
         let direction = safeUnit(delta);
-        var gain = square(saturate(1.0 - square(d2 / radius2))) / (0.18 + d2);
+        var gain = cutoff / (0.18 + d2);
 // @if spotlights
         let cone = light.cone;
         if (cone.w != 0.0) {
@@ -284,6 +306,11 @@ fn environment(m: Surface, roughness: f32, metal: f32, point: vec3f, ao: f32) ->
             reflection = radianceSpecular(point, m.normal, ray, roughness, reflection);
         }
 // @end
+// @if probes
+        if g.probe.w>0.0 && roughness<0.54 {
+            reflection = localReflection(reflection, point, ray, roughness);
+        }
+// @end
     }
 // @if surfaces
     if baked.a > 0.0 {
@@ -310,7 +337,12 @@ fn environment(m: Surface, roughness: f32, metal: f32, point: vec3f, ao: f32) ->
 // @end
     return m.diffuse * irradiance * ao +
 // @end
+// @if reflection_maps
+        m.energy.spec * captureReflection(reflection, point, reflect(-m.view,m.normal), roughness) *
+        glossyOcclusion(ao, m.nv, roughness);
+// @else
         m.energy.spec * reflection * glossyOcclusion(ao, m.nv, roughness);
+// @end
 }
 
 @fragment fn lighting(s: Screen) -> @location(0) vec4f {
@@ -327,6 +359,12 @@ fn lightScene(s: Screen, mirror: bool) -> vec4f {
     let pixel = vec2i(s.pos.xy);
     let depth = textureLoad(depthTex, pixel, 0);
     var point = reconstruct(s.uv, depth);
+// @if rect_lights
+    // Take derivatives before any depth-dependent exits. Reflect the
+    // resulting plane as well as the position in the secondary view.
+    var receiverPlane = safeUnit(cross(dpdy(point),dpdx(point)));
+    if mirror {receiverPlane.y = -receiverPlane.y;}
+// @end
     var eye = g.eye.xyz;
     let dist = distance(eye, point);
     var alpha = log2(1.0 + dist) / 13.0;
@@ -440,6 +478,9 @@ fn lightScene(s: Screen, mirror: bool) -> vec4f {
                           abs(properties.a * 255.0 - 1.0) < 0.5);
     var vis = shadowVisibility(point, receiver);
     if baked.a > 0.0 && baked.a < 0.5 { vis = baked.g; }
+// @if weather
+    vis *= weatherShadow(point);
+// @end
 // @if canopy
     if plant { surface.foliage = false; }
 // @end
@@ -455,6 +496,9 @@ fn lightScene(s: Screen, mirror: bool) -> vec4f {
                           square(square(max(0.08, roughness))), nv,
                           abs(properties.a * 255.0 - 1.0) < 0.5);
     var lit = directLight(surface, g.sun.xyz) * sunlight() * shadowVisibility(point, n);
+// @if weather
+    lit *= weatherShadow(point);
+// @end
     lit += environment(surface, roughness, metal, point, base.a);
 // @end
 // @if stellar
@@ -462,7 +506,12 @@ fn lightScene(s: Screen, mirror: bool) -> vec4f {
         lit = collectorLighting(surface,point,roughness,base.a,envelope,shadowVisibility(point,n));
     }
 // @end
+// @if rect_lights
+    lit += localLighting(surface, point, s.uv, mirror, receiverPlane,
+                         vec2f(s.pos.x, f32(textureDimensions(depthTex).y)-s.pos.y));
+// @else
     lit += localLighting(surface, point, s.uv, mirror);
+// @end
     lit += color * (exp2(8.0 * properties.b) - 1.0);
 // @if water
     if mirror { lit = mix(fogColor(-view), lit, transmission(point.y, dist, eye.y)); }

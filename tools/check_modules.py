@@ -107,10 +107,14 @@ def check_plans(path):
     equal(plan(["--modules", "webgpu,water"], {"webgpu", "water"})["webgpu_unsupported"],
           [], "WebGPU planar water pass")
     equal(plan(["--modules", "webgpu,reflection_maps"], {"webgpu", "reflection_maps"})["webgpu_unsupported"],
-          ["reflection_maps"], "WebGPU fallback for reflection maps")
+          [], "WebGPU reflection maps")
+    equal(plan(["--modules", "webgpu,rect_lights"], {"webgpu", "rect_lights"})["webgpu_unsupported"],
+          [], "WebGPU rectangular lights")
+    equal(plan(["--modules", "webgpu,probes"], {"webgpu", "probes"})["webgpu_unsupported"],
+          [], "WebGPU moving reflections")
     equal(plan(["--modules", "webgpu,canopy,aerial"], {"webgpu", "canopy", "aerial"})["webgpu_unsupported"],
           [], "WebGPU aerial and canopy")
-    materials = {"webgpu", "stellar", "canopy", "instancing"}
+    materials = {"webgpu", "stellar", "canopy", "instancing", "transmission", "contact_shadows", "finishes", "coatings"}
     equal(plan(["--modules", ",".join(sorted(materials))], materials)["webgpu_unsupported"], [], "WebGPU materials")
     equal(plan(["--modules", ""], set())["modules"], sorted(BASE), "Bare renderer")
     game = plan(["--game", path / "game.toml"], {"gameplay"}, {"levels"})
@@ -318,6 +322,10 @@ def check_packages(path, args):
         "visibility_buffer": "visibility_buffer",
         "microtriangles": "microtriangles",
         "micro-cutouts": "microtriangles,surfaces",
+        "webgpu-panels": "webgpu,rect_lights",
+        "webgpu-captures": "webgpu,reflection_maps",
+        "webgpu-probes": "webgpu,probes",
+        "webgpu-local": "webgpu,surfaces,surface_cache,rect_lights,reflection_maps,probes",
         "webgpu-cards": "webgpu,surface_cache",
         "webgpu-exposure": "webgpu,exposure",
         "webgpu-cinematic": "webgpu,cinematic,exposure,shadows,reflections,indirect",
@@ -326,6 +334,14 @@ def check_packages(path, args):
         "webgpu-ocean": "webgpu,landscapes,instancing,shadows,cinematic,indirect,exposure,canopy,aerial,ocean",
         "webgpu-volume": "webgpu,volumetrics",
         "webgpu-water": "webgpu,water",
+        "webgpu-glass": "webgpu,transmission",
+        "webgpu-contact": "webgpu,contact_shadows",
+        "webgpu-particles": "webgpu,particles",
+        "webgpu-weather": "webgpu,weather",
+        "webgpu-neon": "visibility_buffer,finishes,weather,indirect,cinematic,reflections,contact_shadows,probes,coatings,spotlights",
+        "webgpu-lower": "webgpu,surfaces,shadows,cinematic,reflections,indirect,spotlights,weather,volumetrics,skies,radiance,rect_lights,reflection_maps,transmission,exposure,surface_cache",
+        "webgpu-coatings": "webgpu,coatings,finishes,contact_shadows",
+        "webgpu-gloss": "visibility_buffer,finishes,coatings,stellar,contact_shadows,transmission,probes,reflection_maps,rect_lights,canopy,shadow_pages",
         "webgpu-landscape": "visibility_buffer,landscapes,instancing,canopy,shadow_pages,reflections,surface_cache",
         "webgpu-cache": "webgpu,surface_cache,reflections,upscale,visibility_buffer,shadow_pages,texture_stream",
         "webgpu-shading": "webgpu,upscale,shadow_pages,indirect,reflections,radiance,texture_stream",

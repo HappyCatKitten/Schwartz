@@ -60,6 +60,9 @@ fn cardShadow(start: vec3f, ray: vec3f, limit: f32) -> f32 {
         var gain = square(saturate(1.0 - square(d2 / radius2))) / (0.18 + d2);
 // @if spotlights
         let cone = light.cone;
+// @if rect_lights
+        if cone.w < 0.0 { gain *= saturate(dot(cone.xyz, -ray)); } else
+// @end
         if cone.w != 0.0 {
             gain *= smoothstep(cone.w, mix(cone.w, 1.0, 0.72), dot(cone.xyz, -ray));
         }

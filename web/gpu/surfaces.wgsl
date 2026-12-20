@@ -364,6 +364,10 @@ fn importSurface(v: Varyings, ux: vec2f, uy: vec2f, dx: vec3f, dy: vec3f,
         s.rough = mix(s.rough,mix(0.32,0.08,still),wet);
         s.albedo *= 1.0-0.33*wet;
         s.n = safeUnit(mix(s.n,vec3f(0,1,0),0.91*still));
+// @if weather
+        let ripple = weatherRipples(q,distance(v.world,g.eye.xyz));
+        s.n = safeUnit(s.n+vec3f(ripple.x,0,ripple.y)*(0.08+0.39*still));
+// @end
     }
 // @if canopy
     if plant && s.baked.a==0.0 {

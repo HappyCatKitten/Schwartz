@@ -1,6 +1,6 @@
 # Glass and transmission
 
-Enable `transmission` for the forward glass pass in the WebGL 2 or desktop OpenGL renderer. Add [local reflection maps](reflections.md#local-hdr-reflection-maps) to show nearby buildings at grazing angles. The glass pass can run by itself with sky and direct lighting. Load [Lower Sector](https://happycatkitten.github.io/Schwartz/#upgrades/5) and use **R** to compare glass with the original opaque material.
+Enable `transmission` for the forward glass pass in WebGPU, WebGL 2 or desktop OpenGL. Add [local reflection maps](reflections.md#local-hdr-reflection-maps) to show nearby buildings at grazing angles. The glass pass can run by itself with sky and direct lighting. Load [Lower Sector](https://happycatkitten.github.io/Schwartz/#upgrades/5) and use **R** to compare glass with the original opaque material.
 
 ## Make a pane
 
@@ -40,6 +40,8 @@ Run the following checks using the [browser test environment](../tests/showcase/
 cargo test --lib --features transmission
 node tests/glass_gpu.mjs
 node tests/transmission_host.mjs
+node tests/transmission_webgpu.mjs
+node tests/transmission_webgpu.mjs --hardware
 ```
 
-The GPU test checks Snell displacement, energy, angular response, foreground rejection and depth. The Rust suite exercises culling, sorting, batching, actor validation and emitter selection.
+The GPU test checks Snell displacement, energy, angular response, foreground rejection and depth. The WebGPU test checks HDR snapshots, overlapping layers, foreground depth, resizing and resource reuse on SwiftShader or a hardware adapter. The Rust suite exercises culling, sorting, batching, actor validation and emitter selection.

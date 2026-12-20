@@ -94,9 +94,14 @@ fn weights(a: vec2f, b: vec2f, c: vec2f) -> vec3f {
     let world = mat2x3f(b.world-a.world,c.world-a.world);
     v.world = a.world + world*w.yz;
 // @end
-// @if stellar
+// @if mesh_local
     v.local = mat3x3f(a.local,b.local,c.local)*w;
     let localAxes = mat2x3f(b.local-a.local,c.local-a.local);
+// @end
+// @if coatings
+    v.localNormal = mat3x3f(a.localNormal,b.localNormal,c.localNormal)*w;
+// @end
+// @if stellar
     let localWidth = abs(localAxes*dx.yz) + abs(localAxes*dy.yz);
 // @end
 // @if surfaces
@@ -116,8 +121,11 @@ fn weights(a: vec2f, b: vec2f, c: vec2f) -> vec3f {
 // @if mesh_uv
         uv*dx.yz,uv*dy.yz,
 // @end
-// @if textures
+// @if mesh_dx
         world*dx.yz,world*dy.yz,
+// @end
+// @if coatings
+        localAxes*dx.yz,localAxes*dy.yz,
 // @end
     );
 }

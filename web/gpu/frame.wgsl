@@ -6,6 +6,10 @@ struct Light {
 // @if spotlights
     cone: vec4f,
 // @end
+// @if rect_lights
+    rectU: vec4f,
+    rectV: vec4f,
+// @end
 }
 struct Frame {
     clip: mat4x4f,
@@ -48,8 +52,27 @@ struct Frame {
 // @if texture_stream
     tiled: vec4f,
 // @end
+// @if weather
+    weather: vec4f,             // Rain, wetness, cloud fraction and mist
+    weatherWind: vec4f,         // Velocity and periodic drop displacement XZ
+    weatherFlow: vec4f,         // Cloud offset XZ, clock, streak gain
+    weatherMotion: vec4f,       // Camera velocity and valid frame interval
+    mistLights: array<vec4u,32>,
+// @end
+// @if probes
+    probe: vec4f,
+    probeFaces: array<vec4f, 6>,
+// @end
+// @if contact_shadows
+    contacts: array<vec4f, 25>,
+// @end
 // @if surfaces
     skyTint: vec4f,
+// @end
+// @if reflection_maps
+    captureInfo: vec4f,
+    captureBox: array<vec4f, 8>,
+    captureExtent: array<vec4f, 8>,
 // @end
 // @if exposure
     meter: vec4f,

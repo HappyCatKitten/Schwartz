@@ -28,8 +28,9 @@ WEBGPU_MODULES = set(("webgpu gpu_geometry visibility_buffer microtriangles rend
                       "audio navigation multiplayer checkpoint constraints physics_api jobs "
                       "profiling partition clusters virtual_geometry occlusion spotlights "
                       "shadows bloom terrain skies textures scans animation radiance shadow_pages indirect reflections "
-                      "taa upscale texture_stream surface_cache cinematic exposure "
-                      "surfaces instancing landscapes canopy water ocean stellar volumetrics aerial").split())
+                      "taa upscale texture_stream surface_cache cinematic exposure rect_lights reflection_maps probes "
+                      "transmission particles weather surfaces instancing landscapes canopy water ocean stellar volumetrics aerial "
+                      "contact_shadows finishes coatings").split())
 
 
 def resolve(roots):
@@ -466,15 +467,17 @@ def package(args, project, enabled, catalog, assets, wasm, report):
         flags.add("wgsl")
         if enabled & {"surfaces", "texture_stream", "stellar"}:
             flags.add("mesh_uv")
-        if enabled & {"surfaces", "stellar", "volumetrics", "water"}:
+        if enabled & {"stellar", "coatings"}:
+            flags.add("mesh_local")
+        if enabled & {"particles", "surfaces", "stellar", "volumetrics", "water", "coatings", "finishes"}:
             flags.add("value_noise")
-        if enabled & {"surfaces", "textures", "stellar"}:
+        if enabled & {"surfaces", "textures", "stellar", "coatings", "finishes"}:
             flags.add("mesh_dx")
         if "surfaces" in flags:
             scripts.append("gpu-surfaces.js")
         if enabled & {"indirect", "reflections"}:
             flags.add("screen_materials")
-        if enabled & {"indirect", "reflections", "water", "volumetrics"}:
+        if enabled & {"indirect", "reflections", "water", "volumetrics", "contact_shadows"}:
             flags.add("screen_effects")
         if "skies" in flags and enabled & {"reflections", "water"}:
             flags.add("resolve_sky")
@@ -540,6 +543,10 @@ def package(args, project, enabled, catalog, assets, wasm, report):
                 land = specialize(WEB / "gpu" / "landscapes.wgsl", flags)
                 code["geometry"] += land
                 code["lighting"] += land
+            if flags & {"finishes", "coatings"}:
+                code["geometry"] += specialize(WEB / "gpu" / "surface_detail.wgsl", flags)
+            if "contact_shadows" in flags:
+                code["lighting"] += specialize(WEB / "gpu" / "contact.wgsl", flags)
             if "stellar" in flags:
                 code["geometry"] += specialize(WEB / "gpu" / "solar_cells.wgsl", flags)
                 code["lighting"] += specialize(WEB / "gpu" / "stellar.wgsl", flags)
@@ -549,8 +556,25 @@ def package(args, project, enabled, catalog, assets, wasm, report):
                 code["geometry"] += specialize(WEB / "gpu" / "visibility-buffer.wgsl", flags)
             if "micro_raster" in flags:
                 code["geometry"] += specialize(WEB / "gpu" / "microtriangles.wgsl", flags)
+            if "probes" in flags:
+                code["geometry"] += specialize(WEB / "gpu" / "probe_scene.wgsl", flags)
+                code["lighting"] += specialize(WEB / "gpu" / "probe.wgsl", flags)
+            if "rect_lights" in flags:
+                code["geometry"] += specialize(WEB / "gpu" / "rect_depth.wgsl", flags)
+                code["lighting"] += specialize(WEB / "gpu" / "rect_lights.wgsl", flags)
+            if "reflection_maps" in flags:
+                code["lighting"] += specialize(WEB / "gpu" / "captures.wgsl", flags)
             if "radiance" in flags:
                 code["lighting"] = specialize(WEB / "gpu" / "radiance.wgsl", flags) + code["lighting"]
+            if "particles" in flags:
+                code["lighting"] += specialize(WEB / "gpu" / "particles.wgsl", flags)
+            if "weather" in flags:
+                ripples = specialize(WEB / "gpu" / "ripples.wgsl", flags)
+                code["lighting"] += ripples + specialize(WEB / "gpu" / "weather.wgsl", flags)
+                if "surfaces" in flags:
+                    code["geometry"] += ripples
+            if "transmission" in flags:
+                code["lighting"] += specialize(WEB / "gpu" / "glass.wgsl", flags)
             if "shadow_pages" in flags:
                 code["lighting"] += specialize(WEB / "gpu" / "shadow_pages.wgsl", flags)
             if "water" in flags:

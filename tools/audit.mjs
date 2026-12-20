@@ -565,9 +565,14 @@ async function checkRenderer() {
     for (const [module, marker] of Object.entries({
         gpu_geometry:"class GpuGeometryJobs", taa:"@fragment fn temporal", upscale:"g.motion[",
         visibility_buffer:"class VisibilityBuffer",
+        rect_lights:"fn panelLight(", reflection_maps:"fn captureReflection(",
+        probes:"@vertex fn probeVertex(",
         exposure:"fn adapt(@builtin(local_invocation_index)", cinematic:"fn shutter(s: Screen,",
         stellar:"fn stellarSky(", surfaces:"class GpuSurfaces", landscapes:"fn skyIrradiance(",
         volumetrics:"@fragment fn scatter(", aerial:"fn marchAir(", water:"fn lakeColor(", ocean:"fn seaHit(",
+        transmission:"@fragment fn glass(", finishes:"fn finishSurface(", coatings:"fn coatSurface(",
+        contact_shadows:"fn contactVisibility(",
+        particles:"@vertex fn particleVertex(", weather:"fn weatherSky(",
         shadow_pages:"@vertex fn pageDepth", texture_stream:"fn streamedColor(", indirect:"@fragment fn indirect",
     })) assert.equal(sdk.includes(marker), wgsl && has(module), "WebGPU module " + module);
     assert.equal(sdk.includes("@fragment fn visibilityMaterial"), wgsl && has("visibility_buffer"));

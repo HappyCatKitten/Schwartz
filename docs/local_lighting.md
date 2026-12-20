@@ -10,7 +10,7 @@ With the optional `spotlights` feature, add `scene::SPOT_LIGHT` (256) to a `POIN
 
 ## Rectangular emitters
 
-Select `rect_lights` for one-sided light panels with contact-hardening shadows in WebGL 2 and desktop OpenGL. [Compare the light on the cargo bot](https://happycatkitten.github.io/Schwartz/#upgrades/3). In [daylight](https://happycatkitten.github.io/Schwartz/#run/lower-sector/full/2/day), press **R** to compare the nine original panels with the spotlight fallback or turn off just their shadows. The night tour keeps its baked diffuse light and uses live highlights on those surfaces.
+Select `rect_lights` for one-sided light panels with contact-hardening shadows in WebGL 2, WebGPU and desktop OpenGL. [Compare the light on the cargo bot](https://happycatkitten.github.io/Schwartz/#upgrades/3). In [daylight](https://happycatkitten.github.io/Schwartz/#run/lower-sector/full/2/day), press **R** to compare the nine original panels with the spotlight fallback or turn off just their shadows. The night tour keeps its baked diffuse light and uses live highlights on those surfaces.
 
 Use the [actor helper](actors.md) or set `scene::RECT_LIGHT` (512) on a `POINT` actor. The source emits along local −Z. Give the panel its full width and height in metres through `size.x` and `size.y`. Roll rotates the panel, highlight and shadow filter together. `NO_SHADOW` opts out of local depth rendering. `range` cuts off illumination around the centre of the panel.
 
@@ -27,15 +27,31 @@ console.table(engine.lightingStats().panels);
 
 Run `node tests/rect_lights_gpu.mjs` to validate the integrals and depth filtering. The [showcase checks](../tests/showcase/README.md) accept `--panels` for measurements of highlight shape, penumbra width and atlas reuse on an actual built SDK.
 
+### Compare the browser backends
+
+Add `webgpu` to a `rect_lights` build to use the [WGSL panel integrals and shadow filter](../web/gpu/rect_lights.wgsl). The [depth pass](../web/gpu/rect_depth.wgsl) writes one perspective tile per refreshed emitter. A scissored far-depth triangle clears each changed tile, preserving all other slots. The pass flips the vertical clip coordinate so row zero in the atlas matches the sampler and the WebGL projection. Empty tiles clear even when there are no casters.
+
+Run `node tests/local_lighting_webgpu.mjs` with the [browser test environment](../tests/showcase/README.md). Add `--hardware` to require a hardware adapter. The test compares WebGL 2 and WebGPU HDR lighting and composition, including a moving panel, a full atlas with 18 candidates, a single-tile refresh, a quality change, a back-facing emitter, the cone fallback, [reflection maps](reflections.md#local-hdr-reflection-maps) and a reflected emissive strip.
+
+To use the actual Lower Sector geometry, add `--sector /path/to/lower-sector` pointing to an unpacked showcase scene with `index.html` and `chunks/`. The test rebuilds both renderers from this checkout and loads the compact night materials, local radiance data, surface cache and seven reflection maps. It disables weather and substitutes the scene's opaque pane meshes for transmissive glass to isolate the lighting passes.
+
+On AMD Radeon Rembrandt at 576 × 324, quality 2, all nine imported shadow tiles refreshed on the first frame and none on the second. Across the two camera positions and four control frames, the mean absolute difference per RGB channel was 0.00033–0.00037 in lighting and 0.00037–0.00047 after composition. The test maps each linear channel `x` to `x / (0.18 + x)` before comparing. Silhouette and reflection edges can differ more than the frame mean.
+
 ## Reflections
 
-Enable `probes` and mark the main actor with `scene::PROBE_ANCHOR` (flag 8). Mark other parts of the same assembly with `scene::PROBE_OMIT` (16). The nearest visible-in-scene anchor within 52 m of the camera wins, even outside the camera frustum. The centre comes from its transformed mesh bounds. This is one capture for local glossy surfaces. Contribution fades from 3 to 7 metres away from the anchor.
+Enable `probes` in WebGL 2, WebGPU or desktop OpenGL and mark the main actor with `scene::PROBE_ANCHOR` (flag 8). Mark other parts of the same assembly with `scene::PROBE_OMIT` (16). The nearest visible-in-scene anchor within 52 m of the camera wins, even outside the camera frustum. The centre comes from its transformed mesh bounds. This is one capture for local glossy surfaces. Contribution fades from 3 to 7 metres away from the anchor.
 
 Each face has a separate visibility query and depth test. The capture uses six views in a 3 × 2 atlas. Face widths are 96, 144, 224 or 320 texels across the four quality levels. The outer two texels accommodate edge filtering. The renderer stores logarithmic RGB and radial hit distance in an RGBA8 target, with a separate depth attachment. Each face retains its own world-space eye to correct reflections under translation. The first draw and large jumps render all faces. A moving source refreshes at most one face per frame on lower settings, two on higher settings. A stationary source reuses all six. Call `renderer.probe.invalidate()` after an independent edit to static scenery. In the JS SDK `engine.setProbe(true)` also forces a fresh capture.
 
 `engine.probeStats()` exposes `active`, `origin`, `side`, `faces` and `triangles`. Use `engine.setProbe(false)` to disable sampling and release the full atlas on the next draw. An unmarked scene only binds a 3 × 2 placeholder.
 
 The capture uses nearby rigid geometry, vertex colours, emissive materials, direct sunlight and a sky term. Moving actors are excluded. It omits secondary reflections, local shadowing, fine material textures and distant buildings. Occlusion at object boundaries and layered glass are approximate. A moving probe can have seams between faces captured at different times. This is separate from the planar water reflection and the screen-space ray pass.
+
+### Moving probe validation
+
+The [WebGPU face pass](../web/gpu/probe_scene.wgsl) redraws only the requested directions. The [reflection filter](../web/gpu/probe.wgsl) uses each face’s recorded origin, so a partially refreshed atlas can combine views captured from different positions. A local HDR map, when enabled, blends over the moving probe according to the map’s spatial and roughness coverage. The screen-space reflection pass uses that same environment when replacing a hit.
+
+Run `node tests/probe_webgpu.mjs --hardware` to compare the live probe on WebGPU and WebGL 2. Omit `--hardware` to use SwiftShader. The test surrounds a polished sphere with six contrasting emissive panels and checks their orientation, radial depth, reflection strength, exclusion flags, atlas reuse and updates at every quality setting. It also checks that removing a panel clears stale color and depth.
 
 ## Contact shadows
 
