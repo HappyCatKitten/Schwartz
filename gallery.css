@@ -355,6 +355,7 @@ dialog::backdrop{background:#020408c9;backdrop-filter:blur(15px)}
 .lab-title small{font:500 11px var(--mono);letter-spacing:0;color:var(--faint)}
 .lab-hint{font-size:13px;color:#c5cbd2;padding:0 15px 14px}
 .lab-play{position:absolute;display:grid;place-items:center;right:11px;top:11px;border-radius:50%;width:32px;height:32px;background:#0b0e13d9;color:white}
+.lab-new{position:absolute;top:13px;left:13px;padding:4px 8px 3px;border-radius:4px;background:var(--hot);color:#14100d;font:700 11px/1.2 var(--mono);letter-spacing:.07em;text-transform:uppercase}
 .lab-play svg{fill:currentColor;width:14px}
 #lab-cards button:hover .lab-play{background:var(--hot);color:black}
 #physics footer,#physics footer a,#lab-entry:not([hidden]){display:flex;align-items:center;gap:12px}

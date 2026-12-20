@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blueprint Lab · Schwartz</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#11141b;color:#f8f8fc;font:14px/1.4 system-ui;display:grid;grid-template-rows:auto 1fr;height:100dvh}
+header{display:flex;align-items:center;gap:14px;padding:12px 2vw;border-bottom:1px solid #353945}
+b{font-size:17px;font-weight:850;font-style:italic;letter-spacing:-.06em}b:before{content:"";display:inline-block;background:#ff8848;width:13px;height:13px;transform:skewX(-28deg);margin-right:9px}
+strong{font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+select,button{background:#242934;color:inherit;border:1px solid #424856;font:inherit;border-radius:6px;padding:8px 11px;cursor:pointer}
+select{max-width:44vw;margin-left:auto}button:hover{background:#363e4e}
+main,iframe{width:100%;height:100%;min-height:0;border:0;display:block}
+@media(max-width:640px){header{gap:7px}b{font-size:13px}strong{display:none}select,button{font-size:12px}}
+</style></head>
+<body><header><b>SCHWARTZ</b><strong>Blueprint Lab</strong><output role="status"></output><select aria-label="Select level"></select><button>Restart</button></header><main></main>
+<script>
+const maps=[{"id": "level-0001", "level": "/Game/Maps/CollisionLab", "routes": {"NextLab": "level-0002"}}, {"id": "level-0002", "level": "/Game/Maps/NextLab", "routes": {}}];
+const select=document.querySelector("select"), stage=document.querySelector("main");
+for(const {id,level} of maps)select.add(new Option(level,id));
+const message=document.querySelector("output");
+let current, travels=[];
+window.addEventListener("message",event=>{
+    if(event.source!==stage.querySelector("iframe")?.contentWindow||
+        event.data?.type!=="schwartz:open-level")return;
+    const level=event.data.level;
+    if(typeof level!=="string"||!current.routes||!Object.hasOwn(current.routes,level)){
+        message.textContent="Map unavailable. Check the conversion report.";
+        return;
+    }
+    const now=performance.now();
+    travels=travels.filter(t=>now-t<10000);
+    if(travels.length>=6){
+        message.textContent="Repeated travel paused. Select a map to continue.";
+        return;
+    }
+    travels.push(now);
+    const id=current.routes[level];
+    if(id===current.id)load();
+    else location.hash=id;
+});
+function load(){
+    const m=maps.find(m=>m.id===location.hash.slice(1))||maps[0];
+    current=m;
+    message.textContent="";
+    select.value=m.id;
+    const frame=document.createElement("iframe");
+    frame.title=m.level;
+    frame.setAttribute("sandbox","allow-scripts");
+    frame.onload=()=>frame.focus();
+    frame.src=m.id+".html?play=1&v=5435cd2f2964";
+    stage.replaceChildren(frame);
+}
+select.onchange=()=>{travels=[];location.hash=select.value};
+window.onhashchange=load;
+document.querySelector("button").onclick=()=>{travels=[];load()};
+load();
+</script></body></html>

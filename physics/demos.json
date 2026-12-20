@@ -1,5 +1,38 @@
 [
   {
+    "slug": "physics-blueprint",
+    "name": "Blueprint Lab",
+    "description": "E fires the launcher. Hold K to freeze the ball and press N to switch maps.",
+    "stat": "8 events",
+    "new": true,
+    "url": "blueprint/index.html?play=1&v=3ffe2d34e419",
+    "thumb": "blueprint.webp",
+    "bytes": 584484,
+    "project": true
+  },
+  {
+    "slug": "physics-walk",
+    "name": "Rooftop run",
+    "description": "Walk with WASD. Jump the barrier with Space and reach the finish gate.",
+    "stat": "Character",
+    "new": true,
+    "url": "walk.html?play=1&v=702e8489476b",
+    "thumb": "walk.webp",
+    "bytes": 690996,
+    "project": false
+  },
+  {
+    "slug": "physics-slider",
+    "name": "Linear actuator",
+    "description": "Tap E to launch a 3 kg carriage. Watch it stop, fall and settle on the rail.",
+    "stat": "1.44 m travel",
+    "new": true,
+    "url": "slider.html?play=1&v=3558f36c4412",
+    "thumb": "slider.webp",
+    "bytes": 470346,
+    "project": false
+  },
+  {
     "slug": "physics-course",
     "name": "Vehicle course",
     "description": "Drive the imported test track with W, A, S and D. Brake with Space.",
