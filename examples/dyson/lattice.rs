@@ -7,16 +7,69 @@ use schwartz::{
 use std::collections::BTreeSet;
 
 const RADIUS: f32 = 59.0;
-const FRAME: Finish = Finish(v(0.27, 0.25, 0.227), 10.);
-const SLATE: Finish = Finish(v(0.145, 0.158, 0.163), 2.);
-const COIL: Finish = Finish(v(0.814, 0.498, 0.26), 3.);
-const ENAMEL: Finish = Finish(v(0.256, 0.282, 0.324), 1.);
+const FRAME: Finish = Finish(v(0.292, 0.241, 0.191), 13.);
+const SLATE: Finish = Finish(v(0.156, 0.173, 0.194), 13.);
+const COIL: Finish = Finish(v(0.478, 0.292, 0.145), 3.);
+const ENAMEL: Finish = Finish(v(0.173, 0.208, 0.24), 1.);
 type Key = [i32; 3];
 type Edge = (Key, Key);
 
 fn point([x, y, z]: Key) -> V3 {
     v(x as f32, y as f32, z as f32).norm() * RADIUS
 }
+// A round wire can reflect the entire stellar disk into one pixel. Use a
+// folded box section with flat, radial flanges and a matte thermal coating.
+// Its open ends are embedded in the junction collars at both ends.
+fn girder(m: &mut Mesh, a: V3, b: V3, half_width: V3, half_depth: V3, finish: Finish) {
+    for s in [-1., 1.] {
+        let w = half_width * s;
+        let h = half_depth * s;
+        m.panel([a + w + h, a - w + h, b - w + h, b + w + h], finish);
+        m.panel([a + w - h, a + w + h, b + w + h, b + w - h], SLATE);
+    }
+}
+
+fn rib(m: &mut Mesh, a: V3, b: V3) {
+    let up = (a + b).norm();
+    let side = up.cross((b - a).norm());
+    let top = up * 0.638;
+    girder(m, a, b, side * 0.127, up * 0.106, FRAME);
+    girder(m, a + top, b + top, side * 0.087, up * 0.07, SLATE);
+    // Flat diagonal webs bridge the two rails. The two faces share a
+    // normal axis across the whole bay, even on the close pass.
+    for j in 0..5 {
+        let p = a.lerp(b, j as f32 / 5.);
+        let q = a.lerp(b, (j + 1) as f32 / 5.);
+        let (lo, hi) = if j % 2 == 0 {
+            (p, q + top)
+        } else {
+            (q, p + top)
+        };
+        let mut web = [
+            lo - side * 0.059,
+            lo + side * 0.059,
+            hi + side * 0.059,
+            hi - side * 0.059,
+        ];
+        m.panel(web, ENAMEL);
+        web.reverse();
+        m.panel(web, ENAMEL);
+    }
+    if (a.y - b.y).abs() > 0.6 {
+        let lamp = |t| a.lerp(b, t) + top + up * 0.078;
+        let w = side * 0.078;
+        m.panel(
+            [
+                lamp(0.084) - w,
+                lamp(0.21) - w,
+                lamp(0.21) + w,
+                lamp(0.084) + w,
+            ],
+            COIL,
+        );
+    }
+}
+
 fn facet(m: &mut Mesh, edges: &mut BTreeSet<Edge>, corners: [Key; 3]) {
     let [a, b, c] = corners.map(point);
     let at = (a + b + c) * (1. / 3.);
@@ -31,31 +84,7 @@ fn facet(m: &mut Mesh, edges: &mut BTreeSet<Edge>, corners: [Key; 3]) {
         let q = corners[(i + 1) % 3];
         let f = (p.min(q), p.max(q));
         if edges.insert(f) {
-            let from = point(p);
-            let to = point(q);
-            m.tube(from, to, 0.057, 0.057, 5, false, FRAME);
-            m.tube(from * 1.011, to * 1.011, 0.046, 0.046, 4, false, SLATE);
-            for j in 0..5 {
-                let begin = from.lerp(to, j as f32 / 5.);
-                let end = from.lerp(to, (j + 1) as f32 / 5.);
-                let (s, t) = if j % 2 == 0 {
-                    (begin, end * 1.011)
-                } else {
-                    (end, begin * 1.011)
-                };
-                m.tube(s, t, 0.027, 0.027, 3, false, ENAMEL);
-            }
-            if (from.y - to.y).abs() > 0.6 {
-                m.tube(
-                    from.lerp(to, 0.1) * 1.012,
-                    from.lerp(to, 0.175) * 1.012,
-                    0.035,
-                    0.035,
-                    4,
-                    false,
-                    COIL,
-                );
-            }
+            rib(m, point(p), point(q));
         }
     }
 }
@@ -89,7 +118,7 @@ pub(super) fn make() -> Mesh {
     {
         let p = point(k);
         m.tube(p * 0.985, p * 1.018, 0.538, 0.398, 6, true, SLATE);
-        m.tube(p * 1.018, p * 1.020, 0.172, 0.172, 6, true, COIL);
+        m.tube(p * 1.018, p * 1.020, 0.254, 0.254, 6, true, COIL);
     }
     m
 }

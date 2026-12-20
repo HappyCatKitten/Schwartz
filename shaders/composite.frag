@@ -488,6 +488,10 @@ void main() {
 // @if stellar
     if(uStar.w>0.) {
         vec2 disk=starInterval(uEye.xyz,ray);
+// @if satellite
+        float moon=moonHit(uEye.xyz,ray).z;
+        if(moon>0. && (disk.x<0. || moon<disk.x))disk.x=moon;
+// @end
         if(disk.x>0. && disk.x<dist) {
             dist=disk.x;
             background=true;

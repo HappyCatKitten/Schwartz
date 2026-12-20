@@ -80,6 +80,12 @@ void main() {
         w*=1.-.12*smoothstep(.002,.06,abs(tap.a-center.a));
         if(dot(d,d)<.85 && tap.a<foreground.z-.002){foreground=vec3(nearest+shift,tap.a);}
         float broad=sq(max(0.,1.-.92*dot(d,d)));
+// @if stellar
+        // At high contrast, a near-centre jitter phase must still cover
+        // neighbouring samples. A positive Gaussian gives the light a
+        // continuous footprint as it crosses a pixel boundary.
+        if(uStar.w>0.)broad=exp2(-2.61*dot(d,d));
+// @end
         wide+=cc*broad;
         wideWeight+=broad;
         sum+=cc*w;
@@ -90,6 +96,12 @@ void main() {
         hi=max(hi,cc);
     }
     vec3 now=sum/max(weight,1.e-5);
+// @if stellar
+    // Keep dark lattice silhouettes and tiny overhead lamps on a stable
+    // grid. Use more of the footprint where the surrounding contrast is high.
+    float coverage=uStar.w>0.?.42+.58*smoothstep(.04,.40,hi.x-lo.x):0.;
+    now=mix(now,wide/wideWeight,coverage);
+// @end
     fragColor=vec4(expandYCoCg(now),center.a);
     if(uLens.z<=0.)return;
     // At a silhouette take motion from the nearby foreground, even if a
@@ -137,6 +149,19 @@ void main() {
     float reject=smoothstep(.0015,.008,abs(expected-old.a));
     if(!rigid)reject*=mix(absent,1.,speed);
     now=mix(now,wide/wideWeight,.60*smoothstep(.16,1.3,motion));
+// @if stellar
+    if(coverage>0.){
+        // A thin collector covers a different fraction of the pixel on
+        // each phase. A bilinear depth between those layers is expected.
+        // Retain history only while its depth still lies in the footprint.
+        if(!rigid)reject*=1.-.86*layered*(1.-absent)*(1.-smoothstep(1.,5.,motion));
+        // Negative cubic lobes can carve a dark outline into a bright
+        // glint. Blend toward a positive kernel on very bright edges.
+        float impulse=smoothstep(.5,1.8,hi.x-lo.x);
+        if(impulse>0. && motion>=.025)
+            old.rgb=mix(old.rgb,textureLod(t30,q,0.).rgb,.78*impulse);
+    }
+// @end
     vec3 history=compressYCoCg(old.rgb);
     vec3 mean=total*(1./9.);
     vec3 sigma=sqrt(abs(square*(1./9.)-mean*mean));
@@ -177,5 +202,13 @@ void main() {
     float scale=uResolve.x*uSize.x;
     float phase=dot(delta,delta)-.155;
     float keep=clamp(uLens.z+.053+mix(.51,.19,scale)*phase,.6,.974)*confidence;
+// @if stellar
+    // Damp isolated peaks, but never let an outlier keep a trail on a
+    // disocclusion. History stays inside the neighbourhood colour bounds.
+    if(coverage>0.){
+        float stable=(1.-reject)*(1.-change)*smoothstep(.10,.65,hi.x-lo.x);
+        keep=mix(keep,max(keep,uLens.z*.93),stable*(1.-smoothstep(1.,5.,motion)));
+    }
+// @end
     fragColor.rgb=expandYCoCg(mix(now,history,keep));
 }

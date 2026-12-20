@@ -9,8 +9,8 @@ if(!file||!out)throw Error("Supply the packed HTML and a folder for the PNGs.");
 const {CHROME_BIN,SCHWARTZ_PLAYWRIGHT,SCHWARTZ_VULKAN}=process.env;
 const {chromium}=await import(SCHWARTZ_PLAYWRIGHT?
     pathToFileURL(resolve(SCHWARTZ_PLAYWRIGHT)).href:"playwright");
-const times={Eclipse:2.15,Frame:5.48,Transit:9.78,Coils:13.2,Tenders:16.56,
-    Plasma:22.43,Power:27.15,Array:30.52,Cover:29};
+const times={Dawn:.4,Eclipse:2.15,Frame:5.48,Transit:9.78,Coils:13.2,Departure:16.12,Tenders:16.56,
+    Plasma:22.43,Power:27.15,Pullback:28.30,Array:30.52,Cover:.4};
 const url=pathToFileURL(resolve(file));
 url.search="?capture";
 await mkdir(out,{recursive:true});
@@ -27,15 +27,17 @@ try{
         const uri=await page.evaluate(([name,time])=>{
             if(!window.film)throw Error(document.querySelector("#wait").textContent);
             const {e,seek,draw}=window.film;
-            seek(time);
+            // Use an actual moving frame for the fine-detail comparison.
+            // Start the pullback on the cut, as in the 60 fps recording.
+            seek(name==="Pullback"?28:time);
             if(name==="Cover"){
-                // Frame the backlit rail on the right, leaving the title clear.
-                const a=31*Math.PI/180,eye=[0,205*Math.sin(a),205*Math.cos(a)];
-                const [x,y,z]=[-48,-4,0].map((v,i)=>v-eye[i]);
-                e.camera=[...eye,Math.atan2(x,-z),Math.atan2(y,Math.hypot(x,z)),32];
-                e.settings[12]=-.06;e.settings[6]=2.15;e.settings[16]=.56;
-                e.updateSettings();e.reset=true;
+                // Put the sunrise to the right of the gallery headline.
+                e.camera[3]-=.34;e.camera[4]-=.065;e.camera[5]=38;
+                e.reset=true;
                 for(let i=0;i<15;i++)e.draw(0);
+            }else if(name==="Pullback"){
+                for(let i=0;i<8;i++)draw(0);
+                for(let i=0;i<18;i++)draw(1/60);
             }else{
                 for(let i=0;i<13;i++)draw(0);
             }

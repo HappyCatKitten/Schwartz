@@ -76,6 +76,9 @@ layout(std140) uniform Globals {
 // @if stellar
     vec4 uStar, uPlasma;
     vec4 uStellarCycle;
+// @if satellite
+    vec4 uSatellite;
+// @end
 // @end
 // @if canopy
     vec4 uCanopy;

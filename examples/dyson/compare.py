@@ -55,17 +55,24 @@ def main():
     if args.output.suffix.lower() != ".html":
         parser.error("Choose an .html output file")
     folders = args.before, args.after
-    for stem, _, _ in SHOTS:
+    views = SHOTS.copy()
+    if all((folder / "Pullback.png").is_file() for folder in folders):
+        views.insert(0, ("Pullback", "Pullback", "28.30"))
+    for stem, _, _ in views:
         for folder in folders:
             path = folder / (stem + ".png")
             if not path.is_file():
                 parser.error(f"Missing still {path}")
     shots = [
         [label, stamp, *(capture(folder / (stem + ".png")) for folder in folders)]
-        for stem, label, stamp in SHOTS
+        for stem, label, stamp in views
     ]
     args.output.parent.mkdir(exist_ok=True, parents=True)
-    args.output.write_text(PAGE.replace("%SHOTS%", json.dumps(shots)), encoding="utf-8")
+    motion = ""
+    if (args.output.parent / "Motion.mp4").is_file():
+        motion = '<a href="Motion.mp4">Compare motion at ½ speed ↗</a>'
+    page = PAGE.replace("%MOTION%", motion).replace("%SHOTS%", json.dumps(shots))
+    args.output.write_text(page, encoding="utf-8")
 
 
 PAGE = """<!doctype html>
@@ -110,7 +117,7 @@ output{color:#bfc7d1;margin-right:10px}
 <main>
 <header>
     <div><small>Schwartz &nbsp; / &nbsp; In-engine captures</small><h1>Dyson Sphere</h1></div>
-    <a href="Dyson Sphere.mp4">Watch film ↗</a>
+    <nav>%MOTION%<a href="Dyson Sphere.mp4">Watch film ↗</a></nav>
 </header>
 <figure style="--x:39%">
     <img id="new" alt="Schwartz · Dyson Sphere · New cut">
@@ -121,7 +128,7 @@ output{color:#bfc7d1;margin-right:10px}
     <input aria-label="Amount of original render shown" type="range" min="0" max="100" value="39">
 </figure>
 <footer>
-    <nav aria-label="Choose a view"></nav>
+    <nav id="views" aria-label="Choose a view"></nav>
     <div><output></output>Drag the divider to compare</div>
 </footer>
 </main>
@@ -137,14 +144,14 @@ for(const [name,time,a,b] of shots){
     const btn=document.createElement("button");
     btn.textContent=name;
     btn.onclick=()=>{
-        for(const item of q("nav").children)item.setAttribute("aria-pressed",String(btn===item));
+        for(const item of q("#views").children)item.setAttribute("aria-pressed",String(btn===item));
         q("#old").alt="Schwartz · Dyson Sphere · "+name+" · Original";
         q("#new").alt="Schwartz · Dyson Sphere · "+name+" · New cut";
         q("#old").src=a;
         q("#new").src=b;
         q("output").value="00:"+time;
     };
-    q("nav").append(btn);
+    q("#views").append(btn);
 }
 q("button").click();
 </script>

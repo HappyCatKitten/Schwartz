@@ -8,6 +8,8 @@ use schwartz::{
     terrain::VOID,
 };
 
+#[path = "dyson/circuit.rs"]
+mod circuit;
 #[path = "dyson/lattice.rs"]
 mod lattice;
 #[path = "dyson/receiver.rs"]
@@ -21,6 +23,7 @@ mod tender;
 
 const HUB: V3 = v(0., 0., 120.);
 const COUNT: usize = 48;
+const WIDTHS: [f32; 6] = [1., 0.79, 0.62, 1.09, 0.73, 0.67];
 const ORBITS: [[f32; 4]; 6] = [
     // normalized radius, inclination, node and roll (degrees)
     [1., 0., 0., 0.],
@@ -98,7 +101,7 @@ fn rings(level: &mut Level) -> Result<(), String> {
             a.id = (1000 + i * 100 + j * 2) as u32;
             // Vary the width of the industrial decks without changing
             // the radius or the pitch of their docking collars.
-            let width = [1., 0.79, 0.62, 1.09, 0.73, 0.67][i];
+            let width = WIDTHS[i];
             a.size = v(1., width, 1.) * scale;
             a.rot = euler(q);
             if i > 0 {
@@ -177,6 +180,10 @@ fn build() -> Result<Level, String> {
         l.scene.spawn(jet)?;
     }
     rings(&mut l)?;
+    let mut feeds = station(l.register(circuit::make())?, ZERO);
+    feeds.id = 3002;
+    feeds.flags = NO_SHADOW;
+    l.scene.spawn(feeds)?;
     let mut cage = station(l.register(lattice::make())?, ZERO);
     cage.id = 3000;
     cage.rot = v(-12., 10., 27.);
@@ -226,6 +233,7 @@ mod tests {
         let find = |id: u32| a.iter().find(|actor| actor.id == id).unwrap();
         assert_eq!(find(3000).pos, ZERO);
         assert_eq!(find(3001).pos, ZERO);
+        assert_eq!(find(3002).pos, ZERO);
         for id in 220..230 {
             assert_ne!(find(id).flags & SPOT_LIGHT, 0);
             assert_eq!(find(id).kind, POINT);

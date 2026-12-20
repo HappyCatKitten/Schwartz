@@ -30,7 +30,7 @@ WEBGPU_MODULES = set(("radiance_stream webgpu ray_mesh triangle_trace render_gra
                       "shadows receiver_plane bloom terrain skies textures scans animation radiance shadow_pages shadow_feedback indirect reflections hierarchical_reflections "
                       "stream_budget delivery stable_sun "
                       "taa upscale texture_stream material_tiles surface_cache card_occluders card_guides layered_cards adaptive_probes radiosity transport_links cinematic exposure rect_lights local_shadows reflection_maps probes "
-                      "transmission particles weather storm_sky surfaces instancing geometry_views landscapes canopy water ocean swell buoyancy stellar plumes volumetrics aerial "
+                      "transmission particles weather storm_sky surfaces instancing geometry_views landscapes canopy water ocean swell buoyancy stellar satellite plumes volumetrics aerial "
                       "contact_shadows finishes coatings material_layers flora worlds wildlife showcase").split())
 
 
@@ -663,6 +663,8 @@ def package(args, project, enabled, catalog, assets, wasm, report):
             if "stellar" in flags:
                 code["geometry"] += specialize(WEB / "gpu" / "solar_cells.wgsl", flags)
                 code["lighting"] += specialize(WEB / "gpu" / "stellar.wgsl", flags)
+            if "satellite" in flags:
+                code["lighting"] += specialize(WEB / "gpu" / "satellite.wgsl", flags)
             if "texture_stream" in flags:
                 code["geometry"] += specialize(WEB / "gpu" / "texture_stream.wgsl", flags)
             if "visibility_buffer" in flags:

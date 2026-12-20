@@ -32,6 +32,42 @@ fn grid(p:vec2f,scale:f32,width:vec2f)->f32{
 }
 // @if cinematic
 // @if stellar
+// @if satellite
+// The last point on the visible horizon along the moon-to-star great circle.
+// Sample the resolved bloom here so an intervening wing can eclipse the flare.
+fn eclipseGlint(st:vec2f) -> vec3f {
+    let a=g.satellite.xyz-g.eye.xyz;
+    let b=g.star.xyz-g.eye.xyz;
+    let d=length(a);
+    let r=length(b);
+    if g.satellite.w<=0.||d<=g.satellite.w||d>=r||r<=g.star.w {return vec3f(0.0);}
+    let moon=a/d;
+    let sun=b/r;
+    let sine=g.satellite.w/d;
+    let cosine=sqrt(max(0.,1.-sine*sine));
+    let tangent=safeUnit(sun-moon*dot(sun,moon));
+    let ray=moon*cosine+tangent*sine;
+    let separation=length(ray-sun)*r/g.star.w;
+    var weight=(1.-smoothstep(.50,1.08,separation))*smoothstep(.4,1.36,sine*r/g.star.w);
+    let projected=g.clip*vec4f(ray,0.);
+    if weight<=0.||projected.w<=0. {return vec3f(0.0);}
+    let spot=0.5+vec2f(1,-1)*(0.5*projected.xy/projected.w+g.outputGrid.zw);
+    weight*=1.-smoothstep(.45,.5,max(abs(spot.x-.5),abs(spot.y-.5)));
+    let energy=textureSampleLevel(halo,linearFilter,spot,0).rgb;
+    let power=smoothstep(.014,.56,luminance(energy));
+    let aspect=vec2f(g.outputGrid.y/g.outputGrid.x,1.);
+    let q=(st-spot)*aspect;
+    let h=max(.002,1.3*g.outputGrid.y);
+    let radius=length(q);
+    let blade=exp(-abs(q.y)/h-abs(q.x)*5.7);
+    let streak=exp(-abs(q.y)*78.-abs(q.x)*5.1);
+    let glow=exp(-radius*9.5)+3.*exp(-radius*42.);
+    let ghost=(st-.5+.76*(spot-.5))*aspect;
+    let ghostRing=exp(-abs(length(ghost)-.065)*77.);
+    let warm=vec3f(1.,.452,.155)*(.71*glow+3.7*blade+.56*streak);
+    return weight*power*(warm+vec3f(.039,.071,.104)*ghostRing);
+}
+// @end
 // The same stratified scatter and internal lens reflection as present.frag.
 fn stellarGlare(st:vec2f,frag:vec2f) -> vec3f {
     let clip=g.clip*vec4f(g.star.xyz,1);
@@ -92,6 +128,9 @@ fn focusBlur(uv: vec2f, center: vec4f, dist: f32) -> vec3f {
 // @if stellar
         if g.star.w>0.0 && g.lens.x>0.0 {
             color+=stellarGlare(uv,vec2f(s.pos.x,f32(textureDimensions(image).y)-s.pos.y))*g.lens.x;
+// @if satellite
+            color+=eclipseGlint(uv)*g.lens.x;
+// @end
         }
 // @end
 // @else

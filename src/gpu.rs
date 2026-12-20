@@ -181,6 +181,8 @@ pub struct Frame {
     pub wake: [[u32; 4]; 2],
     #[cfg(feature = "stellar")]
     pub stellar: [[f32; 4]; 3],
+    #[cfg(feature = "satellite")]
+    pub satellite: [f32; 4],
     #[cfg(feature = "canopy")]
     pub canopy: [f32; 4],
     #[cfg(feature = "aerial")]

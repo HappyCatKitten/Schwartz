@@ -90,6 +90,17 @@ vec2 starInterval(vec3 eye,vec3 ray) {
     float root=sqrt(max(d,0.));
     return d<0.?vec2(-1.):vec2(along-root,along+root);
 }
+// @if satellite
+// Work in satellite radii. Return the axial distance, impact parameter
+// and entry in world units. The atmosphere extends past the solid disk.
+vec3 moonHit(vec3 eye,vec3 ray){
+    vec3 d=(uSatellite.xyz-eye)/max(.01,uSatellite.w);
+    float z=dot(d,ray);
+    float b=length(z*ray-d);
+    float entry=(z-sqrt(max(0.,1.-b*b)))*uSatellite.w;
+    return vec3(z,b,b<=1.?entry:-1.);
+}
+// @end
 vec3 stellarFill(vec3 n) {
     vec3 fill=mix(vec3(.098,.091,.087),vec3(.212,.317,.412),.5+.5*n.y);
     return fill+vec3(.23,.369,.461)*sq(sat(dot(n,vec3(-.801,.281,.526))));

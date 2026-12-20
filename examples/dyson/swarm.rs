@@ -9,9 +9,9 @@ use schwartz::{
 const FOIL: Finish = Finish(v(0.535, 0.428, 0.314), 10.);
 const VANE: Finish = Finish(v(0.217, 0.222, 0.229), 2.);
 const FRAME: Finish = Finish(v(0.138, 0.131, 0.118), 13.);
-const EDGE: Finish = Finish(v(0.91, 0.66, 0.38), 11.);
-const GLINT: Finish = Finish(v(0.92, 0.664, 0.327), 3.);
-const PILOT: Finish = Finish(v(0.68, 0.841, 1.), 3.);
+const EDGE: Finish = Finish(v(0.433, 0.297, 0.164), 13.);
+const GLINT: Finish = Finish(v(0.482, 0.319, 0.153), 3.);
+const PILOT: Finish = Finish(v(0.391, 0.491, 0.63), 3.);
 
 fn foil(m: &mut Mesh, mut points: [V3; 4], finish: Finish) {
     m.panel(points, finish);
@@ -34,8 +34,8 @@ fn kite(m: &mut Mesh, p: V3, q: Quat, span: f32, id: usize) {
         let tip = |y| at(0.5 * side, y, 0.056);
         let a = tip(sweep - taper);
         let b = tip(sweep + taper);
-        let leading = top.lerp(bottom, 0.14);
-        let end = b.lerp(a, 0.14);
+        let leading = top.lerp(bottom, 0.25);
+        let end = b.lerp(a, 0.25);
         foil(
             m,
             [bottom, a, end, leading],
@@ -132,7 +132,7 @@ pub(super) fn fleet() -> Mesh {
                 let span = if j == 1 {
                     1.342
                 } else {
-                    0.298 + 0.931 * random().powi(2)
+                    0.495 + 0.734 * random().powi(2)
                 };
                 kite(&mut m, p, aim, span, id);
                 id += 1;

@@ -1150,20 +1150,33 @@ fn flange(m: &mut Mesh, a: (f32, f32), b: (f32, f32), side: f32, count: u32, f: 
 // A broken row of narrow panes gives distant hulls a scale cue. Group the
 // lights instead of illuminating every single compartment on the deck.
 fn glazing(m: &mut Mesh, f: Frame, p: V3, pitch: f32, lights: u16, lamp: Finish) {
-    for k in 0..16 {
-        if lights & (1 << k) != 0 {
-            f.strip(
-                m,
-                p + X * ((k as f32 - 7.5) * pitch),
-                pitch * 0.657,
-                pitch * 0.447,
-                // Vary the apparent intensity in each occupied office.
-                Finish(
-                    lamp.0 * [1., 0.43, 0.784, 0.876, 0.559][(k * 7 + lights as usize) % 5],
-                    lamp.1,
-                ),
-            );
+    // Distant districts can put several windows inside one pixel. Merge
+    // uninterrupted runs into light bars while retaining the dark gaps.
+    // Approximate linear emission with squared tints, scaled by lit area.
+    let height = (pitch * 0.73).max(0.124);
+    let mut k = 0;
+    while k < 16 {
+        if lights & (1 << k) == 0 {
+            k += 1;
+            continue;
         }
+        let start = k;
+        let mut power = 0.;
+        while k < 16 && lights & (1 << k) != 0 {
+            let tint = [1., 0.43, 0.784, 0.876, 0.559][(k * 7 + lights as usize) % 5];
+            power += tint * tint;
+            k += 1;
+        }
+        let width = pitch * ((k - start) as f32 - 0.18);
+        let x = ((start + k) as f32 * 0.5 - 8.) * pitch;
+        let coverage = power * (pitch * 0.657) * (pitch * 0.447) / (width * height);
+        f.strip(
+            m,
+            p + X * x,
+            width,
+            height,
+            Finish(lamp.0 * coverage.sqrt(), lamp.1),
+        );
     }
 }
 
@@ -1186,8 +1199,9 @@ fn district(m: &mut Mesh, layout: usize) {
             f.strip(m, v(0., 1.97 * wing, -0.719), l, 0.128, BRONZE);
             if k == layout && wing == handed {
                 // Outboard junctions pick up the receiver's ignition pulse.
-                f.strip(m, v(-0.74, 2.17 * wing, 0.829), 1.78, 0.121, ARC);
-                f.strip(m, v(0.54, 2.17 * wing, 0.829), 0.37, 0.121, ARC);
+                let feed = Finish(ARC.0 * 0.66, ARC.1);
+                f.strip(m, v(-0.74, 2.17 * wing, 0.872), 1.78, 0.21, feed);
+                f.strip(m, v(0.54, 2.17 * wing, 0.872), 0.37, 0.21, feed);
             }
             f.strip(m, v(0., 1.41 * wing, -0.722), l - 0.155, 0.784, SAIL);
         }
@@ -1445,7 +1459,7 @@ fn distant_receiver(m: &mut Mesh) {
     m.cuboid(Z * 0.18, v(1.48, 5.08, 2.464), GRAPHITE);
     m.cuboid(-Z * 1.09, v(1.04, 4.94, 0.207), HULL);
     m.cuboid(-Z * 1.205, v(0.73, 4.72, 0.084), BLACK);
-    f.strip(m, -Z * 1.259, 0.139, 2.76, ARC);
+    f.strip(m, -Z * 1.259, 0.268, 2.76, Finish(ARC.0 * 0.61, ARC.1));
     for sign in [-1., 1.] {
         let y = sign * 1.196;
         m.cuboid(v(0., y, 1.46), v(1.806, 1.839, 0.566), STEEL);
@@ -1771,4 +1785,23 @@ pub(super) fn relay(detail: u8) -> Mesh {
         }
     }
     m
+}
+
+#[test]
+fn distant_windows_merge_runs_but_keep_dark_compartments() {
+    let pitch = 0.125;
+    let f = Frame::new(-HALF, 0., 0.);
+    for (lights, runs) in [(0, 0), (0xffff, 1), (0x8001, 2), (0x5555, 8), (0xf003, 2)] {
+        let mut m = Mesh::default();
+        glazing(&mut m, f, Z, pitch, lights, HAB);
+        assert_eq!(m.verts.len(), runs * 4);
+        for k in 0..16 {
+            let x = (k as f32 - 7.5) * pitch;
+            let lit = m
+                .verts
+                .chunks_exact(4)
+                .any(|q| q[0].p.x < x && x < q[1].p.x);
+            assert_eq!(lit, lights & (1 << k) != 0);
+        }
+    }
 }

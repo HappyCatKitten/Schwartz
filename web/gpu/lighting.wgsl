@@ -607,10 +607,32 @@ fn lightScene(s: Screen, mirror: bool) -> vec4f {
         let sky = depth>=0.9999999;
         let backdrop = stellarSky(vec2f(s.pos.x,g.size.y-s.pos.y),eye,starRay,select(dist,1e15,sky),sky,beamWidth);
         envelope = backdrop.light;
-// @if plumes
-        envelope+=exhaustLight(eye,starRay,select(dist,1e15,sky),mirror,s.uv);
+        var limit=select(dist,1e15,sky);
+        var covered=backdrop.covered;
+// @if satellite
+        if g.satellite.w>0.0 {
+            let moon=moonHit(eye,starRay);
+            let disk=starEntry(eye,starRay);
+            let clearPath=select(limit,min(disk,limit),disk>0.0);
+            if moon.x>0.0 && moon.y<1.17 && select(moon.x*g.satellite.w,moon.z,moon.z>0.0)<clearPath {
+                let tangent=(eye-g.satellite.xyz)/g.satellite.w+starRay*moon.x;
+                let sun=safeUnit(g.star.xyz-g.satellite.xyz);
+                let pixelWidth=moon.x*beamWidth;
+                if moon.z>0.0 {
+                    let n=safeUnit(tangent-starRay*sqrt(max(0.0,1.0-square(moon.y))));
+                    let clock=select(g.stellarCycle.x,g.eye.w,g.stellarCycle.x<0.0);
+                    envelope=moonSurface(n,sun,starRay,pixelWidth,clock);
+                    covered=true;
+                    limit=moon.z;
+                }
+                envelope+=moonAtmosphere(safeUnit(tangent),sun,moon.y-1.0,pixelWidth);
+            }
+        }
 // @end
-        if backdrop.covered { return vec4f(min(envelope,vec3f(120)),alpha); }
+// @if plumes
+        envelope+=exhaustLight(eye,starRay,limit,mirror,s.uv);
+// @end
+        if covered { return vec4f(min(envelope,vec3f(120)),alpha); }
     }
 // @end
     if (depth >= 0.9999999) {

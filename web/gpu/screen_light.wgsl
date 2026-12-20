@@ -81,7 +81,12 @@ fn screenLight(s: Screen, center: vec4f) -> vec4f {
     var alpha = center.a;
 // @if stellar
     if g.star.w>0.0 {
-        let entry = starEntry(g.eye.xyz,safeUnit(reconstruct(s.uv,0.98)-g.eye.xyz));
+        let view=safeUnit(reconstruct(s.uv,0.98)-g.eye.xyz);
+        var entry=starEntry(g.eye.xyz,view);
+// @if satellite
+        let moon=moonHit(g.eye.xyz,view).z;
+        if moon>0.0 && (entry<0.0 || moon<entry) {entry=moon;}
+// @end
         if entry>0.0 && entry<dist {
             dist=entry;
             sky=true;

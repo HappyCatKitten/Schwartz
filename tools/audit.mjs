@@ -80,7 +80,7 @@ const exportsByModule = {
     radiosity: ["set_radiosity"],
     transport_links: ["set_transport_links"],
     exposure: ["set_exposure"], canopy: ["set_canopy"], aerial: ["set_aerial"],
-    stellar: ["set_stellar"], swell: ["set_swell", "sample_swell"],
+    stellar: ["set_stellar"], satellite: ["set_satellite"], swell: ["set_swell", "sample_swell"],
     buoyancy: ["boat_init", "boat_step", "set_wake"],
     contact_shadows:["set_contact_shadows"],
     checkpoint:["cp_buffer", "cp_apply", "cp_clear"],
@@ -593,7 +593,7 @@ async function checkRenderer() {
         radiosity:"@fragment fn cardBounce(",
         transport_links:"@fragment fn recordLinks(",
         exposure:"fn adapt(@builtin(local_invocation_index)", cinematic:"fn shutter(s: Screen,",
-        stellar:"fn stellarSky(", surfaces:"class GpuSurfaces", landscapes:"fn skyIrradiance(",
+        stellar:"fn stellarSky(", satellite:"fn moonSurface(", surfaces:"class GpuSurfaces", landscapes:"fn skyIrradiance(",
         volumetrics:"@fragment fn scatter(", aerial:"fn marchAir(", water:"fn lakeColor(", ocean:"fn seaHit(", swell:"fn swellHit(",
         transmission:"@fragment fn glass(", finishes:"fn finishSurface(", coatings:"fn coatSurface(",
         contact_shadows:"fn contactVisibility(", horizon_ao:"@fragment fn horizonAO(",
@@ -769,7 +769,7 @@ async function checkRenderer() {
         setTransportLinks: "transport_links",
         setHierarchicalReflections: "hierarchical_reflections", hierarchicalReflectionStats: "hierarchical_reflections",
         setExposure: "exposure", setCanopy: "canopy", setAerial: "aerial",
-        setStellar: "stellar", setSwell: "swell", sampleSwell: "swell",
+        setStellar: "stellar", setSatellite: "satellite", setSwell: "swell", sampleSwell: "swell",
         createBoat: "buoyancy", setWake: "buoyancy",
     })) assert.equal(typeof engine[name] === "function", has(module), "SDK " + name);
 
@@ -818,7 +818,7 @@ async function checkRenderer() {
         radiosity: "vec4 uCardBounce;",
         layered_cards: "ivec2 pairedCard(",
         canopy: "vec4 uCanopy;", aerial: "vec4 uAerial, uAerialWind;",
-        stellar: "vec4 uStar, uPlasma;", swell: "uvec4 uSwell;",
+        stellar: "vec4 uStar, uPlasma;", satellite: "vec4 uSatellite;", swell: "uvec4 uSwell;",
         buoyancy: "uvec4 uWake, uTrail;",
     })) {
         assert.equal(sources.includes(needle), has(module), "Submitted GLSL for " + module);
@@ -1286,10 +1286,25 @@ async function checkRenderer() {
             frame();
             const following = (has("canopy") ? 4 : 0) + (has("aerial") ? 8 : 0);
             const block = buffers[gl.UNIFORM_BUFFER].values;
-            const start = block.length - following - 12;
+            const start = block.length - following - 12 - (has("satellite") ? 4 : 0);
             assert.deepEqual([...block.slice(start, start + 12)], values.map(Math.fround));
         };
         checkStar(Array(12).fill(0));
+        if (has("satellite")) {
+            const checkMoon = values => {
+                frame();
+                const following = (has("canopy") ? 4 : 0) + (has("aerial") ? 8 : 0);
+                const block = buffers[gl.UNIFORM_BUFFER].values;
+                const start = block.length - following - 4;
+                assert.deepEqual([...block.slice(start, start + 4)], values.map(Math.fround));
+            };
+            checkMoon([0,0,0,0]);
+            engine.setSatellite({center:[5,6,7],radius:13});
+            assert.throws(() => engine.setSatellite({center:[5,6,7],radius:-1}),RangeError);
+            checkMoon([5,6,7,13]);
+            engine.setSatellite(null);
+            checkMoon([0,0,0,0]);
+        }
         engine.setStellar({});
         checkStar([0,0,0,1,1,1,1,1,-1,1,0,1]);
         for (const bad of [false, 0, "sky", [], {size:4}]) assert.throws(() => engine.setStellar(bad), TypeError);

@@ -176,6 +176,10 @@ fn setup_programs() {
     let stellar_light = [lighting, "\n", shader!("stellar.glsl"), "\n"].concat();
     #[cfg(feature = "stellar")]
     let lighting = stellar_light.as_str();
+    #[cfg(feature = "satellite")]
+    let moon_light = [lighting, "\n", shader!("satellite.glsl"), "\n"].concat();
+    #[cfg(feature = "satellite")]
+    let lighting = moon_light.as_str();
     #[cfg(feature = "surface_cache")]
     let field = shader!("card_grid.glsl");
     #[cfg(feature = "card_occluders")]
@@ -324,6 +328,8 @@ pub struct Renderer {
     metering: exposure::History,
     #[cfg(feature = "stellar")]
     pub(crate) stellar: [[f32; 4]; 3],
+    #[cfg(feature = "satellite")]
+    pub(crate) satellite: [f32; 4],
     #[cfg(feature = "swell")]
     pub(crate) swell: Option<(crate::swell::Swell, f32, [f32; 3])>,
     #[cfg(feature = "buoyancy")]
@@ -636,6 +642,8 @@ impl Renderer {
             metering: Default::default(),
             #[cfg(feature = "stellar")]
             stellar: [[0.; 4]; 3],
+            #[cfg(feature = "satellite")]
+            satellite: [0.; 4],
             #[cfg(feature = "swell")]
             swell: None,
             #[cfg(feature = "buoyancy")]
@@ -991,6 +999,8 @@ impl Renderer {
             canopy: self.canopy,
             #[cfg(feature = "stellar")]
             stellar: self.stellar,
+            #[cfg(feature = "satellite")]
+            satellite: self.satellite,
             #[cfg(feature = "aerial")]
             aerial: self.aerial,
             ..Frame::default()

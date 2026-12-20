@@ -2,7 +2,7 @@
 // from the conductor banks to the opposite side of the nested rings.
 const shots=[
     // eye, eye, target, target, vertical FOV, aperture, focal offset, EV
-    [[-48,123,185],[-6,103,170],[-7,2,0],[-13,0,0],37,.07,0,-.17],
+    [[-51,118.6,187.5],[-6,103,170],[-7,2,0],[-13,0,0],37,.07,0,-.17],
     [[6.06,1.08,115.44],[2.89,-.59,114.61],[.83,.24,119.22],[.17,.03,119.44],36,5.5,.44,-.15],
     [[-13.8,11.62,128.8],[-1.2,15.41,124.4],[.65,8.64,107],[3.3,9.45,99],39,2.4,-9,-.67],
     [[1.7,-2.36,117.14],[6.68,-3.53,116.08],[-2.2,-2.03,119.04],[-7.6,-2.46,118.68],36,2.3,.12,.02],
@@ -27,12 +27,19 @@ function gallery(name,data={}){
 }
 function blend(a,b,t){return a.map((v,i)=>v+(b[i]-v)*t)}
 async function launchDyson(){
-    const requested=new URLSearchParams(location.search).get("backend");
+    const params=new URLSearchParams(location.search);
+    const requested=params.get("backend");
     const backend=["webgpu","webgl2"].includes(requested)?requested:"auto";
     const e=await createEngine(canvas,0,{backend}),score=createDysonSound();
     e.quality=3;
+    // The flyover opens just above the night side of an inhabited moon.
+    e.setSatellite({center:[-48.8,92.67,160.91],radius:13});
     const control=document.querySelector("nav"),button=id=>document.getElementById(id);
-    let time=0,last=-1,previous=0,stopped=false,audio=false,idle;
+    // A one-based shot link opens the requested scene immediately. Captures
+    // always start at zero to keep the picture and score on the same clock.
+    const shot=Number(params.get("shot"));
+    const start=!offline&&Number.isInteger(shot)&&shot>=1&&shot<=shots.length?(shot-1)*step:0;
+    let time=start,last=-1,previous=0,stopped=false,audio=false,idle,settle=0;
     let paused=!offline&&matchMedia("(prefers-reduced-motion: reduce)").matches;
     function resize(){
         const width=Math.min(4096,innerWidth*devicePixelRatio,innerHeight*devicePixelRatio*aspect);
@@ -139,6 +146,8 @@ async function launchDyson(){
         e.updateSettings();
         const cut=idx!==last;
         if(cut){e.reset=true;last=idx}
+        // Finish a jitter cycle on a held shot, then leave the GPU idle.
+        if(!offline&&(e.reset||!paused))settle=15;
         const ignition=Math.max(0,Math.min(1,(time-24.76)/2.16));
         const ramp=ignition*ignition*(3-2*ignition);
         const pulse=Math.exp(-((time-27.12)**2)*14.);
@@ -173,7 +182,10 @@ async function launchDyson(){
         if(stopped)return;
         const dt=previous?Math.min(.125,(ms-previous)*.001):0;
         previous=ms;
-        try{if(!paused)draw(dt)}catch(err){dispose();failure(err);return}
+        try{
+            if(!paused)draw(dt);
+            else if(settle>0){settle--;draw(0)}
+        }catch(err){dispose();failure(err);return}
         requestAnimationFrame(frame);
     }
     function wake(){

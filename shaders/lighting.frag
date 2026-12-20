@@ -147,9 +147,33 @@ void main() {
         vec3 ray=viewRay(uv);
         if(mirror)ray.y=-ray.y;
         bool sky=depth>=.9999999;
-        bool covered=stellarSky(eye,ray,sky ? 1e15:length(p-uEye.xyz),sky,envelope);
+// @if satellite
+        float pixelAngle=length(fwidth(ray))*.65;
+// @end
+        float limit=sky ? 1e15:length(p-uEye.xyz);
+        bool covered=stellarSky(eye,ray,limit,sky,envelope);
+// @if satellite
+        if(uSatellite.w>0.) {
+            vec3 moon=moonHit(eye,ray);
+            float disk=starInterval(eye,ray).x;
+            float clearPath=disk>0.?min(disk,limit):limit;
+            if(moon.x>0. && moon.y<1.17 && (moon.z>0.?moon.z:moon.x*uSatellite.w)<clearPath) {
+                vec3 tangent=(eye-uSatellite.xyz)/uSatellite.w+ray*moon.x;
+                vec3 sun=unit(uStar.xyz-uSatellite.xyz);
+                float pixel=moon.x*pixelAngle;
+                if(moon.z>0.){
+                    vec3 n=unit(tangent-ray*sqrt(max(0.,1.-sq(moon.y))));
+                    float clock=uStellarCycle.x<0.?uEye.w:uStellarCycle.x;
+                    envelope=moonSurface(n,sun,ray,pixel,clock);
+                    covered=true;
+                    limit=moon.z;
+                }
+                envelope+=moonAtmosphere(unit(tangent),sun,moon.y-1.,pixel);
+            }
+        }
+// @end
 // @if plumes
-        envelope+=exhaustLight(eye,ray,sky ? 1e15:length(p-eye),mirror);
+        envelope+=exhaustLight(eye,ray,limit,mirror);
 // @end
         if(covered) {
             fragColor=vec4(min(envelope,vec3(120.)),waterSun);

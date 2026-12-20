@@ -321,6 +321,23 @@ impl Engine {
         Some(preset.sample(x, z, clock))
     }
 
+    /// Set the centre and radius of a world-space satellite. The stellar
+    /// lighting pass draws it when a star is active. None removes it.
+    #[cfg(feature = "satellite")]
+    pub fn set_satellite(&mut self, settings: Option<[f32; 4]>) -> Result<(), &'static str> {
+        if let Some([x, y, z, radius]) = settings {
+            if ![x, y, z].iter().all(|v| (-1e6..=1e6).contains(v))
+                || !(0.01..=1e5).contains(&radius)
+            {
+                return Err("Invalid satellite");
+            }
+        }
+        let next = settings.unwrap_or_default();
+        self.renderer.reset |= self.renderer.satellite != next;
+        self.renderer.satellite = next;
+        Ok(())
+    }
+
     /// Origin and radius, brightness, corona, starlight, magnetic activity,
     /// seconds (-1 for engine time), collector output, rotation in radians
     /// and dust density. None restores the terrestrial sky.
@@ -557,6 +574,30 @@ fn canopy_updates_preserve_valid_state_and_refresh_shadows() {
     e.set_canopy(Some(values)).unwrap();
     e.set_canopy(None).unwrap();
     assert_eq!(e.renderer.canopy, [0.; 4]);
+}
+
+#[cfg(all(test, feature = "satellite", not(feature = "desktop")))]
+#[test]
+fn satellite_changes_invalidate_history_only_after_validation() {
+    let mut e = Engine::new(Scene::blank(crate::terrain::VOID, 0));
+    let orbit = [-48.8, 92.67, 160.91, 13.];
+    e.renderer.reset = false;
+    e.set_satellite(Some(orbit)).unwrap();
+    assert!(e.renderer.reset);
+    e.renderer.reset = false;
+    e.set_satellite(Some(orbit)).unwrap();
+    for invalid in [
+        [f32::NAN, 1., 1., 1.],
+        [1., 2., 3., 0.],
+        [1., 2., 3., f32::INFINITY],
+    ] {
+        assert!(e.set_satellite(Some(invalid)).is_err());
+    }
+    assert_eq!(e.renderer.satellite, orbit);
+    assert!(!e.renderer.reset);
+    e.set_satellite(None).unwrap();
+    assert!(e.renderer.reset);
+    assert_eq!(e.renderer.satellite, [0.; 4]);
 }
 
 #[cfg(all(test, feature = "stellar", not(feature = "desktop")))]

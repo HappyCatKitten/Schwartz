@@ -420,7 +420,7 @@ fn shadeMaterial(v: Varyings,
 // @end
     }
 // @if stellar
-    if g.star.w>0.0 && v.style>0.0 && v.style<=15.0 {
+    if g.star.w>0.0 && v.style>0.0 && v.style<=16.0 {
         solarFinish(v.style,v.local,localWidth,v.uv,abs(stx)+abs(sty),dot(n,safeUnit(g.eye.xyz-v.world)),
                     &base,&rough,&metal,&glow,&ao);
     }

@@ -94,9 +94,14 @@ fn sampleHistory(uv: vec2f) -> vec4f {
             let r=max(0.0,1.0-select(0.87,1.34,g.lens.z>0.0)*dot(d,d));
             let w=r*r*(1.0-0.12*smoothstep(0.002,0.06,abs(tap.a-center.a)));
             if dot(d,d)<0.85 && tap.a<front.z-0.002 {front=vec3f(nearest+shift,tap.a);}
-            let broad=max(0.0,1.0-0.92*dot(d,d));
-            wide+=cc*(broad*broad);
-            wideWeight+=broad*broad;
+            let cone=max(0.0,1.0-0.92*dot(d,d));
+            var broad=cone*cone;
+// @if stellar
+            // Positive pixel footprint, including near-centre jitter phases.
+            if g.star.w>0.0 {broad=exp2(-2.61*dot(d,d));}
+// @end
+            wide+=cc*broad;
+            wideWeight+=broad;
             sum+=cc*w;
             weight+=w;
             total+=cc;
@@ -106,6 +111,10 @@ fn sampleHistory(uv: vec2f) -> vec4f {
         }
     }
     var now=sum/max(weight,1.e-5);
+// @if stellar
+    let coverage=select(0.0,0.42+0.58*smoothstep(0.04,0.40,hi.x-lo.x),g.star.w>0.0);
+    now=mix(now,wide/wideWeight,coverage);
+// @end
     let spatial=vec4f(expandColor(now),center.a);
     if g.lens.z<=0.0 {return spatial;}
     var point=cameraPoint(lookup,front.z);
@@ -147,8 +156,19 @@ fn sampleHistory(uv: vec2f) -> vec4f {
     let speed=mix(smoothstep(0.05,1.4,motion),smoothstep(0.15,4.0,motion),layered);
     let gap=max(nearZ-old.a,old.a-farZ);
     let absent=smoothstep(0.001,0.007,gap);
-    let reject=smoothstep(0.0015,0.008,abs(expected-old.a))*select(mix(absent,1.0,speed),1.0,rigid);
+    var reject=smoothstep(0.0015,0.008,abs(expected-old.a))*select(mix(absent,1.0,speed),1.0,rigid);
     now=mix(now,wide/wideWeight,0.60*smoothstep(0.16,1.3,motion));
+// @if stellar
+    if coverage>0.0 {
+        // A thin collector alternates between two valid depth layers.
+        if !rigid {reject*=1.0-0.86*layered*(1.0-absent)*(1.0-smoothstep(1.0,5.0,motion));}
+        // Suppress negative lobes next to very bright lights.
+        let impulse=smoothstep(0.5,1.8,hi.x-lo.x);
+        if impulse>0.0 && motion>=0.025 {
+            old=vec4f(mix(old.rgb,oldSample(q).rgb,0.78*impulse),old.a);
+        }
+    }
+// @end
     let prior=compressColor(old.rgb);
     let mean=total/9.0;
     let sigma=sqrt(abs(moment/9.0-mean*mean));
@@ -181,6 +201,12 @@ fn sampleHistory(uv: vec2f) -> vec4f {
     confidence*=mix(surfaceKeep,layeredKeep,layered)*mix(1.0,0.65,smoothstep(3.0,16.0,motion));
     let scale=texel.x*g.size.x;
     let phase=dot(delta,delta)-0.155;
-    let keep=clamp(g.lens.z+0.053+mix(0.51,0.19,scale)*phase,0.6,0.974)*confidence;
+    var keep=clamp(g.lens.z+0.053+mix(0.51,0.19,scale)*phase,0.6,0.974)*confidence;
+// @if stellar
+    if coverage>0.0 {
+        let stable=(1.0-reject)*(1.0-change)*smoothstep(0.10,0.65,hi.x-lo.x);
+        keep=mix(keep,max(keep,g.lens.z*0.93),stable*(1.0-smoothstep(1.0,5.0,motion)));
+    }
+// @end
     return vec4f(expandColor(mix(now,clipped,keep)),center.a);
 }

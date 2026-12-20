@@ -479,7 +479,7 @@ void main() {
 #endif
 // @if stellar
 #ifdef SOLID_ONLY
-    if(uStar.w>0. && style>0. && style<=15.) {
+    if(uStar.w>0. && style>0. && style<=16.) {
         solarFinish(style,localSurface,surfaceFootprint,st,cellFootprint,
                     dot(n,unit(uEye.xyz-p)),base,rough,metal,glow,ao);
     }

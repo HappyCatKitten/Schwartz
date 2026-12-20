@@ -332,6 +332,20 @@ class Schwartz {
         if(!this.api.set_canopy(+(options!==null)))throw new RangeError("Invalid canopy settings.");
     }
 // @end
+// @if satellite
+    setSatellite(options){
+        this.assertActive();
+        if(options!==null){
+            const center=options?.center;
+            const radius=options?.radius;
+            if(!Array.isArray(center)||center.length!==3||!Array.from(center).every(n=>Number.isFinite(n)&&Math.abs(n)<=1e6)||
+                !Number.isFinite(radius)||radius<.01||radius>1e5)
+                throw new RangeError("Invalid satellite centre or radius.");
+            this.buffer().set([...center,radius]);
+        }
+        if(!this.api.set_satellite(+(options!==null)))throw new RangeError("Invalid satellite.");
+    }
+// @end
 // @if stellar
     setStellar(options){
         this.assertActive();

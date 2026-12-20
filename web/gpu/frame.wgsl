@@ -109,6 +109,9 @@ struct Frame {
     star: vec4f,
     plasma: vec4f,
     stellarCycle: vec4f,
+// @if satellite
+    satellite: vec4f,
+// @end
 // @end
 // @if canopy
     canopy: vec4f,

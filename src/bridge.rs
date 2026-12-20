@@ -532,6 +532,11 @@ pub extern "C" fn sample_swell(x: f32, z: f32, seconds: f32) -> u32 {
 pub extern "C" fn set_stellar(enabled: u32) -> u32 {
     effect(enabled, Engine::set_stellar)
 }
+#[cfg(feature = "satellite")]
+#[no_mangle]
+pub extern "C" fn set_satellite(enabled: u32) -> u32 {
+    effect(enabled, Engine::set_satellite)
+}
 #[cfg(feature = "canopy")]
 #[no_mangle]
 pub extern "C" fn set_canopy(enabled: u32) -> u32 {

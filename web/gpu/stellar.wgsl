@@ -90,43 +90,67 @@ fn fieldFractal(p: vec3f) -> f32 {
     let c=spinBasis*b*2.01;
     return (fieldNoise(p)+0.52*fieldNoise(a)+0.281*fieldNoise(b)+0.151*fieldNoise(c))*0.51;
 }
-fn pinStars(point:vec2f, scale:f32, width:f32, chance:f32) -> vec3f {
+fn pinStars(direction:vec3f,point:vec2f, scale:f32, width:f32, chance:f32) -> vec3f {
     let tile=point*scale;
     let key=floor(tile);
     if hash2D(key+12.0)>=chance {return vec3f(0);}
     let offset=fract(tile)-0.5-(vec2f(hash2D(key+168.0),hash2D(key-71.0))-0.5)*0.64;
     let power=hash2D(key-527.0);
-    let variance=0.00021+0.00045*power+0.093*square(scale*width);
-    let falloff=exp(-dot(offset,offset)/variance);
-    let brightness=(0.18+3.1*fifthPower(power))*min(1.2,0.0055/variance);
+    let size=scale*width;
+    // Convolve with a Gaussian pixel filter. Expand unresolved cores
+    // while keeping the energy in each star proportional to its area.
+    // Use angular distance to remove octahedral atlas distortion.
+    let delta=(direction-unpackNormal(point+0.5-offset/scale))*(0.29*scale);
+    let variance=0.000083+0.00015*power+0.52*square(size);
+    let distance2=dot(delta,delta)/variance;
+    let falloff=exp(-distance2)+0.028*exp(-0.155*distance2);
+    let brightness=(0.18+3.1*fifthPower(power))*min(1.2,0.0031/variance);
     return mix(vec3f(0.478,0.695,1),vec3f(1,0.817,0.563),hash2D(key+28.0))*brightness*falloff;
 }
 
 fn deepSpace(ray: vec3f, width:f32) -> vec3f {
-    let sphere=packNormal(spinBasis*ray)-0.5;
-    let w=max(0.00001,width*0.38);
-    let stars=pinStars(sphere,68, w,0.091)+pinStars(sphere,176,w,0.156)*0.57+
-        pinStars(sphere,394,w,0.162)*0.116;
-    // The galactic equator subtends a narrow strip at infinity. Dense
-    // knotting in the lane cuts out distant stars as well as scattered light.
+    let direction=spinBasis*ray;
+    let sphere=packNormal(direction)-0.5;
+    let w=max(0.00001,width*0.29);
+    let stars=pinStars(direction,sphere,68, w,0.091)+pinStars(direction,sphere,176,w,0.156)*0.57+
+        pinStars(direction,sphere,394,w,0.162)*0.116;
+    // Keep the disk of distant stars in the celestial frame. A nearer
+    // sheet of cold foreground dust splits the light into two ridges.
     let through=dot(ray,vec3f(0.237,0.851,-0.469));
     let v=vec3f(dot(ray,vec3f(0.966,-0.261,0.019)),through,ray.z);
     let warp=fieldFractal(4.4*v+3.0);
     let dust=fieldFractal(12.0*v+7.13+warp);
-    let clouds=fieldFractal(37.0*v+2.18*dust+warp);
-    let veil=fieldFractal(115.0*v+3.3*dust+clouds*2.0);
+    let clouds=fieldFractal(vec3f(20.0,46.0,26.0)*v+1.62*dust+warp);
+    // Attenuate the highest frequencies as the veil becomes subpixel.
+    let fibers=fieldFractal(vec3f(93.0,136.0,89.0)*v+3.3*dust+clouds*1.41);
+    let veil=mix(fibers,0.5,smoothstep(0.0012,0.004,width));
     let axis=through+0.034+0.21*(warp-0.5)+0.095*(dust-0.5);
-    let band=exp(-4.3*abs(axis));
-    let core=exp(-22.0*abs(axis+0.08*(clouds-0.5)));
-    let extinct=1.0-0.94*smoothstep(0.454,0.65,0.6*clouds+0.4*veil);
-    var gas=mix(vec3f(0.019,0.051,0.069),vec3f(0.096,0.062,0.041),smoothstep(0.24,0.79,0.69*dust+0.31*warp));
-    let fog=fieldFractal(17.0*v+vec3f(3.2*clouds,0.5*veil,1.3*dust));
-    gas*=band*(0.18+1.56*square(veil))*(0.48+2.32*core)*extinct*(0.32+1.31*fog);
-    gas+=vec3f(0.016,0.043,0.061)*square(band)*smoothstep(0.43,0.75,veil)*smoothstep(0.25,0.68,clouds);
-    let glitter=fifthPower(fieldNoise(v*540.0)*veil)*1.32;
-    let clusters=pinStars(sphere,530.0,w,0.38)*0.49*band*extinct;
-    return (vec3f(0.0003,0.00065,0.0016)+(gas+band*core*glitter)*g.stellarCycle.w+
-            clusters+stars*(0.48+2.22*band*extinct))*g.plasma.z;
+    let band=exp(-7.2*abs(axis));
+    let layer=axis+0.073*(clouds-0.5)+0.019*(veil-0.5);
+    let ridge=exp(-14.0*abs(layer));
+    // Stretch a turbulent sheet along the galactic plane. The cold
+    // shadow cuts a dark lane through the glowing gas.
+    let sheet=vec3f(v.x*12.0,through*41.0,v.z*18.0)+vec3f(3.2*clouds,4.0*dust,1.3*warp);
+    let fog=fieldFractal(sheet);
+    let density=0.43*clouds+0.35*fog+0.22*veil;
+    let filigree=fieldNoise(322.0*v+7.0*fog+3.0*clouds);
+    let path=layer-0.016+0.111*(dust-0.48)+0.085*(density-0.44);
+    let rift=exp(-square(path*23.0))*(0.76+0.24*smoothstep(0.32,0.68,density));
+    let extinct=(1.0-0.94*smoothstep(0.468,0.648,density))*(1.0-rift);
+    let hotEdge=exp(-abs(path-0.038)*69.0);
+    let coldEdge=exp(-abs(path+0.05+0.031*(clouds-0.5))*61.0);
+    let knots=smoothstep(0.42,0.75,veil)*smoothstep(0.26,0.64,fog);
+    let lace=mix(filigree,0.5,smoothstep(0.0008,0.0027,width));
+    let glow=band*(0.13+2.01*ridge)*(0.25+1.6*square(veil))*(0.28+1.51*fog);
+    let hue=mix(vec3f(0.022,0.099,0.149),vec3f(0.184,0.081,0.035),smoothstep(0.31,0.67,dust-0.92*layer+0.41*(warp-0.5)));
+    let cloud=hue*glow*extinct;
+    let rim=vec3f(0.353,0.159,0.079)*band*hotEdge*(0.31+lace)*(0.19+0.84*knots);
+    let jets=vec3f(0.015,0.064,0.106)*band*square(lace+0.42)*(knots+0.48*coldEdge);
+    // Concentrate the faintest stars in the lit pockets behind the dust.
+    let clusterDensity=band*extinct*(0.31+1.54*ridge+5.9*knots);
+    let clusters=pinStars(direction,sphere,530.0,w,0.59)*clusterDensity;
+    return (vec3f(0.00016,0.00031,0.0008)+(cloud+rim+jets)*g.stellarCycle.w+
+            clusters+stars*(0.61+2.74*band*extinct))*g.plasma.z;
 }
 
 // A broad convective flow twists the surface into ribbons. Use the same
@@ -144,20 +168,30 @@ fn photosphere(n:vec3f,cosine:f32,clock:f32,footprint:f32) -> vec3f {
     let twisted=p+0.032*vec3f(eddy,braid,-eddy)+0.026*cross(n,flow);
     let flux=fieldFractal(3.95*twisted+0.52*eddy+drift*0.48);
     let curl=fieldFractal(31.0*twisted+flux*4.0+eddy*1.8-drift);
-    let grain=fieldFractal(130.0*n+flow*3.2+drift+curl*2.7);
-    let frost=fieldNoise(455.0*n+grain*3.5+drift);
-    let knots=(grain-0.5)*(1.0-smoothstep(0.003,0.016,pixel))+
-                0.55*(frost-0.5)*(1.0-smoothstep(0.0012,0.006,pixel));
-    let r=flux+0.21*(eddy-0.5)+0.12*(curl-0.5);
-    let umbra=smoothstep(0.161,0.4,r+0.14*knots);
-    let strand=exp(-30.0*abs(r-0.411+0.21*(curl-0.5)));
-    let trench=exp(-44.0*abs(r-0.34+0.082*(eddy-0.5)));
-    let heat=max(0.08,0.81+1.01*(braid-0.5)+1.08*(flux-0.5)+0.78*(curl-0.5)+0.68*knots);
-    let limb=0.122+0.965*square(cosine);
+    // Foreshortening at the limb pushes the narrowest filaments below
+    // a pixel. Integrate their contrast out before heating the surface.
+    let cells=1.0-smoothstep(0.0018,0.0085,pixel);
+    let fibrils=1.0-smoothstep(0.004,0.021,pixel);
+    let grain=fieldFractal(103.0*n+flow*3.2+drift+curl*2.0);
+    let frost=fieldNoise(340.0*n+grain*2.7+drift);
+    let knots=(grain-0.5)*cells+0.5*(frost-0.5)*(1.0-smoothstep(0.0009,0.0038,pixel));
+    let billow=(curl-0.5)*(0.36+0.64*fibrils);
+    let r=flux+0.21*(eddy-0.5)+0.12*billow;
+    let umbra=smoothstep(0.17,0.421,r+0.12*knots);
+    // Hot magnetic banks flank cool lanes. Keep both bands finite at
+    // long range so the surface does not break up into specks.
+    let bank=0.019+min(0.072,pixel*2.0);
+    let strand=exp(-abs(r-0.411+0.21*billow)/bank)*(0.019/bank);
+    let trench=exp(-abs(r-0.34+0.082*(eddy-0.5))/bank)*(0.019/bank);
+    let lane=exp(-abs(braid+0.13*(eddy-0.5)+0.18*billow-0.47)/bank)*(0.019/bank);
+    let heat=max(0.08,0.734+1.24*(braid-0.5)+1.16*(flux-0.5)+0.95*billow+0.88*knots);
+    let limb=0.16+0.96*square(cosine);
     let radiant=heat*limb;
-    let fire=vec3f(1.37,0.074,0.004)*limb+vec3f(3.18,0.392,0.024)*radiant+
-        vec3f(1.7,1.83,0.56)*square(radiant)+vec3f(2.4,2.3,1.15)*square(square(radiant));
-    return (fire+vec3f(5.3,1.3,0.24)*strand)*(0.108+0.892*umbra)*(1.0-0.61*trench);
+    let core=square(radiant);
+    let fire=vec3f(1.32,0.046,0.001)*limb+vec3f(2.96,0.28,0.009)*radiant+
+        vec3f(1.45,1.67,0.42)*core+vec3f(2.54,2.38,1.03)*square(core)/(1.0+0.39*core);
+    let bankLight=vec3f(7.6,2.4,0.51)*strand;
+    return (fire+bankLight)*(0.081+0.919*umbra)*(1.0-0.7*trench)*(1.0-0.58*lane);
 }
 
 // Intersect the magnetic sheets explicitly. A sparse ray march misses
@@ -183,15 +217,20 @@ fn prominence(eye:vec3f,ray:vec3f,end:f32,pole:vec3f,axis:vec3f,span:f32,clock:f
     let stream=r/span+0.067*sin(phase*4.0+clock*2.6)+0.23*curl+0.056*wind+0.111*phase;
     let outer=stream-1.0;
     let inner=stream-0.714+0.25*sin(phase*3.7-clock*1.6);
-    let drift=fieldFractal(vec3f(phase*9.0-clock*10.0,stream*63.0,clock*3.0));
-    let width=0.009+0.67*pixel/span;
-    let knot=fifthPower(drift)*7.0+0.12;
-    let line=exp(-abs(outer)/width)+0.74*exp(-abs(inner)/width)+
-        0.36*exp(-abs(stream-1.11+0.08*wind)/width);
-    let dust=exp(-13.7*abs(outer))+0.46*exp(-12.0*abs(inner));
+    // As the magnetic sheet turns edge-on, a single pixel covers a
+    // wider interval of the stream. Blend unresolved knots into a veil.
+    let stepSize=pixel/(span*max(0.31,abs(incidence)));
+    let resolved=1.0-smoothstep(0.006,0.041,stepSize);
+    let drift=fieldFractal(vec3f(phase*9.0-clock*10.0,stream*54.0,clock*3.0));
+    let width=0.008+0.82*stepSize;
+    let knot=mix(0.51,fifthPower(drift)*6.5+0.13,resolved);
+    let twist=0.056*sin(phase*8.0+clock*2.9)+0.039*wind;
+    let line=exp(-abs(outer)/width)+0.68*exp(-abs(inner)/width)+
+        0.52*exp(-abs(outer-0.093+twist)/width)+0.31*exp(-abs(outer+0.115-twist)/width);
+    let dust=exp(-12.2*abs(outer))+0.48*exp(-12.0*abs(inner));
     var mask=smoothstep(0.85,0.94,high)*smoothstep(0.08,0.33,abs(incidence));
     mask*=smoothstep(0.26,0.55,r/span)*(1.0-smoothstep(1.15,1.6,r/span));
-    return mask*(line*knot*0.024/width+dust*(0.007+0.92*square(drift)));
+    return mask*(line*knot*0.024/width+dust*(0.012+0.87*mix(0.27,square(drift),resolved)));
 }
 
 fn magnetosphere(eye:vec3f,ray:vec3f,end:f32,b:f32,clock:f32,pixel:f32) -> vec3f {
@@ -210,11 +249,15 @@ fn coronaStream(n:vec3f,edge:f32,clock:f32,pixel:f32) -> vec3f {
     let first=fieldFractal(latitude*31.0+fan*0.72-clock*0.3);
     let second=fieldNoise(latitude*143.0+4.0*first+edge*1.6-clock);
     let spire=fieldNoise(latitude*402.0+2.0*second+edge*16.0-clock*3.0);
-    let filaments=mix(second,spire,0.66*(1.0-smoothstep(0.001,0.009,pixel)));
+    let wisps=mix(0.5,second,1.0-smoothstep(0.0025,0.013,pixel));
+    let filaments=mix(wisps,spire,0.64*(1.0-smoothstep(0.0008,0.004,pixel)));
     let streamer=square(0.23+first)*(0.16+2.6*square(fan))*(0.13+1.7*filaments);
-    let halo=0.089*exp(-edge*2.48)+0.22*exp(-edge*3.31)*streamer;
-    let jet=0.35*exp(-edge*12.0)*square(streamer)+0.88*exp(-edge*54.0)*square(filaments+0.2);
-    return vec3f(1.0,0.208,0.037)*halo+vec3f(1.49,0.167,0.019)*jet;
+    let halo=0.064*exp(-edge*2.48)+0.22*exp(-edge*3.31)*streamer;
+    // Separate a hot basal sheet from the cooler, expanding solar wind.
+    let basal=exp(-edge*52.0)*square(filaments+0.2);
+    let jet=0.42*exp(-edge*10.6)*square(streamer)+0.74*basal;
+    let fanLight=exp(-edge*4.8)*square(first)*square(filaments)*(0.4+2.0*fan);
+    return vec3f(1.0,0.181,0.032)*halo+vec3f(1.56,0.155,0.018)*jet+vec3f(0.69,0.105,0.017)*fanLight;
 }
 
 struct AtmosphereSample {
@@ -252,7 +295,11 @@ fn stellarSky(_pixel:vec2f,eye:vec3f,direction:vec3f,opaque:f32,sky:bool,width:f
         let span=width*max(1.0,t);
         var corona=coronaStream(n,edge,clock,span)*smoothstep(t-1.42,t-0.18,end)*smoothstep(0.89,1.0,b);
         if b>0.74 && b<1.46 {corona+=magnetosphere(origin,ray,end,b,clock,span);}
-        color+=g.plasma.y*g.plasma.x*corona;
+        // A narrow, hot chromosphere sits above the cooler photosphere.
+        // Adjust its width and energy together at small screen sizes.
+        let limbWidth=0.0037+0.72*span;
+        let shell=exp(-abs(b-1.0)/limbWidth)*(0.0037/limbWidth)*smoothstep(t-1.0,t-0.15,end);
+        color+=g.plasma.y*g.plasma.x*(corona+vec3f(2.15,0.496,0.065)*shell);
     }
     return AtmosphereSample(color,sky||disk);
 }

@@ -81,6 +81,42 @@ float gridLine(vec2 p,float stepSize) {
 }
 // @if cinematic
 // @if stellar
+// @if satellite
+// The last point on the visible horizon along the moon-to-star great circle.
+// Sample the resolved bloom here so an intervening wing can eclipse the flare.
+vec3 eclipseGlint(vec2 st) {
+    vec3 a=uSatellite.xyz-uEye.xyz;
+    vec3 b=uStar.xyz-uEye.xyz;
+    float d=length(a);
+    float r=length(b);
+    if(uSatellite.w<=0.||d<=uSatellite.w||d>=r||r<=uStar.w)return vec3(0.);
+    vec3 moon=a/d;
+    vec3 sun=b/r;
+    float sine=uSatellite.w/d;
+    float cosine=sqrt(max(0.,1.-sine*sine));
+    vec3 tangent=unit(sun-moon*dot(sun,moon));
+    vec3 ray=moon*cosine+tangent*sine;
+    float separation=length(ray-sun)*r/uStar.w;
+    float weight=(1.-smoothstep(.50,1.08,separation))*smoothstep(.4,1.36,sine*r/uStar.w);
+    vec4 projected=uClip*vec4(ray,0.);
+    if(weight<=0.||projected.w<=0.)return vec3(0.);
+    vec2 spot=.5+.5*projected.xy/projected.w+uResolve.zw;
+    weight*=1.-smoothstep(.45,.5,max(abs(spot.x-.5),abs(spot.y-.5)));
+    vec3 energy=textureLod(t16,spot,0.).rgb;
+    float power=smoothstep(.014,.56,luminance(energy));
+    vec2 aspect=vec2(uResolve.y/uResolve.x,1.);
+    vec2 q=(st-spot)*aspect;
+    float h=max(.002,1.3*uResolve.y);
+    float radius=length(q);
+    float blade=exp(-abs(q.y)/h-abs(q.x)*5.7);
+    float streak=exp(-abs(q.y)*78.-abs(q.x)*5.1);
+    float glow=exp(-radius*9.5)+3.*exp(-radius*42.);
+    vec2 ghost=(st-.5+.76*(spot-.5))*aspect;
+    float halo=exp(-abs(length(ghost)-.065)*77.);
+    vec3 warm=vec3(1.,.452,.155)*(.71*glow+3.7*blade+.56*streak);
+    return weight*power*(warm+vec3(.039,.071,.104)*halo);
+}
+// @end
 // Sample resolved highlights, including silhouettes, rather than adding
 // a screen-space disc. The bright limb scatters across foreground edges.
 // A reflected, slightly defocused copy supplies a faint internal ghost.
@@ -211,6 +247,9 @@ void main() {
         if(uLens.x>0.)color+=streak(uv)*uLens.x;
 // @if stellar
         if(uStar.w>0. && uLens.x>0.)color+=stellarGlare(uv)*uLens.x;
+// @if satellite
+        if(uStar.w>0. && uLens.x>0.)color+=eclipseGlint(uv)*uLens.x;
+// @end
 // @end
 // @else
         if(uFocus.y>0.01) color=focusBlur(src,dist);

@@ -77,6 +77,12 @@ def publish_comparison(folder,dest,catalog):
         path=dest/"extras"/"dyson-compare.html"
         path.parent.mkdir(exist_ok=True,parents=True)
         page=source.read_text().replace('href="Dyson Sphere.mp4"','href="../#watch/dyson-sphere"')
+        motion=folder/"Motion.mp4"
+        if 'href="Motion.mp4"' in page and motion.is_file():
+            clip=path.parent/"dyson-motion.mp4"
+            if changed(motion,clip):
+                shutil.copy2(motion,clip)
+            page=page.replace('href="Motion.mp4"','href="dyson-motion.mp4?v='+version(clip)+'"')
         path.write_text(page)
         url="extras/"+path.name+"?v="+version(path)
     catalog.setdefault("comparisons",{})["dyson-sphere"]=url

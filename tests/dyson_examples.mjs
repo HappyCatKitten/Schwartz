@@ -101,6 +101,18 @@ function capture(){
         e.reset=true;e.draw(0);
         return picture();
     }
+    const orbit={center:[-48.8,92.67,160.91],radius:13};
+    const eclipse=fixed(options);
+    e.setSatellite(null);
+    const clear=fixed(options);
+    expect(delta(eclipse,clear)>5,"moon failed to occult the photosphere");
+    e.setSatellite(orbit);
+    for(const bad of [{center:[]},{center:[0,0,0],radius:0},{...orbit,radius:Infinity}]){
+        let rejected=false;
+        try{e.setSatellite(bad)}catch(error){rejected=error instanceof RangeError}
+        expect(rejected,"invalid moon state accepted");
+    }
+    expect(delta(eclipse,fixed(options))<.5,"lunar depth changed on restore");
     const star=fixed(options),off=fixed(null);
     expect(delta(star,off)>1,"stellar disable had no effect");
     expect(delta(star,fixed(options))<.5,"stellar restore changed the scene");

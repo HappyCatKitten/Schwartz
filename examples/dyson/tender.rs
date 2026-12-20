@@ -5,13 +5,13 @@ use schwartz::{
     mesh::{Finish, Mesh},
 };
 
-// A worn thermal blanket over a manganese-steel chassis. Most of the
-// visible colour comes from the key light and oxidised hot-end alloys.
-const TILE: Finish = Finish(v(0.555, 0.531, 0.468), 13.);
-const CLAY: Finish = Finish(v(0.339, 0.332, 0.302), 1.);
-const AMBER: Finish = Finish(v(0.53, 0.347, 0.196), 13.);
-const ORANGE: Finish = Finish(v(0.545, 0.224, 0.087), 13.);
-const FRAME: Finish = Finish(v(0.163, 0.176, 0.19), 13.);
+// Off-white thermal ceramic over a manganese-steel chassis. Mark the
+// removable hot-end shields and folding gear with safety orange.
+const TILE: Finish = Finish(v(0.837, 0.806, 0.713), 1.);
+const CLAY: Finish = Finish(v(0.423, 0.427, 0.402), 1.);
+const AMBER: Finish = Finish(v(0.91, 0.478, 0.102), 13.);
+const ORANGE: Finish = Finish(v(0.93, 0.289, 0.066), 13.);
+const FRAME: Finish = Finish(v(0.145, 0.159, 0.174), 13.);
 const INK: Finish = Finish(v(0.073, 0.078, 0.082), 5.);
 const STEEL: Finish = Finish(v(0.388, 0.395, 0.405), 2.);
 const SILVER: Finish = Finish(v(0.743, 0.733, 0.709), 11.);
@@ -442,44 +442,35 @@ fn service_bay(m: &mut Mesh, high: bool) {
     case(m, v(0., -0.004, 1.679), v(0.464, 0.308, 0.027), TILE);
     m.cuboid(v(0., 0.192, 1.686), v(0.395, 0.045, 0.009), FRAME);
     m.cuboid(v(0., 0.192, 1.694), v(0.154, 0.011, 0.007), ICE);
-    // Two sliding leaves, a recessed lock rail and a plate carrying
-    // individual engraved lines. The larger lock lugs mark the parting line.
+    // Vessel 07. Cut each stencil into planar strokes over one sliding
+    // door so that the parting line always falls between the digits.
     for sign in [-1., 1.] {
-        let x = 0.11 * sign;
-        case(
-            m,
-            v(x, 0., 1.696),
-            v(0.211, 0.27, 0.026),
-            if sign > 0. { STEEL } else { CLAY },
-        );
-        m.cuboid(v(x, 0.046, 1.713), v(0.166, 0.109, 0.014), FRAME);
-        for i in 0..5 {
-            m.block(
-                v(x, 0.008 + 0.019 * i as f32, 1.722),
-                v(0.125, 0.009, 0.016),
-                Quat::axis(X, 0.38),
-                if i == 0 { CU } else { STEEL },
-            );
-        }
-        m.cuboid(v(x, -0.072, 1.713), v(0.141, 0.062, 0.01), TILE);
-        for i in 0..3 {
-            let d = 0.021 * i as f32;
-            m.cuboid(
-                v(x - d * 0.5, -0.058 - 0.017 * i as f32, 1.72),
-                v(0.107 - d, 0.007, 0.005),
+        let x = 0.122 * sign;
+        case(m, v(x, 0., 1.697), v(0.233, 0.303, 0.029), TILE);
+        let ink = |dx, y| v(x + dx, y, 1.715);
+        let stroke = |m: &mut Mesh, x0, x1, y0, y1| {
+            m.panel([ink(x0, y0), ink(x1, y0), ink(x1, y1), ink(x0, y1)], INK);
+        };
+        stroke(m, -0.071, 0.071, 0.067, 0.104);
+        if sign < 0. {
+            stroke(m, -0.071, -0.029, -0.065, 0.067);
+            stroke(m, 0.029, 0.071, -0.065, 0.067);
+            stroke(m, -0.071, 0.071, -0.102, -0.065);
+        } else {
+            m.panel(
+                [
+                    ink(-0.049, -0.102),
+                    ink(-0.004, -0.102),
+                    ink(0.071, 0.067),
+                    ink(0.026, 0.067),
+                ],
                 INK,
             );
         }
-        m.cuboid(
-            v(sign * 0.187, -0.07, 1.716),
-            v(0.012, 0.076, 0.009),
-            ORANGE,
-        );
-    }
-    m.cuboid(v(0., 0., 1.709), v(0.042, 0.264, 0.023), INK);
-    for y in [-0.099, 0., 0.099] {
-        m.cuboid(v(0., y, 1.725), v(0.078, 0.031, 0.024), BRONZE);
-        m.rod(v(0., y, 1.73), v(0., y, 1.744), 0.012, 6, SILVER);
+        for y in [-0.105, 0.105] {
+            let p = v(0.217 * sign, y, 1.71);
+            m.rod(p, p + Z * 0.008, 0.009, 6, STEEL);
+        }
     }
     m.cuboid(v(0., -0.218, 1.678), v(0.425, 0.058, 0.014), FRAME);
     for j in -2..=2 {
@@ -1042,78 +1033,162 @@ fn drive(m: &mut Mesh, high: bool) {
     m.rod(-Z * 0.939, -Z * 0.953, 0.101, 24, FIELD);
     m.rod(-Z * 0.951, -Z * 0.965, 0.072, 20, STEEL);
     m.rod(-Z * 0.963, -Z * 0.967, 0.032, 12, NAV);
+    nozzle_shields(m);
     stabiliser(m, true);
 }
 
-// The swept roof coolers are canted outward. Their dark strips carry the
-// heat exchanger behind the ivory protective leading edge.
+// Eight removable nozzle petals over the thermal liner. The cutbacks
+// expose the thrust ring, ram and locking jaw between adjacent shields.
+fn nozzle_shields(m: &mut Mesh) {
+    for k in 0..8 {
+        let q = Quat::axis(Z, (k as f32 + 0.5) * TAU / 8.);
+        let at = |r, y, z| q.rotate(v(r, y, z));
+        let start = m.verts.len();
+        // Width runs tangentially in this frame, depth radially. The
+        // narrow outboard corner keeps clearance at the aft cradle.
+        shell(
+            m,
+            ZERO,
+            &[
+                [1.681, 0.107, 0.45, 0.526, 0.022],
+                [1.736, 0.15, 0.454, 0.582, 0.039],
+                [1.937, 0.137, 0.478, 0.557, 0.027],
+                [2.043, 0.103, 0.481, 0.524, 0.015],
+            ],
+            if k % 4 == 2 { ORANGE } else { TILE },
+        );
+        // (tangent, radius, axis) is right-handed with tangent along -Y.
+        for vertex in &mut m.verts[start..] {
+            let rotate = |v: V3| at(v.y, -v.x, v.z);
+            vertex.p = rotate(vertex.p);
+            vertex.n = rotate(vertex.n);
+        }
+        let lock = Quat::axis(Y, -0.126);
+        m.block(at(0.571, 0., 1.836), v(0.013, 0.098, 0.147), q * lock, INK);
+        m.block(
+            at(0.579, 0., 1.821),
+            v(0.011, 0.047, 0.084),
+            q * lock,
+            STEEL,
+        );
+        m.block(
+            at(0.547, 0., 1.979),
+            v(0.013, 0.187, 0.044),
+            q * Quat::axis(Y, -0.305),
+            FRAME,
+        );
+        let hinge = Quat::axis(Z, k as f32 * TAU / 8.);
+        let p = |r, z| hinge.rotate(v(r, 0., z));
+        let piston = p(0.558, 1.72);
+        let jaw = p(0.511, 2.033);
+        m.block(p(0.499, 1.725), v(0.182, 0.082, 0.079), hinge, BRONZE);
+        m.tube(
+            piston,
+            piston.lerp(jaw, 0.51),
+            0.043,
+            0.036,
+            8,
+            false,
+            FRAME,
+        );
+        m.rod(piston.lerp(jaw, 0.48), jaw, 0.022, 8, SILVER);
+        m.block(jaw, v(0.074, 0.071, 0.064), hinge, CU);
+    }
+}
+
+// The ridge follows the wake. Canted outward, these fold-up radiators keep
+// their cooling faces clear of the plume and the centreline telemetry mast.
 fn stabiliser(m: &mut Mesh, high: bool) {
-    let p = |x: f32, y: f32, z: f32| v(x + 0.37 * y, y, z);
-    let at = |x| {
+    let p = |x: f32, y: f32, z: f32| v(x + 0.532 * y - 0.057, y, z);
+    // The thin upper blade trails a thicker, armoured pivot. The visible
+    // rear spar is a separate orange heat shield.
+    let taper = |y| 0.112 - 0.058 * (y - 0.339);
+    let section = |s: f32| {
         [
-            p(x, 0.348, 0.156),
-            p(x, 0.905, 0.815),
-            p(x, 0.961, 1.338),
-            p(x, 0.863, 1.481),
-            p(x, 0.374, 1.556),
+            p(s * taper(0.339), 0.339, 0.044),
+            p(s * taper(1.311), 1.311, 1.17),
+            p(s * taper(1.413), 1.413, 1.593),
+            p(s * taper(1.307), 1.307, 1.721),
+            p(s * taper(0.339), 0.339, 1.517),
         ]
     };
-    let a = at(-0.048);
-    let b = at(0.048);
+    let a = section(-1.);
+    let b = section(1.);
     for j in 0..5 {
         let k = (j + 1) % 5;
-        m.panel([a[j], a[k], b[k], b[j]], if j == 1 { AMBER } else { TILE });
+        let f = [TILE, ORANGE, ORANGE, FRAME, INK][j];
+        m.panel([a[j], a[k], b[k], b[j]], f);
     }
-    for (mut path, s) in [(a, -1.), (b, 1.)] {
-        if s < 0. {
+    for (mut path, sign) in [(a, -1.), (b, 1.)] {
+        if sign < 0. {
             path.reverse();
         }
         let k = m.verts.len() as u32;
         for q in path {
-            m.vertex(q, v(s, -0.37 * s, 0.).norm(), [q.z, q.y], TILE);
+            m.vertex(
+                q,
+                v(sign, 0.058 - 0.532 * sign, 0.).norm(),
+                [q.z, q.y],
+                TILE,
+            );
         }
         for j in 1..4 {
             m.tri(k, k + j, k + j + 1);
         }
-    }
-    if high {
-        // Conductive cap and a grab point at the base of each radiator.
-        m.rod(p(0., 0.539, 0.641), p(0., 0.918, 0.853), 0.024, 6, CLAY);
-        for sign in [-1., 1.] {
-            let x = 0.05 * sign;
-            let mut plate = [
-                p(x, 0.528, 0.502),
-                p(x, 0.842, 0.898),
-                p(x, 0.88, 1.322),
-                p(x, 0.527, 1.43),
-            ];
-            if sign < 0. {
-                plate.reverse();
-            }
-            m.panel(plate, FRAME);
-            for j in 0..7 {
-                let y = 0.562 + j as f32 * 0.041;
-                let x = 0.054 * sign;
+        // The taper below is shared by the heat exchanger and its ceramic border.
+        let face = |y: f32, z, offset| p(sign * (taper(y) + offset), y, z);
+        let mut vent = [
+            face(0.543, 0.463, 0.009),
+            face(1.122, 1.182, 0.009),
+            face(1.122, 1.467, 0.009),
+            face(0.543, 1.37, 0.009),
+        ];
+        if sign < 0. {
+            vent.reverse();
+        }
+        m.panel(vent, INK);
+        if high {
+            // Angled copper vanes are backed by a dark heat sink.
+            for j in 0..9 {
+                let t = (j as f32 + 0.5) / 9.;
+                let y = 0.543 + 0.579 * t;
                 m.tube(
-                    p(x, y, 0.58 + j as f32 * 0.055),
-                    p(x, y, 1.383 - j as f32 * 0.011),
-                    0.011,
-                    0.011,
-                    4,
+                    face(y, 0.505 + t * 0.718, 0.026),
+                    face(y, 1.337 + t * 0.097, 0.026),
+                    0.017,
+                    0.017,
+                    5,
                     false,
-                    if j % 2 == 0 { STEEL } else { CU },
+                    if j % 4 == 0 { CU } else { STEEL },
                 );
             }
+            let mut flash = [
+                face(1.176, 1.091, 0.008),
+                face(1.29, 1.216, 0.008),
+                face(1.29, 1.63, 0.008),
+                face(1.176, 1.603, 0.008),
+            ];
+            if sign < 0. {
+                flash.reverse();
+            }
+            m.panel(flash, ORANGE);
+        }
+    }
+    let lower = p(0., 0.56, 1.573);
+    let upper = p(0., 1.303, 1.73);
+    m.tube(lower, upper, 0.076, 0.048, 6, true, ORANGE);
+    if high {
+        for t in [0.18, 0.27, 0.83] {
             m.rod(
-                p(0.054 * sign, 0.88, 0.908),
-                p(0.054 * sign, 0.921, 1.32),
-                0.012,
-                5,
-                SILVER,
+                lower.lerp(upper, t),
+                lower.lerp(upper, t + 0.052),
+                0.076,
+                8,
+                FRAME,
             );
         }
-        m.rod(p(0., 0.927, 1.288), p(0., 0.921, 1.366), 0.056, 8, FRAME);
-        m.rod(p(0., 0.927, 1.36), p(0., 0.921, 1.391), 0.036, 8, NAV);
+        m.rod(p(0., 1.353, 1.605), p(0., 1.353, 1.727), 0.067, 8, FRAME);
+        m.rod(p(0., 1.353, 1.727), p(0., 1.353, 1.753), 0.041, 8, NAV);
     }
 }
 
@@ -1144,19 +1219,37 @@ fn radiator(m: &mut Mesh, high: bool) {
     m.block(at(0.211, 0., 0.706), v(0.051, 0.087, 1.279), q, BRONZE);
     m.block(at(0.896, 0., 0.717), v(0.044, 0.068, 1.285), q, STEEL);
     if high {
-        for j in 0..21 {
-            let z = 0.128 + j as f32 * 0.058;
+        // Three independent shutter banks protect the heat pump. Broad
+        // tie bars distribute loads along the root and tip of each bank.
+        for (z, depth, f) in [
+            (0.136, 0.067, TILE),
+            (0.52, 0.047, STEEL),
+            (0.87, 0.047, STEEL),
+            (1.256, 0.094, TILE),
+        ] {
+            m.block(at(0.553, 0., z), v(0.66, 0.095, depth), q, f);
+            if z > 1. {
+                m.block(at(0.552, 0.051, z), v(0.298, 0.008, 0.053), q, ORANGE);
+            }
+        }
+        for j in 0..15 {
+            let z = 0.205 + (j / 5) as f32 * 0.349 + (j % 5) as f32 * 0.058;
             m.block(
                 at(0.553, 0., z),
                 v(0.661, 0.041, 0.046),
                 q * Quat::axis(X, 0.65),
-                if j % 7 == 3 { CU } else { FRAME },
+                if j % 5 == 0 { BRONZE } else { FRAME },
             );
             // Narrow conductive leading edges catch the incident key.
-            m.block(at(0.556, 0.032, z), v(0.662, 0.008, 0.012), q, SILVER);
+            m.block(at(0.556, 0.032, z), v(0.662, 0.008, 0.012), q, STEEL);
         }
         for r in [0.316, 0.564, 0.795] {
-            m.block(at(r, 0., 0.698), v(0.017, 0.089, 1.267), q, CLAY);
+            m.block(
+                at(r, 0., 0.698),
+                v(0.027, 0.106, 1.267),
+                q,
+                if r > 0.7 { ORANGE } else { CLAY },
+            );
         }
         for (y, r, f) in [(0.081, 0.022, CU), (-0.063, 0.017, STEEL)] {
             pipe(
@@ -1195,7 +1288,7 @@ fn radiator(m: &mut Mesh, high: bool) {
         CLAY,
     );
     for side in [-1., 1.] {
-        let p = center + v(0., 0.039 * side, 1.686);
+        let p = center + v(0., 0.041 * side, 1.726);
         m.tube(p, p + Z * 0.114, 0.027, 0.039, 8, true, FRAME);
         m.rod(
             p + Z * 0.112,
@@ -1239,15 +1332,91 @@ fn radiator(m: &mut Mesh, high: bool) {
         let tip = center + v(0., 0., -0.408);
         m.tube(tip, tip - Z * 0.439, 0.016, 0.005, 6, true, SILVER);
         m.rod(tip, tip - Z * 0.091, 0.029, 8, FRAME);
-        let gear = center + v(0., -0.155, 1.143);
-        m.tube(
-            gear,
-            gear + v(0., -0.27, 0.352),
-            0.032,
-            0.012,
-            6,
-            true,
-            STEEL,
+        // A weighted, sprung landing foot folds against the steering pod.
+        // Leave an open triangle between the hydraulic ram and trailing strut.
+        let foot = center + v(0., -0.24, 1.51);
+        let gear = center + v(0., -0.157, 1.165);
+        m.tube(gear, gear.lerp(foot, 0.53), 0.048, 0.042, 8, true, FRAME);
+        m.tube(gear.lerp(foot, 0.53), foot, 0.025, 0.022, 8, false, SILVER);
+        m.rod(
+            gear.lerp(foot, 0.32),
+            gear.lerp(foot, 0.43),
+            0.048,
+            8,
+            ORANGE,
         );
+        m.tube(
+            center + v(0., -0.133, 1.563),
+            foot,
+            0.033,
+            0.024,
+            6,
+            false,
+            BRONZE,
+        );
+        m.rod(foot - X * 0.057, foot + X * 0.057, 0.037, 8, STEEL);
+        case(m, foot - Y * 0.046, v(0.152, 0.048, 0.312), FRAME);
+        case(m, foot - Y * 0.073, v(0.141, 0.018, 0.286), INK);
+        // An exchangeable outer fairing protects the cold-gas plumbing.
+        shell(
+            m,
+            center,
+            &[
+                [1.357, 0.116, -0.146, 0.134, 0.053],
+                [1.386, 0.129, -0.155, 0.143, 0.057],
+                [1.514, 0.118, -0.136, 0.129, 0.048],
+                [1.542, 0.105, -0.131, 0.114, 0.042],
+            ],
+            ORANGE,
+        );
+        shell(
+            m,
+            center,
+            &[
+                [1.553, 0.103, -0.122, 0.119, 0.041],
+                [1.588, 0.106, -0.123, 0.12, 0.043],
+                [1.698, 0.082, -0.107, 0.108, 0.035],
+                [1.715, 0.069, -0.101, 0.099, 0.035],
+            ],
+            TILE,
+        );
+        case(m, center + Z * 1.718, v(0.091, 0.173, 0.017), INK);
+        // Diagonal warning marks on the clamshell sit on a sloped face.
+        for i in 0..3 {
+            let at = |x, y| {
+                let z = 1.414 + i as f32 * 0.032 + x + y * 0.142;
+                center + v(0.131 - (z - 1.386) * 0.086, y, z)
+            };
+            m.panel(
+                [
+                    at(0., -0.065),
+                    at(0., 0.062),
+                    at(0.016, 0.062),
+                    at(0.016, -0.065),
+                ],
+                FRAME,
+            );
+        }
+    }
+}
+
+#[test]
+fn both_tender_meshes_fit_the_flight_rig() {
+    // film.js places both plume origins at the centre of the bell lips.
+    // Keep an open throat there and respect the wingtip clearance.
+    for detail in 0..=1 {
+        let m = tender(detail);
+        assert!(m.verts.iter().all(|v| v.p.x.abs() < 2.62));
+        for s in [-1., 1.] {
+            let origin = v(s * 1.12, -0.074, 2.15);
+            let throat = m
+                .verts
+                .iter()
+                .map(|v| v.p - origin)
+                .filter(|p| p.z >= -0.005)
+                .map(|p| p.x.hypot(p.y))
+                .fold(f32::INFINITY, f32::min);
+            assert!((0.35..0.42).contains(&throat), "bell radius {throat}");
+        }
     }
 }
