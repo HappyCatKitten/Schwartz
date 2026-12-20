@@ -44,7 +44,7 @@ const worker=(async function run(w,rate,root){
         }
         const f=window.film,e=f?.e;
         const canvas=e?.canvas??f?.canvas,gl=e?.device?.gl??f?.gl;
-        if(!canvas||!gl||!f.draw||!f.renderAudio)throw Error("Missing film capture interface");
+        if(!canvas||(!gl&&e?.backend!=="webgpu")||!f.draw||!f.renderAudio)throw Error("Missing film capture interface");
         const {duration,step=duration,aspect=32/15}=f;
         const total=Math.round(duration*rate);
         async function prepare(){
@@ -71,7 +71,13 @@ const worker=(async function run(w,rate,root){
             sink.onerror=sink.onclose=()=>reject(Error("Frame stream disconnected"));
         });
         await ready("onopen");
-        const pixels=new Uint8Array(w*h*4),samples=[];
+        const samples=[];
+        let pixels;
+        // The encoder expects bottom-up RGBA. Flip WebGPU canvas copies here
+        // to use the same FFmpeg graph and the same per-frame backpressure.
+        const readback=gl?null:new OffscreenCanvas(w,h).getContext("2d",{willReadFrequently:true});
+        if(gl)pixels=new Uint8Array(w*h*4);
+        else readback.setTransform(1,0,0,-1,0,h);
         let last=-1;
         for(let i=0;i<total;i++){
             const shot=Math.floor((i/rate+1e-8)/step),cut=shot!==last;
@@ -80,9 +86,16 @@ const worker=(async function run(w,rate,root){
             // After a cut, fill temporal history with subpixel samples
             // of the exact same instant. This never advances the clock.
             if(cut)for(let k=0;k<8;k++)f.draw(0);
-            if(gl.drawingBufferWidth!==w||gl.drawingBufferHeight!==h)throw Error("Unexpected canvas size");
-            gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
-            if(gl.getError()!==0||gl.isContextLost())throw Error("Readback failed at "+i);
+            if(canvas.width!==w||canvas.height!==h)throw Error("Unexpected canvas size");
+            if(gl){
+                if(gl.drawingBufferWidth!==w||gl.drawingBufferHeight!==h)throw Error("Unexpected framebuffer size");
+                gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+                if(gl.getError()!==0||gl.isContextLost())throw Error("Readback failed at "+i);
+            }else{
+                readback.drawImage(canvas,0,0);
+                pixels=readback.getImageData(0,0,w,h).data;
+                if(e.device.error)throw e.device.error;
+            }
             if(i%rate===0)samples.push([i,f.time??i/rate,e?.stats?.[1],e?.stats?.[2],e?.stats?.[3]]);
             // Wait until FFmpeg accepts this frame before reusing the pixel buffer.
             const accepted=ready("onmessage");
@@ -220,7 +233,8 @@ try{
         "--no-default-browser-check","--disable-background-networking","--user-data-dir="+join(root,"profile"),
         "--window-size="+w+","+(Math.round(w*15/64)*2+130)];
     if(process.env.SCHWARTZ_VULKAN)flags.push("--use-angle=vulkan","--enable-features=Vulkan",
-        "--disable-vulkan-surface","--ignore-gpu-blocklist");
+        "--use-vulkan=native","--ignore-gpu-blocklist");
+    if(process.env.SCHWARTZ_WEBGPU)flags.push("--enable-unsafe-webgpu");
     const url="http://127.0.0.1:"+server.address().port+route+"?capture";
     browser=spawn(process.env.CHROME_BIN||"chromium",[...flags,url],{stdio:["ignore","ignore","inherit"]});
     browser.on("error",err);

@@ -44,6 +44,9 @@ fn panorama(ray: vec3f, lod: f32) -> vec3f {
 // @end
 
 fn skyColor(ray: vec3f, lod: f32) -> vec3f {
+// @if landscapes
+    if land[1].x > 0.0 { return landPanorama(ray,lod); }
+// @end
     let mu = saturate(dot(ray, g.sun.xyz));
     let horizon = exp(-3.9 * max(0.0, ray.y));
     var sky = mix(vec3f(0.165, 0.365, 0.68), vec3f(0.84, 0.88, 0.89), horizon);
@@ -60,6 +63,21 @@ fn skyColor(ray: vec3f, lod: f32) -> vec3f {
 }
 
 fn fogColor(ray: vec3f) -> vec3f {
+// @if landscapes
+    // Sample the captured horizon rather than the procedural sky. Preserve
+    // its orientation even where the ray points below the water plane.
+    if land[1].x>0.0 {
+        let horizon = safeUnit(vec3f(ray.x,0.047,ray.z));
+// @if ocean
+        if g.lake.z>2.5 {
+            let alignment = saturate(dot(horizon,g.sun.xyz));
+            let sky = mix(vec3f(0.48,0.68,0.94),vec3f(1.48,1.31,1.14),square(alignment));
+            return mix(sky,min(landPanorama(horizon,5.0),vec3f(2.4)),0.43)*g.air.z;
+        }
+// @end
+        return min(landPanorama(horizon,7.0),vec3f(3.2))*g.air.z;
+    }
+// @end
     let mu = saturate(dot(ray, g.sun.xyz));
     let haze = mix(vec3f(0.455, 0.616, 0.784), vec3f(0.91, 0.884, 0.84), square(mu))
                + g.sunlight.rgb * 0.41 * pow(mu, 13.0);
@@ -229,28 +247,69 @@ fn localLighting(m: Surface, point: vec3f, uv: vec2f) -> vec3f {
     }
     return result;
 }
+// @if surfaces
+fn environment(m: Surface, roughness: f32, metal: f32, point: vec3f, ao: f32, baked: vec4f) -> vec3f {
+// @else
 fn environment(m: Surface, roughness: f32, metal: f32, point: vec3f, ao: f32) -> vec3f {
+// @end
     let up = m.normal.y * 0.5 + 0.5;
     let day = smoothstep(-0.2, 0.18, g.sun.y);
+// @if surfaces
+    var hemisphere = mix(vec3f(0.218, 0.187, 0.15), vec3f(0.51, 0.65, 0.84), up)
+                   * mix(vec3f(0.048, 0.067, 0.135), vec3f(1), day) * skyLight();
+// @if landscapes
+    if land[1].x > 0.0 { hemisphere = skyIrradiance(m.normal)*skyLight(); }
+// @end
+// @else
     let hemisphere = mix(vec3f(0.218, 0.187, 0.15), vec3f(0.51, 0.65, 0.84), up)
                    * mix(vec3f(0.048, 0.067, 0.135), vec3f(1), day) * g.sunlight.w;
+// @end
     var irradiance = hemisphere;
     var reflection = hemisphere;
     if (metal > 0.03 || roughness < 0.54) {
         let ray = reflect(-m.view, m.normal);
         let weight = smoothstep(-0.14 - 0.68 * roughness, 0.04 + 0.44 * roughness, ray.y);
         reflection = mix(vec3f(0.09, 0.097, 0.1) * day, skyColor(ray, 8.2 * roughness), weight)
+// @if surfaces
+                   * skyLight();
+// @else
                    * g.sunlight.w;
+// @end
 // @if radiance
+// @if surfaces
+        if g.radiance.w > 0.0 && baked.a == 0.0 {
+// @else
         if g.radiance.w > 0.0 {
+// @end
             reflection = radianceSpecular(point, m.normal, ray, roughness, reflection);
         }
 // @end
     }
+// @if surfaces
+    if baked.a > 0.0 {
+        irradiance = bakedIrradiance(baked,m.normal,point);
+        reflection *= specularVisibility(baked);
+    }
+// @if radiance
+    else if g.radiance.w > 0.0 { irradiance = radianceDiffuse(point,m.normal,hemisphere); }
+// @end
+// @if canopy
+    var ambient = m.diffuse * irradiance;
+    if baked.a == 0.0 && any(baked.rgb*g.canopy.x > vec3f(0)) {
+        var opposite = hemisphere;
+        if land[1].x > 0.0 { opposite = skyIrradiance(-m.normal)*skyLight(); }
+        ambient += 0.29*baked.rgb*g.canopy.x*opposite;
+    }
+    return ambient * ao +
+// @else
+    return m.diffuse * irradiance * ao +
+// @end
+// @else
 // @if radiance
     if g.radiance.w > 0.0 {irradiance = radianceDiffuse(point, m.normal, hemisphere);}
 // @end
     return m.diffuse * irradiance * ao +
+// @end
         m.energy.spec * reflection * glossyOcclusion(ao, m.nv, roughness);
 }
 
@@ -261,6 +320,19 @@ fn environment(m: Surface, roughness: f32, metal: f32, point: vec3f, ao: f32) ->
     let dist = distance(g.eye.xyz, point);
     let alpha = log2(1.0 + dist) / 13.0;
     let mode = u32(g.debug.x + 0.5);
+// @if stellar
+    // Take derivatives across the unoccluded ray field. Metal silhouettes
+    // must not change the footprint of stars seen between the solar arrays.
+    let starRay = safeUnit(reconstruct(s.uv,0.98)-g.eye.xyz);
+    let beamWidth = length(fwidth(starRay))*0.65;
+    var envelope = vec3f(0);
+    if g.star.w>0.0 && mode==0u {
+        let sky = depth>=0.9999999;
+        let backdrop = stellarSky(vec2f(s.pos.x,g.size.y-s.pos.y),g.eye.xyz,starRay,select(dist,1e15,sky),sky,beamWidth);
+        if backdrop.covered { return vec4f(min(backdrop.light,vec3f(120)),alpha); }
+        envelope = backdrop.light;
+    }
+// @end
     if (depth >= 0.9999999) {
         if (mode != 0u) { return vec4f(vec3f(0.027), alpha); }
         let ray = safeUnit(reconstruct(s.uv, 0.98) - g.eye.xyz);
@@ -275,6 +347,15 @@ fn environment(m: Surface, roughness: f32, metal: f32, point: vec3f, ao: f32) ->
     let n = unpackNormal(packed.rg);
     let roughness = packed.b;
     let metal = packed.a;
+// @if surfaces
+    let baked = textureLoad(irradianceTex,pixel,0);
+    var receiver = n;
+// @if canopy
+    let through = baked.rgb*g.canopy.x;
+    let plant = baked.a == 0.0 && any(through > vec3f(0));
+    if plant && dot(n,g.sun.xyz) < 0.0 { receiver = -n; }
+// @end
+// @end
     switch mode {
         case 1u: { return vec4f(color, alpha); }
         case 2u: { return vec4f(linearize(n * 0.5 + vec3f(0.5)), alpha); }
@@ -289,10 +370,18 @@ fn environment(m: Surface, roughness: f32, metal: f32, point: vec3f, ao: f32) ->
         }
 // @end
         case 5u: { return vec4f(vec3f(1.0 - exp(-dist * 0.023)), alpha); }
+// @if canopy
+        case 6u: { return vec4f(vec3f(shadowVisibility(point, receiver)), alpha); }
+// @else
         case 6u: { return vec4f(vec3f(shadowVisibility(point, n)), alpha); }
+// @end
         case 7u: { return vec4f(roughness, metal, 0.0, alpha); }
 // @if shadow_pages
+// @if canopy
+        case 8u: { return vec4f(pageDebug(point,shadowVisibility(point,receiver)),alpha); }
+// @else
         case 8u: { return vec4f(pageDebug(point,shadowVisibility(point,n)),alpha); }
+// @end
 // @end
         default: {}
     }
@@ -301,11 +390,34 @@ fn environment(m: Surface, roughness: f32, metal: f32, point: vec3f, ao: f32) ->
     let f0 = mix(vec3f(0.04), color, metal);
     let energy = ggxEnergy(f0, roughness, nv);
     let diffuse = color * (1.0 - metal) * (vec3f(1) - energy.spec);
+// @if surfaces
+    var surface = Surface(n, view, diffuse, f0, energy,
+                          square(square(max(0.08, roughness))), nv,
+                          abs(properties.a * 255.0 - 1.0) < 0.5);
+    var vis = shadowVisibility(point, receiver);
+    if baked.a > 0.0 && baked.a < 0.5 { vis = baked.g; }
+// @if canopy
+    if plant { surface.foliage = false; }
+// @end
+    var lit = directLight(surface, g.sun.xyz) * sunlight() * vis;
+// @if canopy
+    if plant { lit += through * sunlight() * (canopySun(n,view)*vis); }
+// @end
+    lit += environment(surface, roughness, metal, point, base.a, baked);
+    // The full night atlas already contains local diffuse lighting.
+    if baked.a > 0.5 { surface.diffuse = vec3f(0); }
+// @else
     let surface = Surface(n, view, diffuse, f0, energy,
                           square(square(max(0.08, roughness))), nv,
                           abs(properties.a * 255.0 - 1.0) < 0.5);
     var lit = directLight(surface, g.sun.xyz) * sunlight() * shadowVisibility(point, n);
     lit += environment(surface, roughness, metal, point, base.a);
+// @end
+// @if stellar
+    if g.star.w>0.0 {
+        lit = collectorLighting(surface,point,roughness,base.a,envelope,shadowVisibility(point,n));
+    }
+// @end
     lit += localLighting(surface, point, s.uv);
     lit += color * (exp2(8.0 * properties.b) - 1.0);
 // @if screen_effects

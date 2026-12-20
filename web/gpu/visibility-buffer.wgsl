@@ -26,14 +26,25 @@ fn pageVertex(page: vec4u, corner: u32, actor: VisibleInstance) -> Vertex {
 struct Identity {
     @invariant @builtin(position) pos: vec4f,
     @location(0) @interpolate(flat) key: vec2u,
+// @if surfaces
+    @location(1) uv: vec2f,
+    @location(2) @interpolate(flat) style: f32,
+// @end
 }
 // Pull indices in the vertex shader. All three invocations know the local
 // triangle number, without requiring the optional primitive-index feature.
 @vertex fn visibilityId(@location(0) page: vec4u, @builtin(vertex_index) corner: u32) -> Identity {
     let v = pageVertex(page,corner,visibleInstances[page.z]);
+// @if surfaces
+    return Identity(project(g.clip,worldPosition(v)), vec2u(page.w, (page.z<<16u) | (corner/3u)),v.uv,v.tint.w);
+// @else
     return Identity(project(g.clip,worldPosition(v)), vec2u(page.w, (page.z<<16u) | (corner/3u)));
+// @end
 }
 @fragment fn visibilityStore(v: Identity) -> @location(0) vec2u {
+// @if surfaces
+    if depthCutout(v.uv,v.style,v.pos.xy,g.size.y,false) {discard;}
+// @end
     return v.key;
 }
 
@@ -75,16 +86,34 @@ fn weights(a: vec2f, b: vec2f, c: vec2f) -> vec3f {
     var v = a;
     v.normal = mat3x3f(a.normal,b.normal,c.normal)*w;
     v.tint = mat3x3f(a.tint,b.tint,c.tint)*w;
-// @if texture_stream
+// @if mesh_uv
     let uv = mat2x2f(b.uv-a.uv,c.uv-a.uv);
     v.uv = a.uv + uv*w.yz;
 // @end
-// @if textures
+// @if mesh_dx
     let world = mat2x3f(b.world-a.world,c.world-a.world);
     v.world = a.world + world*w.yz;
 // @end
+// @if stellar
+    v.local = mat3x3f(a.local,b.local,c.local)*w;
+    let localAxes = mat2x3f(b.local-a.local,c.local-a.local);
+    let localWidth = abs(localAxes*dx.yz) + abs(localAxes*dy.yz);
+// @end
+// @if surfaces
+    if v.style >= 32.0 {
+        v.pos = pos;
+        v.tangent = mat3x4f(a.tangent,b.tangent,c.tangent)*w;
+        let uv1 = mat2x2f(b.tint.xy-a.tint.xy,c.tint.xy-a.tint.xy);
+        let imported = importSurface(v,uv*dx.yz,uv*dy.yz,world*dx.yz,world*dy.yz,uv1*dx.yz,uv1*dy.yz,false);
+        let normals = mat3x3f(a.normal,b.normal,c.normal);
+        return surfaceBuffer(v,imported,normalSpread(normals*dx,normals*dy));
+    }
+// @end
     return shadeMaterial(v,
-// @if texture_stream
+// @if stellar
+        localWidth,
+// @end
+// @if mesh_uv
         uv*dx.yz,uv*dy.yz,
 // @end
 // @if textures

@@ -1,4 +1,4 @@
-// node tests/dyson_examples.mjs <packed HTML or directory> [--hardware]
+// node tests/dyson_examples.mjs <packed HTML or directory> [--hardware] [--webgpu]
 // Playwright only. Load offline, with a small buffer and no video encoding.
 import assert from "node:assert/strict";
 import {resolve} from "node:path";
@@ -11,18 +11,27 @@ const input=process.argv.slice(2).find(arg=>!arg.startsWith("--"));
 if(!input)throw Error("Supply Dyson Sphere.html or its directory.");
 const file=pathToFileURL(resolve(input,/\.html?$/i.test(input)?"":"Dyson Sphere.html"));
 const hardware=process.argv.includes("--hardware");
+const webgpu=process.argv.includes("--webgpu");
 
 function capture(){
     const f=window.film,e=f.e,gl=e.device.gl;
     const expect=(ok,why)=>{if(!ok)throw Error(why+" at "+f.time+" s")};
     const delta=(a,b)=>a.reduce((n,x,i)=>n+Math.abs(x-b[i]),0)/a.length;
     expect(f.duration===32&&f.step===4&&f.aspect===32/15&&typeof f.renderAudio==="function","capture contract");
-    const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,pixels=new Uint8Array(w*h*4);
+    const {width:w,height:h}=e.canvas;
+    const sampler=gl?null:new OffscreenCanvas(w,h).getContext("2d",{willReadFrequently:true});
+    let pixels=new Uint8Array(w*h*4);
     // Compare coarse luminance tiles instead of hashes, so subpixel jitter
     // can't turn eight copies of a single still into eight distinct shots.
     function picture(){
-        gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
-        expect(!gl.getError()&&!gl.isContextLost(),"WebGL frame failed");
+        if(gl){
+            gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+            expect(!gl.getError()&&!gl.isContextLost(),"WebGL frame failed");
+        }else{
+            sampler.drawImage(e.canvas,0,0);
+            pixels=sampler.getImageData(0,0,w,h).data;
+            expect(!e.device.error,"WebGPU frame failed");
+        }
         const bins=new Float32Array(16*6);
         let sum=0,square=0;
         for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i+=4){
@@ -94,13 +103,13 @@ async function live(page){
     // Reduced motion starts paused. Sample within the key handler because
     // the browser discards the drawing buffer after compositing.
     await page.evaluate(()=>{
-        const gl=document.querySelector("canvas").getContext("webgl2");
-        const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,rgba=new Uint8Array(w*h*4);
+        const canvas=document.querySelector("canvas"),{width:w,height:h}=canvas;
+        const sampler=new OffscreenCanvas(w,h).getContext("2d",{willReadFrequently:true});
         window.cuts=[];
         window.addEventListener("keydown",event=>{
             if(!event.code.startsWith("Arrow"))return;
-            gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,rgba);
-            if(gl.getError()||gl.isContextLost())throw Error("WebGL error during live cut");
+            sampler.drawImage(canvas,0,0);
+            const rgba=sampler.getImageData(0,0,w,h).data;
             let sum=0;
             for(let i=0;i<rgba.length;i+=4)sum+=rgba[i]+rgba[i+1]+rgba[i+2];
             window.cuts.push(sum/(3*w*h));
@@ -120,9 +129,11 @@ async function live(page){
 }
 
 const browser=await chromium.launch({executablePath:CHROME_BIN,headless:true,
-    args:hardware?
-        ["--ignore-gpu-blocklist","--enable-gpu","--use-angle=vulkan","--enable-features=Vulkan","--disable-vulkan-surface"]:
-        ["--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
+    args:[...(webgpu?["--enable-unsafe-webgpu"]:[]),...(hardware?
+        ["--ignore-gpu-blocklist","--enable-gpu","--use-angle=vulkan","--enable-features=Vulkan","--use-vulkan=native"]:
+        webgpu?["--use-angle=vulkan","--enable-features=Vulkan","--enable-unsafe-swiftshader",
+            "--use-vulkan=swiftshader","--use-webgpu-adapter=swiftshader"]:
+            ["--use-angle=swiftshader","--enable-unsafe-swiftshader"])]});
 try{
     const viewport=hardware?{width:448,height:210}:{width:256,height:120};
     const page=await browser.newPage({offline:true,viewport,reducedMotion:"reduce"});
@@ -134,10 +145,14 @@ try{
             !(r.isNavigationRequest()&&r.url().split("?")[0]===file.href))errors.push(r.url());
     });
     for(const mode of ["?capture",""]){
-        await page.goto(file.href+mode);
+        const backend=webgpu?"webgpu":"webgl2";
+        await page.goto(file.href+(mode?mode+"&":"?")+"backend="+backend);
         await page.waitForFunction(()=>!document.querySelector("#wait")||document.querySelector("#wait").dataset.failed);
         assert.deepEqual(errors,[]);
-        if(mode)console.log("Dyson Sphere",await page.evaluate(capture));
+        if(mode){
+            assert.equal(await page.evaluate(()=>film.e.backend??"webgl2"),backend);
+            console.log("Dyson Sphere",await page.evaluate(capture));
+        }
         else await live(page);
         assert.deepEqual(errors,[]);
     }

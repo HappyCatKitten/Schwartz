@@ -109,7 +109,9 @@ def check_plans(path):
     equal(plan(["--modules", "webgpu,reflection_maps"], {"webgpu", "reflection_maps"})["webgpu_unsupported"],
           ["reflection_maps"], "WebGPU fallback for reflection maps")
     equal(plan(["--modules", "webgpu,canopy,aerial"], {"webgpu", "canopy", "aerial"})["webgpu_unsupported"],
-          ["aerial", "canopy", "landscapes", "surfaces", "volumetrics"], "WebGPU fallback for canopy and aerial")
+          ["aerial", "volumetrics"], "WebGPU fallback for aerial")
+    materials = {"webgpu", "stellar", "canopy", "instancing"}
+    equal(plan(["--modules", ",".join(sorted(materials))], materials)["webgpu_unsupported"], [], "WebGPU materials")
     equal(plan(["--modules", ""], set())["modules"], sorted(BASE), "Bare renderer")
     game = plan(["--game", path / "game.toml"], {"gameplay"}, {"levels"})
     equal(game["modules"], sorted(BASE | {"physics", "gameplay", "levels"}), "Lean game")
@@ -319,6 +321,9 @@ def check_packages(path, args):
         "webgpu-cards": "webgpu,surface_cache",
         "webgpu-exposure": "webgpu,exposure",
         "webgpu-cinematic": "webgpu,cinematic,exposure,shadows,reflections,indirect",
+        "webgpu-stellar": "webgpu,stellar,shadows,cinematic,reflections,indirect",
+        "webgpu-surfaces": "webgpu,surfaces",
+        "webgpu-landscape": "visibility_buffer,landscapes,instancing,canopy,shadow_pages,reflections,surface_cache",
         "webgpu-cache": "webgpu,surface_cache,reflections,upscale,visibility_buffer,shadow_pages,texture_stream",
         "webgpu-shading": "webgpu,upscale,shadow_pages,indirect,reflections,radiance,texture_stream",
         "jobs": "jobs",

@@ -165,7 +165,7 @@ Schwartz.prototype.setIllumination = function(tints=null) {
     this.reset=true;
 };
 
-// WebGL 2 texture staging. Validate the entire table in Rust before doing
+// Surface staging. Validate the entire table in Rust before doing
 // any asynchronous I/O. Swap all arrays together so a failed load remains
 // recoverable, including during an interactive change of scene.
 Schwartz.prototype.mountSurfaces = async function(pack, read, progress) {
@@ -174,8 +174,13 @@ Schwartz.prototype.mountSurfaces = async function(pack, read, progress) {
     const {device,api}=this, gl=device.gl;
     const {layers, materials, instances=[], decals=[], images=[], lightmaps=[]}=pack;
     const sources=["a","b","c"].map(key=>layers.map(layer=>layer[key])).concat([images,lightmaps]);
+    const maxLayers=
+// @if wgsl
+        device.surfaces?device.gpu.limits.maxTextureArrayLayers:
+// @end
+        gl.getParameter(gl.MAX_ARRAY_TEXTURE_LAYERS);
     if (pack.version!==1 || typeof read!=="function" ||
-        sources.some(files=>files.length>Math.min(256,gl.getParameter(gl.MAX_ARRAY_TEXTURE_LAYERS))) ||
+        sources.some(files=>files.length>Math.min(256,maxLayers)) ||
         !materials.length || materials.length>1024 || instances.length>60000 || decals.length>4096)
         throw new Error("Unsupported surface set.");
     const data=[materials.length,instances.length,decals.length,layers.length,images.length,
@@ -219,6 +224,21 @@ Schwartz.prototype.mountSurfaces = async function(pack, read, progress) {
         if(!land.every(Number.isFinite))throw new Error("Invalid environment.");
     }
     sources.push([],environment?[pack.auxiliary[0]]:[],environment?[pack.auxiliary[1]]:[]);
+// @end
+// @if wgsl
+    if(device.surfaces){
+        this.loadingSurfaces=true;
+        try {
+            // Scene edits during image decoding may reuse the Wasm buffer.
+            await device.surfaces.mount(this,pack,sources,this.buffer(floats).slice(),read,progress,
+// @if landscapes
+                land,
+// @end
+            );
+            this.reset=true;
+        }finally{this.loadingSurfaces=false;}
+        return;
+    }
 // @end
     const temp=[], target=gl.TEXTURE_2D_ARRAY;
     const maxSize=gl.getParameter(gl.MAX_TEXTURE_SIZE);

@@ -23,7 +23,7 @@ The [Rust level builder](../dyson.rs) constructs a cutaway model in one coordina
 
 ## The stellar module
 
-`stellar` is optional. It adds a world-space light and sky to the GLSL renderer. Builds without the module leave its shaders, uniforms and SDK method out. The WebGPU host falls back to WebGL 2 when this module is selected.
+`stellar` is optional. It adds a world-space light and sky to both the WebGL 2 and WebGPU renderers. Builds without the module leave its shaders, uniforms and SDK method out. A dual build tries a hardware WebGPU adapter on a secure origin and keeps WebGL 2 available. Use `?backend=webgl2` or `?backend=webgpu` to require a specific backend while testing.
 
 ```js
 engine.setStellar({
@@ -47,7 +47,7 @@ From the repository root, with Rust, the `wasm32-unknown-unknown` target and Pyt
 ```sh
 mkdir -p dist/dyson
 cargo run --release --example dyson --features levels -- dist/dyson/array.scw
-python3 build.py --compact --modules stellar,shadows,cinematic,reflections,indirect \
+python3 build.py --compact --modules webgpu,stellar,shadows,cinematic,reflections,indirect \
   --level dist/dyson/array.scw --sdk-only --sdk dist/dyson/scene.mjs
 python3 examples/dyson/pack.py dist/dyson/scene.mjs 'dist/dyson/Dyson Sphere.html'
 ```
@@ -68,6 +68,7 @@ cargo test --features stellar --lib
 node tests/dyson_sound.mjs
 # With Playwright and a Chromium browser installed
 node tests/dyson_examples.mjs 'dist/dyson/Dyson Sphere.html' --hardware
+node tests/dyson_examples.mjs 'dist/dyson/Dyson Sphere.html' --hardware --webgpu
 ```
 
 Omit `--hardware` to test with SwiftShader. The browser check visits all eight camera cuts, tests the live controls, changes the receiver output and rejects unexpected network traffic.

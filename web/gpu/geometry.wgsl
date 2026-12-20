@@ -23,11 +23,24 @@ struct Varyings {
     @location(3) @interpolate(flat) style: f32,
     @location(4) @interpolate(flat) tintID: vec4f,
     @location(5) @interpolate(flat) surface: vec4f,
-// @if texture_stream
+// @if mesh_uv
     @location(6) uv: vec2f,
 // @end
+// @if surfaces
+    @location(7) tangent: vec4f,
+// @end
+// @if stellar
+    @location(8) local: vec3f,
+// @end
 }
+// @if surfaces
 fn worldPosition(v: Vertex) -> vec3f {
+    return surfacePlacement(v,false).world;
+}
+fn unbentPosition(v: Vertex) -> vec3f {
+// @else
+fn worldPosition(v: Vertex) -> vec3f {
+// @end
     let p = vec4f(v.position,1);
     var w = vec3f(dot(v.r0,p), dot(v.r1,p), dot(v.r2,p));
     if v.tint.w == -4.0 && g.sky.z > 0.0 {
@@ -49,25 +62,61 @@ fn project(matrix: mat4x4f, p: vec3f) -> vec4f {
     return meshOutput(v);
 }
 fn meshOutput(v: Vertex) -> Varyings {
+// @else
+// @if water
+    return meshOutput(v);
+}
+fn meshOutput(v: Vertex) -> Varyings {
 // @end
+// @end
+// @if surfaces
+    let place = surfacePlacement(v,false);
+    return Varyings(project(g.clip,place.world),place.world,place.normal,v.tint.rgb,v.tint.w,v.tintID,v.surface,
+// @else
     let p = worldPosition(v);
     let cofactors = mat3x3f(cross(v.r1.xyz,v.r2.xyz), cross(v.r2.xyz,v.r0.xyz), cross(v.r0.xyz,v.r1.xyz));
+// @if instancing
+    let parity = select(1.0, -1.0, dot(v.r0.xyz, cofactors[0]) < 0.0);
+    return Varyings(project(g.clip,p),p,safeUnit(v.normal*cofactors)*parity,v.tint.rgb,v.tint.w,v.tintID,v.surface,
+// @else
     return Varyings(project(g.clip,p),p,safeUnit(v.normal*cofactors),v.tint.rgb,v.tint.w,v.tintID,v.surface,
-// @if texture_stream
+// @end
+// @end
+// @if mesh_uv
         v.uv,
+// @end
+// @if surfaces
+        place.tangent,
+// @end
+// @if stellar
+        v.position,
 // @end
     );
 }
 // @if terrain
 @vertex fn ground(v: Vertex) -> Varyings {
     return Varyings(project(g.clip,v.position),v.position,v.normal,v.tint.rgb,-1,vec4f(0),vec4f(0),
-// @if texture_stream
+// @if mesh_uv
         v.uv,
+// @end
+// @if surfaces
+        vec4f(0),
+// @end
+// @if stellar
+        v.position,
 // @end
     );
 }
 // @end
 // @if shadows
+// @if surfaces
+@vertex fn nearDepth(v: Vertex) -> SurfaceDepth {
+    return SurfaceDepth(project(g.shadow0,surfacePlacement(v,true).world),v.uv,v.tint.w,g.debug.w);
+}
+@vertex fn farDepth(v: Vertex) -> SurfaceDepth {
+    return SurfaceDepth(project(g.shadow1,surfacePlacement(v,true).world),v.uv,v.tint.w,g.debug.w);
+}
+// @else
 @vertex fn nearDepth(v: Vertex) -> @builtin(position) vec4f {
     return project(g.shadow0,worldPosition(v));
 }
@@ -75,14 +124,23 @@ fn meshOutput(v: Vertex) -> Varyings {
     return project(g.shadow1,worldPosition(v));
 }
 // @end
+// @end
 
 // @if shadow_pages
 @group(0) @binding(4) var<uniform> pageXY: vec4f;
+// @if surfaces
+@vertex fn pageDepth(v: Vertex) -> SurfaceDepth {
+    let p = g.pageClip * vec4f(surfacePlacement(v,true).world,1);
+    let xy = (p.xy-pageXY.xy-0.5)*(2.0*g.pageParams.x);
+    return SurfaceDepth(vec4f(xy,(p.z+p.w)*0.5,p.w),v.uv,v.tint.w,1.0/g.pageParams.z);
+}
+// @else
 @vertex fn pageDepth(v: Vertex) -> @builtin(position) vec4f {
     let p = g.pageClip * vec4f(worldPosition(v),1);
     let xy = (p.xy-pageXY.xy-0.5)*(2.0*g.pageParams.x);
     return vec4f(xy,(p.z+p.w)*0.5,p.w);
 }
+// @end
 // @end
 
 // @if textures
@@ -125,19 +183,55 @@ struct GBuffer {
     @location(0) base: vec4f,
     @location(1) normalMaterial: vec4f,
     @location(2) metadata: vec4f,
+// @if surfaces
+    @location(3) irradiance: vec4f,
+// @end
 }
 @fragment fn material(v: Varyings) -> GBuffer {
-// @if texture_stream
+// @if water
+    return commonMaterial(v,false);
+}
+@fragment fn mirrorMaterial(v: Varyings) -> GBuffer {
+    return commonMaterial(v,true);
+}
+fn commonMaterial(v: Varyings, mirror: bool) -> GBuffer {
+// @else
+// @if surfaces
+    let mirror = false;
+// @end
+// @end
+// @if mesh_uv
     let stx = dpdx(v.uv);
     let sty = dpdy(v.uv);
 // @end
-// @if textures
+// @if stellar
+    let localWidth = fwidth(v.local);
+// @end
+// @if mesh_dx
     let dx = dpdx(v.world);
     let dy = dpdy(v.world);
 // @end
+// @if surfaces
+    // Take all derivatives before rejecting any alpha-test helper lane.
+    let sample = importSurface(v,stx,sty,dx,dy,dpdx(v.tint.xy),dpdy(v.tint.xy),mirror);
+    let variance = normalSpread(dpdx(sample.n),dpdy(sample.n));
+    let width = fwidth(sample.cover.opacity);
+// @end
+// @if water
+    if mirror && v.world.y<g.lake.x-0.04 {discard;}
+// @end
+// @if surfaces
+    if v.style >= 32.0 {
+        if clippedSurface(sample.cover,width,v.pos.xy,g.size.y,false) { discard; }
+        return surfaceBuffer(v,sample,variance);
+    }
+// @end
 // @if visibility_buffer
     return shadeMaterial(v,
-// @if texture_stream
+// @if stellar
+        localWidth,
+// @end
+// @if mesh_uv
         stx,sty,
 // @end
 // @if textures
@@ -146,7 +240,10 @@ struct GBuffer {
     );
 }
 fn shadeMaterial(v: Varyings,
-// @if texture_stream
+// @if stellar
+    localWidth: vec3f,
+// @end
+// @if mesh_uv
     stx: vec2f, sty: vec2f,
 // @end
 // @if textures
@@ -212,6 +309,12 @@ fn shadeMaterial(v: Varyings,
             default: {}
         }
     }
+// @if stellar
+    if g.star.w>0.0 && v.style>0.0 && v.style<=15.0 {
+        solarFinish(v.style,v.local,localWidth,v.uv,abs(stx)+abs(sty),dot(n,safeUnit(g.eye.xyz-v.world)),
+                    &base,&rough,&metal,&glow,&ao);
+    }
+// @end
     let id = u32(v.tintID.a) & 65535u;
     var materialClass = 0.0;
 // @if terrain
@@ -223,5 +326,10 @@ fn shadeMaterial(v: Varyings,
 // @end
     return GBuffer(vec4f(base,ao),
         vec4f(packNormal(n),clamp(rough,0.045,1.0),metal),
+// @if surfaces
+        vec4f(f32(id & 255u)/255.0,f32(id >> 8u)/255.0,log2(1.0+max(glow,0.0))*0.125,materialClass/255.0),
+        vec4f(0));
+// @else
         vec4f(f32(id & 255u)/255.0,f32(id >> 8u)/255.0,log2(1.0+max(glow,0.0))*0.125,materialClass/255.0));
+// @end
 }

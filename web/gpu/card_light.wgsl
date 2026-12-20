@@ -69,7 +69,11 @@ fn cardShadow(start: vec3f, ray: vec3f, limit: f32) -> f32 {
         irradiance += light.power.rgb * (facing / dist * gain * vis);
     }
     let day = smoothstep(-0.2, 0.18, g.sun.y);
+// @if surfaces
+    let sky = mix(vec3f(0.019, 0.023, 0.042), vec3f(0.26, 0.35, 0.47), day) * skyLight();
+// @else
     let sky = mix(vec3f(0.019, 0.023, 0.042), vec3f(0.26, 0.35, 0.47), day) * g.sunlight.w;
+// @end
     let reflected = (base.rgb * base.rgb) * (irradiance / PI + sky * (0.56 + 0.42 * n.y));
     let emission = (exp2(8.0 * textureLoad(cardEmission, at, 0).rgb) - 1.0) * g.cardLo.w;
     return vec4f(log2(1.0 + min(emission + reflected, vec3f(255))) * 0.125, normal.b);

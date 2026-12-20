@@ -18,6 +18,15 @@ fn screenLight(s: Screen, center: vec4f) -> vec4f {
     if mode == 4u && g.radiance.w > 0.0 { return center; }
 // @end
     let depth = textureLoad(depthTex, vec2i(s.pos.xy), 0);
+// @if stellar
+    if g.star.w>0.0 {
+        let ray = safeUnit(reconstruct(s.uv,0.98)-g.eye.xyz);
+        let entry = starEntry(g.eye.xyz,ray);
+        if entry>0.0 && entry<distance(g.eye.xyz,reconstruct(s.uv,depth)) {
+            return vec4f(center.rgb,log2(1.0+entry)/13.0);
+        }
+    }
+// @end
     if depth >= 0.9999999 { return center; }
     let point = reconstruct(s.uv, depth);
     let dist = distance(point, g.eye.xyz);

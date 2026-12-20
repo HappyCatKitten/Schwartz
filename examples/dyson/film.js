@@ -21,7 +21,9 @@ function gallery(name,data={}){
 }
 function blend(a,b,t){return a.map((v,i)=>v+(b[i]-v)*t)}
 async function launchDyson(){
-    const e=await createEngine(canvas),score=createDysonSound();
+    const requested=new URLSearchParams(location.search).get("backend");
+    const backend=["webgpu","webgl2"].includes(requested)?requested:"auto";
+    const e=await createEngine(canvas,0,{backend}),score=createDysonSound();
     e.quality=3;
     const control=document.querySelector("nav"),button=id=>document.getElementById(id);
     let time=0,last=-1,previous=0,stopped=false,audio=false,idle;

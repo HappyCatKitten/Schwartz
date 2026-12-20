@@ -48,6 +48,9 @@ struct Frame {
 // @if texture_stream
     tiled: vec4f,
 // @end
+// @if surfaces
+    skyTint: vec4f,
+// @end
 // @if exposure
     meter: vec4f,
     adapt: vec4f,
@@ -63,8 +66,36 @@ struct Frame {
     cardLo: vec4f,          // Changed light bounds, emissive multiplier
     cardHi: vec4f,          // Changed light bounds, diagnostic view
 // @end
+// @if stellar
+    star: vec4f,
+    plasma: vec4f,
+    stellarCycle: vec4f,
+// @end
+// @if canopy
+    canopy: vec4f,
+// @end
 }
 @group(0) @binding(0) var<uniform> g: Frame;
+
+// @if surfaces
+fn skyLight() -> vec3f {
+    return mix(vec3f(1),g.skyTint.rgb,g.skyTint.a)*g.sunlight.w;
+}
+fn specularVisibility(baked: vec4f) -> f32 {
+    if baked.a>0.5 {return (baked.a-0.5)*2.0;}
+    return clamp(0.035+0.26*baked.a+1.15*baked.r,0.045,1.0);
+}
+// @else
+fn skyLight() -> vec3f { return vec3f(g.sunlight.w); }
+// @end
+
+// @if stellar
+fn solarHash(p: vec2f) -> f32 {
+    var u = fract(p.xyx*vec3f(0.1031,0.1030,0.0973));
+    u += dot(u,u.yzx+33.33);
+    return fract((u.x+u.y)*u.z);
+}
+// @end
 
 // @if exposure
 fn decodeExposure(v: vec2f) -> f32 {

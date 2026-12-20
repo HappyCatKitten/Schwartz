@@ -25,7 +25,11 @@ class VisibilityBuffer {
         pipeline("visibilityMaterial",{
             vertex:{module,entryPoint:"fullScreen"},
             fragment:{module,entryPoint:"visibilityMaterial",
+// @if surfaces
+                targets:Array.from({length:4},()=>({format:"rgba8unorm"}))},
+// @else
                 targets:Array.from({length:3},()=>({format:"rgba8unorm"}))},
+// @end
             depthStencil:{format:"depth24plus",depthWriteEnabled:false,depthCompare:"always"}
         });
 // @if micro_raster

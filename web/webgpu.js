@@ -49,6 +49,9 @@ class WebGpuDevice {
         this.error=null;
         this.disposed=false;
         this.frames=0;
+// @if surfaces
+        this.surfaces=new GpuSurfaces(this);
+// @end
         this.imports={};
         for(const name of ["program","mesh","release","target","submit","pass","draws","finish"])
             this.imports[name]=this[name].bind(this);
@@ -124,10 +127,18 @@ class WebGpuDevice {
             const module=src.geometry;
             const descriptor={vertex:{module,entryPoint,buffers},
                 depthStencil:{format:"depth24plus",depthWriteEnabled:true,depthCompare:"less"}};
+// @if surfaces
+            descriptor.fragment=depthOnly?{module,entryPoint:"surfaceShadow",targets:[]}:
+                {module,entryPoint:"material",targets:Array.from({length:4},()=>({format:"rgba8unorm"}))};
+// @else
             if(!depthOnly)descriptor.fragment={module,entryPoint:"material",
                 targets:Array.from({length:3},()=>({format:"rgba8unorm"}))};
+// @end
             pipeline(entryPoint,descriptor);
         };
+// @if surfaces
+        work.push(this.surfaces.prepare(src));
+// @end
         geometry("mesh",false);
 // @if terrain
         geometry("ground",false);
@@ -185,6 +196,9 @@ class WebGpuDevice {
 // @if gpu_geometry
         // Same position code and depth precision as the opaque material pass.
         pipeline("earlyGeometry",{vertex:{module:src.geometry,entryPoint:"mesh",buffers},
+// @if surfaces
+            fragment:{module:src.geometry,entryPoint:"surfaceEarly",targets:[]},
+// @end
             depthStencil:{format:"depth24plus",depthWriteEnabled:true,depthCompare:"less"}});
         work.push(this.geometryJobs.prepare(src["geometry-jobs"]));
 // @end
@@ -226,11 +240,23 @@ class WebGpuDevice {
         // Pinned roots use the normal custom mesh slots 1 + 3*(100..355).
         // Other streamed slots start at virtual_geometry::BASE. Catalog
         // bounds don't include the exceptional wind vertex displacement.
-        const page=id>=2048||(id>=301&&id<=1066&&(id-301)%3===0);
+        const page=id>=2048||(id>=301&&id<=1066&&(id-301)%3===0)
+// @if instancing
+            // Detail sets pin their base in slot(custom,2).
+            ||(id>=303&&id<=1068&&(id-303)%3===0)
+// @end
+            ;
         if(page){
             const data=new Float32Array(this.memory.buffer,vertices,bytes/4);
             m.deformed=false;
-            for(let i=11;i<data.length;i+=12)if(data[i]===-4){m.deformed=true;break;}
+            for(let i=11;i<data.length;i+=12){
+                if(data[i]===-4){m.deformed=true;break;}
+// @if landscapes
+                // Wind weights and cable widths can move a vertex beyond
+                // the static cluster bound. Keep it out of depth rejection.
+                if(data[i]>=32&&(data[i-2]>0||data[i-3]>0)){m.deformed=true;break;}
+// @end
+            }
 // @if visibility_buffer
             m.vertexBytes=bytes;
             m.indexBytes=count*4;
@@ -324,6 +350,9 @@ class WebGpuDevice {
 // @if visibility_buffer
                     (slot===6||slot===7?GPUTextureUsage.COPY_SRC:0)|
 // @end
+// @if surfaces
+                    (slot===39||slot===40?GPUTextureUsage.COPY_SRC:0)|
+// @end
 // @if exposure
                     (slot===46?GPUTextureUsage.COPY_SRC:0)|
                     (slot===47||slot===48?GPUTextureUsage.COPY_SRC|GPUTextureUsage.STORAGE_BINDING:0)|
@@ -339,6 +368,9 @@ class WebGpuDevice {
         };
         if(format===3){
             for(const slot of [6,7,8])t.colors.push(storage(slot,"rgba8unorm"));
+// @if surfaces
+            t.colors.push(storage(39,"rgba8unorm"));
+// @end
             t.depth=storage(9,"depth24plus");
         }else if(format===2)t.depth=storage(id,"depth24plus");
 // @if surface_cache
@@ -437,18 +469,24 @@ class WebGpuDevice {
                 break;
 // @end
             case "resolve":
-                frame();source(11);
+                frame();bind(13,view(11));
+// @if resolve_filter
+                bind(14,this.linear);
+// @end
 // @if screen_effects
-                bind(1,view(6));bind(2,view(7));bind(4,view(9));
+                bind(4,view(9));
+// @if screen_materials
+                bind(1,view(6));bind(2,view(7));
+// @end
 // @if indirect
                 bind(15,view(10));
+// @end
+// @if resolve_sky
+                bind(9,view(2));bind(10,this.sky);
 // @end
 // @if reflections
 // @if surface_cache
                 bind(58,view(58));
-// @end
-// @if skies
-                bind(9,view(2));bind(10,this.sky);
 // @end
 // @if radiance
                 bind(11,view(26));
@@ -509,6 +547,9 @@ class WebGpuDevice {
 // @end
             default:frame();
         }
+// @if surfaces
+        this.surfaces.bind(key,bind,false);
+// @end
         binding=this.gpu.createBindGroup({label:key,layout:this.pipelines[key].getBindGroupLayout(0),entries});
         this.bindings[index]=binding;
         return binding;
@@ -675,6 +716,9 @@ class WebGpuDevice {
         this.profileTimer?.dispose();
 // @end
         for(let i=0;i<this.meshes.length;i++)this.release(i);
+// @if surfaces
+        this.surfaces.dispose();
+// @end
         for(const item of this.textures)item?.tex.destroy();
 // @if shadow_pages
         this.pageBuffer?.destroy();

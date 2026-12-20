@@ -13,10 +13,21 @@ fn fieldCoverage(point: vec3f) -> f32 {
     return smoothstep(2.5, 6.5, min(edge.x, min(edge.y, edge.z)));
 }
 
+// @if surfaces
 fn radianceDiffuse(p: vec3f, n: vec3f, hemisphere: vec3f) -> vec3f {
+    return radianceWithConfidence(p,n,hemisphere).rgb;
+}
+fn radianceWithConfidence(p: vec3f, n: vec3f, hemisphere: vec3f) -> vec4f {
+// @else
+fn radianceDiffuse(p: vec3f, n: vec3f, hemisphere: vec3f) -> vec3f {
+// @end
     let point = (p - g.radiance.xyz) * g.radiance.w;
     let coverage = fieldCoverage(point);
+// @if surfaces
+    if (coverage <= 0.0) { return vec4f(hemisphere,0); }
+// @else
     if (coverage <= 0.0) { return hemisphere; }
+// @end
 
     let biased = point + n * 1.03;
     let grid = clamp((biased - 1.5) * 0.5, vec3f(0), vec3f(22.999, 10.999, 22.999));
@@ -63,7 +74,11 @@ fn radianceDiffuse(p: vec3f, n: vec3f, hemisphere: vec3f) -> vec3f {
     let openSky = mix(0.28, saturate(value.a), reliable);
     let ambient = hemisphere * mix(0.14, 1.0, openSky)
                 + value.rgb * clamp(g.effects.y, 0.0, 2.0) * reliable;
+// @if surfaces
+    return vec4f(mix(hemisphere, ambient, coverage), coverage * reliable);
+// @else
     return mix(hemisphere, ambient, coverage);
+// @end
 }
 
 fn fieldNeighbor(cell: vec3i, center: vec3f) -> vec3f {

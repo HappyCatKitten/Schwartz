@@ -220,11 +220,25 @@ fn reflectedLight(s: Screen, color: vec3f, point: vec3f, dist: f32, depth: f32) 
     let fresnel = ggxEnergy(f0, rough, nv).spec;
     let horizon = smoothstep(-0.14 - 0.68 * rough, 0.04 + 0.44 * rough, ray.y);
     let day = smoothstep(-0.2, 0.18, g.sun.y);
+// @if surfaces
+    let baked = textureLoad(irradianceTex,pixel,0);
+    var sky = mix(vec3f(0.09, 0.097, 0.1) * day, skyColor(ray, 8.2 * rough), horizon) * skyLight();
+    if baked.a > 0.0 { sky *= specularVisibility(baked); }
+// @if radiance
+    else if g.radiance.w > 0.0 {
+        sky = radianceSpecular(point, n, ray, rough, sky);
+    }
+// @end
+// @else
     var sky = mix(vec3f(0.09, 0.097, 0.1) * day, skyColor(ray, 8.2 * rough), horizon) * g.sunlight.w;
 // @if radiance
     if g.radiance.w > 0.0 {
         sky = radianceSpecular(point, n, ray, rough, sky);
     }
+// @end
+// @end
+// @if stellar
+    if g.star.w>0.0 { sky=stellarSpecular(point,ray,rough,1.0); }
 // @end
 // @if surface_cache
     // Both traces replace the same preintegrated environment lobe.

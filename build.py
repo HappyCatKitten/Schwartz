@@ -28,7 +28,8 @@ WEBGPU_MODULES = set(("webgpu gpu_geometry visibility_buffer microtriangles rend
                       "audio navigation multiplayer checkpoint constraints physics_api jobs "
                       "profiling partition clusters virtual_geometry occlusion spotlights "
                       "shadows bloom terrain skies textures scans animation radiance shadow_pages indirect reflections "
-                      "taa upscale texture_stream surface_cache cinematic exposure").split())
+                      "taa upscale texture_stream surface_cache cinematic exposure "
+                      "surfaces instancing landscapes canopy stellar").split())
 
 
 def resolve(roots):
@@ -463,8 +464,23 @@ def package(args, project, enabled, catalog, assets, wasm, report):
     scripts = ["bytes.js"]
     if "webgpu" in enabled and not report["webgpu_unsupported"]:
         flags.add("wgsl")
+        if enabled & {"surfaces", "texture_stream", "stellar"}:
+            flags.add("mesh_uv")
+        if enabled & {"surfaces", "textures", "stellar"}:
+            flags.add("mesh_dx")
+        if "surfaces" in flags:
+            scripts.append("gpu-surfaces.js")
         if enabled & {"indirect", "reflections"}:
+            flags.add("screen_materials")
+        if enabled & {"indirect", "reflections", "water", "volumetrics"}:
             flags.add("screen_effects")
+        if "skies" in flags and enabled & {"reflections", "water"}:
+            flags.add("resolve_sky")
+        # A pure reflection resolve gathers unfiltered texels. WebGPU's
+        # inferred bind group layout excludes samplers unused by its entry.
+        if "screen_effects" not in flags or enabled & {"water", "indirect", "volumetrics"} or \
+                {"reflections", "reflection_maps"} <= enabled:
+            flags.add("resolve_filter")
         if "gpu_geometry" in flags:
             scripts.append("gpu-geometry.js")
         if "visibility_buffer" in flags:
@@ -509,10 +525,22 @@ def package(args, project, enabled, catalog, assets, wasm, report):
                 names.append("meter")
             if "webp" in flags:
                 names.append("mipmap")
+            if "surfaces" in flags:
+                names.append("surface_mips")
             code = {name: specialize(WEB / "gpu" / (name + ".wgsl"), flags) for name in names}
             for effect, source in (("cinematic", "cinematic.wgsl"), ("exposure", "grade.wgsl")):
                 if effect in flags:
                     code["present"] += specialize(WEB / "gpu" / source, flags)
+            if "surfaces" in flags:
+                code["geometry"] += specialize(WEB / "gpu" / "surfaces.wgsl", flags)
+                code["lighting"] += specialize(WEB / "gpu" / "surface_light.wgsl", flags)
+            if "landscapes" in flags:
+                land = specialize(WEB / "gpu" / "landscapes.wgsl", flags)
+                code["geometry"] += land
+                code["lighting"] += land
+            if "stellar" in flags:
+                code["geometry"] += specialize(WEB / "gpu" / "solar_cells.wgsl", flags)
+                code["lighting"] += specialize(WEB / "gpu" / "stellar.wgsl", flags)
             if "texture_stream" in flags:
                 code["geometry"] += specialize(WEB / "gpu" / "texture_stream.wgsl", flags)
             if "visibility_buffer" in flags:
