@@ -2,6 +2,9 @@
 //! Each batch writes whole atlas rows. No reader sees a partially updated bounce.
 use super::{gpu, Engine, CARDS_PER_ROW};
 
+#[cfg(feature = "transport_links")]
+mod links;
+
 pub(in crate::render) const PASS: u32 = 23;
 const FIRST: u32 = 59;
 const SECOND: u32 = 60;
@@ -23,6 +26,8 @@ pub struct Stats {
 }
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct Solver {
+    #[cfg(feature = "transport_links")]
+    pub(super) links: links::Planner,
     stats: Stats,
     complete: u32,
     cursor: u32,
@@ -30,6 +35,8 @@ pub(super) struct Solver {
 
 #[derive(Default, Debug)]
 pub(in crate::render) struct Batch {
+    #[cfg(feature = "transport_links")]
+    pub links: links::Work,
     pub read: u32,
     pub write: u32,
     pub start: u32,
@@ -53,6 +60,12 @@ impl Solver {
             Self::release();
         }
         Self {
+            #[cfg(feature = "transport_links")]
+            links: {
+                let mut links = self.links;
+                links.suspend();
+                links
+            },
             stats: Stats {
                 bounces: self.stats.bounces,
                 budget: self.stats.budget,
@@ -71,7 +84,16 @@ impl Solver {
             if bounces == 0 {
                 Self::release();
             }
+            #[cfg(feature = "transport_links")]
+            let links = self.links;
             *self = Self::default();
+            #[cfg(feature = "transport_links")]
+            {
+                self.links = links;
+                if bounces == 0 {
+                    self.links.suspend();
+                }
+            }
             self.stats.bounces = bounces;
         }
         self.stats.budget = budget;
@@ -79,6 +101,8 @@ impl Solver {
     }
 
     pub(super) fn idle(&mut self) {
+        #[cfg(feature = "transport_links")]
+        self.links.idle();
         self.stats.written = 0;
         self.stats.active = false;
     }
@@ -105,6 +129,16 @@ impl Solver {
             self.complete = 0;
             self.cursor = 0;
         }
+        s.rays_per_card = rays;
+        s.active = true;
+        s.written = 0;
+        #[cfg(feature = "transport_links")]
+        if self.links.enabled() {
+            if let Some(job) = self.linked_batch() {
+                return job;
+            }
+        }
+        let s = &mut self.stats;
         let read = FIRST + self.complete % 2;
         let mut job = Batch {
             read,
@@ -114,9 +148,6 @@ impl Solver {
             ..Batch::default()
         };
         s.visible = self.complete;
-        s.rays_per_card = rays;
-        s.active = true;
-        s.written = 0;
         // A moving door can invalidate every patch. Wait for one quiet frame
         // before refreshing the indirect field. Direct lighting remains live.
         if self.complete == s.bounces || (dirty && allocated) {

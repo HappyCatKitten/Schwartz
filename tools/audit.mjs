@@ -75,6 +75,7 @@ const exportsByModule = {
     adaptive_probes: ["set_adaptive_probes"],
     card_occluders: ["set_surface_occluders"],
     radiosity: ["set_radiosity"],
+    transport_links: ["set_transport_links"],
     exposure: ["set_exposure"], canopy: ["set_canopy"], aerial: ["set_aerial"],
     stellar: ["set_stellar"],
     contact_shadows:["set_contact_shadows"],
@@ -115,6 +116,8 @@ assert.equal(imports.some(i => i.module === "gpu" && i.name === "card_boxes"),
     has("card_occluders"), "Moving card uniform");
 assert.equal(imports.some(i => i.module === "gpu" && i.name === "card_guides"),
     has("card_guides"), "Emitter proposal uniform");
+assert.equal(imports.some(i => i.module === "gpu" && i.name === "transport_links"),
+    has("transport_links"), "Transport storage");
 for (const name of ["tile_field", "tile_upload"])
     assert.equal(imports.some(i => i.module === "gpu" && i.name === name), has("texture_stream"), "Tile import " + name);
 
@@ -580,6 +583,7 @@ async function checkRenderer() {
         rect_lights:"fn panelLight(", reflection_maps:"fn captureReflection(",
         probes:"@vertex fn probeVertex(",
         radiosity:"@fragment fn cardBounce(",
+        transport_links:"@fragment fn recordLinks(",
         exposure:"fn adapt(@builtin(local_invocation_index)", cinematic:"fn shutter(s: Screen,",
         stellar:"fn stellarSky(", surfaces:"class GpuSurfaces", landscapes:"fn skyIrradiance(",
         volumetrics:"@fragment fn scatter(", aerial:"fn marchAir(", water:"fn lakeColor(", ocean:"fn seaHit(",
@@ -591,6 +595,14 @@ async function checkRenderer() {
         shadow_feedback:"fn shadowReceivers(",
         shadow_pages:"@vertex fn pageDepth", texture_stream:"fn streamedColor(", indirect:"@fragment fn indirect",
     })) assert.equal(sdk.includes(marker), wgsl && has(module), "WebGPU module " + module);
+    if(has("transport_links")){
+        assert.throws(()=>engine.setTransportLinks(1),TypeError);
+        assert.throws(()=>engine.setTransportLinks(true,{maxBytes:0}),RangeError);
+        assert.throws(()=>engine.setTransportLinks(true,{maxLookups:41943041}),RangeError);
+        assert.equal(engine.setTransportLinks(true),false);
+        const t=engine.lightingStats().transportLinks;
+        assert(!t.supported&&!t.enabled&&!t.allocatedBytes);
+    }
     assert.equal(sdk.includes("class RenderGraph"), wgsl && has("render_graph"));
     if(has("render_graph")){
         assert.throws(()=>engine.setRenderGraph(1),TypeError);
@@ -713,6 +725,7 @@ async function checkRenderer() {
         setAdaptiveProbes: "adaptive_probes",
         setSurfaceOccluders: "card_occluders",
         setRadiosity: "radiosity",
+        setTransportLinks: "transport_links",
         setHierarchicalReflections: "hierarchical_reflections", hierarchicalReflectionStats: "hierarchical_reflections",
         setExposure: "exposure", setCanopy: "canopy", setAerial: "aerial",
         setStellar: "stellar",

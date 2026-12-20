@@ -62,6 +62,28 @@ class WebGpuDevice {
         this.surfaces=new GpuSurfaces(this);
 // @end
         this.imports={};
+// @if transport_links
+        this.imports.transport_links=bytes=>{
+            this.transportLinks?.destroy();
+            this.transportLinks=null;
+            this.bindings=Object.create(null);
+            if(!bytes){
+                for(const key of ["recordLinks","replayDirect","replayIndirect"])delete this.pipelines[key];
+                return 1;
+            }
+            if(bytes>gpu.limits.maxStorageBufferBindingSize||bytes>gpu.limits.maxBufferSize)return 0;
+            // Keep storage and the specialized pipelines lazy. Compiling a
+            // links-capable SDK does not allocate them in an ordinary game.
+            const module=this.linkSource;
+            for(const key of ["recordLinks","replayDirect","replayIndirect"]){
+                this.pipelines[key]??=gpu.createRenderPipeline({label:key,layout:"auto",
+                    vertex:{module,entryPoint:"fullScreen"},
+                    fragment:{module,entryPoint:key,targets:[{format:"rgba8unorm"}]}});
+            }
+            this.transportLinks=gpu.createBuffer({label:"diffuse links",size:bytes,usage:GPUBufferUsage.STORAGE});
+            return 1;
+        };
+// @end
 // @if card_occluders
         this.imports.card_boxes=(ptr,size)=>{
             this.cardBoxes=this.write(this.cardBoxes,GPUBufferUsage.UNIFORM,ptr,size,"card occluders");
@@ -253,6 +275,9 @@ class WebGpuDevice {
         screen(src.lighting,"cardLight","rgba8unorm");
 // @if radiosity
         screen(src.lighting,"cardBounce","rgba8unorm");
+// @if transport_links
+        this.linkSource=src.lighting;
+// @end
 // @end
         for(const name of ["screenProbe","probeFilter","cardView"])screen(src.lighting,name);
 // @if reflections
@@ -625,6 +650,15 @@ class WebGpuDevice {
 // @end
                 break;
 // @if radiosity
+// @if transport_links
+            case "replayDirect":case "replayIndirect":
+                frame();bind(54,view(54));bind(59,view(input));
+                bind(114,{buffer:this.transportLinks});
+                break;
+            case "recordLinks":
+                bind(113,{buffer:this.transportLinks});
+                // Recording and tracing share the complete visibility shader.
+// @end
             case "cardBounce":
                 frame();
                 for(let i=49;i<=52;i++)bind(i,view(i));
@@ -911,7 +945,11 @@ class WebGpuDevice {
 // @end
             case 22:key="cardView";break;
 // @if radiosity
+// @if transport_links
+            case 23:key=w<0?"recordLinks":w===0?"cardBounce":w===1?"replayDirect":"replayIndirect";break;
+// @else
             case 23:key="cardBounce";break;
+// @end
 // @end
 // @end
             default:throw new Error("Unknown WebGPU pass "+id);
@@ -1135,6 +1173,10 @@ class WebGpuDevice {
 // @end
         this.instances?.destroy();
         this.globals?.destroy();
+// @if transport_links
+        this.transportLinks?.destroy();
+        this.linkSource=null;
+// @end
 // @if card_occluders
         this.cardBoxes?.destroy();
 // @end

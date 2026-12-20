@@ -655,6 +655,11 @@ pub extern "C" fn set_surface_occluders(count: usize) -> u32 {
 pub extern "C" fn set_radiosity(bounces: u32, budget: u32) -> u32 {
     with(|e| e.set_radiosity(bounces, Some(budget)).is_ok() as u32)
 }
+#[cfg(feature = "transport_links")]
+#[no_mangle]
+pub extern "C" fn set_transport_links(bytes: u32, lookups: u32) -> u32 {
+    with(|e| e.set_transport_links(bytes, lookups).is_ok() as u32)
+}
 #[cfg(feature = "adaptive_probes")]
 #[no_mangle]
 pub extern "C" fn set_adaptive_probes(budget: u32) -> u32 {
@@ -726,6 +731,10 @@ pub extern "C" fn lighting_stats() {
             #[cfg(feature = "adaptive_probes")]
             {
                 b[61..64].copy_from_slice(&ctx.adaptive_probe_stats().map(|x| x as f32));
+            }
+            #[cfg(feature = "transport_links")]
+            {
+                b[64..74].copy_from_slice(&ctx.transport_link_stats().map(|x| x as f32));
             }
             #[cfg(feature = "surface_cache")]
             {

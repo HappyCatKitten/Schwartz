@@ -21,6 +21,8 @@ console.log(engine.lightingStats().radiosity)
 
 Call `draw` each frame as usual. On a paused camera, keep drawing until `visible === bounces` and allow the ordinary probe history to settle. `setRadiosity(0)` releases the atlases. Omitting the module removes the pass, shader code and API. In Rust, use `engine.set_radiosity(2, None)?` and `engine.radiosity_stats()`.
 
+For a fixed environment with a moving lamp, [transport links](transport_links.md) can reuse recorded visibility on WebGPU. The feature has its own memory ceiling and per-frame work limit.
+
 ## How light travels
 
 1. The existing surface-light pass fills four texels per card with direct light, sky and emission.
@@ -43,7 +45,7 @@ Each complete iteration becomes available to the following frame. The two RGBA8 
 
 - `visible` counts completed transfers available to readers, `written` counts the rows drawn this frame, and `passes` counts slices submitted since the current configuration was installed.
 - `rows`, `bytes`, `budget`, `raysPerCard` and `bounces` describe allocation and work limits. `active` indicates the solver is in use, including a stationary, fully solved field.
-- Camera movement, resize and budget changes preserve world lighting. A lamp, emitter, sun, sky, registered box or quality change invalidates the indirect solution. While lights or occluders keep moving, direct lighting stays current and the solver waits for a quiet frame. Changing the requested number of transfers restarts it. No partial atlas is sampled.
+- Camera movement, resize and budget changes preserve world lighting. A lamp, emitter, sun, sky, registered box or quality change invalidates the indirect solution. While lights or occluders keep moving, direct lighting stays current and the ordinary solver waits for a quiet frame. Changing the requested number of transfers restarts it. No partial atlas is sampled.
 
 ## Checks and limitations
 

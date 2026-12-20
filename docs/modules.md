@@ -76,6 +76,7 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `card_guides` | surface_cache | [Importance sample compact emitters](card_guides.md) |
 | `adaptive_probes` | surface_cache | [Add extra diffuse samples on thin surfaces missed by regular probes](adaptive_probes.md) |
 | `radiosity` | surface_cache | [One to four extra diffuse transfers between captured surfaces](radiosity.md) |
+| `transport_links` | radiosity, webgpu | [Reuse ray hits to update diffuse lighting as lamps move](transport_links.md) |
 | `shadow_pages` | shadows | [Cached fine shadows in tiles](shadow_pages.md) |
 | `shadow_feedback` | webgpu, shadow_pages | [Use visible surfaces to choose shadow tiles](shadow_pages.md) |
 | `upscale` | taa | [Display-resolution temporal history and reprojection](upscale.md) |

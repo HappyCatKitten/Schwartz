@@ -125,8 +125,10 @@ fn plans_reset_probe_history_without_throwing_away_world_lighting() {
         })
         .is_err());
     assert!(!e.renderer.reset);
-    let mut frame = Frame::default();
-    frame.size = [1000., 602., 0.001, 1. / 602.];
+    let mut frame = Frame {
+        size: [1000., 602., 0.001, 1. / 602.],
+        ..Frame::default()
+    };
     frame.options[0] = 2.;
     frame.effects[1] = 1.;
     let c = &mut e.renderer.cache;

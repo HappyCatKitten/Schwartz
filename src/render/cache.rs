@@ -331,6 +331,8 @@ impl State {
         #[cfg(feature = "radiosity")]
         self.solver.idle();
         if self.stats.cards == 0 || q == 0 {
+            #[cfg(feature = "transport_links")]
+            self.solver.links.suspend();
             #[cfg(feature = "adaptive_probes")]
             self.adaptive.idle();
             self.phase = 0;
@@ -350,6 +352,8 @@ impl State {
             self.adaptive.idle();
         }
         if !plan.gather && !self.stats.reflections && !plan.inspect {
+            #[cfg(feature = "transport_links")]
+            self.solver.links.suspend();
             self.phase = 0;
             return plan;
         }
@@ -359,6 +363,14 @@ impl State {
         let moved = self.occluders.moved();
         #[cfg(all(feature = "radiosity", not(feature = "card_occluders")))]
         let moved = false;
+        #[cfg(feature = "transport_links")]
+        {
+            #[cfg(feature = "card_occluders")]
+            let dynamic_hits = self.occluders.needs_hit_lighting();
+            #[cfg(not(feature = "card_occluders"))]
+            let dynamic_hits = false;
+            self.solver.links.observe(&lighting, moved, dynamic_hits);
+        }
         #[cfg(feature = "card_occluders")]
         let (change, reset) =
             self.occluders

@@ -12,6 +12,9 @@ fn cardIndirect(card:vec2i) -> vec3f {
 struct CardHit {
     light: vec4f,  // Outgoing radiance and fractional coverage
     travel: f32,   // Metres
+// @if transport_links
+    address: u32,  // One-based lit texel. Misses, backs and live boxes are zero.
+// @end
 }
 
 fn cardRadiance(card: vec2i, lit: vec4f, width: f32) -> vec3f {
@@ -67,7 +70,12 @@ fn traceCards(p: vec3f, n: vec3f, ray: vec3f, limit: f32, cone: f32, transfer: b
                 if slope<0.0 {light+=cardIndirect(card);}
                 else if transfer {light=vec3f(0);}
 // @end
+// @if transport_links
+                let address = select(0u, u32(1 + at.x + 1024 * at.y), slope < 0.0);
+                return CardHit(vec4f(light, coverage), (t + h) / g.cardOrigin.w, address);
+// @else
                 return CardHit(vec4f(light, coverage), (t + h) / g.cardOrigin.w);
+// @end
             }
         }
         t += cardStep(record, leave);
@@ -81,7 +89,11 @@ fn traceCards(p: vec3f, n: vec3f, ray: vec3f, limit: f32, cone: f32, transfer: b
             let q = p0 + ray * hit.travel;
             light += reflectance * cardIrradiance(origin + ray * end, q, hit.normal);
         }
+// @if transport_links
+        return CardHit(vec4f(min(vec3f(255), light), 1), hit.travel, 0u);
+// @else
         return CardHit(vec4f(min(vec3f(255), light), 1), hit.travel);
+// @end
     }
 // @end
     return CardHit();

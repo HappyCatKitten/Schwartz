@@ -28,7 +28,7 @@ WEBGPU_MODULES = set(("webgpu render_graph gpu_geometry geometry_feedback geomet
                       "audio navigation multiplayer checkpoint constraints physics_api jobs "
                       "profiling partition clusters virtual_geometry occlusion spotlights "
                       "shadows bloom terrain skies textures scans animation radiance shadow_pages shadow_feedback indirect reflections hierarchical_reflections "
-                      "taa upscale texture_stream surface_cache card_occluders card_guides adaptive_probes radiosity cinematic exposure rect_lights reflection_maps probes "
+                      "taa upscale texture_stream surface_cache card_occluders card_guides adaptive_probes radiosity transport_links cinematic exposure rect_lights reflection_maps probes "
                       "transmission particles weather surfaces instancing landscapes canopy water ocean stellar volumetrics aerial "
                       "contact_shadows finishes coatings flora worlds wildlife showcase").split())
 
@@ -632,6 +632,8 @@ def package(args, project, enabled, catalog, assets, wasm, report):
                     passes.append("adaptive_probes")
                 if "radiosity" in flags:
                     passes.append("radiosity")
+                if "transport_links" in flags:
+                    passes.append("transport_links")
                 for name in passes:
                     code["lighting"] += specialize(WEB / "gpu" / (name + ".wgsl"), flags)
             runtime = f"const WGSL={inline_json(code)};\n" + runtime

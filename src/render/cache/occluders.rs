@@ -169,6 +169,16 @@ impl Occluders {
         self.uploaded.as_ref() != Some(&self.current)
     }
 
+    // A black shutter can stop a recorded ray. A box that can return
+    // energy needs the hit point and a fresh lighting query on each edit.
+    #[cfg(feature = "transport_links")]
+    pub(super) fn needs_hit_lighting(&self) -> bool {
+        self.current
+            .objects
+            .iter()
+            .any(|o| (o.base[3] > 0. || o.center[3] > 0.) && o.base[..3].iter().any(|&v| v > 0.))
+    }
+
     pub(super) fn synchronize(
         &mut self,
         lighting: &Lighting,

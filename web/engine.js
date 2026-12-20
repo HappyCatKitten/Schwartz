@@ -89,6 +89,9 @@ class Schwartz {
     }
     async prepare(preset,pack,project){
 // @end
+// @if transport_links
+        this.device.imports.transport_links??=()=>0;
+// @end
 // @if gpu_geometry
         this.device.imports.geometry_jobs??=()=>0;
 // @end
@@ -372,6 +375,18 @@ class Schwartz {
             throw new RangeError("Expected a limit of 1–262144 extra probes.");
     }
 // @end
+// @if transport_links
+    setTransportLinks(enabled,{maxBytes=33554432,maxLookups=4194304}={}){
+        this.assertActive();
+        if(typeof enabled!=="boolean")throw new TypeError("Expected a boolean.");
+        const on=enabled&&this.backend==="webgpu";
+        if(!Number.isInteger(maxBytes)||maxBytes<1||maxBytes>134217728||
+           !Number.isInteger(maxLookups)||maxLookups<1||maxLookups>41943040||
+           !this.api.set_transport_links(on?maxBytes:0,on?maxLookups:0))
+            throw new RangeError("Expected 1–134217728 bytes and 1–41943040 lookups.");
+        return on;
+    }
+// @end
 // @if radiosity
     setRadiosity(bounces,rayBudget=196608){
         this.assertActive();
@@ -476,6 +491,12 @@ class Schwartz {
 // @end
             surfaceCache:{cells:[b[34],b[35],b[36]],cards:b[37],pitch:b[38],staticBytes:b[39],
                 updates:b[40],relit:!!b[41],probeWidth:b[42],probeHeight:b[43],history:!!b[44],reflections:!!b[45]},
+// @if transport_links
+            transportLinks:{supported:this.backend==="webgpu",enabled:!!b[64],maxBytes:b[64],maxLookups:b[65],
+                requiredBytes:b[66],allocatedBytes:b[67],builtRows:b[68],generation:b[69],iterations:b[70],
+                lookups:b[71],state:["off","idle","memory-limit","lookup-limit","dynamic-hit","unsupported",
+                    "recording","ready"][b[72]],ready:!!b[73]},
+// @end
 // @if radiosity
             radiosity:{bounces:b[52],visible:b[53],raysPerCard:b[54],budget:b[55],rows:b[56],
                 written:b[57],passes:b[58],bytes:b[59],active:!!b[60]},

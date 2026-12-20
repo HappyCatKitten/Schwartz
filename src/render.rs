@@ -1001,6 +1001,12 @@ impl Renderer {
         #[cfg(feature = "radiosity")]
         {
             let job = &cards.transfer;
+            #[cfg(feature = "transport_links")]
+            {
+                let draws = job.links.submit();
+                self.stats.draws += draws;
+                self.stats.passes += draws;
+            }
             if job.rows != 0 {
                 gpu::pass(
                     cache::radiosity::PASS,

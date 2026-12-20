@@ -41,6 +41,8 @@ mod host {
         pub fn card_boxes(data: *const u8, size: usize);
         #[cfg(feature = "card_guides")]
         pub fn card_guides(data: *const u8, size: usize);
+        #[cfg(feature = "transport_links")]
+        pub fn transport_links(bytes: u32) -> u32;
         pub fn finish();
     }
 }
@@ -84,6 +86,8 @@ pub(crate) use host::card_boxes;
 pub(crate) use host::card_guides;
 #[cfg(all(feature = "gpu_geometry", target_arch = "wasm32"))]
 pub(crate) use host::geometry_jobs;
+#[cfg(all(feature = "transport_links", target_arch = "wasm32"))]
+pub(crate) use host::transport_links;
 
 pub const COLOR: u32 = 1;
 pub const SHADOW: u32 = 2;
