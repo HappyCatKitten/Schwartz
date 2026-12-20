@@ -60,7 +60,8 @@ async function open(quality,mode,missing=0){
     traffic={seen:new Set(),root:0,detail:0,static:0,common:0,repeats:0};
     const p=await browser.newPage({viewport:{width,height}});
     p.on("pageerror",error=>errors.push(error.message));
-    await p.goto("http://127.0.0.1:"+server.address().port+"/?capture&quality="+quality+"&geometry="+mode);
+    // This test instruments WebGL framebuffer binds for the shadow checks.
+    await p.goto("http://127.0.0.1:"+server.address().port+"/?capture&backend=webgl2&quality="+quality+"&geometry="+mode);
     await p.waitForFunction(()=>window.film||document.querySelector("#progress").hidden,null,{timeout:120000});
     const result=await p.evaluate(({width,height})=>{
         if(!window.film)throw Error(document.querySelector("#state").textContent);

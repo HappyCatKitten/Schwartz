@@ -78,6 +78,16 @@ async function mountTourGeometry(engine,geometry,compact,blobs,refresh,fine=1.25
     output.id="geometry-stats";
     const panel=tourUI("panel");
     const errorPx=compact?2*fine:fine;
+    const gpu=engine.backend==="webgpu"&&typeof engine.setVisibilityBuffer==="function";
+    const paths={cpu:"CPU",gpu:"GPU",hiz:"GPU + Hi-Z",visibility:"Visibility",combined:"Visibility + Hi-Z"};
+    const requested=queryParams.get("raster");
+    let path=gpu?(Object.hasOwn(paths,requested)?requested:"gpu"):"cpu";
+    function selectPath(value){
+        path=value;
+        if(!gpu)return;
+        engine.setGpuGeometry(path!=="cpu",path==="hiz"||path==="combined");
+        engine.setVisibilityBuffer(path==="visibility"||path==="combined");
+    }
     function apply(){
         engine.setGeometryMode(mode!=="roots",mode==="pages");
     }
@@ -96,14 +106,19 @@ async function mountTourGeometry(engine,geometry,compact,blobs,refresh,fine=1.25
                 console.warn("Using resident fallback for mesh "+slot,error);
             }
         }));
+        selectPath(path);
         apply();
     }
     function update(){
         if(mode==="resident"||panel.hidden)return;
         const s=engine.geometryStats();
+        const job=engine.gpuGeometryStats?.(),visibility=engine.visibilityBufferStats?.();
         const text=s.resident+" pages in memory · "+s.calls+" page draws"+
             (hosted?" · "+(traffic.fetched/1e6).toFixed(2)+" MB loaded":" · offline")+
-            (s.faults||traffic.failures?" · missing detail, using fallback":"");
+            (s.faults||traffic.failures?" · missing detail, using fallback":"")+
+            (job?.active?" · "+job.candidates+" candidates · "+job.indirectCalls+" indirect draws":"")+
+            (job?.depthActive?" · Hi-Z active":"")+(visibility?.active?" · ID resolve active":"")+
+            (job?.reason?" · "+job.reason:"")+(job?.depthSkip?" · "+job.depthSkip:"");
         if(output.textContent!==text)output.textContent=text;
     }
     function controls(option){
@@ -120,11 +135,13 @@ async function mountTourGeometry(engine,geometry,compact,blobs,refresh,fine=1.25
             mode=value;apply();
         },choices);
         if(mode!=="resident"){
+            if(gpu)option("geometry-raster","Page renderer",
+                "Hi-Z skips hidden pages. Visibility shades the nearest triangle at each pixel.",path,selectPath,paths);
             option("geometry-error","Page detail","Finer detail loads more pages.",String(errorPx),
                 value=>engine.setGeometryBudget({errorPx:Number(value)}),
                 {"0":"Maximum",[fine]:"Fine",[2*fine]:"Balanced",[4*fine]:"Light"});
             tourUI("options").append(output);
         }
     }
-    return {controls,update,stats:()=>({mode,...traffic})};
+    return {controls,update,stats:()=>({mode,path,...traffic})};
 }
