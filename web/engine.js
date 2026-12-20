@@ -518,8 +518,21 @@ class Schwartz {
         if(typeof enabled!=="boolean")throw new TypeError("Expected a boolean visibility mode.");
         this.device.visibility?.setEnabled(enabled);
     }
+// @if visibility_batching
+    setVisibilityBatching(enabled=true){
+        this.assertActive();
+        if(typeof enabled!=="boolean")throw new TypeError("Expected a boolean visibility batching mode.");
+        this.device.visibility?.batching.setEnabled(enabled);
+    }
+// @end
     visibilityBufferStats(){
         this.assertActive();
+// @if visibility_batching
+        if(!this.device.visibility){
+            const unavailable={enabled:false,active:false,workspaceBytes:0,reason:"WebGPU required"};
+            return {...unavailable,batching:{...unavailable,layoutReused:false,layoutBytes:0}};
+        }
+// @end
         return this.device.visibility?.stats()??{enabled:false,active:false,workspaceBytes:0,reason:"WebGPU required"};
     }
 // @end

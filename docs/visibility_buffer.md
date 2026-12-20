@@ -63,3 +63,50 @@ The table uses the median of three headless browser launch medians on AMD RDNA 2
 | 16 textured layers, back to front | 10,208 | 1.121 | 0.627 | −44.1% |
 
 Only the deliberately layered stress case benefited here. The other views had enough visible surface that the extra buffer and interpolation work cost more than the saved shading. The layered case held 145,502 samples from just 186 winning triangles. The benefit varies with material cost, submission order and GPU. A separate set of runs under concurrent load had highly variable queue waits, so the table reports the isolated runs.
+
+## Optional hardware batching
+
+Enable `visibility_batching` when a detailed streamed model generates hundreds of indirect draws. It includes `visibility_buffer` and starts off. Both switches below are required. WebGL 2 uses the ordinary indexed renderer.
+
+```js
+game.setVisibilityBuffer(true)
+game.setVisibilityBatching(true)
+game.draw(0)
+const {indirectCalls, batching} = game.visibilityBufferStats()
+console.log(indirectCalls, batching.active, batching.reason)
+game.setVisibilityBatching(false) // keep the visibility buffer, release the packing workspace
+```
+
+The [host](../web/visibility-batching.js) keeps the ordinary hardware path for lists below 128 candidate commands, when the packing workspace would exceed its cap, or if setup fails. An active microtriangle pass takes priority. The CPU may reuse an unchanged candidate layout after checking each command, logical page and the mesh upload revision. Comparison is exact. A camera move can change the selected pages every frame even when this layout is identical.
+
+The [GPU packer](../web/gpu/visibility-batching.wgsl) runs after the current view's detail selection and any hierarchical depth rejection. First it counts 64-triangle spans per command and computes ordered prefix sums in blocks of 128 commands. A second dispatch adds the offsets of earlier blocks and writes one 16-byte vertex instance per span. The last workgroup fills one indirect argument record, including a zero instance count for a completely occluded view. There is no CPU readback or expansion to a separate triangle or vertex stream.
+
+Each instance launches 192 vertex invocations. Its address record stores the original row, span number and triangle count in 13, 10 and 7 bits. The vertex shader clips unused lanes in the final span before reading geometry. Submission order, depth ties, UV cutouts and the full-screen material derivatives are unchanged.
+
+The span buffer reserves the next power of two above `ceil(triangleLimit / 64) + candidates` records, at most 8 MiB. One partial span per candidate bounds the unused space. The argument and prefix buffer adds up to 64 KiB. See `batching.workspaceBytes` for current GPU allocations and `batching.layoutBytes` for cached CPU records. The outer `visibilityBufferStats().workspaceBytes` includes the GPU allocations once. Disabling either switch releases them. `visibilityBufferStats().indirectCalls` reports physical hardware draws for the visibility pass. The geometry planner's original per-page counters and `readGpuGeometry().commands` still include the individual alternatives.
+
+### Check the packed draw
+
+```sh
+node tests/visibility_buffer.mjs --batching
+node tests/visibility_buffer.mjs --batching --hardware --benchmark
+node tests/surfaces_gpu.mjs --batching --hardware
+```
+
+All three commands build their own SDK in a temporary directory. For a supplied benchmark SDK, include `visibility_batching,profiling,upscale,textures,texture_stream,shadows` with the Windward game. Add `--work PATH` to the last command to check a local Smuggler’s Cove cook at `PATH/cove`. Synthetic cases also force packing below the normal threshold so small inputs exercise the actual shader.
+
+The Windward test reads every span and checks its mesh address, row, triangle range and indirect arguments against the original page commands. It compares all occupied visibility IDs, the material attachments and displayed RGB values. The surface test checks alpha cutouts, decals, lightmaps, normals and the irradiance attachment with the effects clock reset before each render.
+
+### CPU and GPU cost
+
+All 34 Windward cases passed on AMD RDNA 2 and SwiftShader. The 27 cases with active packing matched the per-page hardware path exactly. The imported panels and the real Cove rock view also matched across all six attachments on each backend. These comparisons are between the two hardware visibility paths. The ordinary indexed renderer uses native interpolation and has the small differences described above.
+
+The following measurements use three separate hardware browser launches at 768 × 432, High quality, a stationary camera, shadows on, temporal jitter and hierarchical Z off. Each row gives the median of the three run medians. Each run warmed both renderers for 24 frames, then alternated 12 pairs of 24-frame batches. CPU submission measures complete synchronous draws, including the Rust planner and JavaScript. Wall time adds one wait for GPU completion per batch. A separate batch with timestamp queries measures the GPU frame from first pass to presentation. The measurements overlap and should not be added together.
+
+| Windward page budget | Indirect draws | CPU submission ms | GPU frame ms | Wall ms |
+| --- | ---: | ---: | ---: | ---: |
+| 384 pages, 1.75 px | 159 → 1 | 0.238 → 0.185 | 0.731 → 0.735 | 0.819 → 0.825 |
+| 768 pages, 0.65 px | 321 → 1 | 0.402 → 0.298 | 0.851 → 0.866 | 0.958 → 0.963 |
+| 2,048 pages, finest | 856 → 1 | 0.856 → 0.621 | 1.196 → 1.376 | 1.383 → 1.508 |
+
+The finest cut selected 528,037 triangles across 981 page placements. It used 8,951 spans and 260 KiB of extra GPU buffers. Packing saved about 28% of CPU submission time in this view. The extra compute passes and partially filled spans cost GPU time. End-to-end wall time rose about 9%. Use this switch when CPU submission limits the game and the GPU has room to spare. Measure both before shipping.

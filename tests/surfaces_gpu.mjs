@@ -1,6 +1,6 @@
 // Generate a UV mesh and two cutout panels. The actual Rust cooker writes
 // their cluster archive. No showcase media, server or CDN is required.
-//   node tests/surfaces_gpu.mjs [--hardware] [--work PATH] [--sdk SDK]
+//   node tests/surfaces_gpu.mjs [--hardware] [--batching] [--work PATH] [--sdk SDK]
 import {execFileSync} from "node:child_process";
 import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -13,6 +13,7 @@ const {chromium}=await import(SCHWARTZ_PLAYWRIGHT?
 const root=fileURLToPath(new URL("../",import.meta.url));
 const options=process.argv.slice(2);
 const hardware=options.includes("--hardware");
+const batching=options.includes("--batching");
 const option=name=>options.includes(name)?resolve(options[options.indexOf(name)+1]):null;
 const work=option("--work"),provided=option("--sdk");
 const scratch=mkdtempSync(join(tmpdir(),"schwartz-surface-"));
@@ -51,7 +52,7 @@ function buildFixture(){
         "--out",join(scratch,"pages"),"--pages","all","--leaf","128"],{cwd:root});
 }
 
-async function exercise({hardware,real}){
+async function exercise({hardware,real,batching}){
     const sdk=await import("/sdk.mjs");
     const check=(test,msg)=>{if(!test)throw new Error(msg)};
     const bytes=async path=>{
@@ -91,15 +92,20 @@ async function exercise({hardware,real}){
     }
     async function draw(resolve){
         e.setVisibilityBuffer(resolve);
+        // Keep indirect lighting and shadow refresh on identical phases.
+        if(batching)e.api.rewind_effects();
         e.draw(0);
         const v=e.visibilityBufferStats(),g=e.gpuGeometryStats();
         check(g.active&&v.active===resolve,v.reason||g.reason||"Visibility path mismatch");
         if(resolve)check(v.resolveCalls===1&&v.indirectCalls>0,"Missing visibility resolve");
         const encoder=gpu.createCommandEncoder();
-        const copies=[d.context.getCurrentTexture(),...[6,7,8,39].map(i=>d.textures[i].tex)].map(tex=>{
+        const textures=[d.context.getCurrentTexture(),...[6,7,8,39].map(i=>d.textures[i].tex)];
+        if(batching&&resolve)textures.push(d.visibility.ids);
+        const copies=textures.map(tex=>{
             check(tex.width%64===0&&tex.width===canvas.width&&tex.height===canvas.height,"Unexpected capture dimensions");
-            const buffer=gpu.createBuffer({size:tex.width*tex.height*4,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});
-            encoder.copyTextureToBuffer({texture:tex},{buffer,bytesPerRow:tex.width*4},[tex.width,tex.height]);
+            const stride=tex.width*(tex.format==="rg32uint"?8:4);
+            const buffer=gpu.createBuffer({size:stride*tex.height,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});
+            encoder.copyTextureToBuffer({texture:tex},{buffer,bytesPerRow:stride},[tex.width,tex.height]);
             return buffer;
         });
         queue.submit([encoder.finish()]);
@@ -115,6 +121,17 @@ async function exercise({hardware,real}){
     async function compare(name){
         await settle();
         const a=await draw(false),b=await draw(true);
+        if(batching){
+            // Even the two cutout panels should take the condensed path.
+            d.visibility.batching.minimum=1;
+            e.setVisibilityBatching(true);
+            const packed=await draw(true);
+            const v=e.visibilityBufferStats();
+            check(v.batching.active&&v.indirectCalls===1,"No compacted surface draw");
+            for(let i=0;i<packed.data.length;i++)
+                check(packed.data[i].every((x,j)=>x===b.data[i][j]),name+" changed attachment "+i);
+            e.setVisibilityBatching(false);
+        }
         const mae={};
         for(const [i,key] of ["color","albedo","normal","identity","irradiance"].entries()){
             const x=a.data[i],y=b.data[i];
@@ -236,7 +253,7 @@ async function exercise({hardware,real}){
 try {
     buildFixture();
     if(!provided)execFileSync(PYTHON||"python3",["build.py","--modules",
-        "levels,canopy,instancing,shadow_pages,upscale,indirect,reflections,visibility_buffer",
+        "levels,canopy,instancing,shadow_pages,upscale,indirect,reflections,"+(batching?"visibility_batching":"visibility_buffer"),
         "--compact","--sdk-only","--sdk",sdkPath],{cwd:root});
     const args=["--enable-unsafe-webgpu","--ignore-gpu-blocklist","--enable-gpu",
         "--use-angle=vulkan","--enable-features=Vulkan"];
@@ -260,7 +277,7 @@ try {
                 "text/javascript":"application/octet-stream"});
         });
         await page.goto("http://127.0.0.1/");
-        const result=await page.evaluate(exercise,{hardware,real:!!work});
+        const result=await page.evaluate(exercise,{hardware,real:!!work,batching});
         console.log(JSON.stringify(result,null,2));
     }finally{await browser.close();}
 }finally{rmSync(scratch,{recursive:true,force:true});}

@@ -33,7 +33,25 @@ struct Identity {
 }
 // Pull indices in the vertex shader. All three invocations know the local
 // triangle number, without requiring the optional primitive-index feature.
+// @if visibility_batching
+@vertex fn visibilityId(@location(0) item: vec4u, @builtin(vertex_index) vertex: u32) -> Identity {
+    // The upper bits stay zero for ordinary rows. Packed instances preserve
+    // both the original compacted row and the triangle index within the page.
+    var page = item;
+    var corner = vertex;
+    let length = item.z>>23u;
+    if length!=0u {
+        if vertex>=length*3u {
+            var tail: Identity;
+            tail.pos = vec4f(0,0,2,1);
+            return tail;
+        }
+        page.z = item.z&8191u;
+        corner += ((item.z>>13u)&1023u)*192u;
+    }
+// @else
 @vertex fn visibilityId(@location(0) page: vec4u, @builtin(vertex_index) corner: u32) -> Identity {
+// @end
     let v = pageVertex(page,corner,visibleInstances[page.z]);
 // @if cutout
     return Identity(project(g.clip,worldPosition(v)), vec2u(page.w, (page.z<<16u) | (corner/3u)),v.uv,v.tint.w);

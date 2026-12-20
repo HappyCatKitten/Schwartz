@@ -10,6 +10,9 @@ class VisibilityBuffer {
         this.cache=new Map();
         this.revision=0;
         this.enabled=false;
+// @if visibility_batching
+        this.batching=new VisibilityBatching(this);
+// @end
 // @if micro_raster
         this.micro=new MicroTriangles(this);
 // @end
@@ -32,11 +35,23 @@ class VisibilityBuffer {
 // @end
             depthStencil:{format:"depth24plus",depthWriteEnabled:false,depthCompare:"always"}
         });
+// @if visibility_batching
+        const packed=this.batching.prepare(module);
+// @if micro_raster
+        return Promise.all([packed,this.micro.prepare(module,pipeline)]);
+// @else
+        return packed;
+// @end
+// @else
 // @if micro_raster
         return this.micro.prepare(module,pipeline);
 // @end
+// @end
     }
     reset(){
+// @if visibility_batching
+        this.batching.reset();
+// @end
 // @if micro_raster
         this.micro.reset();
 // @end
@@ -55,6 +70,9 @@ class VisibilityBuffer {
         if(enabled)return;
         this.invalidate();
         this.cache.clear();
+// @if visibility_batching
+        this.batching.release();
+// @end
 // @if micro_raster
         this.micro.release();
 // @end
@@ -180,12 +198,27 @@ class VisibilityBuffer {
         const h=this.host,jobs=h.geometryJobs,p=jobs.current;
         let binding;
         try{
+// @if visibility_batching
+            const reused=this.batching.enabled&&this.batching.reuse(cmd,target,p);
+            this.reason=reused?null:this.reserve(cmd,target,p);
+// @else
             this.reason=this.reserve(cmd,target,p);
+// @end
             if(this.reason)return;
             binding=h.group("visibilityId");
             h.group("visibilityMaterial");
+// @if visibility_batching
+            if(!reused){
+                this.populate(p);
+                this.batching.remember(p);
+            }
+// @else
             this.populate(p);
+// @end
         }catch(error){
+// @if visibility_batching
+            this.batching.saved=null;
+// @end
             this.cache.clear();
             this.end=0;
             this.map?.fill(0);
@@ -194,6 +227,9 @@ class VisibilityBuffer {
         }
 // @if micro_raster
         if(this.micro.enabled)this.micro.encode(cmd,target,p);
+// @end
+// @if visibility_batching
+        if(this.batching.enabled)this.batching.encode(p);
 // @end
         const descriptor={label:"visibility IDs",colorAttachments:[
             {view:this.view,loadOp:"clear",clearValue:[0,0,0,0],storeOp:"store"}],
@@ -214,6 +250,9 @@ class VisibilityBuffer {
         const h=this.host,jobs=h.geometryJobs;
         pass.setPipeline(h.pipelines.visibilityId);
         pass.setBindGroup(0,binding);
+// @if visibility_batching
+        if(this.batching.active)return this.batching.draw(pass);
+// @end
         for(let i=0;i<p.batches;i++){
             const k=i*4;
             pass.setVertexBuffer(0,this.rows,jobs.groups[k+2]*16,jobs.groups[k+3]*16);
@@ -232,9 +271,17 @@ class VisibilityBuffer {
         const p=this.active?this.host.geometryJobs.current:null;
         const width=this.ids?.width??0,height=this.ids?.height??0;
         const atlasBytes=this.atlas?.size??0,rowBytes=this.rows?.size??0,idBytes=8*width*height;
+// @if visibility_batching
+        const batching=this.batching.stats();
+        return {enabled:this.enabled,active:!!p,frame:p?.frame??null,reason:this.reason,batching,
+            indirectCalls:batching.active?1:p?.batches??0,resolveCalls:p?1:0,candidatePages:this.pages,
+            pageBytes:this.used,copiedBytes:this.copied,uploadBytes:this.upload,
+            width,height,idBytes,rowBytes,atlasBytes,workspaceBytes:idBytes+rowBytes+atlasBytes+batching.workspaceBytes};
+// @else
         return {enabled:this.enabled,active:!!p,frame:p?.frame??null,reason:this.reason,
             indirectCalls:p?.batches??0,resolveCalls:p?1:0,candidatePages:this.pages,
             pageBytes:this.used,copiedBytes:this.copied,uploadBytes:this.upload,
             width,height,idBytes,rowBytes,atlasBytes,workspaceBytes:idBytes+rowBytes+atlasBytes};
+// @end
     }
 }

@@ -68,6 +68,7 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `geometry_feedback` | gpu_geometry | [Use GPU visibility to prioritize missing pages](gpu_geometry.md) |
 | `geometry_traversal` | geometry_feedback | [Search the full page hierarchy on the GPU](gpu_geometry.md#gpu-traversal-of-the-full-hierarchy) |
 | `visibility_buffer` | gpu_geometry | [Resolve the material of the visible triangle](visibility_buffer.md) |
+| `visibility_batching` | visibility_buffer | [Pack visible page ranges into one WebGPU hardware draw](visibility_buffer.md#optional-hardware-batching) |
 | `microtriangles` | visibility_buffer | [Experimental compute rasterization for tiny triangles](microtriangles.md) |
 | `radiance` | renderer | [Diffuse bounce and reflections from a nearby 3D grid](radiance.md) |
 | `surface_cache` | radiance, indirect | [GPU screen probes, relit surface cards and off-camera reflection rays](surface_cache.md) |

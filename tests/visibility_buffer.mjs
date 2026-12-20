@@ -3,6 +3,7 @@
 //   node tests/visibility_buffer.mjs [--hardware] [--benchmark] [Windward.mjs]
 // Add --microtriangles to compare hybrid and hardware visibility. Also
 // pass --classic to use ordinary indexed draws as the hybrid reference.
+// Add --batching to compare one packed hardware draw with per-page draws.
 import {execFileSync} from "node:child_process";
 import {mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -14,14 +15,16 @@ const {chromium}=await import(SCHWARTZ_PLAYWRIGHT?
     pathToFileURL(resolve(SCHWARTZ_PLAYWRIGHT)).href:"playwright");
 const options=process.argv.slice(2);
 const hardware=options.includes("--hardware");
+const batching=options.includes("--batching");
 const micro=options.includes("--microtriangles"),classic=options.includes("--classic");
+if(batching&&micro)throw new Error("Choose one reference comparison");
 if(classic&&!micro)throw new Error("--classic requires --microtriangles");
 const supplied=options.find(arg=>!arg.startsWith("--"));
 
-async function exercise({hardware,benchmark,micro,classic}){
+async function exercise({hardware,benchmark,micro,classic,batching}){
     const sdk=await import("/windward.mjs");
     const check=(ok,message)=>{if(!ok)throw new Error(message)};
-    const referenceIds=micro&&!classic;
+    const referenceIds=batching||micro&&!classic;
     const players=[],errors=[];
     const width=768,height=432;
     const pose=[0,100,14,0,0,60];
@@ -90,6 +93,35 @@ async function exercise({hardware,benchmark,micro,classic}){
             }
         }finally{buffer.destroy()}
     }
+    // Validate the complete compacted draw stream, including pages that
+    // are wholly occluded or do not contribute a single raster sample.
+    async function verifySpans(e,r){
+        const {gpu,visibility:v}=e.device;
+        const {args,rows}=v.batching;
+        const copy=gpu.createBuffer({size:16+rows.size,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST});
+        try{
+            const encoder=gpu.createCommandEncoder();
+            encoder.copyBufferToBuffer(args,0,copy,0,16);
+            encoder.copyBufferToBuffer(rows,0,copy,16,rows.size);
+            gpu.queue.submit([encoder.finish()]);
+            await copy.mapAsync(GPUMapMode.READ);
+            const data=new Uint32Array(copy.getMappedRange());
+            let spans=0;
+            for(const cmd of r.commands)for(let j=0;j<cmd.count;j++){
+                const row=cmd.first+j;
+                for(let k=0;k<cmd.indices/3;k+=64){
+                    const base=4+4*spans++;
+                    const code=row|((k/64)<<13)|(Math.min(cmd.indices/3-k,64)<<23);
+                    for(let c=0;c<4;c++){
+                        const expected=c===2?code:v.map[row*4+c];
+                        check(data[base+c]===expected,"Invalid span "+spans+" for row "+row+" at "+k);
+                    }
+                }
+            }
+            check(data[0]===192&&data[1]===spans&&!data[2]&&!data[3],"Wrong indirect span count");
+            return spans;
+        }finally{copy.destroy()}
+    }
     async function capture(e){
         e.draw(0);
         const {gpu,context,textures,visibility}=e.device;
@@ -113,7 +145,8 @@ async function exercise({hardware,benchmark,micro,classic}){
             const [color,base,surface,tags,ids]=copies.map((b,i)=>i===4?
                 new Uint32Array(b.getMappedRange()).slice():new Uint8Array(b.getMappedRange()).slice());
             await verifyPoints(e,hybrid,ids,sources[1]);
-            return {r,stats,hybrid,color,base,surface,tags,ids,viewport:sources[0],grid:sources[1]};
+            const spans=stats.batching?.active?await verifySpans(e,r):null;
+            return {r,stats,hybrid,spans,color,base,surface,tags,ids,viewport:sources[0],grid:sources[1]};
         }finally{for(const b of copies)b.destroy()}
     }
     function inspect(trial,isolated){
@@ -177,7 +210,7 @@ async function exercise({hardware,benchmark,micro,classic}){
         check(stats.active===active,name+" active mismatch "+stats.reason);
         check(JSON.stringify(r?.nodes)===JSON.stringify(ref.r?.nodes)&&
             JSON.stringify(r?.commands)===JSON.stringify(ref.r?.commands),name+" changed cut");
-        if(active)check(r?.active&&stats.frame===r.frame&&stats.indirectCalls===r.commands.length&&
+        if(active)check(r?.active&&stats.frame===r.frame&&stats.indirectCalls===(stats.batching?.active?1:r.commands.length)&&
             stats.resolveCalls===1&&stats.pageBytes<=stats.atlasBytes,"Bad visibility counters");
         const tags=error(ref.tags,trial.tags,trial.grid);
         check(!tags.peak,name+" object/motion tags "+JSON.stringify(tags));
@@ -196,9 +229,64 @@ async function exercise({hardware,benchmark,micro,classic}){
                 name+" different visibility IDs");
             check(!sample.base.peak&&!sample.surface.peak,name+" changed material resolve");
         }
+        if(batching){
+            check(!ref.stats.batching.enabled&&!ref.stats.batching.workspaceBytes,"Reference allocated spans");
+            if(active)check(!sample.color.peak,name+" changed displayed colors");
+            sample.batching=stats.batching;
+            sample.spans=trial.spans;
+        }
         if(micro)sample.compute=trial.hybrid;
         report.cases.push(sample);
         return {...sample,r,stats};
+    }
+    // Keep diagnostic timestamps out of the CPU and queue-drained wall
+    // measurements. One extra batch measures the full frame and the region
+    // from the first packing dispatch (or ordinary ID pass) to the last ID.
+    async function clock(e,count){
+        const d=e.device,gpu=d.gpu;
+        if(!gpu.features.has("timestamp-query"))return [null,null];
+        const size=count*32;
+        const querySet=gpu.createQuerySet({type:"timestamp",count:count*4});
+        const result=gpu.createBuffer({size,usage:GPUBufferUsage.QUERY_RESOLVE|GPUBufferUsage.COPY_SRC});
+        const read=gpu.createBuffer({size,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});
+        let k=0,start,id;
+        try{
+            d.profileTimer={
+                stamp(pass){
+                    const stamp={querySet};
+                    if(!start){start=true;stamp.beginningOfPassWriteIndex=k;}
+                    if(!id&&(pass.label==="visibility IDs"||pass.label==="pack visibility")){
+                        id=true;stamp.beginningOfPassWriteIndex=k+1;
+                    }
+                    if(pass.label==="visibility IDs")stamp.endOfPassWriteIndex=k+2;
+                    if(pass.label==="present")stamp.endOfPassWriteIndex=k+3;
+                    if("beginningOfPassWriteIndex" in stamp||"endOfPassWriteIndex" in stamp)
+                        pass.timestampWrites=stamp;
+                },
+                resolve(encoder){
+                    check(id,"Missing visibility pass");
+                    k+=4;start=id=false;
+                    if(k!==count*4)return;
+                    encoder.resolveQuerySet(querySet,0,k,result,0);
+                    encoder.copyBufferToBuffer(result,0,read,0,size);
+                }
+            };
+            for(let i=0;i<count;i++)e.draw(0);
+            check(k===count*4,"Benchmark SDK needs profiling");
+            await read.mapAsync(GPUMapMode.READ);
+            const ticks=new BigUint64Array(read.getMappedRange());
+            let frame=0,region=0;
+            for(let i=0;i<ticks.length;i+=4){
+                check(ticks[i]>0n&&ticks[i]<=ticks[i+1]&&ticks[i+1]<=ticks[i+2]&&ticks[i+2]<=ticks[i+3],
+                    "Invalid GPU clock sequence");
+                frame+=Number(ticks[i+3]-ticks[i]);
+                region+=Number(ticks[i+2]-ticks[i+1]);
+            }
+            return [frame/count/1e6,region/count/1e6];
+        }finally{
+            d.profileTimer=null;
+            querySet.destroy();result.destroy();read.destroy();
+        }
     }
     async function time(name){
         if(!benchmark)return;
@@ -214,7 +302,9 @@ async function exercise({hardware,benchmark,micro,classic}){
             for(let f=0;f<count;f++)e.draw(0);
             const submitted=performance.now();
             await e.device.gpu.queue.onSubmittedWorkDone();
-            series[i].push([(submitted-start)/count,(performance.now()-start)/count]);
+            const elapsed=(performance.now()-start)/count;
+            const clocks=batching?await clock(e,count):[];
+            series[i].push([(submitted-start)/count,elapsed,...clocks]);
         }
         const median=a=>{
             a.sort((x,y)=>x-y);
@@ -222,6 +312,10 @@ async function exercise({hardware,benchmark,micro,classic}){
         };
         report.timings.push({name,count,warm,pairs,runs:series.map((values,i)=>({
             visibility:referenceIds||!!i,compute:micro&&!!i,
+            ...(batching?{batching:players[i].visibilityBufferStats().batching.active,
+                calls:players[i].visibilityBufferStats().indirectCalls,
+                gpuMs:values[0][2]===null?null:median(values.map(v=>v[2])),
+                visibilityGpuMs:values[0][3]===null?null:median(values.map(v=>v[3]))}:{}),
             submitMs:median(values.map(v=>v[0])),elapsedMs:median(values.map(v=>v[1]))
         }))});
     }
@@ -237,6 +331,10 @@ async function exercise({hardware,benchmark,micro,classic}){
             e.quality=2;e.taa=false;e.setRenderScale(100);
             check(!e.visibilityBufferStats().enabled,"Visibility must be opt-in");
             if(enabled||referenceIds)e.setVisibilityBuffer(true);
+            if(batching){
+                check(!e.visibilityBufferStats().batching.enabled,"Batching must be opt-in");
+                if(enabled)e.setVisibilityBatching(true);
+            }
             if(micro){
                 check(!e.microTriangleStats().enabled&&!e.microTriangleStats().workspaceBytes,
                     "Compute coverage must be opt-in");
@@ -248,27 +346,59 @@ async function exercise({hardware,benchmark,micro,classic}){
         check(sample.copied===sample.stats.pageBytes&&sample.visiblePages===2,"Missing initial archive");
         sample=await compare("Windward stationary");
         check(!sample.copied&&!sample.upload,"Stationary geometry was copied again");
+        if(batching)check(!sample.batching.active&&!sample.batching.workspaceBytes,"Small plan should bypass packing");
         await time("Windward coarse");
-        all(e=>e.setGeometryBudget({pages:384,errorPx:1.75,uploads:16}));
-        for(const e of players){
-            for(let i=0;i<180;i++){
-                e.draw(0);
-                const c=e.geometryStats();
-                if(!c.requested&&!c.pending&&!c.fallbacks)break;
-                check(!c.faults&&i<179,"Geometry did not settle");
-                await new Promise(resolve=>requestAnimationFrame(resolve));
+        async function settle(budget){
+            all(e=>e.setGeometryBudget(budget));
+            for(const e of players){
+                for(let i=0;i<180;i++){
+                    e.draw(0);
+                    const c=e.geometryStats();
+                    if(!c.requested&&!c.pending&&!c.fallbacks)break;
+                    check(!c.faults&&i<179,"Geometry did not settle");
+                    await new Promise(resolve=>requestAnimationFrame(resolve));
+                }
             }
         }
+        await settle({pages:384,errorPx:1.75,uploads:16});
         sample=await compare("Windward streamed");
         check(sample.visiblePages>8&&sample.r.splits&&!sample.copied,"No resident refinement");
+        if(batching)check(sample.batching.active&&sample.spans,"No streamed spans");
         await time("Windward streamed");
+        if(batching){
+            for(const [name,budget] of [
+                ["Windward high",{pages:768,triangles:800000,errorPx:.65,bytes:48<<20,uploads:16}],
+                ["Windward finest",{pages:2048,triangles:1500000,errorPx:0,bytes:60<<20,uploads:16}]
+            ]){
+                await settle(budget);
+                sample=await compare(name);
+                check(sample.batching.active&&sample.spans>3000,"Missing long scan");
+                await time(name);
+            }
+            sample=await compare("stable layout");
+            check(sample.batching.layoutReused,"Repeated layout rebuilt");
+            const e=players[1],b=e.device.visibility.batching;
+            const limit=b.limit;
+            try{
+                b.limit=16;
+                sample=await compare("span refusal");
+                check(!sample.batching.active&&sample.batching.reason==="Visibility span limit","Storage refusal");
+            }finally{b.limit=limit}
+            e.setVisibilityBatching(false);
+            check(!e.visibilityBufferStats().batching.workspaceBytes,"Leaked spans on disable");
+            await compare("batching off");
+            e.setVisibilityBatching(true);
+            // Exercise the same shader on tiny synthetic plans below the
+            // normal crossover, including zero instances and coplanar ties.
+            b.minimum=1;
+        }
         all(e=>e.setGeometryMode(true,true,false));
         await compare("cluster colors");
         all(e=>{e.setGeometryMode(true,false,false);grid(e,false)});
         sample=await compare("open grid",{isolated:true});
         check(sample.pixels>10000&&sample.visibleTriangles>1000&&sample.r.commands.length>1,
             "No visible multi-batch geometry");
-        await time("open grid");
+        if(!batching)await time("open grid");
 
         // Two replicas with distinct actor IDs and exactly identical depth.
         all(e=>{
@@ -289,7 +419,7 @@ async function exercise({hardware,benchmark,micro,classic}){
         });
         sample=await compare("16 textured layers",{isolated:true});
         check(sample.pixels>32000&&sample.pages===16,"Missing layered overdraw");
-        await time("16 textured layers");
+        if(!batching)await time("16 textured layers");
 
         if(micro){
             // Two different real root meshes pushed toward subpixel sizes.
@@ -409,7 +539,8 @@ const temp=mkdtempSync(join(tmpdir(),"schwartz-visibility-"));
 try{
     const path=supplied?resolve(supplied):join(temp,"windward.mjs");
     if(!supplied)execFileSync(PYTHON||"python3",["build.py","--game","games/windward/game.toml",
-        "--modules",(micro?"microtriangles":"visibility_buffer")+",upscale,textures,texture_stream,shadows",
+        "--modules",(micro?"microtriangles":batching?"visibility_batching,profiling":"visibility_buffer")+
+            ",upscale,textures,texture_stream,shadows",
         "--sdk-only","--compact","--sdk",path],
         {cwd:fileURLToPath(new URL("../",import.meta.url))});
     const args=["--ignore-gpu-blocklist","--enable-gpu","--use-angle=vulkan",
@@ -422,7 +553,7 @@ try{
         await page.route("http://127.0.0.1/**",r=>r.request().url().endsWith("/windward.mjs")?
             r.fulfill({contentType:"text/javascript",path}):r.fulfill({contentType:"text/html",body:"<html/>"}));
         await page.goto("http://127.0.0.1/");
-        const result=await page.evaluate(exercise,{hardware,micro,classic,benchmark:options.includes("--benchmark")});
+        const result=await page.evaluate(exercise,{hardware,micro,classic,batching,benchmark:options.includes("--benchmark")});
         console.log(JSON.stringify(result,null,2));
     }finally{await browser.close()}
 }finally{rmSync(temp,{recursive:true,force:true})}

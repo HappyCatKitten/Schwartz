@@ -103,6 +103,7 @@ def check_plans(path):
                                   "visibility_buffer": {"gpu_geometry", "webgpu", "virtual_geometry", "clusters"},
                                   "geometry_feedback": {"gpu_geometry", "webgpu", "virtual_geometry", "clusters"},
                                   "geometry_traversal": {"geometry_feedback", "gpu_geometry", "webgpu", "virtual_geometry", "clusters"},
+                                  "visibility_batching": {"visibility_buffer", "gpu_geometry", "webgpu", "virtual_geometry", "clusters"},
                                   "microtriangles": {"visibility_buffer", "gpu_geometry", "webgpu", "virtual_geometry", "clusters"},
                                   "gpu_geometry": {"webgpu", "virtual_geometry", "clusters"}}.items():
         equal(plan(["--modules", feature], {feature})["modules"],
@@ -329,6 +330,8 @@ def check_packages(path, args):
         "renderer": "renderer",
         "webgpu": "webgpu",
         "visibility_buffer": "visibility_buffer",
+        "visibility_batching": "visibility_batching",
+        "visibility-combined": "visibility_batching,geometry_traversal,microtriangles",
         "geometry_feedback": "geometry_feedback",
         "geometry_traversal": "geometry_traversal",
         "microtriangles": "microtriangles",

@@ -575,7 +575,7 @@ async function checkRenderer() {
         gpu_geometry:"class GpuGeometryJobs", taa:"@fragment fn temporal", upscale:"g.motion[",
         geometry_feedback:"fn requestPages(",
         geometry_traversal:"fn traversePages(",
-        visibility_buffer:"class VisibilityBuffer",
+        visibility_buffer:"class VisibilityBuffer", visibility_batching:"class VisibilityBatching",
         rect_lights:"fn panelLight(", reflection_maps:"fn captureReflection(",
         probes:"@vertex fn probeVertex(",
         radiosity:"@fragment fn cardBounce(",
@@ -606,6 +606,14 @@ async function checkRenderer() {
     }
     assert.equal(sdk.includes("class ShadowFeedback"), wgsl && has("shadow_feedback"));
     assert.equal(sdk.includes("@fragment fn visibilityMaterial"), wgsl && has("visibility_buffer"));
+    assert.equal(sdk.includes("fn packVisibility("), wgsl && has("visibility_batching"));
+    assert.equal(sdk.includes("fn emitVisibility("), wgsl && has("visibility_batching"));
+    if(has("visibility_batching")){
+        assert.throws(()=>engine.setVisibilityBatching(1),TypeError);
+        engine.setVisibilityBatching(true);
+        assert.equal(engine.visibilityBufferStats().batching.active,false);
+        assert.equal(engine.visibilityBufferStats().batching.workspaceBytes,0);
+    }
     assert.equal(sdk.includes("class GeometryFeedback"), wgsl && has("geometry_feedback"));
     assert.equal(sdk.includes("class GeometryTraversal"), wgsl && has("geometry_traversal"));
     if(has("geometry_traversal")){
@@ -686,6 +694,7 @@ async function checkRenderer() {
         setGeometryTraversal: "geometry_traversal",
         setRenderGraph: "render_graph", renderGraphStats: "render_graph",
         setVisibilityBuffer: "visibility_buffer", visibilityBufferStats: "visibility_buffer",
+        setVisibilityBatching: "visibility_batching",
         setMicroTriangles: "microtriangles", microTriangleStats: "microtriangles", readMicroTriangles: "microtriangles",
         jobStats: "jobs",
         mountPartition: "partition", partitionStats: "partition", setPartitionBudget: "partition",
