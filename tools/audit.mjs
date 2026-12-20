@@ -568,6 +568,10 @@ async function checkRenderer() {
         shadow_pages:"@vertex fn pageDepth", texture_stream:"fn streamedColor(", indirect:"@fragment fn indirect",
     })) assert.equal(sdk.includes(marker), wgsl && has(module), "WebGPU module " + module);
     assert.equal(sdk.includes("@fragment fn visibilityMaterial"), wgsl && has("visibility_buffer"));
+    for (const stage of ["cardLight","screenProbe","probeFilter","cardView","worldGloss"]) {
+        const present=wgsl && has("surface_cache") && (stage!=="worldGloss" || has("reflections"));
+        assert.equal(sdk.includes("@fragment fn "+stage+"("), present, "WebGPU surface stage "+stage);
+    }
     if(has("visibility_buffer")){
         assert.throws(()=>engine.setVisibilityBuffer(1), TypeError);
         engine.setVisibilityBuffer(true);

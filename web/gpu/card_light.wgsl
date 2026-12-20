@@ -1,0 +1,76 @@
+// View-independent diffuse exitance. Shadow rays test only the occupied
+// portions of the captured surfaces, without using the eye's shadow maps.
+@group(0) @binding(53) var cardEmission: texture_2d<f32>;
+
+fn cardShadow(start: vec3f, ray: vec3f, limit: f32) -> f32 {
+    let inv = 1.0 / max(abs(ray), vec3f(0.000001));
+    var t = 0.05;
+    for (var k = 0; k < 32; k++) {
+        let p = start + t * ray;
+        if t >= limit || !insideCards(p) { break; }
+        let record = cardRecord(vec3i(p));
+        let local = fract(p);
+        let leave = cardExit(local, ray, inv);
+        if record.w == 0 && t > 0.22 {
+            let card = cardAddress(record);
+            let axis = cardAxis(card);
+            let halfStep = 0.5 * min(limit - t, leave);
+            let q = local + halfStep * ray;
+            let at = 2 * card + cardQuadrant(q, axis);
+            let alpha = textureLoad(cardBase, at, 0).a;
+            let gap = abs((alpha * 255.0 - 1.0) / 254.0 - q[axis]);
+            if alpha > 0.0 && gap < halfStep * abs(ray[axis]) + 0.20 {
+                return 1.0 - smoothstep(0.07, 0.77, textureLoad(cardNormal, at, 0).b);
+            }
+        }
+        t += cardStep(record, leave);
+    }
+    return 1.0;
+}
+
+@fragment fn cardLight(s: Screen) -> @location(0) vec4f {
+    let at = vec2i(s.pos.xy);
+    let card = at / 2;
+    let base = textureLoad(cardBase, at, 0);
+    if card.x + 512 * card.y >= i32(g.cardShape.w) || base.a == 0.0 { return vec4f(0); }
+    let address = vec4i(255.0 * textureLoad(cardIndex, card, 0) + 0.5);
+    let grid = vec3f(address.xyz) + cardPoint(at & vec2i(1), base.a, address.w);
+    let p = grid / g.cardOrigin.w + g.cardOrigin.xyz;
+    // The attachment is loaded. Preserve its previous value outside the
+    // old and new extents of the lights that changed.
+    if any(p < g.cardLo.xyz) || any(p > g.cardHi.xyz) { discard; }
+
+    let normal = textureLoad(cardNormal, at, 0);
+    let n = unpackNormal(normal.xy);
+    let start = grid + n * 0.28;
+    let sun = saturate(dot(n, g.sun.xyz)) * g.sun.w;
+    var irradiance = vec3f(0);
+    if sun > 0.0 {
+        irradiance = g.sunlight.rgb * sun * cardShadow(start, g.sun.xyz, 120.0);
+    }
+    for (var i = 0; i < i32(g.options.z); i++) {
+        let light = g.lights[i];
+        let delta = light.posRadius.xyz - p;
+        let d2 = dot(delta, delta);
+        let radius2 = square(light.posRadius.w);
+        let facing = dot(n, delta);
+        if d2 >= radius2 || facing <= 0.0 { continue; }
+        let dist = sqrt(d2);
+        let ray = delta / dist;
+        var gain = square(saturate(1.0 - square(d2 / radius2))) / (0.18 + d2);
+// @if spotlights
+        let cone = light.cone;
+        if cone.w != 0.0 {
+            gain *= smoothstep(cone.w, mix(cone.w, 1.0, 0.72), dot(cone.xyz, -ray));
+        }
+// @end
+        if gain < 0.00001 { continue; }
+        let vis = cardShadow(start, ray, dist * g.cardOrigin.w - 0.3);
+        irradiance += light.power.rgb * (facing / dist * gain * vis);
+    }
+    let day = smoothstep(-0.2, 0.18, g.sun.y);
+    let sky = mix(vec3f(0.019, 0.023, 0.042), vec3f(0.26, 0.35, 0.47), day) * g.sunlight.w;
+    let reflected = (base.rgb * base.rgb) * (irradiance / PI + sky * (0.56 + 0.42 * n.y));
+    let emission = (exp2(8.0 * textureLoad(cardEmission, at, 0).rgb) - 1.0) * g.cardLo.w;
+    return vec4f(log2(1.0 + min(emission + reflected, vec3f(255))) * 0.125, normal.b);
+}

@@ -48,6 +48,13 @@ struct Frame {
 // @if texture_stream
     tiled: vec4f,
 // @end
+// @if surface_cache
+    cardOrigin: vec4f,      // Minimum corner, inverse pitch
+    cardShape: vec4f,       // XYZ cell counts, active cards
+    cardFlags: vec4f,       // Diffuse, specular, spacing, history weight
+    cardLo: vec4f,          // Changed light bounds, emissive multiplier
+    cardHi: vec4f,          // Changed light bounds, diagnostic view
+// @end
 }
 @group(0) @binding(0) var<uniform> g: Frame;
 

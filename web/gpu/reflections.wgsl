@@ -179,18 +179,37 @@ fn reflectedLight(s: Screen, color: vec3f, point: vec3f, dist: f32, depth: f32) 
     let view = safeUnit(g.eye.xyz - point);
     let nv = dot(n, view);
     let viewLimit = 1.0 - 0.088 * smoothstep(0.22, 0.4, rough);
+// @if surface_cache
+    if nv < 0.025 || (nv >= viewLimit && g.cardFlags.y == 0.0) { return color; }
+// @else
     if nv < 0.025 || nv >= viewLimit { return color; }
+// @end
 
     let ray = reflect(-view, n);
+// @if surface_cache
+    var hit = traceReflection(s, depth, ray, rough);
+    if g.lake.z > 0.5 && point.y + ray.y * hit.travel < g.lake.x { hit.confidence = 0.0; }
+    var world = vec4f(0);
+    if g.cardFlags.y > 0.0 && hit.confidence < 0.999 {
+        world = glossyGather(s.uv, point, n, dist);
+    }
+    if hit.confidence <= 0.0 && world.a <= 0.0 { return color; }
+// @else
     let hit = traceReflection(s, depth, ray, rough);
     if hit.confidence <= 0.0 { return color; }
     if g.lake.z > 0.5 && point.y + ray.y * hit.travel < g.lake.x { return color; }
+// @end
     var weight = hit.confidence * smoothstep(0.02, 0.15, nv);
     weight *= 1.0 - smoothstep(0.28, cutoff, rough);
     weight *= 1.0 - smoothstep(viewLimit - 0.06, viewLimit, nv);
     weight *= 1.0 - smoothstep(32.0, 70.0, dist);
 
+// @if surface_cache
+    var filtered = vec4f(0);
+    if weight > 0.0 { filtered = reflectionGather(s, hit, point + ray*hit.travel - g.eye.xyz, n, nv, rough); }
+// @else
     let filtered = reflectionGather(s, hit, point + ray*hit.travel - g.eye.xyz, n, nv, rough);
+// @end
     weight *= filtered.w;
     let clear = transmission(point.y + ray.y * hit.travel, hit.travel, point.y);
     let light = mix(fogColor(ray), min(filtered.rgb, vec3f(8)), clear);
@@ -207,5 +226,13 @@ fn reflectedLight(s: Screen, color: vec3f, point: vec3f, dist: f32, depth: f32) 
         sky = radianceSpecular(point, n, ray, rough, sky);
     }
 // @end
+// @if surface_cache
+    // Both traces replace the same preintegrated environment lobe.
+    // A confident screen hit takes precedence over the world capture.
+    let traced = world.a * (1.0 - weight) * smoothstep(0.02, 0.15, nv);
+    return color + fresnel * glossyOcclusion(base.a, nv, rough) *
+        (weight * (light - sky) + traced * (world.rgb - sky));
+// @else
     return color + weight * fresnel * glossyOcclusion(base.a, nv, rough) * (light - sky);
+// @end
 }

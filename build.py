@@ -28,7 +28,7 @@ WEBGPU_MODULES = set(("webgpu gpu_geometry visibility_buffer renderer culling ge
                       "audio navigation multiplayer checkpoint constraints physics_api jobs "
                       "profiling partition clusters virtual_geometry occlusion spotlights "
                       "shadows bloom terrain skies textures scans animation radiance shadow_pages indirect reflections "
-                      "taa upscale texture_stream").split())
+                      "taa upscale texture_stream surface_cache").split())
 
 
 def resolve(roots):
@@ -517,6 +517,15 @@ def package(args, project, enabled, catalog, assets, wasm, report):
                     if effect == "screen_light" or effect in flags:
                         code["lighting"] += specialize(WEB / "gpu" / (effect + ".wgsl"), flags)
                 code["lighting"] += code.pop("compose")
+            if "surface_cache" in flags:
+                # All five passes share frame constants, the lighting helpers
+                # and the same scene-space card images.
+                passes = ["card_grid", "card_trace", "card_light", "screen_probe",
+                          "probe_filter", "card_view"]
+                if "reflections" in flags:
+                    passes.append("world_gloss")
+                for name in passes:
+                    code["lighting"] += specialize(WEB / "gpu" / (name + ".wgsl"), flags)
             runtime = f"const WGSL={inline_json(code)};\n" + runtime
         runtime = f"const GPU_FALLBACK={unsupported};\n" + runtime
     if "profiling" in enabled:

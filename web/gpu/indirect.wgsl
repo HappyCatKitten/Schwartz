@@ -2,6 +2,34 @@
 // horizon-weighted occlusion. This texture is read only by resolve.
 @group(0) @binding(15) var indirectTex: texture_2d<f32>;
 
+// @if surface_cache
+// Interpolate only probes on the receiver's plane. A surface too thin
+// to own a probe retains its original short-range estimate.
+fn probeIrradiance(uv: vec2f, p: vec3f, n: vec3f, dist: f32, fallback: vec3f) -> vec3f {
+    let grid = probeUV(uv) - 0.5;
+    let size = vec2i(textureDimensions(probeHistory));
+    let f = fract(grid);
+    var sum = vec3f(0);
+    var total = 0.0;
+    for (var i = 0; i < 4; i++) {
+        let delta = vec2i(i & 1, i >> 1u);
+        let cell = vec2i(floor(grid)) + delta;
+        if any(cell < vec2i(0)) || any(cell >= size) { continue; }
+        let value = textureLoad(probeHistory, cell, 0);
+        if value.a <= 0.0 { continue; }
+        let at = probePixel(cell);
+        let q = probePoint(at);
+        let m = unpackNormal(textureLoad(normalTex, at, 0).xy);
+        let w = mix(1.0 - f, f, vec2f(delta));
+        var weight = w.x * w.y * square(saturate(dot(n, m)));
+        weight /= 1.0 + square(dot(n, q - p) / (0.03 + 0.006 * dist));
+        sum += (exp2(value.rgb * 4.0) - 1.0) * weight;
+        total += weight;
+    }
+    let weight = g.cardFlags.x * smoothstep(0.02, 0.48, total);
+    return mix(fallback, sum / max(0.0001, total), weight);
+}
+// @end
 @fragment fn indirect(s: Screen) -> @location(0) vec4f {
     // Resolve the tie between four source texels using the fractional
     // error in the interpolated UVs. GL's lower-left origin reverses the
@@ -45,7 +73,15 @@
             bounce += min(incoming, vec3f(6)) * transfer;
         }
     }
+// @if surface_cache
+    let estimated = vec4f(bounce * 5.2, occlusion * 2.15) / f32(taps);
+    if g.cardFlags.x > 0.0 {
+        return vec4f(probeIrradiance(s.uv, point, n, dist, estimated.rgb), estimated.a);
+    }
+    return estimated;
+// @else
     return vec4f(bounce * 5.2, occlusion * 2.15) / f32(taps);
+// @end
 }
 
 // GLSL projects each half-size texel centre through normalized, bottom-up

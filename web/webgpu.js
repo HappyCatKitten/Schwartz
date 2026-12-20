@@ -59,6 +59,9 @@ class WebGpuDevice {
 // @if rgba_upload
         this.imports.upload_rgba8=this.upload_rgba8.bind(this);
 // @end
+// @if texture_limit
+        this.imports.max_texture_size=()=>gpu.limits.maxTextureDimension2D;
+// @end
 // @if gpu_geometry
         this.geometryJobs=new GpuGeometryJobs(this);
         this.imports.geometry_jobs=this.geometryJobs.stage.bind(this.geometryJobs);
@@ -149,6 +152,13 @@ class WebGpuDevice {
             fragment:{module,entryPoint,targets:[{format}]}
         });
         screen(src.lighting,"lighting");
+// @if surface_cache
+        screen(src.lighting,"cardLight","rgba8unorm");
+        for(const name of ["screenProbe","probeFilter","cardView"])screen(src.lighting,name);
+// @if reflections
+        screen(src.lighting,"worldGloss");
+// @end
+// @end
 // @if screen_effects
         src.compose=src.lighting;
 // @end
@@ -179,7 +189,14 @@ class WebGpuDevice {
     }
 
     program(id){
-        const name=({2:"nearDepth",3:"lighting",4:"indirect",6:"resolve",7:"temporal",8:"brightPass",9:"present",10:"ground",11:"mesh"})[id];
+        const name=({2:"nearDepth",3:"lighting",4:"indirect",6:"resolve",7:"temporal",8:"brightPass",9:"present",10:"ground",11:"mesh",
+// @if surface_cache
+            18:"cardLight",19:"screenProbe",20:"probeFilter",22:"cardView",
+// @if reflections
+            21:"worldGloss",
+// @end
+// @end
+        })[id];
         const pipeline=this.pipelines[name];
         if(!pipeline)throw new Error("Missing WebGPU program "+id);
         this.programs[id]=pipeline;
@@ -298,6 +315,9 @@ class WebGpuDevice {
 // @if visibility_buffer
                     (slot===6||slot===7?GPUTextureUsage.COPY_SRC:0)|
 // @end
+// @if surface_cache
+                    (slot>=54&&slot<=58?GPUTextureUsage.COPY_SRC:0)|
+// @end
                     ([8,10,11,17,18,19].includes(slot)?GPUTextureUsage.COPY_SRC:0)});
             const view=tex.createView();
             this.textures[slot]={tex,view};
@@ -308,6 +328,9 @@ class WebGpuDevice {
             for(const slot of [6,7,8])t.colors.push(storage(slot,"rgba8unorm"));
             t.depth=storage(9,"depth24plus");
         }else if(format===2)t.depth=storage(id,"depth24plus");
+// @if surface_cache
+        else if(format===4)t.colors.push(storage(id,"rgba8unorm"));
+// @end
         else t.colors.push(storage(id,"rgba16float"));
         this.targets[id]=t;
         this.bindings=Object.create(null);
@@ -367,18 +390,50 @@ class WebGpuDevice {
                 bind(12,view(27));
 // @end
                 break;
+// @if surface_cache
+            case "cardLight":
+                frame();
+                for(let i=49;i<=53;i++)bind(i,view(i));
+                break;
+            case "screenProbe":case "cardView":
+// @if reflections
+            case "worldGloss":
+// @end
+                frame();bind(4,view(9));
+                for(let i=49;i<=52;i++)bind(i,view(i));
+                bind(54,view(54));
+                if(key!=="cardView")bind(2,view(7));
+                if(key==="screenProbe")source(11);
+                if(key==="cardView"){
+                    bind(14,this.linear);bind(30,view(input));
+// @if reflections
+                    bind(58,view(58));
+// @end
+                }
+                break;
+            case "probeFilter":
+                frame();bind(2,view(7));bind(4,view(9));
+                bind(30,view(input));bind(55,view(55));break;
+// @end
 // @if indirect
-            case "indirect":frame();bind(2,view(7));bind(4,view(9));source(11);break;
+            case "indirect":
+                frame();bind(2,view(7));bind(4,view(9));source(11);
+// @if surface_cache
+                bind(30,view(input));
+// @end
+                break;
 // @end
             case "resolve":
                 frame();source(11);
 // @if screen_effects
-                bind(1,view(6));bind(4,view(9));
+                bind(1,view(6));bind(2,view(7));bind(4,view(9));
 // @if indirect
                 bind(15,view(10));
 // @end
 // @if reflections
-                bind(2,view(7));
+// @if surface_cache
+                bind(58,view(58));
+// @end
 // @if skies
                 bind(9,view(2));bind(10,this.sky);
 // @end
@@ -462,6 +517,16 @@ class WebGpuDevice {
             case 9:key="present";break;
             case 10:key="ground";break;
             case 11:key="mesh";break;
+// @if surface_cache
+            // Local relights discard unchanged texels in the persistent atlas.
+            case 18:key="cardLight";flags|=16;break;
+            case 19:key="screenProbe";break;
+            case 20:key="probeFilter";break;
+// @if reflections
+            case 21:key="worldGloss";break;
+// @end
+            case 22:key="cardView";break;
+// @end
             default:throw new Error("Unknown WebGPU pass "+id);
         }
         let offset=0;
@@ -506,7 +571,11 @@ class WebGpuDevice {
         }
 // @end
         pass.setPipeline(this.pipelines[key]);
-        pass.setBindGroup(0,this.group(key,offset,id>=7&&id<=9?x:0));
+        let input=id>=7&&id<=9?x:0;
+// @if surface_cache
+        if(id===4||id===20||id===22)input=x;
+// @end
+        pass.setBindGroup(0,this.group(key,offset,input));
         if(flags&1)pass.setVertexBuffer(1,this.instances);
         else{pass.draw(3);this.calls++;}
     }

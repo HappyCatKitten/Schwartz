@@ -19,7 +19,7 @@ console.table(engine.lightingStats().surfaceCache)
 
 `diffuse` and `specular` are mix weights in [0, 1]. `emission` scales the captured emitters from 0 to 128. Each call sets the complete configuration with the defaults above. Set both weights to zero for the previous lighting path. Pass `null` to `setSurfaceCache` to detach it. A malformed upload leaves the previous capture in place. The optional CPU [radiance field](radiance.md) has its own switch.
 
-Rust exposes `Engine::set_surface_cache`, `configure_surface_cache` and `surface_cache_stats`. In the native player, pass `--surface-cache cards.bin` with the corresponding `--level`. Use `--no-radiance` to isolate the GPU contribution. The browser and native player share the [render plan](../src/render/cache.rs) and GLSL passes.
+Rust exposes `Engine::set_surface_cache`, `configure_surface_cache` and `surface_cache_stats`. In the native player, pass `--surface-cache cards.bin` with the corresponding `--level`. Use `--no-radiance` to isolate the GPU contribution. The browser and native player share the [render plan](../src/render/cache.rs). OpenGL and WebGL 2 use GLSL. Add `webgpu` to package the [WGSL path](webgpu.md) for a compatible module set. Read `engine.backend` to identify the active device.
 
 ## Inspect a frame
 

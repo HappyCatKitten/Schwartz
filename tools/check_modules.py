@@ -101,6 +101,8 @@ def check_plans(path):
     equal(plan(["--modules", "webgpu"], {"webgpu"})["webgpu_unsupported"], [], "WebGPU renderer")
     shared = {"visibility_buffer", "upscale", "shadow_pages", "radiance", "texture_stream", "indirect", "reflections"}
     equal(plan(["--modules", ",".join(sorted(shared))], shared)["webgpu_unsupported"], [], "WebGPU passes")
+    cache = {"webgpu", "surface_cache"}
+    equal(plan(["--modules", "webgpu,surface_cache"], cache)["webgpu_unsupported"], [], "WebGPU surface cache")
     equal(plan(["--modules", "webgpu,water"], {"webgpu", "water"})["webgpu_unsupported"],
           ["water"], "WebGPU fallback for a water pass")
     equal(plan(["--modules", "webgpu,reflection_maps"], {"webgpu", "reflection_maps"})["webgpu_unsupported"],
@@ -311,6 +313,8 @@ def check_packages(path, args):
         "renderer": "renderer",
         "webgpu": "webgpu",
         "visibility_buffer": "visibility_buffer",
+        "webgpu-cards": "webgpu,surface_cache",
+        "webgpu-cache": "webgpu,surface_cache,reflections,upscale,visibility_buffer,shadow_pages,texture_stream",
         "webgpu-shading": "webgpu,upscale,shadow_pages,indirect,reflections,radiance,texture_stream",
         "jobs": "jobs",
         "audio-only": "audio",

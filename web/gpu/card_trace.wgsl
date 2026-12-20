@@ -1,0 +1,58 @@
+// A card is a small patch of the surface, not a fully solid voxel. An
+// accepted hit crosses its tangent plane inside the current ray interval.
+@group(0) @binding(54) var litCards: texture_2d<f32>;
+struct CardHit {
+    light: vec4f,  // Outgoing radiance and fractional coverage
+    travel: f32,   // Metres
+}
+
+fn cardRadiance(card: vec2i, lit: vec4f, width: f32) -> vec3f {
+    let fine = exp2(lit.rgb * 8.0) - 1.0;
+    if width <= 0.08 { return fine; }
+    // A hardware bilinear lookup can straddle unrelated cards. Restrict
+    // the cone filter to the four texels of this projected patch.
+    var sum = vec4f(0);
+    for (var i = 0; i < 4; i++) {
+        let v = textureLoad(litCards, card * 2 + vec2i(i & 1, i >> 1u), 0);
+        sum += vec4f(exp2(v.rgb * 8.0) - 1.0, 1) * v.a;
+    }
+    return mix(fine, sum.rgb / max(0.0001, sum.a), smoothstep(0.08, 0.75, width));
+}
+fn traceCards(p: vec3f, n: vec3f, ray: vec3f, limit: f32, cone: f32) -> CardHit {
+    let origin = (p - g.cardOrigin.xyz) * g.cardOrigin.w + n * 0.19;
+    let inv = 1.0 / max(abs(ray), vec3f(0.000001));
+    let end = limit * g.cardOrigin.w;
+    let steps = select(select(28, 43, g.options.x >= 2.0), 62, g.options.x >= 3.0);
+    var t = 0.085;
+    for (var k = 0; k < steps; k++) {
+        let point = origin + ray * t;
+        if t > end || !insideCards(point) { break; }
+        let record = cardRecord(vec3i(point));
+        let local = fract(point);
+        let leave = cardExit(local, ray, inv);
+        if record.w == 0 {
+            let card = cardAddress(record);
+            let axis = cardAxis(card);
+            var quadrant = cardQuadrant(local + 0.5 * leave * ray, axis);
+            for (var j = 0; j < 2; j++) {
+                let at = 2 * card + quadrant;
+                let lit = textureLoad(litCards, at, 0);
+                if lit.a <= 0.0 { break; }
+                let normal = unpackNormal(textureLoad(cardNormal, at, 0).xy);
+                let slope = dot(normal, ray);
+                if abs(slope) < 0.009 { break; }
+                let center = cardPoint(quadrant, textureLoad(cardBase, at, 0).a, axis);
+                let h = dot(normal, center - local) / slope;
+                if h < -0.048 || h > leave + 0.048 || t + h < 0.16 || t + h > end { break; }
+                // Refine once if the plane hit falls in another quadrant.
+                let q = cardQuadrant(local + h * ray, axis);
+                if j == 0 && any(q != quadrant) { quadrant = q; continue; }
+                let coverage = smoothstep(0.03, 0.7, lit.a) * smoothstep(0.004, 0.19, abs(slope));
+                let light = cardRadiance(card, lit, cone * (t + h));
+                return CardHit(vec4f(light, coverage), (t + h) / g.cardOrigin.w);
+            }
+        }
+        t += cardStep(record, leave);
+    }
+    return CardHit();
+}
