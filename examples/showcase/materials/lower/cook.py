@@ -92,9 +92,9 @@ def make_index(paths: set[str], size: int) -> tuple[dict, list[str]]:
             "emissionGain": EMISSION.get(material, 0.0), "uvScale": [1.0, 1.0],
         })
         material_ids[material] = layer
-    for template, count in (("Tower8x", 4), ("Wall6x", 3)):
-        for n in range(count):
-            material_ids[f"MI_{template}_Inst{n or ''}"] = material_ids[f"M_{template}"]
+    for instance in PAINT:
+        template = instance.removeprefix("MI_").split("_Inst")[0]
+        material_ids[instance] = material_ids[f"M_{template}"]
     return {
         "version": 1,
         "source": "Lower Sector, Michael Altuna (CC0)",
@@ -108,8 +108,8 @@ def make_index(paths: set[str], size: int) -> tuple[dict, list[str]]:
             "c": ["emissionR_srgb", "emissionG_srgb", "emissionB_srgb", "tintMask"],
         },
         "layers": layers, "materials": material_ids,
-        "instances": {m: {"layer": material_ids[m], "paintColor": PAINT.get(m, [1, 1, 1])}
-                      for m in material_ids if m.startswith("MI_")},
+        "instances": {m: {"layer": material_ids[m], "paintColor": color}
+                      for m, color in PAINT.items()},
         "special": SPECIAL,
     }, [roots[name] for name, _ in LAYERS]
 
@@ -211,10 +211,8 @@ def decal_layer(folder: Path, index: int) -> dict:
 
 
 def resize_decal(source: np.ndarray, size: int) -> np.ndarray:
-    """Resample in linear light with coverage weighting, then unassociate RGB."""
+    """Keep linear RGB premultiplied so every GPU mip preserves thin strokes."""
     h, w = source.shape[:2]
-    if h == size and w == size:
-        return source
     alpha = source[:, :, 3:4].astype(np.float32) / 255.0
     source = np.concatenate((_TO_LINEAR[source[:, :, :3]] * alpha, alpha), axis=-1)
     if w != size:
@@ -223,11 +221,11 @@ def resize_decal(source: np.ndarray, size: int) -> np.ndarray:
     if h != size:
         mode = cv2.INTER_AREA if h > size else cv2.INTER_LINEAR
         source = cv2.resize(source, (size, size), interpolation=mode)
-    alpha = source[:, :, 3:4]
-    linear = np.clip(source[:, :, :3] / np.maximum(alpha, 1.0e-8), 0.0, 1.0)
+    linear = np.clip(source[:, :, :3], 0.0, 1.0)
     rgba = np.empty((size, size, 4), dtype=np.uint8)
     rgba[:, :, :3] = _TO_SRGB[np.rint(65535.0 * linear).astype(np.uint16)]
-    rgba[:, :, 3:4] = np.rint(alpha * 255.0).astype(np.uint8)
+    rgba[:, :, 3] = np.rint(source[:, :, 3] * 255.0).astype(np.uint8)
+    rgba[rgba[:, :, 3] == 0, :3] = 0
     return rgba
 
 
@@ -265,6 +263,7 @@ def main() -> None:
     if args.decals:
         index["decalLayers"] = [decal_layer(args.decals, i) for i in range(len(DECAL_NAMES))]
         index["decals"] = DECALS
+        index["decalAlpha"] = "premultiplied-linear"
         index["sizes"]["d"] = args.size
         index["channels"]["d"] = ["baseR_srgb", "baseG_srgb", "baseB_srgb", "opacity"]
     args.out.mkdir(parents=True, exist_ok=True)

@@ -31,9 +31,17 @@ fn screenLight(s: Screen, center: vec4f) -> vec4f {
     var ambient = vec4f(0);
     if g.effects.x > 0.0 || g.effects.y > 0.0 {
         ambient = filterIndirect(s.uv, dist);
-        let albedo = linearize(textureLoad(baseTex, vec2i(s.pos.xy), 0).rgb);
         color *= 1.0 - min(0.86, ambient.a * g.effects.x);
-        color += albedo * ambient.rgb * g.effects.y;
+        if g.effects.y > 0.0 {
+            let pixel = vec2i(s.pos.xy);
+            let albedo = linearize(textureLoad(baseTex, pixel, 0).rgb);
+            let m = textureLoad(normalTex, pixel, 0);
+            let v = safeUnit(g.eye.xyz - point);
+            let nv = clamp(dot(unpackNormal(m.rg), v), 0.023, 1.0);
+            let f0 = mix(vec3f(0.04), albedo, m.a);
+            let diffuse = albedo * (1.0 - m.a) * (vec3f(1) - ggxEnergy(f0, m.b, nv).spec);
+            color += diffuse * ambient.rgb * g.effects.y;
+        }
     }
     if mode == 3u { return vec4f(vec3f(1.0 - saturate(ambient.a * 1.8)), center.a); }
     if mode == 4u { return vec4f(ambient.rgb * 2.0, center.a); }

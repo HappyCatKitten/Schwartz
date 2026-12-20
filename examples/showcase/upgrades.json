@@ -17,5 +17,24 @@
         "note": "In the original daylight view, the bounce is subtle. Look beneath the walkway and around the loading bay."
       }
     ]
+  },
+  {
+    "id": 2,
+    "title": "Materials",
+    "caption": "Paint now fades near the edge of a decal projector. Metal and rough surfaces respond differently to light.",
+    "slug": "lower-sector",
+    "scene": "Lower Sector",
+    "views": [
+      {
+        "key": "bridge",
+        "title": "Bridge",
+        "note": "The road graphic follows the asphalt into shadow. The original lighting and material colours also carry through the import."
+      },
+      {
+        "key": "street",
+        "title": "Street",
+        "note": "Look at the sign above the doorway, the truck lamps and the painted wall. The two builds share the same camera."
+      }
+    ]
   }
 ]

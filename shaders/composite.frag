@@ -112,7 +112,7 @@ vec3 lake(vec3 ray,float surfaceDistance,float thickness) {
     vec3 bed=texture(t11,refractUV).rgb;
     float shade=shadow(p,vec3(0,1,0));
     vec3 atten=exp(-vec3(1.43,0.56,0.476)*max(0.,thickness)*0.82);
-    vec3 scatter=toLinear(uWater.rgb)*(0.26+shade*0.78)*uSunColor.w;
+    vec3 scatter=toLinear(uWater.rgb)*(0.26+shade*0.78)*skyLight();
     vec3 refracted=mix(scatter,bed*vec3(0.81,0.96,0.94),atten);
     float mu=sat(dot(specRay,uSun.xyz));
     float spec=pow(mu,725.)*1.38+pow(mu,95.)*0.106;
@@ -256,10 +256,10 @@ vec3 reflectedLight(vec3 color,vec3 p,vec3 ray,float dist,float depth) {
     // Replace the same Fresnel-weighted environment term as lighting.frag.
     vec4 base=textureLod(t6,uv,0.);
     vec3 f0=mix(vec3(0.04),toLinear(base.rgb),metal);
-    vec3 envF=f0+(max(vec3(1.-rough),f0)-f0)*pow5(1.-nv);
+    vec3 envF=ggxEnergy(f0,rough,nv).spec;
     float horizon=smoothstep(-0.14-rough*0.68,0.04+rough*0.44,r.y);
     float day=smoothstep(-0.2,0.18,uSun.y);
-    vec3 specEnv=mix(vec3(0.09,0.097,0.1)*day,skyColor(r,rough*8.2),horizon)*uSunColor.w;
+    vec3 specEnv=mix(vec3(0.09,0.097,0.1)*day,skyColor(r,rough*8.2),horizon)*skyLight();
 // @if surfaces
 #ifdef SC_SURFACES
     vec4 baked=textureLod(t39,uv,0.);
@@ -272,14 +272,14 @@ vec3 reflectedLight(vec3 color,vec3 p,vec3 ray,float dist,float depth) {
     if (uRadiance.w>0.)specEnv=radianceSpecular(p,n,r,rough,specEnv);
 // @end
 // @if probes
-    if(uProbe.w>0.)specEnv=localReflection(specEnv,p,r,rough);
+    if(uProbe.w>0. && rough<.54)specEnv=localReflection(specEnv,p,r,rough);
 // @end
 // @if surfaces
 #ifdef SC_SURFACES
     if(baked.a>0.)specEnv*=specularVisibility(baked);
 #endif
 // @end
-    return color+weight*envF*(1.-rough*0.53)*base.a*(light-specEnv);
+    return color+weight*envF*glossyOcclusion(base.a,nv,rough)*(light-specEnv);
 }
 // @end
 
@@ -313,9 +313,15 @@ void main() {
 // @if indirect
     if(!background && (!water || uDebug.x>0.5) && (uEffects.x>0. || uEffects.y>0.)) {
         indirect=filterIndirect(dist);
-        vec3 base=toLinear(texture(t6,uv).rgb);
         color*=1.-min(0.86,indirect.a*uEffects.x);
-        color+=base*indirect.rgb*uEffects.y;
+        if(uEffects.y>0.) {
+            vec3 base=toLinear(texture(t6,uv).rgb);
+            vec4 m=texture(t7,uv);
+            float nv=clamp(dot(unpackNormal(m.rg),-ray),.023,1.);
+            vec3 f0=mix(vec3(.04),base,m.a);
+            vec3 diffuse=base*(1.-m.a)*(1.-ggxEnergy(f0,m.b,nv).spec);
+            color+=diffuse*indirect.rgb*uEffects.y;
+        }
     }
 // @end
 // @if water

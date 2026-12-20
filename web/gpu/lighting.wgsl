@@ -139,6 +139,39 @@ fn shadowVisibility(point: vec3f, n: vec3f) -> f32 {
 fn shadowVisibility(point: vec3f, n: vec3f) -> f32 { return 1.0; }
 // @end
 
+// Same two directional GGX fits as shaders/environment.glsl. E is the
+// integrated height-correlated Smith BRDF with unit Fresnel.
+struct GGXEnergy { gain: vec3f, spec: vec3f }
+fn ggxEnergy(f0: vec3f, rough: f32, nv: f32) -> GGXEnergy {
+    let a = square(max(0.08, rough));
+    let width = vec3f(1, a, a*a);
+    let mu = nv * inverseSqrt(square(nv) * (1.0-width.z) + width.z);
+    let v = vec3f(1, mu, mu*mu);
+    let loss = max(0.0, dot(width, mat3x3f(
+        -0.013979, 0.077838,-0.041468,
+         0.263419,-0.212591, 1.272972,
+        -0.249441, 0.127993,-1.018503)*v) /
+        dot(width, mat3x3f(
+         1.0,     -0.930809, 0.432443,
+        -0.847698, 1.634446,-1.081222,
+        -0.005125,-0.794378, 0.682799)*v));
+    let w = vec3f(1, sqrt(nv), nv);
+    let edge = saturate(square(1.0-nv)*dot(width, mat3x3f(
+         0.981564, 3.646375,-0.381540,
+        -1.233489,-8.807369, 1.638145,
+         0.115372, 6.289658,-1.878591)*w) /
+        dot(width, mat3x3f(
+         1.0,       18.334016, 71.008089,
+        -1.607848, -55.111578,-79.267051,
+         2.980774,  43.608611,  9.964138)*w));
+    let gain = vec3f(1.0) + f0 * loss;
+    return GGXEnergy(gain, mix(f0, vec3f(1.0), edge) * gain / (1.0 + loss));
+}
+
+fn glossyOcclusion(ao: f32, nv: f32, rough: f32) -> f32 {
+    return saturate(pow(nv + ao, exp2(-16.0 * rough - 0.5)) - 1.0 + ao);
+}
+
 // The same GGX distribution, Smith visibility and Schlick reflectance serve
 // sunlight, local bulbs and cones. Roughness is squared twice for alpha².
 struct Surface {
@@ -146,6 +179,7 @@ struct Surface {
     view: vec3f,
     diffuse: vec3f,
     f0: vec3f,
+    energy: GGXEnergy,
     alpha2: f32,
     nv: f32,
     foliage: bool,
@@ -156,12 +190,12 @@ fn directLight(m: Surface, light: vec3f) -> vec3f {
     let halfway = safeUnit(m.view + light);
     let nh = saturate(dot(m.normal, halfway));
     let vh = saturate(dot(m.view, halfway));
-    let d = m.alpha2 / (PI * square(square(nh) * (m.alpha2 - 1.0) + 1.0) + 1.e-7);
-    let smith = 0.5 / max(0.001,
+    let d = m.alpha2 / (PI * square((1.0 - nh*nh) + m.alpha2*nh*nh));
+    let smith = 0.5 / max(1.e-6,
         nl * sqrt(square(m.nv) * (1.0 - m.alpha2) + m.alpha2) +
         m.nv * sqrt(square(nl) * (1.0 - m.alpha2) + m.alpha2));
     let fresnel = mix(m.f0, vec3f(1), fifthPower(1.0 - vh));
-    var lighted = (m.diffuse / PI * (vec3f(1) - fresnel) + d * smith * fresnel) * nl;
+    var lighted = (m.diffuse / PI + d * smith * fresnel * m.energy.gain) * nl;
     if (m.foliage) {
         let back = (saturate(-cosine) * 0.43 + 0.12) * square(saturate(dot(-m.view, light)));
         lighted += m.diffuse * back * vec3f(0.84, 0.78, 0.38);
@@ -195,7 +229,7 @@ fn localLighting(m: Surface, point: vec3f, uv: vec2f) -> vec3f {
     }
     return result;
 }
-fn environment(m: Surface, roughness: f32, metal: f32, point: vec3f) -> vec3f {
+fn environment(m: Surface, roughness: f32, metal: f32, point: vec3f, ao: f32) -> vec3f {
     let up = m.normal.y * 0.5 + 0.5;
     let day = smoothstep(-0.2, 0.18, g.sun.y);
     let hemisphere = mix(vec3f(0.218, 0.187, 0.15), vec3f(0.51, 0.65, 0.84), up)
@@ -216,8 +250,8 @@ fn environment(m: Surface, roughness: f32, metal: f32, point: vec3f) -> vec3f {
 // @if radiance
     if g.radiance.w > 0.0 {irradiance = radianceDiffuse(point, m.normal, hemisphere);}
 // @end
-    let fresnel = mix(m.f0, max(vec3f(1.0 - roughness), m.f0), fifthPower(1.0 - m.nv));
-    return m.diffuse * irradiance + fresnel * reflection * (1.0 - 0.53 * roughness);
+    return m.diffuse * irradiance * ao +
+        m.energy.spec * reflection * glossyOcclusion(ao, m.nv, roughness);
 }
 
 @fragment fn lighting(s: Screen) -> @location(0) vec4f {
@@ -263,11 +297,15 @@ fn environment(m: Surface, roughness: f32, metal: f32, point: vec3f) -> vec3f {
         default: {}
     }
     let view = safeUnit(g.eye.xyz - point);
-    let surface = Surface(n, view, color * (1.0 - metal), mix(vec3f(0.04), color, metal),
-                          square(square(max(0.08, roughness))), max(0.023, dot(n, view)),
+    let nv = clamp(dot(n, view), 0.023, 1.0);
+    let f0 = mix(vec3f(0.04), color, metal);
+    let energy = ggxEnergy(f0, roughness, nv);
+    let diffuse = color * (1.0 - metal) * (vec3f(1) - energy.spec);
+    let surface = Surface(n, view, diffuse, f0, energy,
+                          square(square(max(0.08, roughness))), nv,
                           abs(properties.a * 255.0 - 1.0) < 0.5);
     var lit = directLight(surface, g.sun.xyz) * sunlight() * shadowVisibility(point, n);
-    lit += environment(surface, roughness, metal, point) * base.a;
+    lit += environment(surface, roughness, metal, point, base.a);
     lit += localLighting(surface, point, s.uv);
     lit += color * (exp2(8.0 * properties.b) - 1.0);
 // @if screen_effects

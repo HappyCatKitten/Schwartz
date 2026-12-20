@@ -6,6 +6,43 @@ uniform sampler2DShadow t4;
 uniform sampler2DShadow t5;
 uniform sampler2DShadow t20;
 // @end
+// The directional GGX albedo is integrated once per shaded pixel, shared
+// by every light. Two rational fits replace a lookup texture. Their inputs
+// are the cosine after stretching the view by alpha, and sqrt(N.V).
+// loss = 1/E - 1 for unit Fresnel, edge = E(F0=0)/E. E integrates the
+// height-correlated Smith BRDF over the incident hemisphere. The fits use
+// 48 view angles × 45 roughnesses, with visible-normal quadrature.
+struct GGXEnergy { vec3 gain; vec3 spec; };
+GGXEnergy ggxEnergy(vec3 f0,float rough,float nv) {
+    float a=sq(max(.08,rough));
+    vec3 width=vec3(1.,a,a*a);
+    float mu=nv*inversesqrt(sq(nv)*(1.-width.z)+width.z);
+    vec3 v=vec3(1.,mu,mu*mu);
+    float loss=max(0.,dot(width,mat3(
+        -.013979,.077838,-.041468,
+        .263419,-.212591,1.272972,
+        -.249441,.127993,-1.018503)*v)/
+        dot(width,mat3(
+        1.,-.930809,.432443,
+        -.847698,1.634446,-1.081222,
+        -.005125,-.794378,.682799)*v));
+    v=vec3(1.,sqrt(nv),nv);
+    float edge=sat(sq(1.-nv)*dot(width,mat3(
+        .981564,3.646375,-.381540,
+        -1.233489,-8.807369,1.638145,
+        .115372,6.289658,-1.878591)*v)/
+        dot(width,mat3(
+        1.,18.334016,71.008089,
+        -1.607848,-55.111578,-79.267051,
+        2.980774,43.608611,9.964138)*v));
+    // Return energy lost to multiple scattering. A white conductor
+    // remains white in a uniform environment at every roughness.
+    vec3 gain=1.+f0*loss;
+    return GGXEnergy(gain,mix(f0,vec3(1.),edge)*gain/(1.+loss));
+}
+float glossyOcclusion(float ao,float nv,float rough) {
+    return sat(pow(nv+ao,exp2(-16.*rough-.5))-1.+ao);
+}
 vec3 solar() {return uSunColor.rgb*uSun.w;}
 // @if landscapes
 #ifdef SC_LANDSCAPES

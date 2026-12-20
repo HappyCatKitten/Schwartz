@@ -179,6 +179,9 @@ pub struct RenderInput<'a> {
 
 pub struct Renderer {
     pub visibility: Visibility,
+    /// Optional linear multipliers for sky light and directional light.
+    #[cfg(feature = "surfaces")]
+    pub illumination: Option<[V3; 2]>,
     #[cfg(feature = "weather")]
     pub weather: crate::weather::Weather,
     #[cfg(feature = "probes")]
@@ -346,6 +349,8 @@ impl Renderer {
             field
         };
         Self {
+            #[cfg(feature = "surfaces")]
+            illumination: None,
             #[cfg(feature = "radiance")]
             radiance,
             #[cfg(feature = "shadow_pages")]
@@ -669,6 +674,11 @@ impl Renderer {
             splashes: self.splashes,
             ..Frame::default()
         };
+        #[cfg(feature = "surfaces")]
+        if let Some([sky, solar]) = self.illumination {
+            frame.sky_tint = sky.with(1.);
+            frame.sunlight = (V3::from(&frame.sunlight) * solar).with(s[AMBIENT]);
+        }
         local_lights(&mut frame, actors, transforms, hidden, time);
         lights::bin(&mut frame);
         #[cfg(feature = "weather")]

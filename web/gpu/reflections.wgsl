@@ -138,7 +138,7 @@ fn reflectedLight(s: Screen, color: vec3f, point: vec3f, dist: f32, depth: f32) 
     // Replace the same Fresnel-weighted environment term as lighting.
     let base = textureLoad(baseTex, pixel, 0);
     let f0 = mix(vec3f(0.04), linearize(base.rgb), metal);
-    let fresnel = mix(f0, max(vec3f(1.0 - rough), f0), fifthPower(1.0 - nv));
+    let fresnel = ggxEnergy(f0, rough, nv).spec;
     let horizon = smoothstep(-0.14 - 0.68 * rough, 0.04 + 0.44 * rough, ray.y);
     let day = smoothstep(-0.2, 0.18, g.sun.y);
     var sky = mix(vec3f(0.09, 0.097, 0.1) * day, skyColor(ray, 8.2 * rough), horizon) * g.sunlight.w;
@@ -147,5 +147,5 @@ fn reflectedLight(s: Screen, color: vec3f, point: vec3f, dist: f32, depth: f32) 
         sky = radianceSpecular(point, n, ray, rough, sky);
     }
 // @end
-    return color + weight * fresnel * (1.0 - rough * 0.53) * base.a * (light - sky);
+    return color + weight * fresnel * glossyOcclusion(base.a, nv, rough) * (light - sky);
 }

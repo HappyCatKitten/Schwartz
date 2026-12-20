@@ -90,6 +90,10 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `webgpu` | renderer | [WebGPU and automatic WebGL 2 fallback](webgpu.md). Check `webgpu_unsupported` in the build plan |
 | `renderer` | scene, geometry, culling | Camera, instancing, deferred surfaces, lighting and tone mapping |
 | `textures` | renderer | Seven photographic surface pairs |
+| `surfaces` | renderer | [UV materials, filtered normals, decals and lightmaps](surfaces.md) |
+| `instancing` | renderer, levels | Instance buffers for repeated models |
+| `landscapes` | surfaces | Painted terrain layers, image-based lighting and sky |
+| `ocean` | water | Wave displacement, foam and shallow-water attenuation |
 | `texture_stream` | none | [Tiled RGBA8 cooking and bounded residency](texture_stream.md). Add `renderer` for UV demand, GPU page tables and page uploads. |
 | `finishes` | renderer | Procedural plaster, limestone, patina and sandstone using [negative texture layers](actors.md) |
 | `skies` | renderer | Two photographic skies |

@@ -39,6 +39,8 @@ impl Lighting {
         let solar = V3::from(&frame.sunlight) * (frame.sun[3].max(0.) / PI);
         let sky = v(0.018, 0.027, 0.069).lerp(v(0.38, 0.47, 0.59), smooth(-0.2, 0.18, sun.y))
             * frame.sunlight[3].max(0.);
+        #[cfg(feature = "surfaces")]
+        let sky = sky * ONE.lerp(V3::from(&frame.sky_tint), frame.sky_tint[3]);
         let count = (frame.options[2] as usize).min(MAX_LIGHTS);
         let mut lights = [Local::default(); MAX_LIGHTS];
         for (src, dst) in frame.lights.iter().zip(&mut lights).take(count) {

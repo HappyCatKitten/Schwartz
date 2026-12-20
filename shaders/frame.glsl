@@ -41,6 +41,9 @@ layout(std140) uniform Globals {
 // @if contact_shadows
     vec4 uContacts[25];
 // @end
+// @if surfaces
+    vec4 uSkyTint;
+// @end
 };
 uniform vec4 uPass;
 // @if landscapes
@@ -66,6 +69,13 @@ const float TAU = 6.28318530718;
 float sat(float v) { return clamp(v,0.0,1.0); }
 float sq(float v) { return v*v; }
 float pow5(float x) { float x2=x*x; return x2*x2*x; }
+vec3 skyLight() {
+// @if surfaces
+    return mix(vec3(1.),uSkyTint.rgb,uSkyTint.a)*uSunColor.w;
+// @else
+    return vec3(uSunColor.w);
+// @end
+}
 // @if surfaces
 #ifdef SC_SURFACES
 float specularVisibility(vec4 baked) {

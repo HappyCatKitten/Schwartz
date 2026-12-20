@@ -123,6 +123,8 @@ pub struct Frame {
     pub probe: crate::render::probes::Uniforms,
     #[cfg(feature = "contact_shadows")]
     pub contacts: [[f32; 4]; 25],
+    #[cfg(feature = "surfaces")]
+    pub sky_tint: [f32; 4],
 }
 
 #[repr(C)]

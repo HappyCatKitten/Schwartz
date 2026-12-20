@@ -17,6 +17,53 @@ def source_data(folder, name):
     return json.loads((folder/name).read_text())
 
 
+LUMA = np.array([.2126,.7152,.0722])
+
+
+def linear_light(settings):
+    """Decode the exported sRGB byte color, leaving alpha out of illumination."""
+    rgb = np.asarray((settings.get("light_color") or [255]*3)[:3],dtype=float)/255.
+    return np.where(rgb <= .04045,rgb/12.92,((rgb+.055)/1.055)**2.4)
+
+
+def source_sun_illuminance(settings):
+    """Illuminance of the authored, color-filtered directional light in lux."""
+    return float(settings["intensity"]*(linear_light(settings)@LUMA))
+
+
+def light_tint(settings, normalize=False):
+    linear = linear_light(settings)
+    y = linear@LUMA
+    if y <= 0.:
+        return [1.,1.,1.]
+    return (linear/y if normalize else linear).tolist()
+
+
+def ordered_layers(layers):
+    """Image array indices are explicit. JSON order need not match slot order."""
+    layers = sorted(layers,key=lambda layer:layer["index"])
+    if [layer["index"] for layer in layers] != list(range(len(layers))):
+        raise ValueError("Duplicate or missing material image layer")
+    return layers
+
+
+def mesh_material(a, scene, index, slots):
+    # Each source GLB has one material slot. An actor can override the
+    # mesh's default and a placed instance can override its parent's paint.
+    mesh = scene["meshes"][a["mesh"]]
+    paths = a["materials"] or mesh["materials"]
+    if len(paths) != 1:
+        raise ValueError(f"Expected one material slot on {a['name']}")
+    path = paths[0] or mesh["materials"][0]
+    name = path.split("/")[-1]
+    source = scene["materials"].get(path,{})
+    parent = source.get("parent",path).split("/")[-1]
+    variant = index["instances"].get(name,{})
+    slot = slots[parent] if parent in slots else variant["layer"]
+    paint = source.get("vector",{}).get("PaintColor",variant.get("paintColor",[1,1,1]))
+    return name,slot,paint[:3]
+
+
 def projection(a):
     # Convert world metres to normalized local decal volume. In the source
     # projector, X is depth. The texture advances along local Z then Y.
@@ -25,6 +72,19 @@ def projection(a):
     mat = mat/(.01*np.asarray(a["size"])*np.asarray(a["s"]))[:,None]
     mat = np.stack((mat[0],mat[2],-mat[1]))
     return np.column_stack((mat,-mat@point(a["p"])))
+
+
+def decal_record(a, scene, index, gain):
+    path = a["material"]
+    source = scene["materials"].get(path,{})
+    params = index["decals"][path.split("/")[-1]]
+    tint = source.get("vector",{}).get("Paint Color",params["tint"])[:3]
+    rough = -1 if params["roughnessFromRed"] else params["roughness"]
+    # The projector has a linear fade over the outer quarter of the
+    # normalized depth. Preserve legacy packs with straight-alpha decals.
+    associated = int(index.get("decalAlpha") == "premultiplied-linear")
+    return [*projection(a).flatten(),*tint,params["layer"],
+            *(np.array(params["emission"])*gain),rough,4,associated,0,0]
 
 
 def cook(src, output, wetness, key, gain, power):
@@ -36,10 +96,12 @@ def cook(src, output, wetness, key, gain, power):
     output.mkdir(exist_ok=True,parents=True)
     world = World()
     slots, materials, instances = {}, [], []
-    for layer in index["layers"]:
-        i = len(materials)
+    layers = ordered_layers(index["layers"])
+    for layer in layers:
+        i = layer["index"]
         slots[layer["material"]] = i
-        flags = (2 if layer["hasMask"] else 0) | (16 if i in (0,18) else 0)
+        pavement = layer["material"] in ("ground_Street01_BaseColor_Mat","M_SideWalk")
+        flags = (2 if layer["hasMask"] else 0) | (16 if pavement else 0)
         materials.append([1,1,1,i, 1,1,1,layer["emissionGain"]*gain, flags,0,*layer["uvScale"]])
     for name,special in index["special"].items():
         slots[name] = len(materials)
@@ -47,7 +109,9 @@ def cook(src, output, wetness, key, gain, power):
         materials.append([*special["color"],-1, 0,special["roughness"],special["metallic"],
                           special["emissionGain"]*gain,mode,0,1,1])
     objects = [a for a in scene["actors"] if a["visible"]]
-    sun = -direction(next(a for a in objects if a["cls"]=="DirectionalLight")["forward"])
+    directional = next(a for a in objects if a["cls"]=="DirectionalLight")
+    sky = next((a.get("settings",{}) for a in objects if a["cls"]=="SkyLight"),{})
+    sun = -direction(directional["forward"])
     az,el = camera([0]*3,sun,50)[3:5]
     world.settings[2:20] = [math.degrees(az),math.degrees(el),power,1,.69,.0125,43,0,.52,.45,
                             -.16,1.10,1.04,.34,.45,1.2,.72,.44]
@@ -59,17 +123,9 @@ def cook(src, output, wetness, key, gain, power):
             vfov = 2*math.degrees(math.atan(l["sensor_height"]/(2*l["current_focal_length"])))
             world.cameras.append(camera(point(a["p"]),direction(a["forward"]),vfov))
 
-    decals = []
-    boxes = []
     projectors = sorted((a for a in objects if a["cls"]=="DecalActor"),key=lambda a:a["order"])
-    for a in projectors:
-        params = index["decals"][a["material"].split("/")[-1]]
-        rough = -1 if params["roughnessFromRed"] else params["roughness"]
-        mat = projection(a)
-        boxes.append(mat)
-        decals.append([*mat.flatten(),*params["tint"],params["layer"],
-                       *(np.array(params["emission"])*gain),rough,0,0,0,0])
-    boxes = np.asarray(boxes)
+    decals = [decal_record(a,scene,index,gain) for a in projectors]
+    boxes = np.asarray([d[:12] for d in decals]).reshape(-1,3,4)
     counts = collections.Counter()
     max_error = 0.
     per_actor = []
@@ -79,10 +135,7 @@ def cook(src, output, wetness, key, gain, power):
         model = scene["meshes"][a["mesh"]]["name"]
         if model=="SM_SkySphere":
             continue
-        material = a["materials"][0].split("/")[-1]
-        variant = index["instances"].get(material)
-        slot = variant["layer"] if variant else slots[material]
-        paint = variant["paintColor"] if variant else [1,1,1]
+        material,slot,paint = mesh_material(a,scene,index,slots)
         size = direction(a["s"])
         sign = np.sign(size)
         scale = np.abs(size)
@@ -144,12 +197,14 @@ def cook(src, output, wetness, key, gain, power):
                           260 if "direction" in lamp else 4,lamp["power"],lamp["range"]))
     world.write(output/"stage.scw")
     pack=dict(version=1,materials=materials,instances=instances,decals=decals,wetness=wetness,
-              layers=[{k:"materials/"+x[k] for k in "abc"} for x in index["layers"]],
-              images=["materials/"+x["file"] for x in index["decalLayers"]],
+              layers=[{k:"materials/"+x[k] for k in "abc"} for x in layers],
+              images=["materials/"+x["file"] for x in ordered_layers(index["decalLayers"])],
               lightmaps=["bake/atlas.webp"] if atlas else [])
     if local:
         pack["lightmaps"].append("bake/local.webp")
     meta=dict(title="Lower Sector",cameras=world.cameras,source="Original scene by Michael Altuna · CC0",sun=sun.tolist(),
+              sourceSunIlluminance=source_sun_illuminance(directional["settings"]),emissionGain=gain,
+              skyTint=light_tint(sky),solarTint=light_tint(directional["settings"],normalize=True),
               notes="MA_Mod03, rebuilt for Schwartz. The original city layout and artwork are shown here with new lighting, rain, a wet street and a camera tour.",
               meshes=len(counts),actors=len(per_actor),triangles=sum(counts.values()),slots=len(world.meshes),
               lights=len(world.items)-len(per_actor),decals=len(decals),baked=len(atlas),maxBoundsError=max_error)

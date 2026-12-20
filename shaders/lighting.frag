@@ -11,16 +11,18 @@ uniform sampler2D t39;
 // @end
 
 // GGX microfacets, Smith joint visibility and Schlick Fresnel.
-vec3 direct(vec3 n,vec3 view,vec3 l,vec3 diffuse,vec3 f0,float a2,float nv,bool foliage) {
+vec3 direct(vec3 n,vec3 view,vec3 l,vec3 diffuse,vec3 f0,vec3 gain,float a2,float nv,bool foliage) {
     float nl=dot(n,l);
     float back=foliage?(sat(-nl)*0.43+0.12)*pow(sat(dot(-view,l)),2.):0.;
     nl=sat(nl);
     vec3 h=unit(view+l);
     float nh=sat(dot(n,h)),vh=sat(dot(view,h));
-    float d=a2/(PI*sq(nh*nh*(a2-1.)+1.)+0.0000001);
-    float g=0.5/max(0.001,nl*sqrt(nv*nv*(1.-a2)+a2)+nv*sqrt(nl*nl*(1.-a2)+a2));
+    // Keep alpha² explicit at the peak. An additive denominator bias
+    // removes most of the energy of a polished surface.
+    float d=a2/(PI*sq((1.-nh*nh)+a2*nh*nh));
+    float g=0.5/max(1.e-6,nl*sqrt(nv*nv*(1.-a2)+a2)+nv*sqrt(nl*nl*(1.-a2)+a2));
     vec3 f=mix(f0,vec3(1),pow5(1.-vh));
-    return (diffuse/PI*(1.-f)+d*g*f)*nl+diffuse*back*vec3(0.84,0.78,0.38);
+    return (diffuse/PI+d*g*f*gain)*nl+diffuse*back*vec3(0.84,0.78,0.38);
 }
 void main() {
     float depth=texture(t9,uv).r;
@@ -55,9 +57,10 @@ void main() {
     vec3 n=unpackNormal(b.rg);
     float rough=b.b,metal=b.a;
     vec3 view=unit(eye-p);
-    float nv=max(0.023,dot(n,view));
+    float nv=clamp(dot(n,view),.023,1.);
     vec3 f0=mix(vec3(0.04),base,metal);
-    vec3 diffuse=base*(1.-metal);
+    GGXEnergy energy=ggxEnergy(f0,rough,nv);
+    vec3 diffuse=base*(1.-metal)*(1.-energy.spec);
     float a2=sq(sq(max(0.08,rough)));
     bool foliage=abs(meta.a*255.-1.)<0.5;
     float vis=shadow(p,n);
@@ -71,7 +74,7 @@ void main() {
     vis*=weatherShadow(p);
 // @end
     vec3 sun=solar();
-    vec3 lit=direct(n,view,uSun.xyz,diffuse,f0,a2,nv,foliage)*sun*vis;
+    vec3 lit=direct(n,view,uSun.xyz,diffuse,f0,energy.gain,a2,nv,foliage)*sun*vis;
     float up=n.y*0.5+0.5;
     float day=smoothstep(-0.2,0.18,uSun.y);
     vec3 hemisphere=mix(vec3(0.218,0.187,0.15),vec3(0.51,0.65,0.84),up);
@@ -83,16 +86,15 @@ void main() {
     if(uLand[1].x>0.)hemisphere=skyIrradiance(n);
 #endif
 // @end
-    hemisphere*=uSunColor.w;
+    hemisphere*=skyLight();
     vec3 ambient=diffuse*hemisphere;
     vec3 refl=reflect(-view,n);
     float horizon=smoothstep(-0.14-rough*0.68,0.04+rough*0.44,refl.y);
     vec3 specEnv=hemisphere;
     if(metal>0.03 || rough<0.54) {
         vec3 upper=skyColor(refl,rough*8.2);
-        specEnv=mix(vec3(0.09,0.097,0.1)*day,upper,horizon)*uSunColor.w;
+        specEnv=mix(vec3(0.09,0.097,0.1)*day,upper,horizon)*skyLight();
     }
-    vec3 envF=f0+(max(vec3(1.-rough),f0)-f0)*pow5(1.-nv);
 // @if radiance
     vec3 liveReturn=vec3(0.);
     float liveConfidence=0.;
@@ -127,13 +129,13 @@ void main() {
 // @end
         specEnv*=specularVisibility(baked);
     } else if(baked.a>0.) {
-        vec3 skyDiffuse=vec3(.49,.70,.96)*uSunColor.w;
+        vec3 skyDiffuse=vec3(.49,.70,.96)*skyLight();
 // @if landscapes
 #ifdef SC_LANDSCAPES
-        if(uLand[1].x>0.)skyDiffuse=skyIrradiance(n)*uSunColor.w/max(.28,.5+.5*n.y);
+        if(uLand[1].x>0.)skyDiffuse=skyIrradiance(n)*skyLight()/max(.28,.5+.5*n.y);
 #endif
 // @end
-        vec3 scattered=mix(vec3(.025,.034,.049),vec3(.08,.084,.085),up)*(baked.a*2.)*uSunColor.w;
+        vec3 scattered=mix(vec3(.025,.034,.049),vec3(.08,.084,.085),up)*(baked.a*2.)*skyLight();
         vec3 bounced=sun*(baked.b*baked.b/PI);
 // @if radiance
         // Blend out the stored monochrome return as directional probes
@@ -145,8 +147,7 @@ void main() {
     }
 #endif
 // @end
-    ambient+=envF*specEnv*(1.-rough*0.53);
-    lit+=ambient*a.a;
+    lit+=ambient*a.a+energy.spec*specEnv*glossyOcclusion(a.a,nv,rough);
     vec3 localDiffuse=diffuse;
 // @if surfaces
 #ifdef SC_SURFACES
@@ -170,7 +171,7 @@ void main() {
 // @if spotlights
         falloff*=coneGain(i,-l);
 // @end
-        lit+=direct(n,view,unit(l),localDiffuse,f0,a2,nv,foliage)*lights[i].power.rgb*falloff;
+        lit+=direct(n,view,unit(l),localDiffuse,f0,energy.gain,a2,nv,foliage)*lights[i].power.rgb*falloff;
     }
     float glow=exp2(8.*meta.b)-1.;
     lit+=base*glow;

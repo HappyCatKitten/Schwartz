@@ -1,3 +1,113 @@
+// Build the packed normal/roughness/metallic mip chain once at upload.
+// A single half-sized renderbuffer is reused by every layer and level.
+// Keeping source and destination separate avoids a WebGL feedback loop.
+function filterSurfaceNormals(device, texture, width, height, layers) {
+    if (!layers || Math.max(width,height)===1) return;
+    const gl=device.gl, target=gl.TEXTURE_2D_ARRAY;
+    const program=gl.createProgram(), fbo=gl.createFramebuffer(), scratch=gl.createRenderbuffer();
+    const flags=[gl.DEPTH_TEST,gl.CULL_FACE,gl.BLEND,gl.SCISSOR_TEST,gl.DITHER].filter(f=>gl.isEnabled(f));
+    const shader=(type,body)=>{
+        const sh=gl.createShader(type);
+        gl.shaderSource(sh,"#version 300 es\n"+body);
+        gl.compileShader(sh);
+        gl.attachShader(program,sh);
+        gl.deleteShader(sh);
+        return sh;
+    };
+    try {
+        const vs=shader(gl.VERTEX_SHADER,`
+        void main(){
+            vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
+            gl_Position=vec4(p*2.-1.,0.,1.);
+        }`);
+        const fs=shader(gl.FRAGMENT_SHADER,`
+        precision highp float;
+        precision highp int;
+        uniform highp sampler2DArray surfaceMap;
+        uniform int level;
+        uniform int layer;
+        out vec4 result;
+        void main(){
+            ivec2 size=textureSize(surfaceMap,level).xy;
+            // Each mip texel spans two or three parent texels per axis.
+            // Weight the edges so odd and one-pixel dimensions keep energy.
+            vec2 span=vec2(size)/vec2(max(size/2,ivec2(1)));
+            vec2 lo=floor(gl_FragCoord.xy)*span,hi=lo+span;
+            ivec2 start=ivec2(lo);
+            vec3 normal=vec3(0.);
+            float width2=0.,metal=0.;
+            for(int y=0;y<3;y++){
+                if(float(start.y+y)>=hi.y || start.y+y>=size.y)break;
+                for(int x=0;x<3;x++){
+                    ivec2 p=start+ivec2(x,y);
+                    if(float(p.x)>=hi.x || p.x>=size.x)break;
+                    vec2 area=min(hi,vec2(p)+1.)-max(lo,vec2(p));
+                    float weight=area.x*area.y/(span.x*span.y);
+                    vec4 s=texelFetch(surfaceMap,ivec3(p,layer),level);
+                    vec2 xy=2.*s.xy-1.;
+                    vec3 n=vec3(xy,sqrt(max(1.e-6,1.-dot(xy,xy))));
+                    normal+=normalize(n)*weight;
+                    float a=s.z*s.z;
+                    width2+=weight*a*a;
+                    metal+=weight*s.w;
+                }
+            }
+            // GGX alpha is perceptual roughness squared. Broaden the lobe
+            // by the unresolved normal spread before renormalizing.
+            float variance=max(0.,1.-dot(normal,normal));
+            float r=sqrt(sqrt(min(1.,width2+.28*variance)));
+            result=vec4(.5*normalize(normal).xy+.5,r,metal);
+        }`);
+        gl.linkProgram(program);
+        if(!gl.getProgramParameter(program,gl.LINK_STATUS))
+            throw new Error("Cannot filter roughness. "+gl.getProgramInfoLog(program)+
+                gl.getShaderInfoLog(vs)+gl.getShaderInfoLog(fs));
+        gl.useProgram(program);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(target,texture);
+        gl.uniform1i(gl.getUniformLocation(program,"surfaceMap"),0);
+        const mip=gl.getUniformLocation(program,"level"), layer=gl.getUniformLocation(program,"layer");
+        gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
+        gl.bindRenderbuffer(gl.RENDERBUFFER,scratch);
+        gl.renderbufferStorage(gl.RENDERBUFFER,gl.RGBA8,Math.max(1,width>>1),Math.max(1,height>>1));
+        gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,scratch);
+        if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)
+            throw new Error("Cannot allocate surface mip scratch space.");
+        for(const f of flags)gl.disable(f);
+        gl.bindVertexArray(device.vertexless);
+        for(let i=0;width>1||height>1;i++){
+            width=Math.max(1,width>>1);height=Math.max(1,height>>1);
+            gl.viewport(0,0,width,height);
+            gl.uniform1i(mip,i);
+            for(let j=0;j<layers;j++){
+                gl.uniform1i(layer,j);
+                gl.drawArrays(gl.TRIANGLES,0,3);
+                gl.copyTexSubImage3D(target,i+1,0,0,j,0,0,width,height);
+            }
+        }
+    } finally {
+        gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+        gl.bindRenderbuffer(gl.RENDERBUFFER,null);
+        gl.bindVertexArray(null);
+        gl.useProgram(null);
+        gl.deleteProgram(program);
+        gl.deleteRenderbuffer(scratch);
+        gl.deleteFramebuffer(fbo);
+        for(const f of flags)gl.enable(f);
+    }
+}
+
+// Scene-linear multipliers from imported sky and directional lights.
+Schwartz.prototype.setIllumination = function(tints=null) {
+    this.assertActive();
+    const {sky=[1,1,1],sun=[1,1,1]}=tints??{};
+    if(![sky,sun].every(c=>Array.isArray(c)&&c.length===3&&
+        c.every(x=>Number.isFinite(x)&&x>=0&&x<=16))||
+        !this.api.illumination(+(tints!==null),...sky,...sun))
+        throw new RangeError("Use linear RGB triples between 0 and 16.");
+    this.reset=true;
+};
+
 // WebGL 2 texture staging. Validate the entire table in Rust before doing
 // any asynchronous I/O. Swap all arrays together so a failed load remains
 // recoverable, including during an interactive change of scene.
@@ -67,16 +177,21 @@ Schwartz.prototype.mountSurfaces = async function(pack, read, progress) {
         for (const [i,files] of sources.entries()){
             if(i===5)continue;
             const texture=temp[i]=gl.createTexture(), mip=i!==4;
+            // Hardware filtering and mip generation operate on linear RGB.
+            // Alpha still carries unmodified occlusion or decal coverage.
+            // C is emissive sRGB in the ordinary pack. Landscape packs
+            // share it with a linear height field.
+            const format=i===0||i===3||(i===2&&!pack.environment)?gl.SRGB8_ALPHA8:gl.RGBA8;
             const allocate=(w,h)=>{
                 if(w>maxSize || h>maxSize) throw new Error("Surface texture exceeds GPU limits.");
                 gl.bindTexture(target,texture);
                 gl.texStorage3D(target,mip?1+Math.floor(Math.log2(Math.max(w,h))):1,
-                    gl.RGBA8,w,h,Math.max(1,files.length));
+                    format,w,h,Math.max(1,files.length));
                 gl.texParameteri(target,gl.TEXTURE_WRAP_S,i<3||i===6?gl.REPEAT:gl.CLAMP_TO_EDGE);
                 gl.texParameteri(target,gl.TEXTURE_WRAP_T,i<3?gl.REPEAT:gl.CLAMP_TO_EDGE);
                 gl.texParameteri(target,gl.TEXTURE_MIN_FILTER,mip?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
                 gl.texParameteri(target,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-                if (device.aniso && i<3) gl.texParameterf(target,device.aniso.TEXTURE_MAX_ANISOTROPY_EXT,
+                if (device.aniso && i<=3) gl.texParameterf(target,device.aniso.TEXTURE_MAX_ANISOTROPY_EXT,
                     Math.min(8,gl.getParameter(device.aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
             };
             if(!files.length) allocate(1,1);
@@ -105,7 +220,8 @@ Schwartz.prototype.mountSurfaces = async function(pack, read, progress) {
                 }
             }
             gl.bindTexture(target,texture);
-            if(mip)gl.generateMipmap(target);
+            if(i===1)filterSurfaceNormals(device,texture,width,height,files.length);
+            else if(mip)gl.generateMipmap(target);
             if(gl.getError()!==gl.NO_ERROR)throw new Error("Surface texture upload failed.");
         }
 // @if landscapes

@@ -67,7 +67,7 @@ async function startTour(){
             for(const [i,m] of pack.materials.entries()){
                 const offset=8+stride*i;
                 // Use the time-averaged energy of a half-wave flicker.
-                const gain=view.getFloat32(offset+8,true)*(gains[i]?m[7]/gains[i]:0)*(m[8]&8?1/Math.PI:1);
+                const gain=Math.min(4096,view.getFloat32(offset+8,true)*(gains[i]?m[7]/gains[i]:0)*(m[8]&8?1/Math.PI:1));
                 for(const [k,v] of [m[10],m[11],gain,view.getFloat32(offset+12,true),...m.slice(0,3),m[6]].entries())
                     view.setFloat32(offset+4*k,v,true);
             }

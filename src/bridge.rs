@@ -689,6 +689,29 @@ pub extern "C" fn set_contact_shadows(active: u32) {
 }
 #[cfg(feature = "surfaces")]
 #[no_mangle]
+pub extern "C" fn illumination(
+    enabled: u32,
+    sr: f32,
+    sg: f32,
+    sb: f32,
+    r: f32,
+    g: f32,
+    b: f32,
+) -> bool {
+    if ![sr, sg, sb, r, g, b]
+        .iter()
+        .all(|c| (0.0..=16.0).contains(c))
+    {
+        return false;
+    }
+    with(|ctx| {
+        ctx.renderer.illumination = (enabled != 0).then_some([v(sr, sg, sb), v(r, g, b)]);
+        ctx.renderer.reset = true;
+    });
+    true
+}
+#[cfg(feature = "surfaces")]
+#[no_mangle]
 pub extern "C" fn surface_table(len: usize) -> usize {
     buffer(|b| {
         let Some(table) = b.get(..len).and_then(crate::surfaces::table) else {

@@ -8,6 +8,7 @@ import {resolve,dirname,join} from "node:path";
 import {fileURLToPath,pathToFileURL} from "node:url";
 import {parseArgs} from "node:util";
 import {compareShot,hiddenLight} from "./capture.mjs";
+import {inspectSurfaces,checkSurfaces} from "./surfaces.mjs";
 
 const {values:arg}=parseArgs({options:{
     site:{type:"string",default:"dist"}, out:{type:"string",default:"dist/verification"},
@@ -17,7 +18,7 @@ const {values:arg}=parseArgs({options:{
     width:{type:"string",default:"960"}, warm:{type:"string",default:"16"},
     batches:{type:"string",default:"3"}, checkpoint:{type:"string",default:"8"},
     png:{type:"boolean"}, software:{type:"boolean"}, isolated:{type:"boolean"},
-    "no-isolation":{type:"boolean"}, "strict-views":{type:"boolean"}
+    "no-isolation":{type:"boolean"}, "strict-views":{type:"boolean"}, materials:{type:"boolean"}
 }});
 const profiles=arg.profile==="both"?["compact","full"]:[arg.profile];
 const scene=arg.scene, baseline=arg.mode==="baseline", gi=arg.mode==="gi";
@@ -149,11 +150,17 @@ try {
     for(const q of profiles){
         const hidden=(gi||baseline) && scene==="lower-sector" && !arg["no-isolation"];
         const days=arg.isolated?[]:shots.filter(x=>x!=="tour");
-        if(hidden||days.length){
+        if(hidden||days.length||arg.materials){
             const p=await open(q,"day",site);
             try {
                 for(const name of ["street","bridge"])if(days.includes(name))await shot(p,q,name);
                 if(hidden)await isolated(p,q);
+                if(arg.materials){
+                    const m=await p.evaluate(inspectSurfaces);
+                    report.measurements[q+"-materials"]=m;
+                    console.log(q+"-materials",JSON.stringify(m));
+                    checkSurfaces(m);
+                }
             }finally{await p.close()}
         }
         if(!arg.isolated && shots.includes("tour")){

@@ -1,13 +1,23 @@
 // Daylight keeps the authored sun direction and the fifteen imported lights.
 // Disable the night-only bounce layer and wet asphalt before GPU upload.
 const dayMode=()=>new URLSearchParams(location.search).get("light")==="day";
+const daylight={power:16.5,warmth:0};
 function prepareTour(engine,meta,pack){
     if(!dayMode())return;
     pack.wetness=0;
+    engine.setIllumination({sky:meta.skyTint,sun:meta.solarTint});
     for(const a of pack.instances)a.local=false;
     pack.lightmaps=pack.lightmaps.slice(0,1);
-    for(const material of pack.materials)material[7]*=.27;
-    for(const decal of pack.decals)for(let i=16;i<19;++i)decal[i]*=.27;
+    // Keep the relative intensities of self-lit signs and the sun when
+    // changing from source scene units to Schwartz scene-linear light.
+    // Match the warm solar tint in src/render.rs.
+    const sunY=daylight.power*(1-daylight.warmth*(.7152*.286+.0722*.559));
+    const units=meta.sourceSunIlluminance*meta.emissionGain;
+    const gain=units>0?Math.min(64,sunY/units):1;
+    for(const material of pack.materials)material[7]*=gain;
+    // Signs are projected directly onto lit metal. Keep the thin strokes
+    // readable where the source image combines emission with coverage.
+    for(const decal of pack.decals)for(let i=16;i<19;++i)decal[i]*=gain*.26;
     engine.actors=engine.actors.slice(0,meta.actors+15);
     engine.updateActors();
     meta.notes="Original layout and camera positions. Schwartz renders new daylight using the map’s sun direction and baked sky visibility.";
@@ -41,7 +51,7 @@ function createTour(engine,meta,compact){
         [[-7.68,0.74,-12.24],[-10.19,0.44,-16.13],[-3.86,3.72,4.4],[-4.67,3.95,4.14],37,41,1.75,15,19.5]
     ];
     if(dayMode()){
-        Object.assign(engine.settings,{"4":7.96,"6":2.86,"7":0.0017,"12":0.34,"13":1.168,"14":1.174,"15":0.213,"16":0.28,"17":1.3,"18":0.74,"19":0.12,"28":0.56,"29":0.14,"30":0.07,"37":0});
+        Object.assign(engine.settings,{"4":daylight.power,"6":1.78,"7":0.0017,"12":0.49,"13":1.17,"14":1.20,"15":0.142,"16":0.26,"17":1.37,"18":0.96,"19":0.12,"28":0.53,"29":daylight.warmth,"30":0.07,"37":0});
         engine.setWeather({rain:0,wetness:0,clouds:0,mist:0,wind:[0,0]});
         return {shots,step:4,score:"bloom",options};
     }
