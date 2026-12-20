@@ -131,6 +131,9 @@ class WebGpuDevice {
             descriptor.fragment=depthOnly?{module,entryPoint:"surfaceShadow",targets:[]}:
                 {module,entryPoint:"material",targets:Array.from({length:4},()=>({format:"rgba8unorm"}))};
 // @else
+// @if flora
+            if(depthOnly)descriptor.fragment={module,entryPoint:"surfaceShadow",targets:[]};
+// @end
             if(!depthOnly)descriptor.fragment={module,entryPoint:"material",
                 targets:Array.from({length:3},()=>({format:"rgba8unorm"}))};
 // @end
@@ -236,7 +239,7 @@ class WebGpuDevice {
 // @if bloom
         for(const name of ["brightPass","blurX","blurY"])screen(src.compose,name);
 // @end
-// @if webp
+// @if array
         screen(src.mipmap,"downsample","rgba8unorm");
 // @end
 // @if exposure
@@ -249,7 +252,7 @@ class WebGpuDevice {
 // @if gpu_geometry
         // Same position code and depth precision as the opaque material pass.
         pipeline("earlyGeometry",{vertex:{module:src.geometry,entryPoint:"mesh",buffers},
-// @if surfaces
+// @if cutout
             fragment:{module:src.geometry,entryPoint:"surfaceEarly",targets:[]},
 // @end
             depthStencil:{format:"depth24plus",depthWriteEnabled:true,depthCompare:"less"}});
@@ -263,6 +266,9 @@ class WebGpuDevice {
 
     program(id){
         const name=({2:"nearDepth",3:"lighting",4:"indirect",6:"resolve",7:"temporal",8:"brightPass",9:"present",10:"ground",11:"mesh",
+// @if flora
+            12:"mesh",
+// @end
 // @if volumetrics
             5:"scatter",
 // @end
@@ -319,6 +325,9 @@ class WebGpuDevice {
             m.deformed=false;
             for(let i=11;i<data.length;i+=12){
                 if(data[i]===-4){m.deformed=true;break;}
+// @if flora
+                if(data[i]<=-2){m.deformed=true;break;}
+// @end
 // @if landscapes
                 // Wind weights and cable widths can move a vertex beyond
                 // the static cluster bound. Keep it out of depth rejection.
@@ -348,6 +357,8 @@ class WebGpuDevice {
 
 // @if webp
     loadTextures(pack){return WebDevice.prototype.loadTextures.call(this,pack);}
+// @end
+// @if array
     array(slot,width,height,layers){
         const d=this.gpu;
         const mips=Math.floor(Math.log2(Math.max(width,height)))+1;
@@ -358,6 +369,12 @@ class WebGpuDevice {
         const layout=pipe.getBindGroupLayout(0);
         const encoder=d.createCommandEncoder();
         for(const [z,image] of layers.entries()){
+// @if flora
+            // Procedural branch and leaf masks are RGBA bytes in Wasm.
+            if(ArrayBuffer.isView(image)){
+                d.queue.writeTexture({texture:tex,origin:[0,0,z]},image,{bytesPerRow:width*4},[width,height]);
+            }else
+// @end
             d.queue.copyExternalImageToTexture({source:image},{texture:tex,origin:[0,0,z]},[width,height]);
             const view=level=>tex.createView({dimension:"2d",baseMipLevel:level,mipLevelCount:1,
                 baseArrayLayer:z,arrayLayerCount:1});
@@ -710,6 +727,14 @@ class WebGpuDevice {
 // @if surfaces
         this.surfaces.bind(key,bind,false);
 // @end
+// @if flora
+        switch(key){
+            case "mesh":case "ground":case "mirrorMesh":
+            case "nearDepth":case "farDepth":case "pageDepth":case "panelDepth":
+            case "earlyGeometry":case "visibilityId":case "visibilityMaterial":
+                bind(67,view(3));bind(68,this.linear);break;
+        }
+// @end
         binding=this.gpu.createBindGroup({label:key,layout:this.pipelines[key].getBindGroupLayout(0),entries});
         this.bindings[index]=binding;
         return binding;
@@ -763,6 +788,9 @@ class WebGpuDevice {
             case 8:key=y===0?"brightPass":y===1?"blurX":"blurY";break;
             case 9:key="present";break;
             case 10:key="ground";break;
+// @if flora
+            case 12:key="mesh";break;
+// @end
             case 11:key="mesh";break;
 // @if probes
             case 14:key="probeFace";flags|=16;break;

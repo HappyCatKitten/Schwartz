@@ -445,7 +445,7 @@ class Schwartz {
         this.assertActive();
         const visibility=this.device.visibility;
         return visibility?.micro?.stats()??{enabled:false,active:false,workspaceBytes:0,
-            reason:visibility?"Imported surfaces require hardware coverage":"WebGPU required"};
+            reason:visibility?"Cutout materials require hardware coverage":"WebGPU required"};
     }
     async readMicroTriangles(){
         this.assertActive();

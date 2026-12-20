@@ -53,6 +53,9 @@ fn worldPosition(v: Vertex) -> vec3f {
         w.z += g.sky.z * v.uv.x * (0.39*sin(t*3.1-v.uv.x*8.6+w.y*2.35)+0.23*wave);
         w.y += v.uv.x * 0.088 * sin(t*2.3+v.uv.x*5.0);
     }
+// @if flora
+    if v.tint.w<=-2.0 && v.tint.w!= -4.0 { return windPlacement(v,w); }
+// @end
     return w;
 }
 fn project(matrix: mat4x4f, p: vec3f) -> vec4f {
@@ -118,12 +121,12 @@ fn meshOutput(v: Vertex) -> Varyings {
 }
 // @end
 // @if shadows
-// @if surfaces
+// @if cutout
 @vertex fn nearDepth(v: Vertex) -> SurfaceDepth {
-    return SurfaceDepth(project(g.shadow0,surfacePlacement(v,true).world),v.uv,v.tint.w,g.debug.w);
+    return SurfaceDepth(project(g.shadow0,casterPosition(v)),v.uv,v.tint.w,g.debug.w);
 }
 @vertex fn farDepth(v: Vertex) -> SurfaceDepth {
-    return SurfaceDepth(project(g.shadow1,surfacePlacement(v,true).world),v.uv,v.tint.w,g.debug.w);
+    return SurfaceDepth(project(g.shadow1,casterPosition(v)),v.uv,v.tint.w,g.debug.w);
 }
 // @else
 @vertex fn nearDepth(v: Vertex) -> @builtin(position) vec4f {
@@ -137,9 +140,9 @@ fn meshOutput(v: Vertex) -> Varyings {
 
 // @if shadow_pages
 @group(0) @binding(4) var<uniform> pageXY: vec4f;
-// @if surfaces
+// @if cutout
 @vertex fn pageDepth(v: Vertex) -> SurfaceDepth {
-    let p = g.pageClip * vec4f(surfacePlacement(v,true).world,1);
+    let p = g.pageClip * vec4f(casterPosition(v),1);
     let xy = (p.xy-pageXY.xy-0.5)*(2.0*g.pageParams.x);
     return SurfaceDepth(vec4f(xy,(p.z+p.w)*0.5,p.w),v.uv,v.tint.w,1.0/g.pageParams.z);
 }
@@ -166,7 +169,7 @@ fn planar(p: vec3f, axis: i32) -> vec2f {
     if axis == 1 {return p.xz;}
     return p.xy;
 }
-fn triplanar(p: vec3f, dx: vec3f, dy: vec3f, n: vec3f, layer: i32, scale: f32) -> Material {
+fn triplanar(p:vec3f,dx:vec3f,dy:vec3f,n:vec3f,layer:i32,scale:f32,bump:f32) -> Material {
     var w = n*n;
     w = max(w*w-0.026,vec3f(0));
     w /= max(0.001, dot(w,vec3f(1)));
@@ -185,7 +188,7 @@ fn triplanar(p: vec3f, dx: vec3f, dy: vec3f, n: vec3f, layer: i32, scale: f32) -
         let grad = vec3f((data.rg*2.0-1.0)*weight,0);
         perturb += select(select(grad,grad.xzy,axis==1),grad.zyx,axis==0);
     }
-    return Material(base,safeUnit(n+1.12*(perturb-n*dot(n,perturb))),roughness);
+    return Material(base,safeUnit(n+bump*(perturb-n*dot(n,perturb))),roughness);
 }
 // @end
 struct GBuffer {
@@ -291,10 +294,26 @@ fn shadeMaterial(v: Varyings,
 // @end
 // @if textures
     if (v.style == 0.0 || v.style == 8.0 || v.style == 9.0) && v.surface.w >= 0.0 {
-        let sample = triplanar(v.world,dx,dy,n,i32(v.surface.w),select(0.276,0.63,v.surface.w==3.0));
-        base *= sample.base;
-        n = sample.n;
-        rough = clamp(rough*sample.roughness*1.35,0.06,1.0);
+        let p=v.world;
+        var m=triplanar(p,dx,dy,n,i32(v.surface.w),select(0.276,0.63,v.surface.w==3.0),1.12);
+        if v.surface.w==0.0 {
+            let flow=p.xz*0.49+p.y*vec2f(0.18,0.42);
+            let fleck=valueNoise(flow*4.9);
+            let crag=valueNoise(flow*0.48+0.48*fleck);
+            let strata=valueNoise(vec2f(0.22*(p.x+p.z),p.y*1.6)+0.4*crag);
+            m.base*=(0.88+0.49*crag+0.29*strata+0.15*fleck)*vec3f(0.96,1.02,1.09);
+            let moss=smoothstep(0.47,1.15,n.y+crag*0.39+0.2*(fleck-0.7))*
+                smoothstep(0.92,2.4,p.y-g.lake.x)*smoothstep(0.2,0.88,crag);
+            m.base=mix(m.base,m.base*vec3f(1.09,1.17,0.71)+vec3f(0.056,0.093,0.012),moss);
+        }
+        base *= m.base;
+        n = m.n;
+        rough = clamp(rough*m.roughness*1.35,0.06,1.0);
+        if g.lake.z>0.5 {
+            let wet=1.0-smoothstep(0.0,0.98,p.y-g.lake.x+0.25*valueNoise(p.xz*2.7));
+            base*=1.0-0.32*wet;
+            rough=mix(rough,0.17,wet);
+        }
     }
 // @end
 // @if coatings
@@ -306,42 +325,70 @@ fn shadeMaterial(v: Varyings,
 // @end
 // @if terrain
     if v.style == -1.0 {
+// @if textures
+        let ground=groundMaterial(v.world,dx,dy,n,v.uv);
+        base=ground.base;
+        n=ground.n;
+        rough=ground.roughness;
+// @else
         let stage = g.options.y >= 1.5;
         let tile = floor(v.world.xz);
         let checker = 0.052 * fract(0.5 * (tile.x+tile.y));
-        let rock = vec3f(0.35,0.325,0.32);
+        let pattern=valueNoise(v.world.xz*0.52)*0.07+valueNoise(v.world.xz*0.067)*0.18;
+        let rock = vec3f(0.35,0.325,0.32)+pattern;
         let soil = select(vec3f(0.20,0.32,0.14),vec3f(0.73,0.42,0.23),g.options.y>=0.5);
-        base = select(mix(rock,soil,smoothstep(0.56,0.93,n.y)),vec3f(0.39,0.44,0.49)+checker,stage);
+        base = select(mix(rock,soil*(0.75+pattern),smoothstep(0.56,0.93,n.y)),vec3f(0.39,0.44,0.49)+checker,stage);
         rough = 0.73;
-// @if textures
-        if !stage {
-            let layer = select(select(1,2,g.options.y>=0.5),0,n.y<0.7);
-            let sample = triplanar(v.world,dx,dy,n,layer,0.28);
-            base = sample.base;
-            n = sample.n;
-            rough = sample.roughness;
-        }
 // @end
         ao = v.tint.r;
     }
 // @end
+// @if flora
+    if v.style<=-2.0 {
+        shadePlant(v,stx,sty,&n,&base,&ao);
+        rough = 0.8;
+        glow = 0.0;
+        metal = 0.0;
+        if v.style== -4.0 {
+            n = safeUnit(cross(dy,dx));
+            base *= 0.79+0.21*sin(v.uv.x*30.0);
+        }
+    }
+// @else
     if v.style == -4.0 {
         rough = 0.8;
         glow = 0.0;
         metal = 0.0;
     }
-    if v.style > 0.0 {
+// @end
+    if v.style > 0.0 && v.style!=8.0 && v.style!=9.0 {
         let style = i32(v.style);
-        if style != 4 && style != 6 && style < 8 {base = v.tint;}
+        if style != 4 && style != 6 {base = v.tint;}
         if style != 3 && style != 4 {glow = 0.0;}
+        let dist=distance(g.eye.xyz,v.world);
         switch style {
             case 1: {rough=0.54; metal=0.31;}
             case 2: {rough=0.41; metal=0.84;}
             case 3, 4: {rough=0.24; metal=0.0;}
             case 5: {rough=0.82; metal=0.03;}
-            case 7: {rough=0.58; metal=0.70;}
+            case 7: {
+                let grid=abs(fract(v.world.xz*vec2f(23,7))-0.5);
+                let slit=smoothstep(0.45,0.49,max(grid.x,grid.y));
+                base*=mix(0.48+0.52*slit,0.87,smoothstep(3.0,16.0,dist));
+                rough=0.58; metal=0.70;
+            }
             default: {}
         }
+// @if textures
+        if style!=3 && style!=4 && style!=5 && dist<185.0 {
+            let rust=triplanar(v.world,dx,dy,n,3,0.37,0.59);
+            let dirt=0.65*rust.base.r+0.35*valueNoise(v.world.xz*0.84+v.world.y*0.51);
+            let wear=smoothstep(0.47,0.69,dirt)*0.74;
+            base=mix(base*clamp(0.56+0.97*dirt,0.41,1.28),rust.base,wear);
+            rough=mix(rough,0.81,wear);
+            n=rust.n;
+        }
+// @end
     }
 // @if stellar
     if g.star.w>0.0 && v.style>0.0 && v.style<=15.0 {
@@ -351,6 +398,9 @@ fn shadeMaterial(v: Varyings,
 // @end
     let id = u32(v.tintID.a) & 65535u;
     var materialClass = 0.0;
+// @if flora
+    if v.style== -2.0 || v.style== -3.0 || v.style== -5.0 || v.style== -6.0 { materialClass=1.0; }
+// @end
 // @if terrain
     if v.style == -1.0 && g.options.y > 1.5 {materialClass=2.0;}
 // @end

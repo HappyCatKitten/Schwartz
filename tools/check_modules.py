@@ -100,6 +100,7 @@ def check_plans(path):
         equal(plan(["--modules", feature], {feature})["modules"],
               sorted(BASE | {feature} | dependencies), f"Focused {feature}")
     equal(plan(["--modules", "webgpu"], {"webgpu"})["webgpu_unsupported"], [], "WebGPU renderer")
+    equal(plan(["--modules", ",".join(sorted(WEB))], WEB)["webgpu_unsupported"], [], "WebGPU full catalog")
     shared = {"microtriangles", "upscale", "shadow_pages", "radiance", "texture_stream", "indirect", "reflections"}
     equal(plan(["--modules", ",".join(sorted(shared))], shared)["webgpu_unsupported"], [], "WebGPU passes")
     cache = {"webgpu", "surface_cache"}
@@ -338,6 +339,8 @@ def check_packages(path, args):
         "webgpu-contact": "webgpu,contact_shadows",
         "webgpu-particles": "webgpu,particles",
         "webgpu-weather": "webgpu,weather",
+        "webgpu-flora": "webgpu,flora,shadows",
+        "webgpu-showcase": "webgpu,showcase",
         "webgpu-neon": "visibility_buffer,finishes,weather,indirect,cinematic,reflections,contact_shadows,probes,coatings,spotlights",
         "webgpu-lower": "webgpu,surfaces,shadows,cinematic,reflections,indirect,spotlights,weather,volumetrics,skies,radiance,rect_lights,reflection_maps,transmission,exposure,surface_cache",
         "webgpu-coatings": "webgpu,coatings,finishes,contact_shadows",

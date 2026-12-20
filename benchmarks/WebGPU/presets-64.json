@@ -1,0 +1,200 @@
+{
+  "devices": {
+    "webgl2": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+    "webgpu": "WebGPU amd rdna-2"
+  },
+  "width": 768,
+  "height": 432,
+  "modules": 64,
+  "results": [
+    {
+      "world": "Relay",
+      "view": 0,
+      "mae": 0.3659,
+      "triangles": 570958
+    },
+    {
+      "world": "Relay",
+      "view": 1,
+      "mae": 0.4378,
+      "triangles": 693512
+    },
+    {
+      "world": "Relay",
+      "view": 2,
+      "mae": 0.2383,
+      "triangles": 692384
+    },
+    {
+      "world": "Relay",
+      "view": 7,
+      "mae": 0.1303,
+      "triangles": 675650
+    },
+    {
+      "world": "Relay",
+      "view": "move",
+      "mae": 0.3738,
+      "triangles": 692010
+    },
+    {
+      "world": "Canyon",
+      "view": 0,
+      "mae": 0.2627,
+      "triangles": 308002
+    },
+    {
+      "world": "Canyon",
+      "view": 1,
+      "mae": 0.3825,
+      "triangles": 310288
+    },
+    {
+      "world": "Canyon",
+      "view": 2,
+      "mae": 0.3005,
+      "triangles": 305096
+    },
+    {
+      "world": "Canyon",
+      "view": 7,
+      "mae": 0.0982,
+      "triangles": 307348
+    },
+    {
+      "world": "Canyon",
+      "view": "move",
+      "mae": 0.2733,
+      "triangles": 303442
+    },
+    {
+      "world": "Range",
+      "view": 0,
+      "mae": 0.2664,
+      "triangles": 304691
+    },
+    {
+      "world": "Range",
+      "view": 1,
+      "mae": 0.2733,
+      "triangles": 307073
+    },
+    {
+      "world": "Range",
+      "view": 2,
+      "mae": 0.1393,
+      "triangles": 300179
+    },
+    {
+      "world": "Range",
+      "view": 7,
+      "mae": 0.0341,
+      "triangles": 306755
+    },
+    {
+      "world": "Range",
+      "view": "move",
+      "mae": 0.2627,
+      "triangles": 302825
+    },
+    {
+      "world": "Aurora",
+      "view": 0,
+      "mae": 0.1287,
+      "triangles": 310197
+    },
+    {
+      "world": "Aurora",
+      "view": 1,
+      "mae": 0.4774,
+      "triangles": 415151
+    },
+    {
+      "world": "Aurora",
+      "view": 2,
+      "mae": 0.2857,
+      "triangles": 415151
+    },
+    {
+      "world": "Aurora",
+      "view": 7,
+      "mae": 0.0446,
+      "triangles": 415151
+    },
+    {
+      "world": "Aurora",
+      "view": "move",
+      "mae": 0.1183,
+      "triangles": 415639
+    }
+  ],
+  "features": [
+    "aerial",
+    "animation",
+    "audio",
+    "bloom",
+    "canopy",
+    "checkpoint",
+    "cinematic",
+    "clusters",
+    "coatings",
+    "constraints",
+    "contact_shadows",
+    "culling",
+    "exposure",
+    "finishes",
+    "flora",
+    "gameplay",
+    "geometry",
+    "gpu_geometry",
+    "indirect",
+    "instancing",
+    "jobs",
+    "landscapes",
+    "levels",
+    "microtriangles",
+    "models",
+    "multiplayer",
+    "navigation",
+    "occlusion",
+    "ocean",
+    "particles",
+    "partition",
+    "physics",
+    "physics_api",
+    "probes",
+    "profiling",
+    "radiance",
+    "rect_lights",
+    "reflection_maps",
+    "reflections",
+    "renderer",
+    "scans",
+    "scene",
+    "shadow_pages",
+    "shadows",
+    "showcase",
+    "skies",
+    "spotlights",
+    "stellar",
+    "surface_cache",
+    "surfaces",
+    "taa",
+    "terrain",
+    "texture_stream",
+    "textures",
+    "transmission",
+    "upscale",
+    "virtual_geometry",
+    "visibility_buffer",
+    "volumetrics",
+    "water",
+    "weather",
+    "webgpu",
+    "wildlife",
+    "worlds"
+  ],
+  "wasmBytes": 1953865,
+  "gzipWasmBytes": 842732,
+  "sdkBytes": 6593260
+}

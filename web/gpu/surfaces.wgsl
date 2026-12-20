@@ -139,26 +139,6 @@ fn depthCoverage(uv: vec2f, style: f32, dx: vec2f, dy: vec2f, shadow: bool) -> C
     let value = textureSampleGrad(masks,surfaceSampler,uv*flags.zw,layer,dx*flags.zw*bias,dy*flags.zw*bias);
     return Coverage(value.a,flags.y,mode);
 }
-fn depthCutout(uv: vec2f, style: f32, pos: vec2f, height: f32, shadow: bool) -> bool {
-    let c = depthCoverage(uv,style,dpdx(uv),dpdy(uv),shadow);
-    return clippedSurface(c,fwidth(c.opacity),pos,height,shadow);
-}
-// @if shadows
-struct SurfaceDepth {
-    @builtin(position) pos: vec4f,
-    @location(0) uv: vec2f,
-    @location(1) @interpolate(flat) style: f32,
-    @location(2) @interpolate(flat) height: f32,
-}
-@fragment fn surfaceShadow(v: SurfaceDepth) {
-    if depthCutout(v.uv,v.style,v.pos.xy,v.height,true) { discard; }
-}
-// @end
-// @if gpu_geometry
-@fragment fn surfaceEarly(v: Varyings) {
-    if depthCutout(v.uv,v.style,v.pos.xy,g.size.y,false) { discard; }
-}
-// @end
 
 struct Imported {
     n: vec3f,

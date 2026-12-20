@@ -1,0 +1,163 @@
+{
+  "devices": {
+    "webgl2": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+    "webgpu": "WebGPU amd rdna-2"
+  },
+  "width": 768,
+  "height": 432,
+  "modules": 27,
+  "results": [
+    {
+      "world": "Relay",
+      "view": 0,
+      "mae": 0.4049,
+      "triangles": 476366
+    },
+    {
+      "world": "Relay",
+      "view": 1,
+      "mae": 0.405,
+      "triangles": 601238
+    },
+    {
+      "world": "Relay",
+      "view": 2,
+      "mae": 0.2335,
+      "triangles": 601238
+    },
+    {
+      "world": "Relay",
+      "view": 7,
+      "mae": 0.1097,
+      "triangles": 601238
+    },
+    {
+      "world": "Relay",
+      "view": "move",
+      "mae": 0.4118,
+      "triangles": 602931
+    },
+    {
+      "world": "Canyon",
+      "view": 0,
+      "mae": 0.3586,
+      "triangles": 282050
+    },
+    {
+      "world": "Canyon",
+      "view": 1,
+      "mae": 0.3374,
+      "triangles": 281330
+    },
+    {
+      "world": "Canyon",
+      "view": 2,
+      "mae": 0.2947,
+      "triangles": 281330
+    },
+    {
+      "world": "Canyon",
+      "view": 7,
+      "mae": 0.0803,
+      "triangles": 281330
+    },
+    {
+      "world": "Canyon",
+      "view": "move",
+      "mae": 0.3549,
+      "triangles": 282080
+    },
+    {
+      "world": "Range",
+      "view": 0,
+      "mae": 0.3317,
+      "triangles": 285201
+    },
+    {
+      "world": "Range",
+      "view": 1,
+      "mae": 0.2486,
+      "triangles": 285201
+    },
+    {
+      "world": "Range",
+      "view": 2,
+      "mae": 0.1331,
+      "triangles": 285201
+    },
+    {
+      "world": "Range",
+      "view": 7,
+      "mae": 0.0257,
+      "triangles": 285201
+    },
+    {
+      "world": "Range",
+      "view": "move",
+      "mae": 0.3304,
+      "triangles": 284825
+    },
+    {
+      "world": "Aurora",
+      "view": 0,
+      "mae": 0.1348,
+      "triangles": 310197
+    },
+    {
+      "world": "Aurora",
+      "view": 1,
+      "mae": 0.4332,
+      "triangles": 415151
+    },
+    {
+      "world": "Aurora",
+      "view": 2,
+      "mae": 0.2763,
+      "triangles": 415151
+    },
+    {
+      "world": "Aurora",
+      "view": 7,
+      "mae": 0.0355,
+      "triangles": 415151
+    },
+    {
+      "world": "Aurora",
+      "view": "move",
+      "mae": 0.129,
+      "triangles": 415639
+    }
+  ],
+  "features": [
+    "animation",
+    "audio",
+    "bloom",
+    "culling",
+    "flora",
+    "gameplay",
+    "geometry",
+    "indirect",
+    "levels",
+    "models",
+    "particles",
+    "physics",
+    "reflections",
+    "renderer",
+    "scans",
+    "scene",
+    "shadows",
+    "showcase",
+    "skies",
+    "taa",
+    "terrain",
+    "textures",
+    "volumetrics",
+    "water",
+    "webgpu",
+    "wildlife",
+    "worlds"
+  ],
+  "wasmBytes": 1025751,
+  "gzipWasmBytes": 516922,
+  "sdkBytes": 5818208
+}

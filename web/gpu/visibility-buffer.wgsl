@@ -26,7 +26,7 @@ fn pageVertex(page: vec4u, corner: u32, actor: VisibleInstance) -> Vertex {
 struct Identity {
     @invariant @builtin(position) pos: vec4f,
     @location(0) @interpolate(flat) key: vec2u,
-// @if surfaces
+// @if cutout
     @location(1) uv: vec2f,
     @location(2) @interpolate(flat) style: f32,
 // @end
@@ -35,14 +35,14 @@ struct Identity {
 // triangle number, without requiring the optional primitive-index feature.
 @vertex fn visibilityId(@location(0) page: vec4u, @builtin(vertex_index) corner: u32) -> Identity {
     let v = pageVertex(page,corner,visibleInstances[page.z]);
-// @if surfaces
+// @if cutout
     return Identity(project(g.clip,worldPosition(v)), vec2u(page.w, (page.z<<16u) | (corner/3u)),v.uv,v.tint.w);
 // @else
     return Identity(project(g.clip,worldPosition(v)), vec2u(page.w, (page.z<<16u) | (corner/3u)));
 // @end
 }
 @fragment fn visibilityStore(v: Identity) -> @location(0) vec2u {
-// @if surfaces
+// @if cutout
     if depthCutout(v.uv,v.style,v.pos.xy,g.size.y,false) {discard;}
 // @end
     return v.key;

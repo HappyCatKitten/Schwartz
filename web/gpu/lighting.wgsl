@@ -47,6 +47,9 @@ fn skyColor(ray: vec3f, lod: f32) -> vec3f {
 // @if landscapes
     if land[1].x > 0.0 { return landPanorama(ray,lod); }
 // @end
+// @if worlds
+    if g.focus.w>0.5 { return polarSky(ray,lod)*g.sky.w; }
+// @end
     let mu = saturate(dot(ray, g.sun.xyz));
     let horizon = exp(-3.9 * max(0.0, ray.y));
     var sky = mix(vec3f(0.165, 0.365, 0.68), vec3f(0.84, 0.88, 0.89), horizon);
@@ -81,6 +84,9 @@ fn fogColor(ray: vec3f) -> vec3f {
 // @end
         return min(landPanorama(horizon,7.0),vec3f(3.2))*g.air.z;
     }
+// @end
+// @if worlds
+    if g.focus.w>0.5 { return polarHaze(ray)*g.air.z*g.sky.w; }
 // @end
     let mu = saturate(dot(ray, g.sun.xyz));
     let haze = mix(vec3f(0.455, 0.616, 0.784), vec3f(0.91, 0.884, 0.84), square(mu))

@@ -573,10 +573,11 @@ async function checkRenderer() {
         transmission:"@fragment fn glass(", finishes:"fn finishSurface(", coatings:"fn coatSurface(",
         contact_shadows:"fn contactVisibility(",
         particles:"@vertex fn particleVertex(", weather:"fn weatherSky(",
+        flora:"fn shadePlant(", worlds:"fn polarSky(",
         shadow_pages:"@vertex fn pageDepth", texture_stream:"fn streamedColor(", indirect:"@fragment fn indirect",
     })) assert.equal(sdk.includes(marker), wgsl && has(module), "WebGPU module " + module);
     assert.equal(sdk.includes("@fragment fn visibilityMaterial"), wgsl && has("visibility_buffer"));
-    const microRaster=wgsl && has("microtriangles") && !has("surfaces");
+    const microRaster=wgsl && has("microtriangles") && !has("surfaces") && !has("flora");
     assert.equal(sdk.includes("class MicroTriangles"), microRaster);
     assert.equal(sdk.includes("fn rasterMicroTriangles("), microRaster);
     if(has("microtriangles")){

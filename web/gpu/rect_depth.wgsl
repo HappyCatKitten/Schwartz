@@ -21,9 +21,9 @@ fn projectPanel(p: vec3f) -> vec4f {
     return vec4f(0.25*x,-0.25*y,(depth+z)*0.5,z);
 }
 
-// @if surfaces
+// @if cutout
 @vertex fn panelDepth(v: Vertex) -> SurfaceDepth {
-    return SurfaceDepth(projectPanel(surfacePlacement(v,true).world),v.uv,v.tint.w,panelParams.y);
+    return SurfaceDepth(projectPanel(casterPosition(v)),v.uv,v.tint.w,panelParams.y);
 }
 // @else
 @vertex fn panelDepth(v: Vertex) -> @builtin(position) vec4f {

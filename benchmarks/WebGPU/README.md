@@ -52,6 +52,24 @@ done
 node tests/showcase/backends.mjs --site dist/Neon-Run.html --width 960 --frames 16 --batches 6 --out dist/compare-neon
 ```
 
+## Built-in worlds
+
+The [preset test](../../tests/worlds_webgpu.mjs) compares Relay, Canyon, Range and Aurora at 768 × 432, quality 2. Each scene has five paired views covering default lighting, three diagnostic outputs and a camera move. All 20 pairs matched triangle counts in each build. These checks cover initialization and rendering with the selected modules. Some optional effects also need game-specific input or an explicit switch before they contribute to a frame.
+
+| Build and results | Wasm bytes | Gzip Wasm bytes | Self-contained SDK bytes | Largest frame mean absolute RGB error, out of 255 |
+|---|---:|---:|---:|---:|
+| [Showcase + WebGPU, 27 modules](presets.json) | 1,025,751 | 516,922 | 5,818,208 | 0.43 |
+| [All 64 browser modules at time of test](presets-64.json) | 1,953,865 | 842,732 | 6,593,260 | 0.48 |
+
+Each SDK includes the same 3,750,314 bytes of WebP textures before base64 encoding, plus the game host, shaders and embedded Wasm. The JSON files list the exact build selections. Repeat with the current browser module set using
+
+```sh
+node tests/worlds_webgpu.mjs --hardware
+node tests/worlds_webgpu.mjs --hardware --all
+```
+
+Omit `--hardware` to test software WebGPU at 384 × 216. Test output is JSON on stdout.
+
 ## Component tests
 
 * [Highline](results.json) at 640 × 360. Six display modes, 72 moving frames, internal resolution changes, four quality settings and a resize to 517 × 301. Checkpoints matched across the two devices at 12-frame intervals. The lit image differed by a mean 2.57 of 255 per RGB channel in the initial view. 5.65% of pixels had a channel more than 16 apart. The largest single-channel difference was 217. The WebGPU backend filters edges in HDR and the rasterizers can disagree on triangle boundaries. Each diagnostic view stayed under 0.37 mean error.

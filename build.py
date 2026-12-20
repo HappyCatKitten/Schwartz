@@ -30,7 +30,7 @@ WEBGPU_MODULES = set(("webgpu gpu_geometry visibility_buffer microtriangles rend
                       "shadows bloom terrain skies textures scans animation radiance shadow_pages indirect reflections "
                       "taa upscale texture_stream surface_cache cinematic exposure rect_lights reflection_maps probes "
                       "transmission particles weather surfaces instancing landscapes canopy water ocean stellar volumetrics aerial "
-                      "contact_shadows finishes coatings").split())
+                      "contact_shadows finishes coatings flora worlds wildlife showcase").split())
 
 
 def resolve(roots):
@@ -465,13 +465,16 @@ def package(args, project, enabled, catalog, assets, wasm, report):
     scripts = ["bytes.js"]
     if "webgpu" in enabled and not report["webgpu_unsupported"]:
         flags.add("wgsl")
-        if enabled & {"surfaces", "texture_stream", "stellar"}:
+        if enabled & {"surfaces", "texture_stream", "stellar", "flora", "terrain"}:
             flags.add("mesh_uv")
+        if enabled & {"surfaces", "flora"}:
+            flags.add("cutout")
         if enabled & {"stellar", "coatings"}:
             flags.add("mesh_local")
-        if enabled & {"particles", "surfaces", "stellar", "volumetrics", "water", "coatings", "finishes"}:
+        if enabled & {"particles", "surfaces", "stellar", "volumetrics", "water", "coatings", "finishes",
+                      "flora", "worlds", "terrain", "textures"}:
             flags.add("value_noise")
-        if enabled & {"surfaces", "textures", "stellar", "coatings", "finishes"}:
+        if enabled & {"surfaces", "textures", "stellar", "coatings", "finishes", "flora"}:
             flags.add("mesh_dx")
         if "surfaces" in flags:
             scripts.append("gpu-surfaces.js")
@@ -491,7 +494,7 @@ def package(args, project, enabled, catalog, assets, wasm, report):
         if "visibility_buffer" in flags:
             scripts.append("visibility-buffer.js")
         # Imported cutouts require material-dependent sample coverage.
-        if "microtriangles" in flags and "surfaces" not in flags:
+        if "microtriangles" in flags and "cutout" not in flags:
             flags.add("micro_raster")
             scripts.append("microtriangles.js")
         scripts.append("webgpu.js")
@@ -528,7 +531,7 @@ def package(args, project, enabled, catalog, assets, wasm, report):
                 names.append("temporal")
             if "exposure" in flags:
                 names.append("meter")
-            if "webp" in flags:
+            if "array" in flags:
                 names.append("mipmap")
             if "surfaces" in flags:
                 names.append("surface_mips")
@@ -536,6 +539,14 @@ def package(args, project, enabled, catalog, assets, wasm, report):
             for effect, source in (("cinematic", "cinematic.wgsl"), ("exposure", "grade.wgsl")):
                 if effect in flags:
                     code["present"] += specialize(WEB / "gpu" / source, flags)
+            if "worlds" in flags:
+                code["lighting"] += specialize(WEB / "gpu" / "aurora.wgsl", flags)
+            if {"terrain", "textures"} <= flags:
+                code["geometry"] += specialize(WEB / "gpu" / "terrain.wgsl", flags)
+            if "flora" in flags:
+                code["geometry"] += specialize(WEB / "gpu" / "flora.wgsl", flags)
+            if "cutout" in flags:
+                code["geometry"] += specialize(WEB / "gpu" / "cutout.wgsl", flags)
             if "surfaces" in flags:
                 code["geometry"] += specialize(WEB / "gpu" / "surfaces.wgsl", flags)
                 code["lighting"] += specialize(WEB / "gpu" / "surface_light.wgsl", flags)
