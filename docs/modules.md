@@ -26,6 +26,7 @@ The manifest paths are relative to the manifest. Command-line paths are relative
 ### What gets included
 
 - `--explain` prints a short path to every module. `--plan` emits JSON. Both work without Rust, make no build and can save the plan with `--report`.
+- `--materials file.json` or `materials = "file.json"` in `[game]` compiles an optional [material graph](materials.md) for custom mesh styles 16–31. It adds no runtime module.
 - `--modules` **replaces** the selection. For example, `--modules gameplay,shadows` keeps the player and adds shadows. To request just the base viewer in a manifest, set `modules = []`. With no module field a level manifest defaults to gameplay and a model manifest defaults to viewing.
 - To enforce a policy, put `exclude = ["textures", "worlds", "audio"]` under `[engine]`. If a level, a directly requested feature or a dependency would add one of these, the build fails and prints a dependency path. Command-line overrides still respect this list.
 - A `.scw` file always needs `levels`. Terrain types with hills, the special mountain range and brush strokes require `terrain`. Authored rock and plant actors require `scans` and `flora` respectively. Custom meshes are already embedded in the level, so loading them needs no model parser. Gameplay, sound, water and visual effects remain opt-in. A graphical player built without `water` disables swimming and splash ambience along with the water surface.

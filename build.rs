@@ -131,12 +131,41 @@ fn main() {
         }
         fs::write(output.join("bundle.rs"), bundle).unwrap();
     }
+    // The packager validates the structured graph and writes one immutable
+    // generated artifact per graph. Direct Cargo builds use the base shaders.
+    println!("cargo:rerun-if-env-changed=SCHWARTZ_MATERIAL_GRAPH");
+    let graph = env::var_os("SCHWARTZ_MATERIAL_GRAPH").map(|path| {
+        let path = PathBuf::from(path);
+        println!("cargo:rerun-if-changed={}", path.display());
+        fs::read_to_string(path).expect("generated material graph")
+    });
+    let mut flags = modules;
+    if graph.is_some() {
+        flags.insert("material_graph".to_owned());
+    }
     for src in fs::read_dir("shaders").unwrap() {
         let entry = src.unwrap();
         if !entry.file_type().unwrap().is_file() {
             continue;
         }
         let data = fs::read_to_string(entry.path()).unwrap();
-        fs::write(output.join(entry.file_name()), specialize(&data, &modules)).unwrap();
+        let mut shader = specialize(&data, &flags);
+        if entry.file_name() == "geometry.frag" {
+            if let Some(graph) = &graph {
+                let (derivatives, cases) = graph.split_once('\n').expect("material shaders");
+                for (marker, code) in [
+                    ("    // @material_derivatives", derivatives),
+                    ("    // @material_styles", cases),
+                ] {
+                    assert_eq!(
+                        shader.matches(marker).count(),
+                        1,
+                        "{marker} in geometry.frag"
+                    );
+                    shader = shader.replace(marker, code);
+                }
+            }
+        }
+        fs::write(output.join(entry.file_name()), shader).unwrap();
     }
 }

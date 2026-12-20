@@ -200,3 +200,6 @@ required-features = ["clusters", "partition", "levels", "models"]
 [[example]]
 name = "card_room"
 required-features = ["levels"]
+[[example]]
+name = "dynamo"
+required-features = ["levels"]

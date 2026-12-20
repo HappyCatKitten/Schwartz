@@ -361,6 +361,9 @@ fn shadeMaterial(v: Varyings,
         metal = 0.0;
     }
 // @end
+// @if material_graph
+    // @material_styles
+// @end
     if v.style > 0.0 && v.style!=8.0 && v.style!=9.0 {
         let style = i32(v.style);
         if style != 4 && style != 6 {base = v.tint;}

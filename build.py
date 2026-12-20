@@ -61,14 +61,14 @@ def load_manifest(file, virtual):
                 raise ValueError(f"Specify a single {key} file in the manifest")
             project[key] = data.pop(key)
     for group, keys in [(data, {"game", "engine", "geometry", "budget"}),
-                        (project, {"title", "objective", "level", "model", "partition", "texture"}),
+                        (project, {"title", "objective", "level", "model", "partition", "texture", "materials"}),
                         (engine, {"modules", "exclude"})]:
         if unknown := group.keys() - keys:
             raise ValueError(f"Unrecognized manifest keys {', '.join(sorted(unknown))}")
     for key, value in project.items():
         if not isinstance(value, str) or "\0" in value:
             raise ValueError(f"game.{key} must be a string")
-        if key in ("level", "model", "partition", "texture"):
+        if key in ("level", "model", "partition", "texture", "materials"):
             project[key] = file.parent / value
     for key, items in engine.items():
         if not isinstance(items, list) or not all(isinstance(s, str) for s in items):
@@ -186,9 +186,9 @@ def validate_destinations(args, project):
         outputs.extend([args.sdk, args.native])
         if not args.native_only and not args.sdk_only:
             outputs.append(args.out)
-    inputs = [p for p in (args.game, args.partition, args.texture, project.get("level"), project.get("model")) if p]
+    inputs = [p for p in (args.game, args.partition, args.texture, args.materials, project.get("level"), project.get("model")) if p]
     inputs += list(args.geometry.values())
-    inputs += [ROOT / f for f in ("Cargo.toml", "Cargo.lock", "build.py", "build.rs")]
+    inputs += [ROOT / f for f in ("Cargo.toml", "Cargo.lock", "build.py", "build.rs", "tools/materials.py")]
     for folder in ("src", "native", "web", "shaders", "assets"):
         inputs.extend((ROOT / folder).rglob("*"))
     outputs = [o for o in outputs if o is not None]
@@ -205,6 +205,13 @@ def configuration(args):
     project, selected, excluded, args.geometry = load_manifest(args.game, args.virtual)
     inherited = project.pop("partition", None)
     args.partition = args.partition or inherited
+    inherited = project.pop("materials", None)
+    args.materials = args.materials or inherited
+    if args.materials:
+        from tools.materials import load
+        args.graph = load(args.materials)
+    else:
+        args.graph = None
     inherited = project.pop("texture", None)
     args.texture = args.texture or inherited
     if args.modules is not None:
@@ -236,6 +243,8 @@ def configuration(args):
     path = project.get("level") or project.get("model")
     headless = (args.sdk_only and not path and not args.texture and bool(requested)
                 and requested <= {"physics", "physics_api", "scene", "audio", "constraints", "navigation", "multiplayer", "jobs"} and requested != {"scene"})
+    if headless and args.graph:
+        raise ValueError("Materials need a graphical build")
     if headless and args.native:
         raise ValueError("This SDK is headless. Build the graphical --native player in a separate invocation.")
     required = set() if headless else {"renderer"}
@@ -338,6 +347,9 @@ def build(args, modules, project, native=False):
     target = Path(env["CARGO_TARGET_DIR"])
     command = ["cargo", "build", "--no-default-features", "--profile", profile]
     selected = modules.copy()
+    graph = getattr(args, "graph", None)
+    graph_key = [graph.report["sha256"]] if graph else []
+    env.pop("SCHWARTZ_MATERIAL_GRAPH", None)
     for key in ("LEVEL", "MODEL", "OBJECTIVE", "TITLE", "GEOMETRY", "PARTITION", "TEXTURE"):
         env.pop("SCHWARTZ_" + key, None)
     if native:
@@ -369,7 +381,7 @@ def build(args, modules, project, native=False):
         sep = "\x1f" if key == "CARGO_ENCODED_RUSTFLAGS" else " "
         flag = "-Ctarget-feature=" + ("-" if args.scalar else "+") + "simd128"
         env[key] = sep.join(filter(None, [env.get(key, ""), flag]))
-        fingerprint = "\n".join([str(ROOT), profile, key, env[key], build_signature(), *sorted(resolve(selected))])
+        fingerprint = "\n".join([str(ROOT), profile, key, env[key], build_signature(), *graph_key, *sorted(resolve(selected))])
         cache = target / "web-builds" / (hashlib.sha256(fingerprint.encode()).hexdigest() + ".wasm")
         if args.skip_build:
             if not cache.is_file():
@@ -379,7 +391,7 @@ def build(args, modules, project, native=False):
     # different games must never read the other game's file after Cargo exits.
     # Separate product directories also let a game switch feature sets without
     # rebuilding the previous configuration on every switch.
-    domain = [str(ROOT), "native" if native else "web", *sorted(selected)]
+    domain = [str(ROOT), "native" if native else "web", *graph_key, *sorted(selected)]
     if native:
         domain.append(args.native_target or env.get("CARGO_BUILD_TARGET", ""))
         domain += [env.get("SCHWARTZ_" + k, "") for k in ("TITLE", "OBJECTIVE", "LEVEL", "MODEL")]
@@ -392,6 +404,8 @@ def build(args, modules, project, native=False):
         domain += [key, env[key]]
     product = hashlib.sha256(json.dumps(domain).encode()).hexdigest()[:24]
     env["CARGO_TARGET_DIR"] = str(target / "products" / product)
+    if graph:
+        env["SCHWARTZ_MATERIAL_GRAPH"] = str(graph.stage(target))
     command += ["--features", ",".join(sorted(selected)), "--message-format=json-render-diagnostics"]
     # Cargo can move products under a target triple. Use this invocation's
     # actual artifact even when the checkout has older builds on disk.
@@ -465,6 +479,9 @@ def package(args, project, enabled, catalog, assets, wasm, report):
     scripts = ["bytes.js"]
     if "webgpu" in enabled and not report["webgpu_unsupported"]:
         flags.add("wgsl")
+        graph = getattr(args, "graph", None)
+        if graph:
+            flags.update(graph.flags)
         if enabled & {"surface_cache", "horizon_ao"}:
             flags.add("color_byte")
         if enabled & {"surfaces", "texture_stream", "stellar", "flora", "terrain"}:
@@ -560,6 +577,11 @@ def package(args, project, enabled, catalog, assets, wasm, report):
             if "surfaces" in flags:
                 names.append("surface_mips")
             code = {name: specialize(WEB / "gpu" / (name + ".wgsl"), flags) for name in names}
+            if graph:
+                marker = "    // @material_styles"
+                if code["geometry"].count(marker) != 1:
+                    raise ValueError("Expected one material style marker in geometry.wgsl")
+                code["geometry"] = code["geometry"].replace(marker, graph.wgsl)
             if "geometry_traversal" in flags:
                 code["geometry-jobs"] += specialize(WEB / "gpu" / "geometry-traversal.wgsl", flags)
             for effect, source in (("cinematic", "cinematic.wgsl"), ("exposure", "grade.wgsl")):
@@ -738,6 +760,8 @@ def main():
     custom = parser.add_mutually_exclusive_group()
     custom.add_argument("--model", type=Path, help="Bundle a static .glb or .obj model")
     custom.add_argument("--level", type=Path, help="Bundle a .scw level")
+    parser.add_argument("--materials", type=Path, action="append", metavar="FILE",
+                        help="Compile a JSON material graph for mesh styles 16 through 31")
     parser.add_argument("--virtual", action="append", default=[], metavar="N=FILE", help="Attach a .scmesh to custom mesh slot N")
     parser.add_argument("--partition", type=Path, help="Attach a static .scpart world to a .scw level")
     parser.add_argument("--texture", type=Path, action="append", metavar="FILE",
@@ -746,6 +770,9 @@ def main():
     parser.add_argument("--title")
     parser.add_argument("--objective")
     args = parser.parse_args()
+    if args.materials and len(args.materials) > 1:
+        parser.error("Specify a single material graph")
+    args.materials = args.materials[0] if args.materials else None
     if args.texture and len(args.texture) > 1:
         parser.error("Specify a single texture file")
     args.texture = args.texture[0] if args.texture else None
@@ -768,6 +795,8 @@ def main():
                   "modules": sorted(enabled), "webp_layers": len(assets),
                   "webp_bytes": sum(p.stat().st_size for p in assets.values()), "catalog": catalog}
         report["dependency_paths"] = reasons
+        if args.graph:
+            report["materials"] = args.graph.report
         if "webgpu" in enabled:
             report["webgpu_unsupported"] = sorted(enabled - WEBGPU_MODULES)
             if not args.plan and not args.native_only and report["webgpu_unsupported"]:
@@ -789,6 +818,9 @@ def main():
         if args.explain:
             for name in sorted(reasons):
                 print(f"{name:16} {' -> '.join(reasons[name])}")
+            if args.graph:
+                m = args.graph.report
+                print(f"Material styles  {m['styles']}, {m['used']} of {m['nodes']} named nodes")
             print(f"WebP layers      {report['webp_layers']} ({report['webp_bytes']:,} bytes)")
             if args.native:
                 print(f"desktop          Native player ({report['native_target']}) -> desktop")

@@ -234,6 +234,9 @@ void main() {
 // @if texture_stream
     vec2 stx=dFdx(st),sty=dFdy(st);
 // @end
+// @if material_graph
+    // @material_derivatives
+// @end
     vec3 dx=dFdx(p),dy=dFdy(p);
 #ifdef MIRROR_PASS
     if(p.y<uLake.x-0.04) discard;
@@ -363,6 +366,9 @@ void main() {
         if(colorId.a==60007.)ao*=surface.y;
 // @end
 #endif
+// @end
+// @if material_graph
+    // @material_styles
 // @end
     } else if(style>0.) {
         base=vertexColor;
