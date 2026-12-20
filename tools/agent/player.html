@@ -14,6 +14,19 @@ b{font-size:20px;margin-right:auto}button{background:#ff854a;border:0;border-rad
 #tyres{display:grid;grid-template-columns:repeat(2,6px);gap:4px 8px;margin-left:7px}
 #tyres i{height:13px;border-radius:2px;background:#686d75}
 #tyres i.grounded{background:#ff854a}
+#panel:has(#gauges:not([hidden])){padding:14px 3vw;gap:12px}
+#panel:has(#gauges:not([hidden])) b{display:none}
+#panel:has(#gauges:not([hidden])) span{margin:auto;min-width:0;flex:1;text-align:center}
+@media(max-width:850px){
+    #panel:has(#gauges:not([hidden])) span{font-size:12px}
+    #gauges:not([hidden]){padding:9px;gap:7px}
+    #gauges strong{font-size:24px}
+}
+@media(max-width:620px){
+    #panel:has(#gauges:not([hidden])) span{position:fixed;top:8px;left:4vw;width:92vw;background:#0b0e13cc;padding:5px;border-radius:4px}
+    #gauges{margin-right:auto}
+    #contacts{display:none}
+}
 </style>
 <canvas aria-label="Schwartz scene"></canvas><p id="state">Opening scene…</p>
 <div id="panel" hidden><b></b>
@@ -76,7 +89,7 @@ async function boot(){
         if(!active)engine.camera=scene.camera.slice();
     }
     hud.hidden=false;
-    mode(false);
+    mode(new URLSearchParams(location.search).get("play")==="1");
     button.onclick=()=>{mode(!playing);button.blur()};
     window.onkeydown=e=>{
         if(e.code==="Escape")mode(false);

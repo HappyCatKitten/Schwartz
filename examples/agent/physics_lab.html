@@ -15,7 +15,7 @@ svg{width:34px;fill:var(--accent)}
 .readout,small,.count,.index{font:600 11px/1.35 ui-monospace,monospace;text-transform:uppercase;letter-spacing:1.55px;color:var(--dim)}
 .readout{gap:9px}
 .readout:before{content:"";width:6px;height:6px;border-radius:50%;background:#a6eacc}
-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:11px 11px 0 0;overflow:hidden}
+nav{display:grid;grid-template-columns:repeat(var(--tabs,4),minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:11px 11px 0 0;overflow:hidden}
 button{color:#d1d6de;background:#191c22;border:0;text-align:left;padding:17px 19px;cursor:pointer;min-width:0;font:inherit}
 button:hover{background:#242830}
 button[aria-pressed=true]{color:white;background:#2c2f35;box-shadow:inset 0 3px var(--accent)}
@@ -30,7 +30,9 @@ footer{padding:18px 24px;min-height:79px;border:1px solid var(--rule);border-top
 #hint{font-weight:550;letter-spacing:-.2px}
 #limit{font-size:13px;color:var(--dim);margin-top:3px}
 small{white-space:nowrap;letter-spacing:1px}
-@media(max-width:1110px){.count{display:none}}
+@media(max-width:1550px){nav.extended .count{display:none}}
+@media(max-width:1110px){.count{display:none}nav.extended button{padding-inline:10px}nav.extended .index{margin-right:6px}}
+@media(min-width:721px) and (max-width:950px){nav.extended .index{display:none}nav.extended button b{font-size:14px}}
 @media(max-width:720px){.readout,small,.index{display:none}header{height:56px}.brand,.brand b{font-size:18px}
 nav{grid-template-columns:1fr 1fr}button{padding:10px 12px}button b{font-size:14px}
 section{height:max(390px,calc(100dvh - 270px))}footer{padding:13px 15px}}
@@ -48,8 +50,11 @@ const demos=[
  ["Fracture","3 pieces","Press Play, then press I to knock the top piece off the stack.","The bottom piece is anchored. Two breakable welds approximate the missing connection graph."],
  ["Cloth","150 particles","Press Play, then press G to switch the wind on or off.","The 15 upper pins stay fixed. The blue fabric shows the simulation mesh with a substitute material."]
 ];
+demos.push(...__BONUS__);
 const pages=__PAGES__;
 const nav=document.querySelector("nav"), stage=document.querySelector("section");
+nav.style.setProperty("--tabs",String(demos.length));
+nav.classList.toggle("extended",demos.length>4);
 const tabs=demos.map(([name,info],i)=>{
     const button=document.createElement("button");
     button.innerHTML='<span class="index">0'+(i+1)+'</span><b>'+name+'</b><span class="count">'+info+'</span>';
@@ -67,5 +72,6 @@ function load(i){
     document.querySelector("#hint").textContent=demos[i][2];
     document.querySelector("#limit").textContent=demos[i][3];
 }
-load(0)
+const course=demos.findIndex(([name])=>name==="Course");
+load(Math.max(0,course));
 </script></body></html>

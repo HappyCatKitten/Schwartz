@@ -31,6 +31,44 @@ pub extern "C" fn chaos_joint() -> u32 {
     })
 }
 
+#[cfg(feature = "chaos_limits")]
+#[no_mangle]
+pub extern "C" fn chaos_limit(id: u32) -> bool {
+    with(|ctx| {
+        let Some(game) = ctx.game.as_mut() else {
+            return false;
+        };
+        buffer(|data| {
+            let Some(row) = data.get(..9) else {
+                return false;
+            };
+            game.physics
+                .limit_ball_joint(
+                    id,
+                    V3::from(&row[..3]),
+                    V3::from(&row[3..6]),
+                    V3::from(&row[6..9]),
+                )
+                .is_ok()
+        })
+    })
+}
+
+#[cfg(feature = "chaos_limits")]
+#[no_mangle]
+pub extern "C" fn chaos_angles(id: u32) -> bool {
+    with(|ctx| {
+        let Some(angles) = ctx.game.as_ref().and_then(|g| g.physics.joint_angles(id)) else {
+            return false;
+        };
+        buffer(|data| {
+            data.resize(data.len().max(3), 0.);
+            data[..3].copy_from_slice(&angles.array());
+        });
+        true
+    })
+}
+
 #[no_mangle]
 pub extern "C" fn chaos_read(id: usize) -> bool {
     with(|ctx| {

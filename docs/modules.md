@@ -90,6 +90,10 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `multiplayer` | — | [Authoritative simulation and prediction](multiplayer.md) with a [Wasm client and server](multiplayer-web.md) |
 | `navigation` | — | [A* routing, waypoint following and disc contact prediction](navigation.md) with a headless Wasm SDK |
 | `chaos` | gameplay, constraints | [Unreal body and joint import](chaos.md), simulated by Schwartz in the game physics world |
+| `chaos_capsules` | chaos | Capsule contacts and ray queries for rigid bodies and [ragdolls](chaos-ragdoll.md) |
+| `chaos_limits` | chaos | Twist stops, swing cones and joint-angle telemetry |
+| `chaos_channels` | chaos | [Collision masks, pair exclusions, overlaps and traces](chaos-channels.md) |
+| `chaos_heightfield` | chaos | Collision with an imported Landscape for suspension, rigid bodies, cloth and ray queries |
 | `chaos_vehicles` | chaos | [Imported four-wheel vehicles](chaos-vehicles.md), driving, telemetry and follow camera |
 | `chaos_fields` | chaos | [Radial forces and triggered impulses](chaos.md) |
 | `chaos_cloth` | chaos, geometry | [Imported cloth](chaos.md), triangle constraints, pins and streamed render meshes |

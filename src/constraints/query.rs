@@ -21,6 +21,44 @@ impl Physics {
         limit: f32,
         ignore: Option<usize>,
     ) -> Option<RayHit> {
+        #[cfg(feature = "chaos_channels")]
+        let filter = |id| {
+            self.channels
+                .allows(id, self.channels.ray_channel(ignore), true)
+        };
+        #[cfg(not(feature = "chaos_channels"))]
+        let filter = |_| true;
+        self.cast_filtered(ground, origin, direction, limit, ignore, filter)
+    }
+
+    /// Nearest blocking hit for a specific Unreal trace channel. Overlap and ignore responses pass through.
+    #[cfg(feature = "chaos_channels")]
+    pub fn cast_channel_ray(
+        &self,
+        ground: &Ground,
+        origin: V3,
+        direction: V3,
+        limit: f32,
+        ignore: Option<usize>,
+        channel: u8,
+    ) -> Option<RayHit> {
+        if channel >= 64 {
+            return None;
+        }
+        self.cast_filtered(ground, origin, direction, limit, ignore, |id| {
+            self.channels.allows(id, channel, true)
+        })
+    }
+
+    fn cast_filtered(
+        &self,
+        ground: &Ground,
+        origin: V3,
+        direction: V3,
+        limit: f32,
+        ignore: Option<usize>,
+        accepts: impl Fn(usize) -> bool,
+    ) -> Option<RayHit> {
         let length = direction.len();
         if !valid_vec(origin)
             || !length.is_finite()
@@ -40,7 +78,7 @@ impl Physics {
         // endpoints, including at the edges of a streamed world.
         let margin = 1.0e-5 + (origin.abs().max_component() + limit) * (4.0 * f32::EPSILON);
         self.area_query(origin + dir * half, half + margin, |i| {
-            if Some(i) == ignore {
+            if Some(i) == ignore || !accepts(i) {
                 return;
             }
             if let Some((distance, normal)) = body_ray(
@@ -65,6 +103,16 @@ impl Physics {
 }
 
 fn terrain_ray(g: &Ground, p: V3, d: V3, limit: f32) -> Option<RayHit> {
+    #[cfg(feature = "chaos_heightfield")]
+    if let Some(field) = &g.heightfield {
+        let (distance, normal) = field.ray(p, d, limit)?;
+        return Some(RayHit {
+            body: 0,
+            point: p + d * distance,
+            normal,
+            distance,
+        });
+    }
     if g.kind == VOID {
         return None;
     }
@@ -122,6 +170,8 @@ fn terrain_ray(g: &Ground, p: V3, d: V3, limit: f32) -> Option<RayHit> {
 pub(super) fn body_ray(b: &Body, p: V3, d: V3, limit: f32) -> Option<(f32, V3)> {
     let dp = p - b.p;
     match b.shape {
+        #[cfg(feature = "chaos_capsules")]
+        Shape::Capsule(r, h) => crate::physics::capsule::ray(b, r, h, p, d, limit),
         Shape::Sphere(r) => {
             if dp.len2() <= r * r {
                 return Some((0., if dp.len2() < 1e-16 { -d } else { dp.norm() }));

@@ -1,0 +1,17 @@
+[
+  {
+    "frames": 1,
+    "expect": {"overlap.Trigger/DropSphere": false}
+  },
+  {
+    "frames": 35,
+    "expect": {"overlap.Trigger/DropSphere": true}
+  },
+  {
+    "frames": 54,
+    "expect": {
+      "overlap.Trigger/DropSphere": false,
+      "body.DropSphere.y": {"min": 0.55, "max": 0.7}
+    }
+  }
+]

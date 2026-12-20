@@ -136,7 +136,9 @@ def compile_game(folder, dest, temp, agent, reflection=False):
     scene = read(folder / "scene.json")
     if "chaos" in scene:
         modules.append("chaos")
-        for subsystem in ("vehicles", "fields", "cloth"):
+        if any(row[3] == 3 for row in scene["chaos"]["bodies"]):
+            modules.append("chaos_capsules")
+        for subsystem in ("vehicles", "fields", "cloth", "channels", "limits", "heightfield"):
             if scene["chaos"].get(subsystem):
                 modules.append("chaos_" + subsystem)
     if "ocean" in scene:

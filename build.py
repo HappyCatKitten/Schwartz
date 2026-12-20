@@ -25,7 +25,7 @@ MODULES = set(FEATURES) - {"default", "desktop", "mesh_replay", "lifecycle"}
 # The whole frame must be supported. A selected effect must not disappear
 # silently when the packager includes the second rendering backend.
 WEBGPU_MODULES = set(("webgpu render_graph horizon_ao gpu_geometry geometry_feedback geometry_traversal visibility_buffer visibility_batching microtriangles renderer culling geometry scene levels models gameplay physics "
-                      "audio navigation multiplayer checkpoint constraints chaos chaos_vehicles chaos_fields chaos_cloth physics_api jobs "
+                      "audio navigation multiplayer checkpoint constraints chaos chaos_vehicles chaos_fields chaos_cloth chaos_capsules chaos_limits chaos_channels chaos_heightfield physics_api jobs "
                       "profiling partition clusters virtual_geometry occlusion spotlights "
                       "shadows bloom terrain skies textures scans animation radiance shadow_pages shadow_feedback indirect reflections hierarchical_reflections "
                       "taa upscale texture_stream surface_cache card_occluders card_guides layered_cards adaptive_probes radiosity transport_links cinematic exposure rect_lights reflection_maps probes "
@@ -528,6 +528,8 @@ def package(args, project, enabled, catalog, assets, wasm, report):
             scripts.append("chaos.js")
         if "chaos_vehicles" in enabled:
             scripts.append("chaos_vehicle.js")
+        if "chaos_channels" in enabled:
+            scripts.append("chaos_channels.js")
         if "buoyancy" in enabled:
             scripts.append("boat.js")
         if "surfaces" in enabled:

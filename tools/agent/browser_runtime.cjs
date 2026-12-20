@@ -179,13 +179,19 @@ module.exports = function configure(r) {
     function physicsChecks(state,spec) {
         for(const key of Object.keys(spec)) {
             const match=/^body\.(.+)\.(x|y|z|speed|sleeping|enabled)$/.exec(key);
-            const joint=/^joint\.(.+)\.broken$/.exec(key);
+            const overlap=/^overlap\.(.+)\/(.+)$/.exec(key);
+            if(overlap){
+                check(e.chaos?.overlapping,'Missing collision channels');
+                state[key]=e.chaos.overlapping(overlap[1],overlap[2]);
+                continue;
+            }
+            const joint=/^joint\.(.+)\.(broken|twist|swing2|swing1)$/.exec(key);
             const car=/^vehicle\.(.+)\.(x|y|z|speed|contacts)$/.exec(key);
             const vertex=/^cloth\.(.+)\.(\d+)\.([xyz])$/.exec(key);
             if(!match&&!joint&&!car&&!vertex)continue;
             check(e.chaos,'No imported physics profile for '+key);
             if(joint) {
-                state[key]=e.chaos.broken(joint[1]);
+                state[key]=joint[2]==="broken"?e.chaos.broken(joint[1]):e.chaos.angles(joint[1])[joint[2]];
                 continue;
             }
             if(vertex){

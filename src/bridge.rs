@@ -867,6 +867,10 @@ pub extern "C" fn lighting_stats() {
 mod boat;
 #[cfg(feature = "chaos")]
 mod chaos;
+#[cfg(feature = "chaos_channels")]
+mod chaos_channels;
+#[cfg(feature = "chaos_heightfield")]
+mod chaos_heightfield;
 #[cfg(feature = "chaos_vehicles")]
 mod chaos_vehicle;
 #[cfg(feature = "checkpoint")]

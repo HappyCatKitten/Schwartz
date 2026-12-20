@@ -7,6 +7,8 @@ pub use definition::*;
 pub struct Ground {
     pub kind: u32,
     pub seed: u32,
+    #[cfg(feature = "chaos_heightfield")]
+    pub(crate) heightfield: Option<Heightfield>,
     #[cfg(feature = "levels")]
     pub strokes: Vec<Stroke>,
 }
@@ -15,11 +17,17 @@ impl Ground {
         Self {
             kind: if kind == VOID { VOID } else { STAGE },
             seed,
+            #[cfg(feature = "chaos_heightfield")]
+            heightfield: None,
             #[cfg(feature = "levels")]
             strokes: Vec::new(),
         }
     }
     pub fn height(&self, _x: f32, _z: f32) -> f32 {
+        #[cfg(feature = "chaos_heightfield")]
+        if let Some(field) = &self.heightfield {
+            return field.sample(_x, _z).map_or(-10000., |s| s.0);
+        }
         if self.kind == VOID {
             -10000.
         } else {
@@ -27,9 +35,13 @@ impl Ground {
         }
     }
     pub fn normal(&self, _x: f32, _z: f32, _radius: f32) -> V3 {
+        #[cfg(feature = "chaos_heightfield")]
+        if let Some(field) = &self.heightfield {
+            return field.sample(_x, _z).map_or(Y, |s| s.1.norm());
+        }
         Y
     }
     pub fn is_flat(&self) -> bool {
-        self.kind == STAGE
+        self.kind == STAGE && !self.has_heightfield()
     }
 }

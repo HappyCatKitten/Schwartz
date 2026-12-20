@@ -52,7 +52,7 @@ Follow five service ships between six rings of solar collectors. The camera move
 
 ## Build with an agent
 
-Give your coding agent the [quick start](docs/agents.md) or [connect an MCP client](docs/agent-toolkit.md#connect-an-agent). The [interactive toolkit](https://happycatkitten.github.io/Schwartz/toolkit/) pairs 13 worked examples with screenshots, prompts, MCP calls and terminal commands. Import assets, edit named actors, bake lighting, inspect camera angles, test gameplay and compare renders before packaging a browser build. [Convert an Unreal map](docs/unreal-conversion.md) into a separate editable project and review what transferred. The [physics importer](docs/chaos.md) supports rigid bodies, joints, four-wheel vehicles, radial forces, fracture pieces and cloth.
+Give your coding agent the [quick start](docs/agents.md) or [connect an MCP client](docs/agent-toolkit.md#connect-an-agent). The [interactive toolkit](https://happycatkitten.github.io/Schwartz/toolkit/) pairs 13 worked examples with screenshots, prompts, MCP calls and terminal commands. Import assets, edit named actors, bake lighting, inspect camera angles, test gameplay and compare renders before packaging a browser build. [Import an Unreal project](docs/unreal-conversion.md) with `--all-maps` to build a browser launcher and review each level separately. The [physics importer](docs/chaos.md) supports rigid bodies, limited joints, collision channels, triggers, Landscape collision, segmented ragdolls, four-wheel vehicles, radial forces, fracture pieces and cloth. Blueprint and C++ gameplay still require a port.
 
 [![Agent Toolkit with Orbiter render passes and playable examples](docs/media/toolkit-showcase.webp)](https://happycatkitten.github.io/Schwartz/toolkit/)
 

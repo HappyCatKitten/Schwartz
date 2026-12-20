@@ -1,6 +1,6 @@
-# Open an Unreal level in Schwartz
+# Import an Unreal project into Schwartz
 
-Use the [Agent Toolkit](agent-toolkit.md) to turn one map in a source `.uproject` into an editable Schwartz project. The default conversion also builds an offline HTML player. The resulting world supports camera inspection, free flight and [simulation of imported bodies, joints, vehicles, fracture pieces, radial forces and cloth](chaos.md). **Original Blueprint and C++ gameplay still needs to be ported.**
+Use the [Agent Toolkit](agent-toolkit.md) to convert one or all available maps from a source `.uproject`. Each map becomes an editable Schwartz project. The default conversion also builds an offline HTML player. The resulting world supports camera inspection, free flight and [simulation of imported bodies, joints, vehicles, fracture pieces, radial forces and cloth](chaos.md). **Original Blueprint and C++ gameplay still needs to be ported.**
 
 ![A street-level camera from Lower Sector, converted from the Unreal map and running in the Schwartz WebGL player](media/toolkit-sector.png)
 
@@ -12,6 +12,23 @@ First follow the [toolkit setup](agent-toolkit.md#install). Set `UE_EDITOR` to t
 export UE_EDITOR="/absolute/path/to/Engine/Binaries/Linux/UnrealEditor-Cmd"
 schwartz unreal scan "/projects/City/City.uproject" --json
 ```
+
+### Launch a project
+
+On Linux, this command builds the optional editor readers, converts the maps and opens the generated launcher. Use a fresh destination outside the source project.
+
+```sh
+./schwartz unreal convert "/projects/City/City.uproject" --all-maps \
+  --physics-bridges --landscapes --out city-levels --preview --open --json
+```
+
+- Open `city-levels/dist/index.html` to start the configured game map. Pick another level from the list or press **Restart**. Each level loads into a clean instance. These switches reset game state and do not implement Unreal streaming, travel events or save-game logic.
+- Inspect `city-levels/conversion/index.html` for per-level reports and errors. The project JSON includes `converted`, `failed`, `requested_map`, `entry_map` and `maps`. If a level fails to import, the launcher uses the first success. If none succeed, the command returns an error and preserves the report.
+- Inspect `maps[].startup` for [vehicle possession and PlayerStart](unreal-startup.md). Check `maps[].stats` and the detailed warnings for skipped actors and approximations. A successful build alone does not establish gameplay compatibility.
+- Use `./schwartz --project city-levels/levels/level-0001 doctor --json` on an individual generated level. Its standalone player lives under that level's `dist/`. The launcher keeps a copy of each player under the top-level `dist/`. After editing and rebuilding a level, refresh its corresponding HTML copy there.
+- Omit `--preview` and `--open` for automated builds without a browser. The MCP tool `schwartz_unreal_convert` accepts `all_maps` with the same trusted-project restrictions as a single map.
+
+### Choose a single level
 
 Read `maps`, `default_map`, `engine`, `plugins` and `warnings`. Pick a package path exactly as listed, without a `.umap` extension. Use a new destination outside the Unreal project. From a desktop terminal, `--open` launches the completed build in your default browser. Omit it on a headless machine.
 
@@ -28,10 +45,11 @@ schwartz --project city-web inspect --camera scene --view normals --out checks/n
 
 | Option | Effect |
 | --- | --- |
+| `--all-maps` | Build all discovered maps independently. Combine with `--map` to pick the first one. Named cameras and the OceanResearch preset require a single level. |
 | `--map /Game/…` | Choose a source map. Omit to use a detected startup map or the only available map. |
-| `--camera NAME` | Choose an exported camera by label or unique name. The default is the first camera, then a PlayerStart, then automatic framing. |
+| `--camera NAME` | Choose an exported camera by label or unique name. The default is the first camera, then an exterior view for a converted car, then a PlayerStart or automatic framing. |
 | `--size 256` | Set texture resolution. Shared, identical packed layers are reused. Higher values raise memory and file size. |
-| `--physics-bridges` | On Linux, build and cache the [native cloth and fracture readers](chaos.md#import-vehicle-fracture-radial-force-and-cloth-data) using the installed Unreal Editor. Use this flag for trusted source projects. |
+| `--physics-bridges` | On Linux, build and cache the [native physics readers](chaos.md#import-vehicle-fracture-radial-force-and-cloth-data) using the installed Unreal Editor. Use this flag for trusted source projects. |
 | `--preview` | Render a 1440 × 810 preview. For maps with cloth or moving rigid bodies, also simulate 1.5 seconds and capture the result. Requires Playwright and WebGL 2. |
 | `--no-build` | Produce the editable project without compiling a release. Omit `--preview` too to avoid the web toolchain. |
 | `--json` | Print counts, loss summaries, output paths and warnings as one JSON object. The complete actor mapping stays in `conversion/report.json`. |
@@ -53,7 +71,7 @@ Both `unreal export` and `unreal convert` accept these options.
 | CLI | MCP boolean | Scope |
 | --- | --- | --- |
 | `--content-only` | `content_only` | Stages asset packages in a temporary project with stock plugins and separate editor caches. Requires trusted assets. Omits source configuration, project code and custom plugins. |
-| `--landscapes` | `landscapes` | Exports supported single-layer Landscape heightfields as static meshes. Check the report for skipped terrain. |
+| `--landscapes` | `landscapes` | Exports supported terrain. With `--physics-bridges`, saved collision tiles can supply the mesh and physics, including loaded streaming proxies. See [Landscape limits](chaos.md#what-the-importer-preserves). |
 | `--ocean-research` | `ocean_research` | Enables both options above and extracts this project’s simulation data. |
 
 ## Separate extraction from conversion
@@ -80,8 +98,9 @@ For MCP clients, use `schwartz_unreal_scan`, `schwartz_unreal_export` and `schwa
 | Direct texture samples, constants and supported material parameters | Packed PBR layers with normals, roughness, metallic, occlusion and emission where available. UV or node graphs may simplify. Unsupported glass may become opaque. Check the warnings and compare with the original. |
 | Perspective cameras, CineCameraActors and PlayerStart | Converted camera position, forward direction and approximate vertical field of view. The camera list stays in the scene metadata. Lens effects, camera roll and Sequencer animation are outside the conversion. |
 | One directional sun and up to 32 local lights | Approximate direction, colour, range and energy. Spot and rectangular lights become point lights. Schwartz supplies the sky. Rebuild lighting with `schwartz lighting bake` if appropriate. |
-| Simple box and sphere colliders, simulated static mesh components, and supported Physics Constraints | [Schwartz physics](chaos.md) uses the imported mass, collider, gravity, damping, friction, restitution and break limits. Check bounds approximations in the report. |
-| Placed four-wheel vehicles and Radial Force components | [Vehicle controls](chaos-vehicles.md), tyre contacts, brake and steering inputs. Continuous forces and explicit impulses transfer. Recreate Blueprint triggers separately. |
+| Box, sphere and capsule colliders, simulated static mesh components, and supported Physics Constraints | [Schwartz physics](chaos.md) uses the imported mass, collider, gravity, damping, friction, restitution and break limits. Check bounds approximations in the report. |
+| Physics Assets and trigger volumes | [Segmented ragdolls](chaos-ragdoll.md), twist and swing limits, [collision responses and overlaps](chaos-channels.md). Check unsupported drives and animation. |
+| Four-wheel vehicles placed or [spawned by GameMode](unreal-startup.md) and Radial Force components | [Vehicle controls](chaos-vehicles.md), tyre contacts, brake and steering inputs. Continuous forces and explicit impulses transfer. Recreate Blueprint triggers separately. |
 | [Geometry Collections](fracture.md) and cloth | The native readers extract fracture pieces and simulation triangles. Check anchors, inferred bonds, cloth pins and proxy warnings. |
 | Niagara, decals, skeletal animation, navigation, gameplay logic, UI, audio and complex collision | Require separate work. Free flight lets you inspect the map. Report counts describe loaded actors and encountered components. They do not enumerate hidden dependencies or unloaded World Partition cells. |
 

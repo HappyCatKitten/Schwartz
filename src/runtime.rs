@@ -12,6 +12,8 @@ use crate::scene::{
 use crate::terrain::VOID;
 #[cfg(feature = "chaos")]
 mod chaos;
+#[cfg(feature = "chaos_channels")]
+pub(crate) mod chaos_channels;
 #[cfg(feature = "chaos_cloth")]
 mod chaos_cloth;
 #[cfg(feature = "chaos_fields")]

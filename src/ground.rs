@@ -1,4 +1,33 @@
 //! Stable world identifiers and terrain stroke records.
+#[cfg(feature = "chaos_heightfield")]
+#[path = "chaos_heightfield.rs"]
+mod chaos_heightfield;
+#[cfg(feature = "chaos_heightfield")]
+pub(crate) use chaos_heightfield::Heightfield;
+
+impl super::Ground {
+    pub(crate) fn has_heightfield(&self) -> bool {
+        #[cfg(feature = "chaos_heightfield")]
+        {
+            self.heightfield.is_some()
+        }
+        #[cfg(not(feature = "chaos_heightfield"))]
+        {
+            false
+        }
+    }
+
+    /// The public height() sentinel for void is never a contact surface.
+    #[cfg(feature = "physics")]
+    pub(crate) fn collision_height(&self, x: f32, z: f32) -> Option<f32> {
+        #[cfg(feature = "chaos_heightfield")]
+        if let Some(field) = &self.heightfield {
+            return field.sample(x, z).map(|s| s.0);
+        }
+        (self.kind != VOID).then(|| self.height(x, z))
+    }
+}
+
 pub const ALPINE: u32 = 0;
 pub const BADLANDS: u32 = 1;
 pub const STAGE: u32 = 2;

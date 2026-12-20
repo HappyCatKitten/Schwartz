@@ -90,6 +90,13 @@ def shape(mesh, setup):
                     "radius": radius,
                     "half": [radius] * 3,
                 }
+        if kind == "sphyl":
+            rot = prop(elem, "rotation")
+            radius, length = prop(elem, "radius"), prop(elem, "length")
+            if (number(radius) and radius > 0 and number(length) and length >= 0
+                    and (rot is None or max(abs(rot.roll), abs(rot.pitch)) < 1e-5)):
+                return {"shape": "capsule", "center": xyz(prop(elem, "center")),
+                        "radius": radius, "half_length": length * 0.5}
         if kind == "box":
             rot = prop(elem, "rotation")
             dimensions = [prop(elem, field) for field in ("x", "y", "z")]
@@ -208,16 +215,34 @@ def constraint(joint, label, names, warnings):
     ]
     moving = [axis for state, axis in axes if state != "locked"]
     kind = ("weld", "hinge", "ball", "ball")[len(moving)]
+    limits = {}
     if len(moving) == 2 or any(mode == "limited" for mode, _ in axes):
-        warnings.add(
-            f"{label} approximated as a {kind}. Recreate angular stops separately."
-        )
+        # The solver orders axes X, Y, Z. The reflected UE cone lists Z first.
+        def angle(mode, obj, key):
+            if mode == "limited":
+                return prop(obj, key + "_limit_degrees")
+            return 180 if mode == "free" else 0
+
+        angles = [
+            angle(axes[0][0], twist, "twist"),
+            angle(axes[2][0], swing, "swing2"),
+            angle(axes[1][0], swing, "swing1"),
+        ]
+        x, y = call(joint, "get_forward_vector"), call(joint, "get_right_vector")
+        if x is not None and y is not None and all(number(a) and 0 <= a <= 180 for a in angles):
+            kind = "ball"
+            limits = dict(angular_limits=angles, frame_x=xyz(x), frame_y=xyz(y))
+        else:
+            warnings.add(
+                f"{label} approximated as a {kind}. Recreate angular stops separately."
+            )
     axis = call(joint, moving[0] if kind == "hinge" else "get_forward_vector")
     out = {
         "name": label,
         "a": a,
         "b": b,
         "kind": kind,
+        **limits,
         "p": xyz(joint.get_world_location()),
         "axis": xyz(axis),
         "disable_collision": bool(prop(profile, "disable_collision", False)),
@@ -352,6 +377,10 @@ def collect(ue, actors, components, data, scene=None, patch_glb=None):
     component_type = getattr(ue, "ActorComponent", None)
     fracture_type = getattr(ue, "GeometryCollectionComponent", None)
     fracture_export = None
+    import runpy
+    from pathlib import Path
+
+    read_bones = runpy.run_path(str(Path(__file__).with_name("unreal_ragdoll.py")))["collect"] if scene else None
     vehicles = {v["name"] for v in data.get("vehicles", ())}
     for actor in actors:
         if prop(actor, "is_editor_only_actor", False) or (
@@ -377,7 +406,8 @@ def collect(ue, actors, components, data, scene=None, patch_glb=None):
             except Exception as exc:
                 warnings.add(f"Skipped collection {part.get_path_name()}: {exc}")
         fabric = cloth_surfaces(ue, actor, parts, data, warnings)
-        if resolved or fabric:
+        ragdoll = read_bones and read_bones(ue, actor, parts, scene, patch_glb, data, prop, call, warnings)
+        if resolved or fabric or ragdoll:
             key = actor.get_class().get_name()
             if data["unsupported"].get(key):
                 data["unsupported"][key] -= 1
@@ -435,4 +465,9 @@ def collect(ue, actors, components, data, scene=None, patch_glb=None):
                 counts[key] -= 1
                 if counts[key] == 0:
                     del counts[key]
+    import runpy
+    from pathlib import Path
+
+    channels = runpy.run_path(str(Path(__file__).with_name("unreal_channels.py")))
+    channels["collect"](ue, components, data, warnings, actors)
     data["warnings"] = sorted(warnings)

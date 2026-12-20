@@ -14,6 +14,8 @@ pub use definition::*;
 pub struct Ground {
     pub kind: u32,
     pub seed: u32,
+    #[cfg(feature = "chaos_heightfield")]
+    pub(crate) heightfield: Option<Heightfield>,
     axis: Vec<f32>,
     heights: Vec<f32>,
     path: Vec<f32>,
@@ -180,7 +182,7 @@ impl Ground {
     /// Only a pristine horizontal stage can be reduced to patch corners.
     /// A sculpted course may have a level pad with mountains beyond it.
     pub fn is_flat(&self) -> bool {
-        self.kind == STAGE && !self.is_range() && self.strokes.is_empty()
+        self.kind == STAGE && !self.has_heightfield() && !self.is_range() && self.strokes.is_empty()
     }
 
     pub(crate) fn is_range(&self) -> bool {
@@ -248,6 +250,8 @@ impl Ground {
         let mut ground = Self {
             kind,
             seed,
+            #[cfg(feature = "chaos_heightfield")]
+            heightfield: None,
             axis,
             heights,
             path,
@@ -288,6 +292,10 @@ impl Ground {
         }
     }
     pub fn height(&self, x: f32, z: f32) -> f32 {
+        #[cfg(feature = "chaos_heightfield")]
+        if let Some(field) = &self.heightfield {
+            return field.sample(x, z).map_or(-10000., |s| s.0);
+        }
         if self.kind == VOID {
             -10000.
         } else if self.heights.is_empty() {
@@ -304,6 +312,10 @@ impl Ground {
         }
     }
     pub fn normal(&self, x: f32, z: f32, step: f32) -> V3 {
+        #[cfg(feature = "chaos_heightfield")]
+        if let Some(field) = &self.heightfield {
+            return field.sample(x, z).map_or(Y, |s| s.1.norm());
+        }
         v(
             self.height(x - step, z) - self.height(x + step, z),
             step * 2.,

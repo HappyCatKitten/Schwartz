@@ -1,6 +1,6 @@
 """Headless Landscape extraction for the Schwartz Unreal commandlet.
 
-Read one authored height layer, with all component, placement and sample
+Read one authored layer or saved collision tiles, with all placement and sample
 data coming from the loaded project. Only a constant outer band may be
 collapsed. Keep this module independent of editor imports for offline tests.
 """
@@ -8,6 +8,7 @@ collapsed. Keep this module independent of editor imports for offline tests.
 import hashlib
 import json
 import math
+import os
 import struct
 import sys
 import tempfile
@@ -148,10 +149,40 @@ def write_landscape(path, width, height, samples, step_cm):
     return dict(triangles=len(index) // 3, bounds=bounds)
 
 
-def export_landscape(scene, actor):
-    """Add an actual, complete, single-layer editor Landscape to a Scene."""
+def _collision_grid(scene, actor, bridge):
+    # A headless commandlet cannot merge edit layers. The editor's saved
+    # complex collision grid already covers loaded streaming proxies.
+    packet, transform = bridge.read_collision_grid(actor)
+    if len(packet) < 6:
+        return False
+    width, height = packet[:2]
+    if min(width, height) < 2 or width * height + 2 != len(packet):
+        raise ValueError("Invalid saved Landscape collision grid")
+    if max(abs(transform.rotation.x), abs(transform.rotation.y)) > 1e-6:
+        raise ValueError("Tilted Landscapes are unsupported")
+    s = transform.scale3d
+    step = [s.x, s.y, s.z]
     import unreal as u
 
+    transform.scale3d = u.Vector(1, 1, 1)
+    _emit_grid(scene, actor, transform, width, height, array("H", packet[2:]), step, "collision")
+    scene.warnings.add(
+        "Landscape mesh uses saved collision heights. Check collision LOD, holes and unsaved edits."
+    )
+    return True
+
+
+def export_landscape(scene, actor):
+    """Add the saved collision grid or a single editable layer to a Scene."""
+    import unreal as u
+
+    bridge = getattr(u, "SchwartzHeightfieldLibrary", None)
+    if (
+        bridge
+        and os.getenv("SCHWARTZ_OCEAN_RESEARCH") != "1"
+        and _collision_grid(scene, actor, bridge)
+    ):
+        return
     layers = actor.get_edit_layers()
     if (
         len(layers) != 1
@@ -194,11 +225,15 @@ def export_landscape(scene, actor):
             samples.fromfile(stream, res.x * res.y)
         if sys.byteorder != "little":
             samples.byteswap()
+    _emit_grid(scene, actor, transform, res.x, res.y, samples, step, layer)
+
+
+def _emit_grid(scene, actor, transform, width, height, samples, step, layer):
     key = actor.get_path_name()
     name = "Landscape-" + hashlib.sha256(key.encode()).hexdigest()[:16]
     path = scene.folder / "glb" / (name + ".glb")
-    result = write_landscape(path, res.x, res.y, samples, step)
-    settings = dict(resolution=[res.x, res.y], step_cm=step, layer=str(layer))
+    result = write_landscape(path, width, height, samples, step)
+    settings = dict(resolution=[width, height], step_cm=step, layer=str(layer))
     scene.add(
         actor, "Landscape", transform, mesh=key, materials=[], cast_shadow=True, settings=settings
     )

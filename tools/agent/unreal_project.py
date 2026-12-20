@@ -49,7 +49,7 @@ def _settings(root):
         elif active:
             key, _, value = line.partition("=")
             key = key.strip().casefold()
-            if key in ("gamedefaultmap", "editorstartupmap"):
+            if key in ("gamedefaultmap", "editorstartupmap", "globaldefaultgamemode"):
                 result[key] = value.strip()
     return result
 
@@ -250,7 +250,7 @@ def _build_bridge(editor, kind, source):
     editor = Path(editor).resolve()
     if sys.platform != "linux" or not (editor.parents[2] / "Build/BatchFiles/Linux/Build.sh").is_file():
         raise ValueError("Automatic bridge builds require a Linux Unreal Editor with Build.sh. "
-                         "Set SCHWARTZ_FRACTURE_PLUGIN and SCHWARTZ_CLOTH_PLUGIN for prebuilt readers.")
+                         "Set SCHWARTZ_FRACTURE_PLUGIN, SCHWARTZ_CLOTH_PLUGIN and SCHWARTZ_RAGDOLL_PLUGIN for prebuilt readers.")
     import fcntl
 
     tools = SCRIPT.parents[2] / "examples/agent"
@@ -289,7 +289,7 @@ def _build_bridge(editor, kind, source):
 def _editor_bridges(source, editor=None, build=False):
     """Native code is opt-in from the caller only."""
     flags, plugins = [], list(PLUGINS)
-    for kind in ("Fracture", "Cloth"):
+    for kind in ("Fracture", "Cloth", "Ragdoll"):
         variable = f"SCHWARTZ_{kind.upper()}_PLUGIN"
         value = os.getenv(variable)
         if build and not value:
@@ -332,6 +332,7 @@ def _run_editor(editor, source, level, dest, *, landscapes=False, ocean_research
             env[key] = str(tmp / sub)
         env.update(
             SCHWARTZ_MAP=level, SCHWARTZ_EXPORT=str(dest),
+            SCHWARTZ_GAME_MODE=_settings((original_project or source).parent).get("globaldefaultgamemode", ""),
             SCHWARTZ_REGION_CM=json.dumps(region_cm) if region_cm is not None else "",
             SCHWARTZ_LANDSCAPES="1" if landscapes else "0",
             SCHWARTZ_OCEAN_RESEARCH="1" if ocean_research else "0",
@@ -412,10 +413,15 @@ def _run_editor(editor, source, level, dest, *, landscapes=False, ocean_research
 
 def export_project(
     source: Path, level: str | None, dest: Path, *,
-    content_only=False, landscapes=False, ocean_research=False, physics_bridges=False, region_cm=None,
+    content_only=False, landscapes=False, ocean_research=False, physics_bridges=False, region_cm=None, project_scan=None,
 ) -> dict:
     """Run only for a trusted source, after explicit permission to launch Unreal."""
-    info = scan(source)
+    if project_scan is None:
+        info = scan(source)
+    else:
+        if Path(project_scan["source"]) != Path(source).resolve():
+            raise ValueError("The scan belongs to a different project")
+        info = dict(project_scan, warnings=list(project_scan["warnings"]))
     source = Path(info["source"])
     if ocean_research:
         content_only = landscapes = True
@@ -447,9 +453,8 @@ def export_project(
         flags["region_cm"] = box
     if physics_bridges:
         flags["physics_bridges"] = True
-    if content_only and (physics_bridges or os.getenv("SCHWARTZ_FRACTURE_PLUGIN") or os.getenv("SCHWARTZ_CLOTH_PLUGIN")):
-        flags["original_project"] = source
     if content_only:
+        flags["original_project"] = source
         with tempfile.TemporaryDirectory(prefix="schwartz-assets-", dir=dest.parent) as tmp:
             staged = _stage_content(source, Path(tmp), info["plugins"])
             staged_plugins = sorted(p["Name"] for p in read(staged)["Plugins"] if p["Enabled"])

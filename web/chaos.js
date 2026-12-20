@@ -2,6 +2,15 @@
 // the game's Rust world so scenery, projectiles and joints share one solver.
 Schwartz.prototype.mountChaos = function(profile) {
     const e=this, bodies=new Map(), joints=new Map();
+// @if chaos_heightfield
+    if(profile.heightfield){
+        const row=profile.heightfield;
+        if(row.length<12||row.length>1000008||row[0]*row[1]+8!==row.length||!row.every(Number.isFinite))
+            throw Error("Invalid Landscape collision grid");
+        e.buffer(row.length).set(row);
+        if(!e.api.chaos_heightfield())throw Error("Could not install Landscape collision");
+    }
+// @end
 // @if chaos_fields
     const fields=new Map();
 // @end
@@ -37,6 +46,13 @@ Schwartz.prototype.mountChaos = function(profile) {
                 const body=name=>name===null?0:requireId(bodies,name);
                 for(const [name,a,b,...row] of profile.joints)
                     add(joints,name,[body(a),body(b),...row],12,e.api.chaos_joint);
+// @if chaos_limits
+                for(const [name,...row] of profile.limits??[]) {
+                    if(row.length!==9||!row.every(Number.isFinite))throw Error("Invalid limit data "+name);
+                    e.buffer(9).set(row);
+                    if(!e.api.chaos_limit(requireId(joints,name)))throw Error("Invalid joint frame "+name);
+                }
+// @end
 // @if chaos_fields
                 for(const [name,masks,...values] of profile.fields??[]){
                     if(values.length!==8)throw Error('Invalid radial field '+name);
@@ -49,6 +65,9 @@ Schwartz.prototype.mountChaos = function(profile) {
                     add(panels,name,row,row.length,e.api.chaos_cloth);
 // @end
                 this.startVehicles?.();
+// @if chaos_channels
+                this.startChannels?.();
+// @end
             } catch(error) {
                 bodies.clear();joints.clear();
 // @if chaos_fields
@@ -87,6 +106,13 @@ Schwartz.prototype.mountChaos = function(profile) {
                 !e.api.chaos_impulse(requireId(bodies,name),...force))
                 throw Error('Invalid impulse or immovable body '+name);
         },
+// @if chaos_limits
+        angles(name) {
+            if(!e.api.chaos_angles(requireId(joints,name)))throw Error("No joint angles for "+name);
+            const b=e.buffer(3);
+            return {twist:b[0],swing2:b[1],swing1:b[2]};
+        },
+// @end
         broken(name) {
             const state=e.api.chaos_broken(requireId(joints,name));
             if(state<0)throw Error('Missing joint '+name);
@@ -95,6 +121,9 @@ Schwartz.prototype.mountChaos = function(profile) {
     };
 // @if chaos_vehicles
     if(profile.vehicles?.length)installChaosVehicles(this,profile,bodies);
+// @end
+// @if chaos_channels
+    if(profile.channels)installChaosChannels(this,profile,bodies);
 // @end
     return this.chaos;
 };

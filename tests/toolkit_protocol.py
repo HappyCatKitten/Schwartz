@@ -68,8 +68,10 @@ class ProtocolTests(unittest.IsolatedAsyncioTestCase):
                 self.assertFalse(schema["additionalProperties"])
                 self.assertEqual(schema["properties"]["project"]["default"], ".")
             for name in ("schwartz_unreal_convert", "schwartz_unreal_export"):
-                for option in ("landscapes", "content_only", "ocean_research"):
+                for option in ("landscapes", "content_only", "ocean_research", "physics_bridges"):
                     self.assertEqual(schemas[name]["properties"][option]["type"], "boolean")
+            self.assertEqual(schemas["schwartz_unreal_convert"]["properties"]["all_maps"]["type"], "boolean")
+            self.assertNotIn("all_maps", schemas["schwartz_unreal_export"]["properties"])
             place = schemas["schwartz_place"]
             self.assertEqual(place["required"], ["asset"])
             props = place["properties"]

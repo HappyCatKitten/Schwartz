@@ -69,6 +69,8 @@ impl World {
         let dim = |d: f32| (0.005..=10000.).contains(&d);
         let shape = match r[0] {
             1. if dim(r[1]) => Shape::Sphere(r[1]),
+            #[cfg(feature = "chaos_capsules")]
+            3. if dim(r[1]) && dim(r[2]) => Shape::Capsule(r[1], r[2]),
             2. if r[1..4].iter().all(|&d| dim(d)) => Shape::Box(V3::from(&r[1..])),
             _ => return None,
         };
@@ -108,6 +110,8 @@ impl World {
     fn write(&self, id: usize, r: &mut Row) {
         let b = &self.physics.bodies[id];
         match b.shape {
+            #[cfg(feature = "chaos_capsules")]
+            Shape::Capsule(radius, half) => r[..4].copy_from_slice(&[3., radius, half, 0.]),
             Shape::Sphere(radius) => r[..4].copy_from_slice(&[1., radius, 0., 0.]),
             Shape::Box(h) => r[..4].copy_from_slice(&[2., h.x, h.y, h.z]),
         }

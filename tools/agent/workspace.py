@@ -59,6 +59,12 @@ def edit(root, opt):
         actors.remove(actor)
         if "chaos" in doc:
             physics = doc["chaos"]
+            if physics.get("heightfield", {}).get("actor") == key:
+                del physics["heightfield"]
+            channels = physics.get("channels", {})
+            channels.get("filters", {}).pop(key, None)
+            if channels:
+                channels["excluded"] = [p for p in channels.get("excluded", []) if key not in p]
             for field in physics.get("fields", []):
                 field["ignored"] = [ref for ref in field.get("ignored", []) if ref != key]
             if "vehicles" in physics:

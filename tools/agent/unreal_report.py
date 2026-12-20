@@ -31,7 +31,11 @@ def report_page(directory: Path, report: dict):
             ("approximate_colliders", "Bounds proxies"),
         ])
     for metric in (("vehicles", "Vehicles"), ("radial_fields", "Radial fields"),
-                   ("cloth_panels", "Cloth panels"), ("cloth_particles", "Cloth particles")):
+                   ("cloth_panels", "Cloth panels"), ("cloth_particles", "Cloth particles"),
+                   ("ragdolls", "Ragdolls"), ("angular_limits", "Angular limits"),
+                   ("channel_filters", "Channel filters"), ("excluded_pairs", "Excluded pairs"),
+                   ("trigger_volumes", "Triggers"), ("capsules", "Capsules"),
+                   ("heightfields", "Collision grids")):
         if stats.get(metric[0]):
             counts.append(metric)
     if "waves" in stats:

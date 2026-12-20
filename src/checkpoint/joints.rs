@@ -37,6 +37,11 @@ impl Joint {
         out: &mut Writer,
         world: &Physics,
     ) -> Result<()> {
+        #[cfg(feature = "chaos_limits")]
+        require(
+            self.limits.is_none(),
+            "checkpoints do not yet support imported joint frames",
+        )?;
         self.check_snapshot()?;
         let d = self.desc;
         for anchor in [d.a, d.b] {

@@ -1,0 +1,34 @@
+[
+  {
+    "frames": 1,
+    "expect": {
+      "movingBodies": 23,
+      "body.Dummy-Root.y": {"min": 0.8, "max": 1.0},
+      "body.Dummy-pelvis.y": {"min": 1.9, "max": 2.05},
+      "body.Dummy-head.y": {"min": 2.55, "max": 2.70},
+      "body.Dummy-hand_l.x": {"min": 0.76, "max": 0.90},
+      "body.Dummy-hand_r.x": {"min": -0.90, "max": -0.76}
+    }
+  },
+  {
+    "frames": 29,
+    "expect": {
+      "body.Dummy-pelvis.y": {"min": 0.08, "max": 1.85},
+      "joint.SkeletalMeshActor_0.SkeletalMeshComponent0.joint.0.broken": false
+    }
+  },
+  {
+    "frames": 150,
+    "expect": {
+      "peakContacts": {"min": 1},
+      "body.Dummy-pelvis.enabled": true,
+      "body.Dummy-pelvis.y": {"min": 0.04, "max": 1.3},
+      "body.Dummy-head.y": {"min": 0.04, "max": 1.95},
+      "body.Dummy-head.speed": {"max": 6},
+      "joint.SkeletalMeshActor_0.SkeletalMeshComponent0.joint.13.broken": false,
+      "joint.SkeletalMeshActor_0.SkeletalMeshComponent0.joint.13.twist": {"min": -0.85, "max": 0.85},
+      "joint.SkeletalMeshActor_0.SkeletalMeshComponent0.joint.13.swing2": {"min": -0.85, "max": 0.85},
+      "joint.SkeletalMeshActor_0.SkeletalMeshComponent0.joint.13.swing1": {"min": -0.85, "max": 0.85}
+    }
+  }
+]

@@ -79,6 +79,31 @@ class ProfileTests(unittest.TestCase):
         report = convert_scene(self.scene, self.dest, size=8)
         return read(self.dest / NAME), report
 
+    def test_capsule_and_limits_are_cooked_in_si_units(self):
+        import math
+
+        self.ball.update(shape="capsule", half_length=50)
+        self.data["constraints"][0].update(
+            kind="ball", frame_x=[1, 0, 0], frame_y=[0, 1, 0],
+            angular_limits=[45, 0, 180],
+        )
+        doc, report = self.convert()
+        self.assertEqual(report["stats"]["capsules"], 1)
+        self.assertEqual(report["stats"]["angular_limits"], 1)
+        _, _, scene = assemble(self.dest, doc, self.root)
+        self.assertEqual(scene["chaos"]["bodies"][1][3:7], [3, 0.25, 0.5, 0.25])
+        self.assertEqual(
+            scene["chaos"]["limits"],
+            [["joint", 1, 0, 0, 0, 0, 1, math.pi / 4, 0, math.pi]],
+        )
+        joint = doc["chaos"]["joints"][0]
+        for edit in [
+            dict(angular_limits=[-1, 2, 3]), dict(angular_limits=[0, 0, 181]),
+            dict(frame_y=[-1, 0, 0]), dict(frame_x=[0, 0, 0]), dict(kind="weld"),
+        ]:
+            with self.subTest(edit=edit), self.assertRaises(ValueError):
+                chaos.limit_row({**joint, **edit})
+
     def test_actor_mapping_units_and_break_thresholds(self):
         doc, report = self.convert()
         self.assertEqual(report["stats"]["disabled_colliders"], 1)

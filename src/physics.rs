@@ -16,10 +16,16 @@ pub const STEP: f32 = 1. / 90.;
 const SLOP: f32 = 0.003;
 const SKIN: f32 = 0.009;
 
+#[cfg(feature = "chaos_capsules")]
+pub(crate) mod capsule;
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Shape {
     Sphere(f32),
     Box(V3),
+    /// Radius and distance from the centre to each end cap centre on local Y.
+    #[cfg(feature = "chaos_capsules")]
+    Capsule(f32, f32),
 }
 /// Optional integration coefficients for imported rigid bodies. Retention
 /// factors are computed once for the fixed timestep when the body is added.
@@ -58,6 +64,8 @@ impl Body {
     pub fn new(actor: usize, p: V3, q: Quat, shape: Shape, mass: f32) -> Self {
         let inv_mass = if mass > 0. { 1. / mass } else { 0. };
         let inv_tensor = match shape {
+            #[cfg(feature = "chaos_capsules")]
+            Shape::Capsule(r, h) => capsule::inverse_tensor(r, h, inv_mass),
             Shape::Sphere(r) => ONE * (2.5 * inv_mass / (r * r)),
             Shape::Box(h) => {
                 let d = h * h;
@@ -108,6 +116,8 @@ impl Body {
     pub fn bounds(&mut self) {
         self.axes = self.q.axes();
         self.extent = match self.shape {
+            #[cfg(feature = "chaos_capsules")]
+            Shape::Capsule(r, h) => ONE * r + self.axes[1].abs() * h,
             Shape::Sphere(r) => ONE * r,
             Shape::Box(h) => {
                 self.axes[0].abs() * h.x + self.axes[1].abs() * h.y + self.axes[2].abs() * h.z
@@ -184,6 +194,16 @@ fn sign(a: f32) -> f32 {
 pub fn sphere_test(p: V3, r: f32, b: &Body) -> Option<Hit> {
     let dp = p - b.p;
     let (normal, depth) = match b.shape {
+        #[cfg(feature = "chaos_capsules")]
+        Shape::Capsule(radius, h) => {
+            let axis = b.axes[1];
+            let diff = dp - axis * dp.dot(axis).clamp(-h, h);
+            let d = diff.len();
+            if d > radius + r + SKIN {
+                return None;
+            }
+            (if d > 1e-6 { diff / d } else { b.axes[0] }, r + radius - d)
+        }
         Shape::Sphere(radius) => {
             let len2 = dp.len2();
             if len2 > (r + radius + SKIN).powi(2) {
@@ -363,15 +383,26 @@ fn contacts(a: &Body, b: &Body, mut emit: impl FnMut(Hit)) {
                 });
             }
         }
+        #[cfg(feature = "chaos_capsules")]
+        (Shape::Capsule(r, h), _) => capsule::contacts(a, r, h, b, emit),
+        #[cfg(feature = "chaos_capsules")]
+        (_, Shape::Capsule(r, h)) => capsule::contacts(b, r, h, a, |hit| {
+            emit(Hit {
+                normal: -hit.normal,
+                ..hit
+            })
+        }),
         (Shape::Box(ha), Shape::Box(hb)) => box_contacts(a, b, ha, hb, emit),
     }
 }
 fn terrain_contacts(a: &Body, g: &Ground, mut emit: impl FnMut(Hit)) {
-    if g.kind == VOID {
+    if g.kind == VOID && !g.has_heightfield() {
         return;
     }
     let mut check = |p: V3, r: f32| {
-        let floor = g.height(p.x, p.z);
+        let Some(floor) = g.collision_height(p.x, p.z) else {
+            return;
+        };
         if p.y > floor + r * 1.6 + SKIN {
             return;
         }
@@ -386,6 +417,14 @@ fn terrain_contacts(a: &Body, g: &Ground, mut emit: impl FnMut(Hit)) {
         }
     };
     match a.shape {
+        #[cfg(feature = "chaos_capsules")]
+        Shape::Capsule(r, h) => {
+            check(a.p - a.axes[1] * h, r);
+            check(a.p + a.axes[1] * h, r);
+            if h > r {
+                check(a.p, r);
+            }
+        }
         Shape::Sphere(r) => check(a.p, r),
         Shape::Box(h) => {
             for i in 0..8 {
@@ -506,6 +545,8 @@ impl FixedGrid {
 }
 
 pub struct Physics {
+    #[cfg(feature = "chaos_channels")]
+    pub(crate) channels: crate::runtime::chaos_channels::Channels,
     #[cfg(feature = "constraints")]
     pub constraints: crate::constraints::System,
     #[cfg(feature = "chaos")]
@@ -529,6 +570,8 @@ impl Physics {
         anchor.friction = 0.83;
         Self {
             bodies: vec![anchor],
+            #[cfg(feature = "chaos_channels")]
+            channels: Default::default(),
             #[cfg(feature = "constraints")]
             constraints: Default::default(),
             #[cfg(feature = "chaos")]
@@ -572,6 +615,11 @@ impl Physics {
         self.nearby.clear();
         self.nearby.extend_from_slice(&self.actor_indices);
         self.fixed.visit(eye, 1.5, |idx| self.nearby.push(idx));
+        #[cfg(feature = "chaos_channels")]
+        self.nearby.retain(|&id| {
+            self.channels
+                .allows(id, crate::runtime::chaos_channels::PAWN, true)
+        });
         (&mut self.bodies, &self.nearby)
     }
     /// Find enabled candidates for a spherical area effect. This reports
@@ -606,13 +654,22 @@ impl Physics {
     // A joint may be broken, repaired or removed without changing the pair
     // table. Another intact joint can independently suppress the same pair.
     #[cfg(feature = "chaos")]
-    fn excluded(&self, a: usize, b: usize) -> bool {
+    pub(crate) fn excluded(&self, a: usize, b: usize) -> bool {
         self.excluded_pairs
             .get(&(a.min(b), a.max(b)))
             .is_some_and(|ids| {
                 ids.iter()
                     .any(|&id| self.constraints.joints.get(id).is_some_and(|j| !j.broken()))
             })
+    }
+
+    #[cfg(feature = "chaos_channels")]
+    pub(crate) fn overlap_geometry(&self, a: usize, b: usize) -> bool {
+        let mut overlapping = false;
+        contacts(&self.bodies[a], &self.bodies[b], |hit| {
+            overlapping |= hit.depth >= 0.
+        });
+        overlapping
     }
 
     pub fn step(&mut self, ground: &Ground, gravity: f32) {
@@ -648,6 +705,8 @@ impl Physics {
             b.spin *= angular;
             let r = match b.shape {
                 Shape::Sphere(r) => r,
+                #[cfg(feature = "chaos_capsules")]
+                Shape::Capsule(r, _) => r,
                 Shape::Box(h) => h.min_component(),
             };
             // Bound displacement to avoid stepping completely through thin geometry.
@@ -660,6 +719,10 @@ impl Physics {
             b.bounds();
             #[cfg(feature = "partition")]
             if self.fixed.partition.quarantine(b) {
+                continue;
+            }
+            #[cfg(feature = "chaos_channels")]
+            if !self.channels.blocks(&self.bodies, idx, 0) {
                 continue;
             }
             terrain_contacts(&self.bodies[idx], ground, |hit| {
@@ -699,6 +762,10 @@ impl Physics {
                 if self.excluded(i, j) {
                     continue;
                 }
+                #[cfg(feature = "chaos_channels")]
+                if !self.channels.blocks(bodies, i, j) {
+                    continue;
+                }
                 contacts(a, b, |hit| {
                     self.contacts.push(Contact::new(bodies, i, j, hit))
                 });
@@ -713,6 +780,10 @@ impl Physics {
                 let b = &bodies[j];
                 let dist = (b.p - a.p).abs() - (a.extent + b.extent);
                 if b.enabled && dist.max_component() <= SKIN {
+                    #[cfg(feature = "chaos_channels")]
+                    if !self.channels.blocks(bodies, idx, j) {
+                        return;
+                    }
                     contacts(a, b, |hit| {
                         self.contacts.push(Contact::new(bodies, idx, j, hit))
                     });

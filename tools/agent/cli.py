@@ -202,7 +202,7 @@ def command_tree():
         )
         p.add_argument(
             "--physics-bridges", action="store_true",
-            help="Build and cache the Schwartz cloth and fracture readers using a Linux Unreal Editor.",
+            help="Build and cache the Schwartz fracture, channel, Landscape, cloth and ragdoll readers using a Linux Unreal Editor.",
         )
         p.add_argument(
             "--landscapes", action="store_true",
@@ -214,6 +214,7 @@ def command_tree():
             "--landscapes and a default map of /Game/Maps/L_Dev_Ocean.",
         )
         if action == "convert":
+            p.add_argument("--all-maps", action="store_true", help="Convert all project maps and start the default level in a browser launcher.")
             p.add_argument("--camera", help="Camera label or name from the source map")
             p.add_argument("--size", type=int, default=256, help="Square texture edge in pixels")
             p.add_argument(

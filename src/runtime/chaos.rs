@@ -57,8 +57,8 @@ impl Game {
     /// Install one proxy for a contiguous group of ghost meshes. Returns its
     /// persistent Physics slot. The original Scene is never changed.
     ///
-    /// Row: first actor index, count, shape (1 box, 2 sphere), half extents XYZ
-    /// (sphere radius in X), scaled local offset XYZ, mass (0 fixed), friction,
+    /// Row: first actor index, count, shape (1 box, 2 sphere, 3 capsule), half extents XYZ
+    /// (radius in X, capsule segment half-length in Y), scaled local offset XYZ, mass (0 fixed), friction,
     /// restitution, gravity flag, linear and angular damping, velocity XYZ, spin XYZ.
     pub fn chaos_body(&mut self, row: &[f32]) -> Result<usize, String> {
         self.check_profile(row, 21)?;
@@ -84,10 +84,12 @@ impl Game {
         let shape = match row[2] {
             1. if half.min_component() >= 0.0001 && half.max_component() <= 1e6 => Shape::Box(half),
             2. if (0.0001..=1e6).contains(&half.x) => Shape::Sphere(half.x),
+            #[cfg(feature = "chaos_capsules")]
+            3. if (0.0001..=1e6).contains(&half.x) && (0.0001..=1e6).contains(&half.y) => {
+                Shape::Capsule(half.x, half.y)
+            }
             _ => {
-                return Err(
-                    "expected box half extents or sphere radius in [0.0001, 1000000]".into(),
-                )
+                return Err("expected enabled collider with dimensions in [0.0001, 1000000]".into())
             }
         };
         let offset = V3::from(&row[6..9]);
@@ -491,7 +493,9 @@ mod tests {
             (0, f32::MAX),
             (1, 0.),
             (1, 4.),
+            #[cfg(not(feature = "chaos_capsules"))]
             (2, 3.),
+            (2, 4.),
             (3, 0.),
             (4, -1.),
             (6, f32::INFINITY),

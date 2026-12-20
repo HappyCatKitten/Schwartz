@@ -102,6 +102,10 @@ fn scaled_shape(shape: Shape, scale: f32) -> Result<Shape, String> {
     let valid = |f: f32| (0.002..=1000.).contains(&f);
     match shape {
         Shape::Box(h) if (h * scale).array().into_iter().all(valid) => Ok(Shape::Box(h * scale)),
+        #[cfg(feature = "chaos_capsules")]
+        Shape::Capsule(r, h) if valid(r * scale) && valid(h * scale) => {
+            Ok(Shape::Capsule(r * scale, h * scale))
+        }
         Shape::Sphere(r) if valid(r * scale) => Ok(Shape::Sphere(r * scale)),
         _ => Err("invalid ragdoll collider size".into()),
     }

@@ -60,7 +60,7 @@ class UnrealProjectTests(unittest.TestCase):
         def export(editor, source, level, target, **flags):
             self.assertNotEqual(source, self.source)
             self.assertEqual(level, "/Game/Maps/L_Dev_Ocean")
-            self.assertEqual(flags, dict(landscapes=True, ocean_research=True))
+            self.assertEqual(flags, dict(landscapes=True, ocean_research=True, original_project=self.source))
             self.assertNotIn("Modules", json.loads(source.read_text()))
             content = source.parent / "Content" / "Maps"
             self.assertEqual((content / "Payload.m.ubulk").read_bytes(), b"bulk")

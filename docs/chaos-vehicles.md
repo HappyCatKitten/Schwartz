@@ -1,8 +1,9 @@
 # Driving an imported Chaos vehicle
 
-Place an instance of a four-wheel Chaos vehicle Blueprint on a level with a
-collision-enabled road. Save the map. A pawn that only spawns when Unreal starts
-a game will be absent from an editor export.
+Place a four-wheel Chaos vehicle on a collision-enabled road or configure
+the [startup GameMode and a PlayerStart](unreal-startup.md). Save the map.
+If an existing vehicle has Auto Possess Player set to Player 0, Schwartz
+selects it before consulting GameMode.
 
 Use a trusted project with the Chaos Vehicles plugin enabled and a compatible
 local editor. The first command runs Unreal. The second runs entirely offline

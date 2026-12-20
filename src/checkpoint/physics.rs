@@ -13,6 +13,12 @@ impl Body {
                 h.word(1);
                 h.scalar(r);
             }
+            #[cfg(feature = "chaos_capsules")]
+            Shape::Capsule(r, half) => {
+                h.word(3);
+                h.scalar(r);
+                h.scalar(half);
+            }
             Shape::Box(e) => {
                 h.word(2);
                 h.vec(e);

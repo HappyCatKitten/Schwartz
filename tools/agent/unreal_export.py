@@ -747,6 +747,8 @@ def run():
     actors, coverage = partition["actors_and_coverage"](u)
     adapter = runpy.run_path(str(Path(__file__).with_name("unreal_vehicle.py")))
     vehicles = adapter["collect"](u, actors, scene, patch_glb)
+    startup = runpy.run_path(str(Path(__file__).with_name("unreal_startup.py")))
+    launch = startup["collect"](u, actors, scene, vehicles, adapter["collect"], patch_glb)
     for actor in sorted(actors, key=lambda a: a.get_path_name()):
         if actor.get_name() not in vehicles:
             scene.visit(actor)
@@ -773,6 +775,8 @@ def run():
         warnings=sorted(scene.warnings),
     )
     physics = runpy.run_path(str(Path(__file__).with_name("unreal_chaos_export.py")))
+    if launch:
+        result["startup"] = launch
     if vehicles:
         result["vehicles"] = list(vehicles.values())
     physics["collect"](u, actors, scene.physics_components, result, scene, patch_glb)

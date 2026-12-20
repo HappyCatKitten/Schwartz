@@ -75,6 +75,23 @@ def camera(row):
     )
 
 
+def vehicle_camera(doc):
+    """Frame the first car externally when a PlayerStart sits inside the chassis."""
+    spec = doc["chaos"]["vehicles"][0]
+    chassis = next(a for a in doc["actors"] if a["name"] == spec["chassis"])
+    x, y, z = chassis["at"]
+    yaw = math.radians(chassis["rotation"][1])
+    s, c = math.sin(yaw), math.cos(yaw)
+    scale = max(spec["wheelbase"], spec["track"], 0.5)
+    return dict(
+        position=[x + scale * (2.3 * s + 1.15 * c),
+                  y + scale * 0.82,
+                  z + scale * (2.3 * c - 1.15 * s)],
+        target=[x - scale * 0.46 * s, y, z - scale * 0.46 * c],
+        fov=44,
+    )
+
+
 def convert_scene(source, root, size=256, selected=None, extra_warnings=()):
     from tools.surface_cook import direction, point, normalize
     from .asset_maps import check_size
@@ -98,6 +115,8 @@ def convert_scene(source, root, size=256, selected=None, extra_warnings=()):
     new_project(root, title, True)
     doc = project(root)
     doc.update(actors=[], terrain="void", unreal=dict(project=title, level=level))
+    if data.get("startup"):
+        doc["unreal"]["startup"] = data["startup"]
     issues = list(extra_warnings) + list(data.get("warnings", []))
     if "audit" in origin:
         if not isinstance(origin["audit"], dict):
@@ -198,6 +217,9 @@ def convert_scene(source, root, size=256, selected=None, extra_warnings=()):
             continue
         elif cls == "PlayerStart":
             base["asset"] = "spawn"
+            if "forward" in row:
+                x, _, z = direction(row["forward"])
+                base["rotation"] = [0, -math.degrees(math.atan2(x, -z)), 0]
             spawns += 1
         elif cls in ("PointLight", "SpotLight", "RectLight"):
             if lights >= 32:
@@ -276,10 +298,31 @@ def convert_scene(source, root, size=256, selected=None, extra_warnings=()):
         from .chaos_vehicle import attach as vehicles
 
         physics.update(vehicles(data, doc, rows, issues, skipped, model, used, unique, root=root))
+        if physics.get("vehicles") and not cameras:
+            doc["camera"] = vehicle_camera(doc)
         triangle_count += physics.get("vehicle_triangles", 0)
         instances += physics.get("vehicle_instances", 0)
         for key in ("dynamic_bodies", "approximate_colliders"):
             physics[key] = physics.get(key, 0) + physics.get("vehicles", 0)
+    if "ocean" not in data:
+        for row, actor in mapped:
+            if row["cls"] != "Landscape" or not row.get("mesh"):
+                continue
+            res = row.get("settings", {}).get("resolution")
+            if not (isinstance(res, list) and len(res) == 2
+                    and all(type(n) is int and n >= 2 for n in res)
+                    and res[0] * res[1] <= 1_000_000):
+                issues.append(f"{actor['name']} has no supported collision grid (up to 1M samples).")
+                continue
+            if physics.get("heightfields"):
+                issues.append(f"{actor['name']} is visual only. Only one Landscape can provide collision.")
+                continue
+            profile = doc.setdefault("chaos", {"joints": [], "gravity": 9.8})
+            profile["heightfield"] = dict(actor=actor["name"], resolution=res)
+            physics["heightfields"] = 1
+    if data.get("ragdolls"):
+        doc["unreal"]["ragdolls"] = data["ragdolls"]
+        physics["ragdolls"] = len(data["ragdolls"])
     if data.get("fields"):
         from .chaos_fields import attach as fields
 
@@ -290,6 +333,9 @@ def convert_scene(source, root, size=256, selected=None, extra_warnings=()):
         physics.update(cloth(data, doc, rows, issues, skipped, used, unique))
         triangle_count += physics.get("cloth_triangles", 0)
         instances += physics.get("cloth_panels", 0)
+    from .chaos_channels import attach as channels
+
+    physics.update(channels(data, doc, rows, issues, skipped))
     if not triangle_count:
         raise ValueError(
             "No visible static geometry converted. Check the map, export log and mesh files. "
@@ -347,9 +393,10 @@ def convert_scene(source, root, size=256, selected=None, extra_warnings=()):
                 issues.append(f"{entry['source']} has no intersecting mesh bounds.")
     stats.update(physics)
     return dict(
-        **({"chaos": doc["chaos"]} if physics else {}),
+        **({"chaos": doc["chaos"]} if "chaos" in doc else {}),
         project=title,
         level=level,
+        **({"startup": data["startup"]} if data.get("startup") else {}),
         engine=str(origin.get("engine") or ""),
         built=False,
         preview=False,
@@ -364,7 +411,7 @@ def convert_scene(source, root, size=256, selected=None, extra_warnings=()):
     )
 
 
-def unreal(root, opt, sandbox=None):
+def unreal(root, opt, sandbox=None, *, project_scan=None):
     from .unreal_project import scan, export_project
 
     src = source_path(root, opt.source, sandbox)
@@ -394,6 +441,12 @@ def unreal(root, opt, sandbox=None):
     if dest.exists():
         raise ValueError(f"Choose a new destination. {dest} already exists.")
     dest.parent.mkdir(parents=True, exist_ok=True)
+    if getattr(opt, "all_maps", False):
+        from .unreal_batch import convert_maps
+
+        return convert_maps(root, opt, sandbox, src, dest)
+    if project_scan is not None:
+        flags["project_scan"] = project_scan
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
         tmp = Path(tmp)
         stage = tmp / "project"

@@ -11,6 +11,7 @@ It references the installed engine's cube and sphere meshes in place. The
 commandlet saves and reopens the map to check its simulation flags, constraint
 endpoints and break threshold. In play, gravity should release the cyan block
 from the white support at left. The amber pendulum at right should stay hinged.
+The ball should pass through the rotated box trigger and ignore Camera traces.
 """
 
 import json
@@ -104,7 +105,17 @@ def make_map(u):
         roll=-14,
         yaw=17,
     )
-    solid("DropSphere", "Sphere", (0, -24, 397), (1.23, 1.23, 1.23), cyan, mass=4.25)
+    sphere = solid(
+        "DropSphere", "Sphere", (0, -24, 397), (1.23, 1.23, 1.23), cyan, mass=4.25
+    )
+    sphere.set_editor_property("generate_overlap_events", True)
+    sphere.set_collision_response_to_channel(
+        u.CollisionChannel.ECC_CAMERA, u.CollisionResponseType.ECR_IGNORE
+    )
+    trigger = spawn(u.TriggerBox, "Trigger", (0, -24, 225), yaw=20)
+    box = trigger.get_component_by_class(u.BoxComponent)
+    box.set_box_extent(u.Vector(85, 85, 40), False)
+    box.set_editor_property("generate_overlap_events", True)
     solid("StopBlock", "Cube", (100, -40, 35), (0.7, 1.62, 0.7), pearl)
     anchor = solid("Pivot", "Cube", (0, 168, 355), (0.57, 0.57, 0.57), pearl)
     bob = solid("Pendulum", "Cube", (0, 246, 202), (0.76, 0.76, 0.76), amber, mass=3.0)

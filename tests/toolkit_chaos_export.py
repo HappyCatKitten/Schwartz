@@ -142,6 +142,25 @@ class ExportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "translating"):
             constraint(joint, "pin", names, warnings)
 
+    def test_angular_stops_keep_unreal_axis_order(self):
+        joint = Joint(body("left"))
+        names = {"left": ["arm.2"]}
+        warnings = set()
+        profile = joint.profile
+        profile.twist_limit.twist_motion = "ACM_LIMITED"
+        profile.twist_limit.twist_limit_degrees = 23
+        pin = constraint(joint, "pin", names, warnings)
+        self.assertEqual(pin["kind"], "ball")
+        self.assertEqual(pin["angular_limits"], [23, 0, 0])
+        self.assertEqual(pin["frame_x"], [0, 1, 0])
+        self.assertEqual(pin["frame_y"], [-1, 0, 0])
+        profile.cone_limit.swing1_motion = "ACM_FREE"
+        profile.cone_limit.swing2_motion = "ACM_LIMITED"
+        profile.cone_limit.swing2_limit_degrees = 51
+        pin = constraint(joint, "pin", names, warnings)
+        self.assertEqual(pin["angular_limits"], [23, 51, 180])
+        self.assertFalse(warnings)
+
     def test_hidden_joint_and_missing_endpoint(self):
         shape = [Record(radius=15, center=vector(0, 0, 0))]
         anchor, bob = (

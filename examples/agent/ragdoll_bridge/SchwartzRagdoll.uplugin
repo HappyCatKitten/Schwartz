@@ -1,0 +1,11 @@
+{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "1.0",
+  "FriendlyName": "Schwartz Ragdoll Bridge",
+  "Description": "Read skeletal Physics Assets and their LOD 0 skin weights for Schwartz.",
+  "Category": "Importers",
+  "CanContainContent": false,
+  "EnabledByDefault": false,
+  "Modules": [{"Name": "SchwartzRagdoll", "Type": "Editor", "LoadingPhase": "Default"}]
+}

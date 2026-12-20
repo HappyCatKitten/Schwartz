@@ -98,6 +98,14 @@ class VehicleImport(unittest.TestCase):
         self.assertAlmostEqual(vehicle[10], 1.6)
         self.assertAlmostEqual(vehicle[11], 2.4)
 
+    def test_spawn_does_not_put_inspection_camera_inside_car(self):
+        self.data["actors"] = [dict(cls="PlayerStart", name="Start", p=[50, 0, 60])]
+        doc, _ = self.convert()
+        eye = doc["camera"]["position"]
+        self.assertLess(eye[0], -3)
+        self.assertGreater(eye[1], 2)
+        self.assertGreater(doc["camera"]["target"][0], 0.5)
+
     def test_rotation_and_two_distinct_cars(self):
         self.data["vehicles"].append(dict(car(), q=[0, 0, .70710678, .70710678]))
         doc, _ = self.convert()

@@ -10,7 +10,7 @@ from collections import Counter
 
 from .project import number, vector
 
-SHAPES = {"box": 1, "sphere": 2}
+SHAPES = {"box": 1, "sphere": 2, "capsule": 3}
 JOINTS = {"weld": 1, "ball": 2, "hinge": 3}
 ZERO = [0, 0, 0]
 
@@ -39,7 +39,9 @@ def import_body(raw, name, issues, counts):
     if shape not in SHAPES:
         raise ValueError(f"Unknown shape {shape}")
     body = {"shape": shape, "center": xyz(raw.get("center", ZERO), 0.01)}
-    if shape == "sphere":
+    if shape in ("sphere", "capsule"):
+        if shape == "capsule":
+            body["half_length"] = number(raw.get("half_length"), 0, 1e8, "half length") * 0.01
         body["radius"] = number(raw.get("radius"), 0.0001, 1e8, "radius") * 0.01
     else:
         body["half"] = xyz(raw.get("half"), 0.01)
@@ -88,6 +90,11 @@ def import_joint(raw, names, bodies):
     for field, scale in (("break_force", 0.01), ("break_torque", 0.0001)):
         if field in raw:
             joint[field] = number(raw[field], 0, 1e25, field) * scale
+    if "angular_limits" in raw:
+        joint["angular_limits"] = raw["angular_limits"]
+        for key in ("frame_x", "frame_y"):
+            joint[key] = xyz(raw.get(key), 1)
+        limit_row(joint)
     joint_row(joint, bodies)
     return joint
 
@@ -144,7 +151,13 @@ def attach(data, mapped, doc, rows, issues, skipped):
         issues.append(
             f"{counts['approximations']} colliders use bounds. See actors in report.json."
         )
+    extra = {}
+    if capsules := sum(b["shape"] == "capsule" for b in bodies.values()):
+        extra["capsules"] = capsules
+    if limited := sum("angular_limits" in j for j in joints):
+        extra["angular_limits"] = limited
     return {
+        **extra,
         "dynamic_bodies": counts["dynamic"],
         "fixed_bodies": counts["fixed"],
         "joints": len(joints),
@@ -155,7 +168,7 @@ def attach(data, mapped, doc, rows, issues, skipped):
 
 def body_values(actor, body):
     if not isinstance(body, dict) or body.get("shape") not in SHAPES:
-        raise ValueError("Expected a box or sphere body")
+        raise ValueError("Expected a box, capsule or sphere body")
     if actor.get("body", "ghost") != "ghost" or actor.get("action", "still") != "still":
         raise ValueError(
             "Use a single source for rigid motion. Remove the imported physics first."
@@ -169,7 +182,13 @@ def body_values(actor, body):
         offset[0] *= -1
     vector(offset, -1e6, 1e6, "scaled collider center")
     shape = body["shape"]
-    if shape == "sphere":
+    if shape == "capsule":
+        r = number(body.get("radius"), 1e-8, 1e6, "radius")
+        half = number(body.get("half_length"), 0, 1e6, "half length")
+        height = max(0.001, (half + r) * scale[1])
+        radius = min(height, max(0.001, r * max(scale[0], scale[2])))
+        extent = [radius, max(0.0005, height - radius), radius]
+    elif shape == "sphere":
         extent = [number(body.get("radius"), 1e-8, 1e6, "radius") * min(scale)] * 3
     else:
         half = vector(body.get("half"), 1e-8, 1e6, "box half extents")
@@ -189,6 +208,19 @@ def body_values(actor, body):
         *vector(body.get("velocity", ZERO), -1e6, 1e6, "velocity"),
         *vector(body.get("angular_velocity", ZERO), -1e6, 1e6, "angular velocity"),
     ]
+
+
+def limit_row(joint):
+    """Convert UE twist, swing2 and swing1 half angles to solver radians."""
+    if joint["kind"] != "ball":
+        raise ValueError("Angular limits require a ball joint")
+    angles = vector(joint["angular_limits"], 0, 180, "angular limits")
+    x, y = (vector(joint.get(k), -1e6, 1e6, k) for k in ("frame_x", "frame_y"))
+    nx, ny = math.hypot(*x), math.hypot(*y)
+    cross = [x[i-2] * y[i-1] - x[i-1] * y[i-2] for i in range(3)]
+    if min(nx, ny) < 1e-5 or math.hypot(*cross) < 1e-4 * nx * ny:
+        raise ValueError("Joint frame requires two non-parallel axes")
+    return [joint["name"], *x, *y, *map(math.radians, angles)]
 
 
 def joint_row(joint, bodies):
@@ -252,6 +284,9 @@ def cook(doc, world, metadata):
         seen.add(row[0])
         joints.append(row)
     profile = {"bodies": rows, "joints": joints}
+    limits = [limit_row(d) for d in constraints if "angular_limits" in d]
+    if limits:
+        profile["limits"] = limits
     # Allow an explicit test impact even if already broken pieces remain
     # supported by gravity and their neighbours. Do not disturb them on load.
     for joint in reversed(constraints):
@@ -269,7 +304,15 @@ def cook(doc, world, metadata):
         from .chaos_fields import cook as cook_fields
 
         profile["fields"] = cook_fields(config["fields"], bodies)
-    if rows:
+    if config.get("channels"):
+        from .chaos_channels import cook as cook_channels
+
+        profile["channels"] = cook_channels(config["channels"], bodies)
+    if config.get("heightfield"):
+        from .chaos_heightfield import cook as cook_heightfield
+
+        profile["heightfield"] = cook_heightfield(config["heightfield"], world, metadata)
+    if rows or profile.get("channels") or profile.get("heightfield"):
         if "ocean" in doc.get("unreal", {}):
             raise ValueError("OceanResearch uses its own boat simulation")
         world.settings[24] = number(config.get("gravity", 9.8), -1000, 1000, "gravity")

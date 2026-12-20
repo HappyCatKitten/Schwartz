@@ -482,6 +482,13 @@ impl Cloth {
         let r = self.config.radius;
         let friction = self.config.friction;
         world.area_query((lo + hi) * 0.5, (hi - lo).len() * 0.5 + r, |id| {
+            #[cfg(feature = "chaos_channels")]
+            if !world
+                .channels
+                .allows(id, crate::runtime::chaos_channels::PHYSICS_BODY, false)
+            {
+                return;
+            }
             self.candidates.push(id)
         });
         let flat = ground.is_flat();
@@ -524,8 +531,7 @@ impl Cloth {
                     }
                 }
             }
-            if ground.kind != VOID {
-                let floor = ground.height(p.x, p.z);
+            if let Some(floor) = ground.collision_height(p.x, p.z) {
                 let normal = if flat {
                     Y
                 } else {
