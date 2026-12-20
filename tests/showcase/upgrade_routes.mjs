@@ -335,6 +335,16 @@ try{
     assert.deepEqual(await faces.evaluate(()=>[film.mode,film.e.lightingStats().surfaceCache.cards,
         film.e.lightingStats().surfaceCache.staticBytes]),[1,212171,19240960]);
     await back("upgrades/19");
+    for(const [suffix,weather,preset] of [["","storm",3],["/2","clear",0],["/3","heavy-storm",4]]){
+        const path="upgrades/20"+suffix;
+        const ocean=await play(path,"weather="+weather);
+        await ocean.waitForFunction(()=>window.film?.ready||window.schwartzError);
+        assert.deepEqual(await ocean.evaluate(()=>[film.simulation.ship.asset,film.simulation.preset,film.tour]),
+            ["Sable",preset,false]);
+        await ocean.locator("#lens").click();
+        assert.equal(await ocean.evaluate(()=>film.mode),"follow");
+        await back(path);
+    }
     const fort=await play("upgrades/10","geometry=stream");
     const ready=async (f,mode,time)=>{
         await f.waitForFunction(()=>{

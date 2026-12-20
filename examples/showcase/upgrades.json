@@ -434,5 +434,32 @@
         "note": "The shaded street changes only slightly. More surfaces are available for rays to hit, but direct sunlight still dominates. Both captures use the same material and exposure settings."
       }
     ]
+  },
+  {
+    "id": 20,
+    "title": "Ocean Research",
+    "caption": "Avery Lanier’s ocean data drives two crossing wave trains, six weather presets and six buoyancy points in Schwartz. Each pair uses the same camera, time and boat pose. The live version puts you at the helm of RV Sable.",
+    "slug": "ocean-research",
+    "scene": "Ocean Research",
+    "views": [
+      {
+        "key": "surface",
+        "title": "Swell",
+        "weather": "storm",
+        "note": "Watch the waterline across the bow. The first frame holds the sea flat with the wake off. The second restores the waves, foam and wake. In motion, the hull samples those same waves at six points."
+      },
+      {
+        "key": "trail",
+        "title": "Wake",
+        "weather": "clear",
+        "note": "Follow the arc behind the stern. This pair changes only the wake. Foam from the waves stays in both frames. In the live scene, use W to accelerate and A or D to turn."
+      },
+      {
+        "key": "storm",
+        "title": "Squall",
+        "weather": "heavy-storm",
+        "note": "The sea stays rough in both frames. The second adds storm clouds, rain, ripples from raindrops, wet surfaces, mist and lightning. Select Heavy storm to return to this weather after trying another preset."
+      }
+    ]
   }
 ]

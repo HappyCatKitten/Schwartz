@@ -24,6 +24,7 @@ SCENES=[
 ORIGINALS=[
     ("neon-run","Neon Run"),
     ("dyson-sphere","Dyson Sphere"),
+    ("ocean-research","Ocean Research"),
 ]
 EXTRAS=[
     ("lightwell","Lightwell","Off-camera lighting","Lightwell"),

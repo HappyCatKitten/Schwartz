@@ -79,7 +79,7 @@ python "$driver" lower --stages pack --compact
 
 After changing geometry, settings or actor data, run `cook,sdk,pack`. The SDK embeds the stage, so rebuilding the SDK is essential. After changing only the camera tour in `film.js`, player or score, run `pack` alone. This final step needs only Python's standard library. If a stage fails, correct the reported input or tool and select the remaining stages. A partial editor export can be resumed with the individual commands in its linked recipe, or repeated in a fresh workspace.
 
-The five [live films](https://happycatkitten.github.io/Schwartz/) offer a choice of WebGPU, WebGL 2 or Auto. Auto tries hardware WebGPU first and falls back to WebGL 2. To build both renderers into any imported tour, pass `--webgpu` to the `sdk` stage. A later pack-only step uses whichever renderers are already in the SDK. Standalone players accept `?backend=webgpu` or `?backend=webgl2`. See [matched images and timings](../../benchmarks/WebGPU/README.md).
+The six [live films](https://happycatkitten.github.io/Schwartz/) offer a choice of WebGPU, WebGL 2 or Auto. Auto tries hardware WebGPU first and falls back to WebGL 2. To build both renderers into any imported tour, pass `--webgpu` to the `sdk` stage. A later pack-only step uses whichever renderers are already in the SDK. Standalone players accept `?backend=webgpu` or `?backend=webgl2`. See [matched images and timings](../../benchmarks/WebGPU/README.md).
 
 The optional `--compact` flag selects the smaller texture variants where available and omits the second geometry detail tier. It adds “Compact” to the default filename. The material cooker already builds both texture profiles. Every SDK uses `build.py --compact` for gzip compression, including the full-quality tour.
 
@@ -203,7 +203,7 @@ ffmpeg -y -i Showcase/Upgrades/16-sweep.mp4 -threads:v 5 -preset medium -crf 18 
 
 For publishing, place each master in the same folder as the full and compact HTML files, using the full title for both folder and filename. The hosted builder scales movies to 1,920 pixels wide and keeps the original cadence and aspect ratio. Captures used for the gallery run at 60 fps. Live performance depends on the device.
 
-The [Neon Run](../neon/README.md) and [Dyson Sphere](../dyson/README.md) folders are optional. Each uses one HTML file, two in-engine captures named `Cover.png` and `Frame.png`, and an optional MP4. Use the exact folder name for both the HTML and the movie, for example `Dyson Sphere/Dyson Sphere.html`. The real-time version works without the video.
+The [Neon Run](../neon/README.md), [Dyson Sphere](../dyson/README.md) and [Ocean Research](../ocean_research/README.md) folders are optional. Each uses one HTML file, two in-engine captures named `Cover.png` and `Frame.png`, and an optional MP4. Use the exact folder name for both the HTML and the movie, for example `Dyson Sphere/Dyson Sphere.html`. The real-time version works without the video.
 
 Use the directory with the scene folders and `Compare/` as the first argument of `python3 examples/showcase/gallery.py`. Pass the same directory as the second argument to build for local playback. To build for deployment, pass the site directory where `host.py` wrote the scene folders. The script preserves the optional independent `toolkit/` bundle. Rebuild your hosted and offline catalogs after replacing captures.
 

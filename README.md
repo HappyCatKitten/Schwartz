@@ -14,7 +14,7 @@ The [rendering guide](docs/rendering.md) maps global illumination, virtualized g
 
 [![Schwartz real-time gallery](docs/media/showcase.webp)](https://happycatkitten.github.io/Schwartz/)
 
-Choose [Lower Sector](https://happycatkitten.github.io/Schwartz/#lower-sector), [Namaqualand](https://happycatkitten.github.io/Schwartz/#namaqualand), [Smuggler’s Cove](https://happycatkitten.github.io/Schwartz/#smugglers-cove), [Neon Run](https://happycatkitten.github.io/Schwartz/#neon-run) or [Dyson Sphere](https://happycatkitten.github.io/Schwartz/#dyson-sphere). Use **Next scene** or **Auto-advance** to play them in sequence. **Run scene** renders locally. **Watch film** plays a 60 fps recording with stereo sound. [More demos](https://happycatkitten.github.io/Schwartz/#demos) includes Orbiter, Relay Arena, a converted Unreal level and the Relay starter alongside earlier projects.
+Choose [Lower Sector](https://happycatkitten.github.io/Schwartz/#lower-sector), [Namaqualand](https://happycatkitten.github.io/Schwartz/#namaqualand), [Smuggler’s Cove](https://happycatkitten.github.io/Schwartz/#smugglers-cove), [Neon Run](https://happycatkitten.github.io/Schwartz/#neon-run), [Dyson Sphere](https://happycatkitten.github.io/Schwartz/#dyson-sphere) or [Ocean Research](https://happycatkitten.github.io/Schwartz/#ocean-research). Use **Next scene** or **Auto-advance** to play them in sequence. **Run scene** renders locally. **Watch film** plays a 60 fps recording with stereo sound. [More demos](https://happycatkitten.github.io/Schwartz/#demos) includes Orbiter, Relay Arena, a converted Unreal level and the Relay starter alongside earlier projects.
 
 [Explore the rendering upgrades](https://happycatkitten.github.io/Schwartz/#upgrades/1) using the same camera before and after each change. [Temporal reconstruction](https://happycatkitten.github.io/Schwartz/#upgrades/7) includes synchronized footage so you can judge shimmer in motion.
 
@@ -30,9 +30,17 @@ See how [visible surfaces guide shadow detail](https://happycatkitten.github.io/
 
 Try [off-camera lighting](https://happycatkitten.github.io/Schwartz/#upgrades/9) in [Lightwell](https://happycatkitten.github.io/Schwartz/#demo/lightwell). Try the [half-open shutter](https://happycatkitten.github.io/Schwartz/#demo/lightwell/50), turn around to see the lights behind you, then [compare moving shadows and reflections](https://happycatkitten.github.io/Schwartz/#upgrades/11). In Smuggler’s Cove, [compare coarse and streamed cliffs](https://happycatkitten.github.io/Schwartz/#upgrades/10) or [inspect the individual pages](https://happycatkitten.github.io/Schwartz/#run/smugglers-cove/compact/pages/3/11.5).
 
-[Compare renders](https://happycatkitten.github.io/Schwartz/#compare) shows two matched camera views of Lower Sector in Unreal Engine and Schwartz. Lighting, materials and exposure differ. These ports use CC0 art and layouts from [Michael Altuna](https://michaelaltuna.com/lowersector) and [Poly Haven](https://polyhaven.com/collections). All five live tours offer WebGPU and WebGL 2 in the same Rust and WebAssembly player. See the [per-scene rendering comparisons](benchmarks/WebGPU/README.md). Unreal Editor is only used for offline extraction and reference captures.
+[Compare renders](https://happycatkitten.github.io/Schwartz/#compare) shows two matched camera views of Lower Sector in Unreal Engine and Schwartz. Lighting, materials and exposure differ. These ports use CC0 art and layouts from [Michael Altuna](https://michaelaltuna.com/lowersector) and [Poly Haven](https://polyhaven.com/collections). All six live tours offer WebGPU and WebGL 2 in the same Rust and WebAssembly player. See the [per-scene rendering comparisons](benchmarks/WebGPU/README.md). Unreal Editor is only used for offline extraction and reference captures.
 
 [Showcase source](examples/showcase/) · [Rebuild the scenes](examples/showcase/REBUILD.md) · [Generated site](https://github.com/HappyCatKitten/Schwartz/tree/gh-pages)
+
+## Ocean Research
+
+[**Take the helm**](https://happycatkitten.github.io/Schwartz/#run/ocean-research) · [**Start in heavy weather**](https://happycatkitten.github.io/Schwartz/#run/ocean-research/heavy-storm) · [Compare three effects](https://happycatkitten.github.io/Schwartz/#upgrades/20) · [Agent import and build guide](examples/ocean_research/)
+
+[![RV Sable sailing through a lightning storm in Schwartz](docs/media/ocean-research.webp)](https://happycatkitten.github.io/Schwartz/#run/ocean-research)
+
+The Agent Toolkit extracted the ocean map, weather presets, wave settings and hull parameters from [Avery Lanier’s OceanResearch](https://github.com/N3onNarwhal/OceanResearch). The public crossing uses RV Sable, a research vessel built for Schwartz. Press **W** to drive, **I** to inspect the water or **M** for sound.
 
 ## Dyson Sphere
 
