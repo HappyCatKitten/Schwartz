@@ -73,6 +73,17 @@ browser, camera poses, renderer counters, sample timings and failures.
   on the same hardware. To change sampling, keep `--warm` plus `--batches`
   times `--checkpoint` a multiple of eight to align temporal jitter.
 
+## Gallery navigation
+
+Run the published lighting and geometry cases in real gallery frames. These checks exercise the before and after slider, back navigation, Lightwell’s 11 GPU checks, both streamed Cove poses, mobile sizing and links to the diagnostic views.
+
+```sh
+node tests/showcase/upgrade_routes.mjs --site dist/site
+node tests/showcase/upgrade_routes.mjs --offline --site dist/Showcase
+```
+
+For the offline check the local comparison gallery, Lightwell, Lower Sector, Smuggler’s Cove and all matched images must exist. The check rejects HTTP requests in this mode. Use `--software` to select SwiftShader.
+
 ## Cove geometry
 
 Build the [hosted Cove edition](../../examples/showcase/REBUILD.md#streamed-cliffs-in-smugglers-cove) with `--geometry`. Run against that generated scene directory directly.

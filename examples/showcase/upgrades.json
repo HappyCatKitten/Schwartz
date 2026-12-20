@@ -157,5 +157,58 @@
         "scene": "Smuggler’s Cove"
       }
     ]
+  },
+  {
+    "id": 9,
+    "title": "Off-camera lighting",
+    "caption": "Screen probes gather bounced light. When a ray leaves the picture, it can still find a surface in the 3D scene.",
+    "slug": "lower-sector",
+    "scene": "Lower Sector",
+    "views": [
+      {
+        "key": "lightwell",
+        "title": "Mirror",
+        "slug": "lightwell",
+        "scene": "Lightwell",
+        "note": "The lights are behind you. Both shots include diffuse bounce. The second adds reflected rays. Run the scene to close the shutter."
+      },
+      {
+        "key": "street",
+        "title": "Street",
+        "camera": "1",
+        "light": "day",
+        "note": "Both new paths switch on together. Look for light under the catwalk and on the walls of the loading bay."
+      },
+      {
+        "key": "bridge",
+        "title": "Bridge",
+        "camera": "2",
+        "light": "day",
+        "note": "Follow the blue wall on the left and the windows across the street. Press R in the live scene to isolate the probes."
+      }
+    ]
+  },
+  {
+    "id": 10,
+    "title": "Geometry streaming",
+    "caption": "The first download gives each rock a coarse shape. As the camera gets closer, the engine streams finer sections of the same scan.",
+    "slug": "smugglers-cove",
+    "scene": "Smuggler’s Cove",
+    "views": [
+      {
+        "key": "fort",
+        "title": "Fort",
+        "shot": 3,
+        "pose": 11.5,
+        "note": "Compare the crags below the fort. Both views use identical textures. In the live scene, press R and choose Show pages to see the pieces."
+      },
+      {
+        "key": "cliff",
+        "title": "Jetty",
+        "shot": 6,
+        "pose": 20.25,
+        "note": "Watch the silhouettes and crevices on the shore. Nearby rocks get more triangles than distant ones."
+      }
+    ]
   }
 ]

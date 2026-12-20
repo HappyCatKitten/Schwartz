@@ -26,6 +26,7 @@ ORIGINALS=[
     ("dyson-sphere","Dyson Sphere"),
 ]
 EXTRAS=[
+    ("lightwell","Lightwell","Off-camera lighting","Lightwell"),
     ("neon-run","Neon Run","Night drive film","Neon Run"),
     ("nightshift","Nightshift","Drive the circuit","Nightshift-Street"),
     ("meridian","Meridian","Stream a city","Meridian"),

@@ -30,6 +30,10 @@ async function startTour(){
     const node=tourUI("stage");
     const hosted=typeof loadHostedStage==="function";
     const {meta,pack,blobs,compact,geometry}=hosted ? await loadHostedStage(node) : JSON.parse(node.textContent);
+    if(geometry&&!hosted){
+        const mode=queryParams.get("geometry");
+        if(["stream","pages","roots"].includes(mode))geometry.mode=mode;
+    }
     node.remove();
     const progress=tourUI("progress"),state=tourUI("state"),screen=document.querySelector("canvas");
     const loadingProgress=x=>{progress.value=hosted ? .8+.2*x : x};
@@ -432,7 +436,14 @@ async function startTour(){
 
     }
     const shot=Number(queryParams.get("shot"));
-    if(Number.isInteger(shot)&&shot>0&&shot<=shots.length)at=(shot-1)*step;
+    if(Number.isInteger(shot)&&shot>0&&shot<=shots.length){
+        at=(shot-1)*step;
+        const pose=queryParams.get("pose");
+        if(pose&&Number(pose)>=at&&Number(pose)<at+step){
+            at=Number(pose);
+            paused=true;
+        }
+    }
     const original=Number(queryParams.get("camera"));
     if(Number.isInteger(original)&&original>=1&&original<=meta.cameras.length){
         mode=1;rig=original-1;document.body.classList.add("original");

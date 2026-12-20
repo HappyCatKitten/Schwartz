@@ -1,0 +1,114 @@
+#!/usr/bin/env node
+// Exercise the real gallery, its in-frame controls, and round trips back to the selected slider.
+import assert from "node:assert/strict";
+import {spawn} from "node:child_process";
+import {resolve} from "node:path";
+import {fileURLToPath,pathToFileURL} from "node:url";
+import {parseArgs} from "node:util";
+
+const {values:arg}=parseArgs({options:{
+    site:{type:"string",default:"dist/site"},offline:{type:"boolean"},software:{type:"boolean"}
+}});
+const playwright=process.env.SCHWARTZ_PLAYWRIGHT;
+const {chromium}=await import(playwright?pathToFileURL(resolve(playwright)).href:"playwright");
+let server,browser;
+async function site(){
+    if(arg.offline)return pathToFileURL(resolve(arg.site,"index.html")).href;
+    if(/^https?:\/\//.test(arg.site))return arg.site.replace(/\/?$/,"/");
+    const script=fileURLToPath(new URL("../../tools/serve.py",import.meta.url));
+    server=spawn(process.env.PYTHON||"python3",[script,resolve(arg.site),"--port","0"],{stdio:["ignore","pipe","ignore"]});
+    return new Promise((ok,no)=>{
+        server.stdout.once("data",b=>ok(String(b).match(/http:\/\/[^\s]+/)[0]));
+        server.once("exit",()=>no(Error("Scene server stopped.")));
+        server.once("error",no);
+    });
+}
+try{
+    const url=await site();
+    const args=["--ignore-gpu-blocklist","--enable-gpu","--disable-dev-shm-usage",
+        ...(arg.software?["--use-angle=swiftshader","--enable-unsafe-swiftshader"]:
+            ["--use-angle=vulkan","--enable-features=Vulkan","--disable-vulkan-surface"])];
+    browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args});
+    const p=await browser.newPage({viewport:{width:1080,height:762},reducedMotion:"reduce"});
+    p.setDefaultTimeout(95000);
+    const errors=[];
+    p.on("pageerror",error=>errors.push(error.message));
+    p.on("response",response=>{if(response.status()>=400)errors.push([response.status(),response.url()])});
+    if(arg.offline)p.on("request",r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
+    const root=url+"?test="+Date.now();
+    const open=async hash=>{
+        await p.goto(root+"#"+hash,{waitUntil:"domcontentloaded"});
+        await p.waitForFunction(h=>location.hash==="#"+h,hash);
+    };
+    const screen=async part=>{
+        await p.locator("#screen iframe").waitFor();
+        const iframe=await p.waitForFunction(q=>{
+            const f=document.querySelector("#screen iframe");
+            return f?.src.includes(q)&&f;
+        },part);
+        const frame=await iframe.asElement().contentFrame();
+        await frame.waitForURL(u=>u.href.includes(part),{waitUntil:"domcontentloaded"});
+        return frame;
+    };
+    const compare=async path=>{
+        await p.waitForFunction(h=>location.hash==="#"+h&&document.querySelector("#upgrades").open&&
+            !document.querySelector("#upgrade-stage").hidden&&document.querySelectorAll("#upgrade-images img").length===2,path);
+        assert.equal(await p.locator("#step-list").inputValue(),path.split("/")[1]);
+        assert.equal(await p.locator("#upgrade-reveal").inputValue(),"50");
+        assert.equal(await p.locator("#screen iframe").count(),0);
+    };
+    const play=async (hash,part)=>{
+        await open(hash);
+        await compare(hash);
+        await p.locator("#upgrade-open").click();
+        assert.equal(await p.locator("#return").getAttribute("aria-label"),"Back to Upgrades");
+        return screen(part);
+    };
+    const back=async path=>{
+        await p.locator("#return").click();
+        await compare(path);
+        assert.deepEqual(errors,[]);
+        console.log("OK",path);
+    };
+    const room=await play("upgrades/9",arg.offline?"Lightwell.html":"lightwell.html");
+    await room.locator("#compare").click();
+    assert.equal(await room.locator("#compare").getAttribute("aria-pressed"),"true");
+    await room.locator("#shutter").click();
+    await room.locator("#closed").waitFor();
+    await room.locator("#reopen").click();
+    await room.locator("#tests").click();
+    await room.waitForFunction(()=>document.querySelector("#outcome")?.textContent.startsWith("Passed all"));
+    console.log("Lightwell",await room.locator("#outcome").textContent());
+    await back("upgrades/9");
+
+    const street=await play("upgrades/9/2","camera=1");
+    await street.waitForFunction(()=>window.film?.e.lightingStats().surfaceCache?.history);
+    assert.deepEqual(await street.evaluate(()=>[film.mode,film.inputs.get("cache-view").value,
+        film.e.lightingStats().surfaceCache.reflections]),[1,"lit",true]);
+    await back("upgrades/9/2");
+    const fort=await play("upgrades/10","geometry=stream");
+    const ready=async (f,mode,time)=>{
+        await f.waitForFunction(()=>window.film?.geometry?.stats().mounted===4&&film.e.geometryStats().calls>0);
+        const state=await f.evaluate(()=>[film.geometry.stats().mode,film.time,film.paused,film.geometry.stats().failures]);
+        assert.deepEqual(state,[mode,time,true,0]);
+    };
+    await ready(fort,"stream",11.5);
+    await back("upgrades/10");
+    await p.setViewportSize({width:390,height:809});
+    const jetty=await play("upgrades/10/2","geometry=stream");
+    await ready(jetty,"stream",20.25);
+    await back("upgrades/10/2");
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),390);
+
+    await open("run/smugglers-cove/compact/pages/3/11.5");
+    await ready(await screen("geometry=pages"),"pages",11.5);
+    await open("run/lower-sector/compact/2/day/coverage");
+    const lower=await screen("lighting=coverage");
+    await lower.waitForFunction(()=>window.film?.inputs.get("cache-view").value==="coverage");
+    assert.equal(await lower.evaluate(()=>film.mode),1);
+    assert.deepEqual(errors,[]);
+    console.log("PASS lighting and geometry deep links");
+}finally{
+    await browser?.close();
+    server?.kill();
+}

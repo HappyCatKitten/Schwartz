@@ -148,6 +148,8 @@ The [upgrade viewer](https://happycatkitten.github.io/Schwartz/#upgrades/1) comp
 
 Store matched PNGs in the captures directory under `Upgrades/<id>-<key>-before.png` and `Upgrades/<id>-<key>-after.png`, using the IDs and view keys from [upgrades.json](upgrades.json). The gallery builder generates WebP copies. It skips missing pairs so historical builds are optional. Link to a specific step with `#upgrades/<id>`, or add the one-based view number as in `#upgrades/1/2`.
 
+Build [Lightwell](../../docs/card_cook.md#lightwell-lighting-lab) as `Lightwell.html` beside the captures directory and supply a `Lightwell.png` poster there. The gallery will include it among the demos. Each comparison can launch its scene. Use `#run/lower-sector/full/1/day/probes` for the first daylight camera in probe view or `#run/smugglers-cove/compact/pages/3/11.5` for the third shot at 11.5 seconds. Supplying a time inside the shot pauses the player there. Omit the time to start at the cut.
+
 ## Film recording and gallery
 
 The [recorder](record.mjs) renders a self-contained tour at fixed simulation intervals, reusing its live camera and Web Audio score. Node 22+, Chromium and FFmpeg with libx264 are required. If necessary, set `CHROME_BIN` to your browser executable. Write to a new MP4 path with a width and cadence of your choice.

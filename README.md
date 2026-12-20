@@ -14,7 +14,9 @@ Schwartz is an experimental, editor-free runtime. The WebAssembly, Linux and Win
 
 Choose [Lower Sector](https://happycatkitten.github.io/Schwartz/#lower-sector), [Namaqualand](https://happycatkitten.github.io/Schwartz/#namaqualand), [Smuggler’s Cove](https://happycatkitten.github.io/Schwartz/#smugglers-cove), [Neon Run](https://happycatkitten.github.io/Schwartz/#neon-run) or [Dyson Sphere](https://happycatkitten.github.io/Schwartz/#dyson-sphere). Use **Next scene** or **Auto-advance** to play them in sequence. **Run scene** renders locally. **Watch film** plays a 60 fps recording with stereo sound. [More demos](https://happycatkitten.github.io/Schwartz/#demos) includes Orbiter, Relay Arena, a converted Unreal level and the Relay starter alongside earlier projects.
 
-[Explore eight rendering upgrades](https://happycatkitten.github.io/Schwartz/#upgrades/1) using the same camera before and after each change. Step seven includes synchronized footage so you can judge shimmer in motion.
+[Explore the rendering upgrades](https://happycatkitten.github.io/Schwartz/#upgrades/1) using the same camera before and after each change. [Temporal reconstruction](https://happycatkitten.github.io/Schwartz/#upgrades/7) includes synchronized footage so you can judge shimmer in motion.
+
+Try [off-camera lighting](https://happycatkitten.github.io/Schwartz/#upgrades/9) in [Lightwell](https://happycatkitten.github.io/Schwartz/#demo/lightwell). Turn around to see the lights behind you, change the lamp and close the shutter. In Smuggler’s Cove, [compare coarse and streamed cliffs](https://happycatkitten.github.io/Schwartz/#upgrades/10) or [inspect the individual pages](https://happycatkitten.github.io/Schwartz/#run/smugglers-cove/compact/pages/3/11.5).
 
 [Compare renders](https://happycatkitten.github.io/Schwartz/#compare) shows two matched camera views of Lower Sector in Unreal Engine and Schwartz. Lighting, materials and exposure differ. These ports use CC0 art and layouts from [Michael Altuna](https://michaelaltuna.com/lowersector) and [Poly Haven](https://polyhaven.com/collections). The browser runs Schwartz in Rust, WebAssembly and WebGL 2. Unreal Editor is only used for offline extraction and reference captures.
 
@@ -76,6 +78,7 @@ The banner above the title is concept art. The coupe on the street and all the f
 
 
 | [Afterglow · indirect light](docs/radiance.md) | [Sundial · shadow tiles](docs/shadow_pages.md) |
+| [Lightwell · screen probes and reflections](docs/surface_cache.md) | [Visibility buffer · GPU shading](docs/visibility_buffer.md) |
 | --- | --- |
 | [![Blue light bouncing around the gallery](docs/media/afterglow.png)](docs/media/afterglow.png) | [![Sun across the bronze dial and courtyard](docs/media/sundial.png)](docs/media/sundial.png) |
 
