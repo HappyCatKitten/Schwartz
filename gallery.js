@@ -16,7 +16,10 @@
     const originals=[
         {slug:"neon-run",name:"Neon Run",dir:"Neon Run",artist:"Schwartz",
          credit:"https://github.com/HappyCatKitten/Schwartz/tree/main/examples/neon",focus:68,mobile:57,
-         description:"Chase a custom coupe through a rain-soaked neon district, from the tread on the tyres to the monorail overhead."}
+         description:"Chase a custom coupe through a rain-soaked neon district, from the tread on the tyres to the monorail overhead."},
+        {slug:"dyson-sphere",name:"Dyson Sphere",dir:"Dyson Sphere",artist:"Schwartz",
+         credit:"https://github.com/HappyCatKitten/Schwartz/tree/main/examples/dyson",focus:63,mobile:72,
+         description:"Follow a convoy between six orbital rings and watch a solar receiver come to life above a star."}
     ];
     for(const story of originals)
         if(window.libraryData.originals?.includes(story.slug))scenes.push({...story,single:true});
