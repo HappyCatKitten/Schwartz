@@ -65,7 +65,9 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `occlusion` | renderer | [Current-frame visibility behind opaque boxes](occlusion.md) |
 | `clusters` | geometry, culling | [Build, decode and select mesh pages](clusters.md) |
 | `virtual_geometry` | renderer, clusters | [Bounded GPU cache, network range reads and fallback meshes](virtual_geometry.md) |
+| `geometry_views` | virtual_geometry | [Request detail for mirrors, shadows and probes](virtual_geometry.md#share-detail-across-views) |
 | `gpu_geometry` | virtual_geometry, webgpu | [GPU visibility, detail selection and indexed indirect draws](gpu_geometry.md) |
+| `geometry_residency` | gpu_geometry | [Keep page tables on the GPU and update changed placements](gpu_geometry.md#retained-page-tables) |
 | `geometry_feedback` | gpu_geometry | [Use GPU visibility to prioritize missing pages](gpu_geometry.md) |
 | `geometry_traversal` | geometry_feedback | [Search the full page hierarchy on the GPU](gpu_geometry.md#gpu-traversal-of-the-full-hierarchy) |
 | `visibility_buffer` | gpu_geometry | [Resolve the material of the visible triangle](visibility_buffer.md) |
@@ -88,6 +90,7 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `stream_budget` | renderer | [Shared memory, work and transfer limits for streaming caches](stream_budget.md) |
 | `profiling` | renderer | [Bounded browser frame records and game-specific limits](budgets.md) for time and streaming residency |
 | `jobs` | — | [Priority jobs and cancellation](jobs.md) for native threads, cooperative tasks and streamed data in web workers |
+| `delivery` | jobs, renderer | [Prefetch, share, cancel, retry and decode streamed pages](delivery.md) |
 | `checkpoint` | gameplay, partition | [Versioned game saves](checkpoint.md) with physics, user data and unloaded region edits |
 | `multiplayer` | — | [Authoritative simulation and prediction](multiplayer.md) with a [Wasm client and server](multiplayer-web.md) |
 | `navigation` | — | [A* routing, waypoint following and disc contact prediction](navigation.md) with a headless Wasm SDK |
@@ -121,7 +124,10 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `landscapes` | surfaces | Painted terrain layers, image-based lighting and sky |
 | `canopy` | landscapes | [Leaf transmission, cutout coverage and wind](air_and_foliage.md#imported-plants) |
 | `ocean` | water | Wave displacement, foam and shallow-water attenuation |
+| `swell` | ocean | [Gerstner waves with matching CPU and shader sampling](swell.md) |
+| `buoyancy` | swell | [Float a boat on the sampled surface and generate a wake](buoyancy.md) |
 | `texture_stream` | none | [Tiled RGBA8 cooking and bounded residency](texture_stream.md). Add `renderer` for UV demand, GPU page tables and page uploads. |
+| `material_tiles` | texture_stream | [Stream colour, normal, mask and emission together](texture_stream.md#synchronized-material-tiles) |
 | `finishes` | renderer | Procedural plaster, limestone, patina and sandstone using [negative texture layers](actors.md) |
 | `skies` | renderer | Two photographic skies |
 | `water` | renderer | Lake, planar reflection and ripples |

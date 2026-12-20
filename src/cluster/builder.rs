@@ -186,6 +186,30 @@ fn validate(mesh: &Mesh, maximum: usize) -> Result<(), Error> {
     Ok(())
 }
 
+/// Explicit import cleanup for static meshes with zero-area faces.
+/// Keeps original vertices, attributes, winding and the order of retained
+/// triangles. Reject malformed or entirely collapsed input without edits.
+/// No area threshold is applied to small triangles. The bounded builder
+/// can still reject a surviving face whose normal is unstable in f32.
+pub fn remove_collapsed_faces(mesh: &mut Mesh) -> Result<usize, Error> {
+    validate(mesh, MAX_TRIANGLES)?;
+    let mut kept = Vec::with_capacity(mesh.indices.len());
+    for tri in mesh.indices.as_chunks::<3>().0 {
+        let [a, b, c] = tri.map(|i| mesh.verts[i as usize].p);
+        if !bounded::collapsed(a, b, c) {
+            kept.extend_from_slice(tri);
+        }
+    }
+    if kept.is_empty() {
+        return Err(Error("mesh has no nondegenerate faces"));
+    }
+    let removed = (mesh.indices.len() - kept.len()) / 3;
+    if removed > 0 {
+        mesh.indices = kept;
+    }
+    Ok(removed)
+}
+
 fn make(
     mesh: &Mesh,
     opts: BuildOptions,

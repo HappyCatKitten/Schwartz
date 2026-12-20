@@ -25,7 +25,7 @@ mod strips;
 mod traversal;
 pub use builder::{
     build, build_compact, build_graph, build_graph_bounded, build_graph_compact,
-    build_graph_with_proxy, build_with, triplanar, BuildOptions,
+    build_graph_with_proxy, build_with, remove_collapsed_faces, triplanar, BuildOptions,
 };
 pub use codec::repack_pages;
 pub use traversal::{Cut, View};

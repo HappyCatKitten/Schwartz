@@ -177,6 +177,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut output = None;
     let mut proxy = None;
     let mut smooth = false;
+    let mut drop_collapsed = false;
     let mut compact = false;
     let mut audit = None;
     while let Some(key) = args.next() {
@@ -185,6 +186,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "--leaf" => cfg.leaf_triangles = args.next().ok_or("Expected --leaf count")?.parse()?,
             "--no-weld" => cfg.weld = false,
             "--weld" => smooth = true,
+            "--drop-collapsed" => drop_collapsed = true,
             "--compact" => compact = true,
             "--graph" => graph = true,
             "--bounded" => {
@@ -207,7 +209,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "--out" => output = Some(args.next().ok_or("Expected --out output.scmesh")?),
             "--help" | "-h" => {
                 println!("cluster_bench --zoom|--zoom-proxy archive.scmesh [--reference]");
-                println!("cluster_bench [--grid cells | --model input.glb|obj|scw|scmesh [--mesh slot]] [--leaf count] [--weld | --no-weld] [--compact] [--graph | --bounded] [--pages count] [--triangles count] [--error-px value] [--motion] [--audit | --audit-all] [--out file.scmesh] [--proxy root.scw | root.obj]");
+                println!("cluster_bench [--grid cells | --model input.glb|obj|scw|scmesh [--mesh slot]] [--leaf count] [--drop-collapsed] [--weld | --no-weld] [--compact] [--graph | --bounded] [--pages count] [--triangles count] [--error-px value] [--motion] [--audit | --audit-all] [--out file.scmesh] [--proxy root.scw | root.obj]");
                 return Ok(());
             }
             _ => return Err(format!("Unknown option {key}").into()),
@@ -223,13 +225,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     {
         return Err("Expected positive budgets and a finite nonnegative error target".into());
     }
-    let source = if let Some(path) = input.as_deref() {
+    let mut source = if let Some(path) = input.as_deref() {
         input_mesh(path, slot)?
     } else if slot.is_some() {
         return Err("--mesh needs a .scw level".into());
     } else {
         grid(n)
     };
+    if drop_collapsed {
+        let removed = schwartz::cluster::remove_collapsed_faces(&mut source)?;
+        println!("Removed {removed} collapsed triangles from the import copy");
+    }
     let source = if smooth {
         if !cfg.weld {
             return Err("Select only one welding mode".into());

@@ -28,6 +28,7 @@ The `.scw` proxy has one noncolliding custom actor with an identity transform an
 | `--leaf 768` | Set the maximum triangles per leaf. Valid values are 32 through 4,096. Larger leaves lower the page count and increase the cost of each fetch. |
 | Default weld | Combine only vertices with identical position, normal, UV coordinates, tint and style. |
 | `--no-weld` | Preserve separate source vertex identities even when attributes match. |
+| `--drop-collapsed` | Remove exactly collapsed triangles before building. Leaves UVs, other vertex data and narrow nonzero faces intact. See [the four-model comparison](reuse.md). |
 | `--weld` | For triplanar or untextured scans. Merge coincident positions with equal tint and style, discard UVs and recompute smooth area-weighted normals. This intentionally removes hard shading seams. |
 | `--compact` | Quantize positions on one mesh-wide lattice and encode normals in 22 bits. Pack triangle strips when smaller. Omit for lossless vertex attributes. |
 | `--graph` | Weight triangle connectivity when choosing page boundaries. Coarsen aligned edges on both sides of an internal UV, normal or material seam together. |

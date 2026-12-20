@@ -88,7 +88,8 @@ def check_plans(path):
                            "taa terrain textures volumetrics water wildlife worlds").split())
     equal(plan([], {"showcase"})["modules"], sorted(expected), "Showcase")
     for feature, dependencies in {"virtual_geometry": {"clusters"}, "radiance": set(),
-                                  "delivery": {"jobs"},
+                                  "delivery": {"jobs"}, "stream_budget": set(),
+                                  "material_tiles": {"texture_stream"},
                                   "geometry_views": {"virtual_geometry", "clusters"},
                                   "reflection_maps": {"reflections"}, "transmission": set(), "exposure": set(),
                                   "surface_cache": {"radiance", "indirect"},

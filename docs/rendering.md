@@ -29,6 +29,8 @@ The Lower Sector capture stores a [second projection](layered_cards.md) in 15,00
 
 ## Virtualized geometry
 
+[Bringing another model into Schwartz](reuse.md) explains what the renderer can reuse, which assets to cook and how to measure the trade-offs with your own camera.
+
 [Epic’s Nanite overview](https://dev.epicgames.com/documentation/en-us/unreal-engine/nanite-virtualized-geometry-in-unreal-engine) describes hierarchical groups of triangles, view-dependent selection and data streaming.
 
 Schwartz builds its own [mesh archives](virtual_geometry.md). Coarse geometry remains visible while finer pages arrive. The WebGPU path can test visibility and projected error, reject occluded detail using hierarchical depth, walk a catalog and return a bounded request list. The host still schedules downloads and maintains the cache. [Visibility-buffer shading](visibility_buffer.md) identifies the visible triangle before computing its material. The [hybrid rasterizer](microtriangles.md) also experiments with GPU compute for tiny triangles. It was slower than hardware rasterization in the measured cases and remains optional.

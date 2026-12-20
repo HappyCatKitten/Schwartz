@@ -33,6 +33,14 @@ pub(super) fn up(value: f64) -> f32 {
     }
 }
 
+// Test all three origins. This avoids treating a narrow sliver as collinear
+// when two deltas measured from a distant endpoint round to the same value.
+pub(super) fn collapsed(a: V3, b: V3, c: V3) -> bool {
+    cross(delta(b, a), delta(c, a)) == [0.; 3]
+        && cross(delta(c, b), delta(a, b)) == [0.; 3]
+        && cross(delta(a, c), delta(b, c)) == [0.; 3]
+}
+
 // A paired material boundary may lose a vertex only on its original
 // straight segment. A corner or a chart endpoint stays in the coarse mesh.
 pub(super) fn straight(p: V3, a: V3, b: V3) -> bool {

@@ -157,4 +157,38 @@ fn bounded_cook_rejects_degenerate_input_without_changing_legacy_mode() {
     m.indices[1] = m.indices[0];
     assert!(build_graph_bounded(&m, cfg(), false).is_err());
     assert!(build_graph(&m, cfg()).is_ok());
+    assert_eq!(remove_collapsed_faces(&mut m), Ok(1));
+    assert!(build_graph_bounded(&m, cfg(), false).is_ok());
+}
+
+#[test]
+fn import_cleanup_preserves_thin_faces_and_uv_seams() {
+    let mut m = Mesh::default();
+    for (i, p) in [ZERO, X, X * 2., X + Y * 1e-10, ZERO, Y]
+        .into_iter()
+        .enumerate()
+    {
+        m.vertex(p, Z, [i as f32, 0.], BASE);
+    }
+    let original = m.verts.clone();
+    m.indices = vec![0, 1, 2, 0, 1, 3, 0, 4, 5, 4, 1, 5, 5, 5, 2];
+    assert_eq!(remove_collapsed_faces(&mut m), Ok(3));
+    assert_eq!(m.verts, original);
+    assert_eq!(m.indices, [0, 1, 3, 4, 1, 5]);
+    assert_eq!(remove_collapsed_faces(&mut m), Ok(0));
+    assert!(!bounded::collapsed(X, ZERO, Y * 1e-27));
+}
+
+#[test]
+fn import_cleanup_rejects_bad_inputs_atomically() {
+    let mut m = grid(2);
+    for ids in [
+        vec![1, 1, 3],
+        vec![0, 0, 1, 2, 3],
+        vec![3, 4, 5, 1, 2, u32::MAX],
+    ] {
+        m.indices = ids.clone();
+        assert!(remove_collapsed_faces(&mut m).is_err());
+        assert_eq!(m.indices, ids);
+    }
 }

@@ -1,0 +1,405 @@
+{
+  "sdkSha256": "387a7c3992f167d4511f759da3a33a8066a430ae46c8fadd40e66ca2e0b723cc",
+  "sdkBytes": 452878,
+  "width": 768,
+  "height": 432,
+  "models": [
+    {
+      "name": "PowerCar",
+      "archiveSha256": "ba3cda36c421394275f53a0db184dcef7cab5851c9b5d3e74c67d1ffd35d0713",
+      "levelSha256": "33e0d6f9219f1a9c8cadb347dc3f703b8bff906785d5353b30cc54a6dff43176",
+      "webgpu": {
+        "device": "WebGPU amd rdna-2",
+        "camera": [
+          4.516237735748291,
+          3.937016487121582,
+          8.791784286499023,
+          -0.4795192778110504,
+          -0.24349172413349152,
+          48
+        ],
+        "source": 11578,
+        "root": 6288,
+        "initialBytes": 247205,
+        "pages": 31,
+        "resident": 31,
+        "meshGpuBytes": 2435184,
+        "received": 1405455,
+        "archiveBytes": 1405455,
+        "runs": [
+          {
+            "retained": false,
+            "triangles": [
+              11578,
+              11578,
+              11578,
+              11578,
+              11578,
+              11578,
+              11578,
+              11578
+            ],
+            "uploadBytes": 16128,
+            "hits": 0,
+            "pixelDifferences": 0
+          },
+          {
+            "retained": true,
+            "triangles": [
+              11578,
+              11578,
+              11578,
+              11578,
+              11578,
+              11578,
+              11578,
+              11578
+            ],
+            "uploadBytes": 2144,
+            "hits": 7,
+            "pixelDifferences": 0
+          }
+        ],
+        "rootImageRgbaSha256": "0e1d26df556d66d142b9037ef046abe6da5bdfe5fb6b6feb24af32855b55a38d",
+        "detailImageRgbaSha256": "7373618444bad6995af1deabb618b1e827ae397ec5cfd870b781bd0a90aa13bd"
+      },
+      "webgl2": {
+        "device": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+        "camera": [
+          4.516237735748291,
+          3.937016487121582,
+          8.791784286499023,
+          -0.4795192778110504,
+          -0.24349172413349152,
+          48
+        ],
+        "source": 11578,
+        "root": 6288,
+        "initialBytes": 247205,
+        "pages": 31,
+        "resident": 31,
+        "meshGpuBytes": 2435184,
+        "received": 1405455,
+        "archiveBytes": 1405455,
+        "runs": [
+          {
+            "retained": false,
+            "triangles": [
+              11578,
+              11578,
+              11578,
+              11578,
+              11578,
+              11578,
+              11578,
+              11578
+            ],
+            "uploadBytes": 0,
+            "hits": 0,
+            "pixelDifferences": 0
+          }
+        ],
+        "rootImageRgbaSha256": "d7682d1297c1d75929f7203d4e608b5f584e06fc9286fe29acb0b221ae9f35c4",
+        "detailImageRgbaSha256": "8744fcf2c841a282f341dda33ee00c2cae212b497673d149e961e4ed5ab2c0de"
+      }
+    },
+    {
+      "name": "Bottington",
+      "archiveSha256": "ba809047b4f326d749961978ed81ae1d18d2b342a3cfc678375800974c1348f8",
+      "levelSha256": "da62328185765b31c8d10db0acb6db12a5d05a510cc2a5182fbd311b04b36dff",
+      "webgpu": {
+        "device": "WebGPU amd rdna-2",
+        "camera": [
+          2.824467658996582,
+          3.02056884765625,
+          5.431669235229492,
+          -0.479519248008728,
+          -0.24349169433116913,
+          48
+        ],
+        "source": 5674,
+        "root": 3466,
+        "initialBytes": 126717,
+        "pages": 15,
+        "resident": 15,
+        "meshGpuBytes": 1095408,
+        "received": 577837,
+        "archiveBytes": 577837,
+        "runs": [
+          {
+            "retained": false,
+            "triangles": [
+              5674,
+              5674,
+              5674,
+              5674,
+              5674,
+              5674,
+              5674,
+              5674
+            ],
+            "uploadBytes": 7936,
+            "hits": 0,
+            "pixelDifferences": 0
+          },
+          {
+            "retained": true,
+            "triangles": [
+              5674,
+              5674,
+              5674,
+              5674,
+              5674,
+              5674,
+              5674,
+              5674
+            ],
+            "uploadBytes": 1120,
+            "hits": 7,
+            "pixelDifferences": 0
+          }
+        ],
+        "rootImageRgbaSha256": "5b7cb80e33cfa3a2d3cda3f050bfd63bc969602593f2079bf0456e143c154f22",
+        "detailImageRgbaSha256": "590a9c1978699a6381a53b1895e24abf7451f9de6e87ca788cc67c86821ae25e"
+      },
+      "webgl2": {
+        "device": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+        "camera": [
+          2.824467658996582,
+          3.02056884765625,
+          5.431669235229492,
+          -0.479519248008728,
+          -0.24349169433116913,
+          48
+        ],
+        "source": 5674,
+        "root": 3466,
+        "initialBytes": 126717,
+        "pages": 15,
+        "resident": 15,
+        "meshGpuBytes": 1095408,
+        "received": 577837,
+        "archiveBytes": 577837,
+        "runs": [
+          {
+            "retained": false,
+            "triangles": [
+              5674,
+              5674,
+              5674,
+              5674,
+              5674,
+              5674,
+              5674,
+              5674
+            ],
+            "uploadBytes": 0,
+            "hits": 0,
+            "pixelDifferences": 0
+          }
+        ],
+        "rootImageRgbaSha256": "be3fca5d26eedd01bcd36a63e58f925b0b5624dee82770a4f6422fe68d5a6183",
+        "detailImageRgbaSha256": "bae0a172af9c53be385b130fbb1620ba8de636d739361ddf08367846dfa969be"
+      }
+    },
+    {
+      "name": "SM_Boat",
+      "archiveSha256": "0b41508723567da3b23d8804a2e4dce0db7b8300dda5fc96d22abfec2d6d3c23",
+      "levelSha256": "50ac71ec546cd09cf2c30d20f3aff5ec765009a439aedf749d874e5356083ddc",
+      "webgpu": {
+        "device": "WebGPU amd rdna-2",
+        "camera": [
+          13.031712532043457,
+          11.88111686706543,
+          24.485618591308594,
+          -0.4795192778110504,
+          -0.24349170923233032,
+          48
+        ],
+        "source": 3104,
+        "root": 2554,
+        "initialBytes": 117389,
+        "pages": 9,
+        "resident": 9,
+        "meshGpuBytes": 781104,
+        "received": 422174,
+        "archiveBytes": 422174,
+        "runs": [
+          {
+            "retained": false,
+            "triangles": [
+              3104,
+              3104,
+              3104,
+              3104,
+              3104,
+              3104,
+              3104,
+              3104
+            ],
+            "uploadBytes": 4864,
+            "hits": 0,
+            "pixelDifferences": 0
+          },
+          {
+            "retained": true,
+            "triangles": [
+              3104,
+              3104,
+              3104,
+              3104,
+              3104,
+              3104,
+              3104,
+              3104
+            ],
+            "uploadBytes": 736,
+            "hits": 7,
+            "pixelDifferences": 0
+          }
+        ],
+        "rootImageRgbaSha256": "c02533ca3630391e6506ac25efc8a7735706459f4eccefd29dc449a9fc84df9e",
+        "detailImageRgbaSha256": "4a9068199d8fa643ea8a1fd30b2f136f31affa9c48a25ec63de030a7a874c96c"
+      },
+      "webgl2": {
+        "device": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+        "camera": [
+          13.031712532043457,
+          11.88111686706543,
+          24.485618591308594,
+          -0.4795192778110504,
+          -0.24349170923233032,
+          48
+        ],
+        "source": 3104,
+        "root": 2554,
+        "initialBytes": 117389,
+        "pages": 9,
+        "resident": 9,
+        "meshGpuBytes": 781104,
+        "received": 422174,
+        "archiveBytes": 422174,
+        "runs": [
+          {
+            "retained": false,
+            "triangles": [
+              3104,
+              3104,
+              3104,
+              3104,
+              3104,
+              3104,
+              3104,
+              3104
+            ],
+            "uploadBytes": 0,
+            "hits": 0,
+            "pixelDifferences": 0
+          }
+        ],
+        "rootImageRgbaSha256": "95440dcf30f2108d09953efd9f05bc000eba88cb4613163359c91ceb936cb6ba",
+        "detailImageRgbaSha256": "1e256beb78e3d5320099ee66fc50cf10eaf26c7e0261f9d2c0b8b13d4168686b"
+      }
+    },
+    {
+      "name": "orbiter",
+      "archiveSha256": "465521e1805927f59b86f927941607de7b1687b016fe0ae0b9894618a90269e3",
+      "levelSha256": "379d210e84cb9ea6957010d5a0afa741323f64b44b9a168db01d48659d00b16d",
+      "webgpu": {
+        "device": "WebGPU amd rdna-2",
+        "camera": [
+          2.6226041316986084,
+          2.9568965435028076,
+          5.136469841003418,
+          -0.479519248008728,
+          -0.2434917390346527,
+          48
+        ],
+        "source": 59232,
+        "root": 46740,
+        "initialBytes": 2624501,
+        "pages": 219,
+        "resident": 219,
+        "meshGpuBytes": 27470184,
+        "received": 21217299,
+        "archiveBytes": 21217299,
+        "runs": [
+          {
+            "retained": false,
+            "triangles": [
+              59232,
+              59232,
+              59232,
+              59232,
+              59232,
+              59232,
+              59232,
+              59232
+            ],
+            "uploadBytes": 112384,
+            "hits": 0,
+            "pixelDifferences": 0
+          },
+          {
+            "retained": true,
+            "triangles": [
+              59232,
+              59232,
+              59232,
+              59232,
+              59232,
+              59232,
+              59232,
+              59232
+            ],
+            "uploadBytes": 14176,
+            "hits": 7,
+            "pixelDifferences": 0
+          }
+        ],
+        "rootImageRgbaSha256": "493ecb3f77c2400fe63539505c1c1b2a70eaa399370fe45ece7c90ef689f2c03",
+        "detailImageRgbaSha256": "d57db08ad656151700cc2a90313303c02761b6cc19252ca14726a20521a2c501"
+      },
+      "webgl2": {
+        "device": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+        "camera": [
+          2.6226041316986084,
+          2.9568965435028076,
+          5.136469841003418,
+          -0.479519248008728,
+          -0.2434917390346527,
+          48
+        ],
+        "source": 59232,
+        "root": 46740,
+        "initialBytes": 2624501,
+        "pages": 219,
+        "resident": 219,
+        "meshGpuBytes": 27470184,
+        "received": 21217299,
+        "archiveBytes": 21217299,
+        "runs": [
+          {
+            "retained": false,
+            "triangles": [
+              59232,
+              59232,
+              59232,
+              59232,
+              59232,
+              59232,
+              59232,
+              59232
+            ],
+            "uploadBytes": 0,
+            "hits": 0,
+            "pixelDifferences": 0
+          }
+        ],
+        "rootImageRgbaSha256": "a9632ec600777187ba3f54da1a9f10a7c48b3ef5f945c30338e87b47ab126d38",
+        "detailImageRgbaSha256": "376ab0a28146952e67310cfdc14865c9bcbf479e9c76b42c2b648d83da025afa"
+      }
+    }
+  ],
+  "browser": "155.0.8059.40"
+}
