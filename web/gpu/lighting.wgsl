@@ -261,6 +261,9 @@ struct Surface {
     alpha2: f32,
     nv: f32,
     foliage: bool,
+// @if surfaces
+    localBake: bool,
+// @end
 }
 fn directLight(m: Surface, light: vec3f) -> vec3f {
     let cosine = dot(m.normal, light);
@@ -326,6 +329,13 @@ fn localLighting(m: Surface, point: vec3f, uv: vec2f, mirror: bool) -> vec3f {
 // @else
         let cutoff = square(saturate(1.0 - square(d2 / radius2)));
 // @end
+// @if surfaces
+        // Only fixtures represented in the local atlas lose live diffuse.
+        var local = m;
+        if m.localBake && light.power.w < 0.5 { local.diffuse = vec3f(0); }
+// @else
+        let local = m;
+// @end
 // @if rect_lights
         if light.cone.w < 0.0 {
             if !prepared {
@@ -333,10 +343,10 @@ fn localLighting(m: Surface, point: vec3f, uv: vec2f, mirror: bool) -> vec3f {
                 prepared = true;
             }
 // @if material_layers
-            result += panelLight(light,delta,receiverPlane,panel,m.diffuse*optical.throughput,
+            result += panelLight(light,delta,receiverPlane,panel,local.diffuse*optical.throughput,
                 layerEnvironment(m.energy.spec),cutoff,pixel);
 // @else
-            result += panelLight(light,delta,receiverPlane,panel,m.diffuse,m.energy.spec,cutoff,pixel);
+            result += panelLight(light,delta,receiverPlane,panel,local.diffuse,m.energy.spec,cutoff,pixel);
 // @end
             continue;
         }
@@ -354,7 +364,7 @@ fn localLighting(m: Surface, point: vec3f, uv: vec2f, mirror: bool) -> vec3f {
             gain *= localVisibility(light,delta,receiverPlane);
         }
 // @end
-        result += directLight(m, direction) * light.power.rgb * gain;
+        result += directLight(local, direction) * light.power.rgb * gain;
     }
     return result;
 }
@@ -611,9 +621,9 @@ fn lightScene(s: Screen, mirror: bool) -> vec4f {
     let energy = ggxEnergy(f0, roughness, nv);
     let diffuse = color * (1.0 - metal) * (vec3f(1) - energy.spec);
 // @if surfaces
-    var surface = Surface(n, view, diffuse, f0, energy,
+    let surface = Surface(n, view, diffuse, f0, energy,
                           square(square(max(0.08, roughness))), nv,
-                          abs(properties.a * 255.0 - 1.0) < 0.5);
+                          abs(properties.a * 255.0 - 1.0) < 0.5, baked.a > 0.5);
     var vis = shadowVisibility(point, receiver);
     if baked.a > 0.0 && baked.a < 0.5 { vis = baked.g; }
 // @if weather
@@ -631,8 +641,6 @@ fn lightScene(s: Screen, mirror: bool) -> vec4f {
         gains,
 // @end
     );
-    // The full night atlas already contains local diffuse lighting.
-    if baked.a > 0.5 { surface.diffuse = vec3f(0); }
 // @else
     let surface = Surface(n, view, diffuse, f0, energy,
                           square(square(max(0.08, roughness))), nv,

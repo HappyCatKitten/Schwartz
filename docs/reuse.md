@@ -33,7 +33,7 @@ python3 build.py --compact --modules webgpu,levels,partition,geometry_residency,
 node tests/model_reuse.mjs dist/stream.mjs dist/readbacks dist/orbiter
 ```
 
-Repeat only the cook for each additional asset. Pass more unique prefixes after `dist/orbiter` to exercise them in the same process. This diagnostic expects static meshes that fit a 512-page, 64 MiB pool with at most 1,048,576 visible triangles. It checks convergence, range reads and active GPU traversal, then writes RGBA hashes and lossless root and detail frames. The test needs Node, Playwright, FFmpeg and a Chromium browser with hardware WebGPU and WebGL 2. Set `CHROME_BIN` and `SCHWARTZ_PLAYWRIGHT` to override the executable and Playwright entry point.
+Repeat only the cook for each additional asset. Pass more unique prefixes after `dist/orbiter` to exercise them in the same process. This diagnostic expects static meshes that fit a 512-page, 64 MiB pool with at most 1,048,576 visible triangles. It checks convergence, range reads and active GPU traversal, then writes RGBA hashes and lossless root and detail frames. The test needs Node 22.2 or newer, Playwright and a Chromium browser with hardware WebGPU and WebGL 2. Set `CHROME_BIN` and `SCHWARTZ_PLAYWRIGHT` to override the executable and Playwright entry point.
 
 ## Leave out unused features
 

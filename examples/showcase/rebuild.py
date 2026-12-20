@@ -312,7 +312,7 @@ def rebuild(args):
             if args.graph:
                 modules += ",geometry_traversal,geometry_residency,render_graph"
             if args.scene == "lower":
-                modules += ",hierarchical_reflections,render_graph,transport_links"
+                modules += ",hierarchical_reflections,render_graph,transport_links,tiled_lights"
         run(python, ROOT / "build.py", "--level", cooked / "stage.scw", "--compact",
             "--modules", modules, "--sdk-only", "--sdk", cooked / "sdk.mjs",
             "--report", cooked / "build.json")

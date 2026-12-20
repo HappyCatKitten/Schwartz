@@ -1053,5 +1053,31 @@
         "note": "We measured one edge at seven different gaps under a 1.06 m panel. The mean error improved on both backends. At the smallest gap, the old filter was closer. Widths interpolate between samples 7.66 mm apart."
       }
     ]
+  },
+  {
+    "id": 46,
+    "title": "Light the truck after baking",
+    "scene": "Lower Sector",
+    "caption": "A new work lamp used to appear in the glossy paint and road reflections without lighting the paint underneath. Each lamp can now tell the renderer whether its diffuse light is already in the bake.",
+    "views": [
+      {
+        "key": "cyan",
+        "title": "Cyan work lamp",
+        "captureWidth": 960,
+        "note": "Changing only the bake flag affected 45,078 WebGPU pixels by at least eight RGB codes. The glossy highlight was already present on the left. The broad green patch on top is new."
+      },
+      {
+        "key": "amber",
+        "title": "Amber work lamp",
+        "captureWidth": 960,
+        "note": "The amber light reaches the grille and upper yellow housing. Both sides use the same source position, power and camera. Exactly 24,953 pixels differ by eight codes or more."
+      },
+      {
+        "key": "move-cyan",
+        "title": "Move three metres",
+        "captureWidth": 960,
+        "note": "Putting the lamp back restores the original lit frame. Switching it off also restores the original dark frame. We checked RGB at all 518,400 positions on WebGPU and WebGL 2."
+      }
+    ]
   }
 ]

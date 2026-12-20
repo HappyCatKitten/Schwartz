@@ -8,6 +8,21 @@ The default renderer ranks local lights by power, range and camera distance. Onl
 
 With the optional `spotlights` feature, add `scene::SPOT_LIGHT` (256) to a `POINT` actor. The cone faces local −Z. Set `size.x` to the outer half angle in degrees (1–89) and `range` to its reach in metres. The cone softens towards its edge on solid surfaces and on rain, and mist integrates three samples of this falloff. The default point lights remain omnidirectional. Each light adds a four-float direction and cutoff to the frame uniforms in this build. The feature adds no shadow maps, so light can leak through an occluder.
 
+## Lights added after a bake
+
+An imported surface with a complete local irradiance map already includes diffuse light from its original fixtures. Those lights continue to supply highlights. For a moving or newly spawned light absent from the bake, set `scene::UNBAKED_LIGHT` (2048) on its `POINT` actor to restore its live diffuse term on these receivers. Point, spot and rectangular lights all support the flag.
+
+```js
+const light = engine.createActor(15, [0, 3, 0])
+light[2] |= 2048
+light[17] = 12
+light[27] = 6
+engine.addActor(light)
+engine.updateActors()
+```
+
+The flag uses the spare fourth component of each light’s power. It leaves highlights, shadow selection, indirect estimates and receivers without a local bake unchanged. Keep it clear on lights already included in the atlas. Moving one of those lights still requires removing the old illumination from the bake. Run `node tests/unbaked_lights.mjs` with Playwright for a mixed-fixture test on WebGPU and WebGL 2. Add `--hardware` for a native adapter or `--point-only` for a build without directional emitters.
+
 ## Rectangular emitters
 
 Select `rect_lights` for one-sided light panels with contact-hardening shadows in WebGL 2, WebGPU and desktop OpenGL. [Compare the light on the cargo bot](https://happycatkitten.github.io/Schwartz/#upgrades/3). In [daylight](https://happycatkitten.github.io/Schwartz/#run/lower-sector/full/2/day), press **R** to compare the nine original panels with the spotlight fallback or turn off just their shadows. The night tour keeps its baked diffuse light and uses live highlights on those surfaces.

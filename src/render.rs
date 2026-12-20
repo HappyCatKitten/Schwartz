@@ -489,6 +489,11 @@ fn collect_lights<'a>(
         if skip && !collect {
             continue;
         }
+        // A baked fixture still contributes live specular, atmosphere and GI.
+        // Set the spare component before either light list takes its copy.
+        let unbaked = cfg!(feature = "surfaces")
+            && a.kind == POINT
+            && a.flags & crate::scene::UNBAKED_LIGHT != 0;
         #[cfg_attr(not(feature = "rect_lights"), allow(unused_mut))]
         let mut light = Light {
             pos_radius: pos.with(range),
@@ -499,7 +504,7 @@ fn collect_lights<'a>(
             } else {
                 [0.; 4]
             },
-            power: ((color * color) * (energy * pulse)).with(0.),
+            power: ((color * color) * (energy * pulse)).with(f32::from(unbaked)),
             #[cfg(feature = "rect_lights")]
             rect_u: [0.; 4],
             #[cfg(feature = "rect_lights")]
@@ -1179,9 +1184,10 @@ impl Renderer {
         #[cfg(all(feature = "local_shadows", feature = "tiled_lights"))]
         {
             // Different streamed cells may assign the same local actor ID.
-            self.rect.scopes = self.grid.ranked.map(|i| {
-                self.grid.sources.get(i).map_or(0, |source| source.scope)
-            });
+            self.rect.scopes = self
+                .grid
+                .ranked
+                .map(|i| self.grid.sources.get(i).map_or(0, |source| source.scope));
         }
         #[cfg(feature = "rect_lights")]
         let panels = self.rect.prepare(
@@ -1409,6 +1415,27 @@ pub fn need_scatter(before: &Settings, after: &Settings) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn unbaked_points_keep_their_energy_and_flag_after_sorting() {
+        use crate::scene::{SPOT_LIGHT, UNBAKED_LIGHT};
+        let mut f = Frame::default();
+        let mut moving = Actor::new(POINT, X);
+        moving.id = 1;
+        moving.flags = SPOT_LIGHT | UNBAKED_LIGHT;
+        moving.mat.glow = 12.;
+        let mut fixed = moving;
+        fixed.flags = SPOT_LIGHT;
+        fixed.pos = -Z;
+        fixed.mat.glow = 6.;
+        let encoded = Actor::decode(&moving.encode()).unwrap();
+        assert_eq!(encoded.flags, moving.flags);
+        local_lights(&mut f, &[encoded, fixed], &[], &[], 0., std::iter::empty());
+        assert_eq!(f.options[2], 2.);
+        let [a, b] = [f.lights[0], f.lights[1]];
+        assert_eq!(a.power[3], 0.);
+        assert_eq!(b.power[3], f32::from(cfg!(feature = "surfaces")));
+        assert_eq!(V3::from(&b.power), V3::from(&a.power) * 2.);
+    }
     #[test]
     fn glass_ior_is_never_an_emitter() {
         let mut f = Frame::default();

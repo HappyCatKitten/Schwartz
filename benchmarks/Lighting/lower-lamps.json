@@ -1,0 +1,472 @@
+{
+  "width": 960,
+  "height": 540,
+  "pageSha256": "5ac017cce3d030f56ca8952c5303dad00da0958b416862916f4e2a0a320af979",
+  "tests": {
+    "webgpu-amber": {
+      "device": "WebGPU amd rdna-2",
+      "camera": [
+        -13.123433481249998,
+        0.5172161249999996,
+        -16.371982868750003,
+        2.8322237726515715,
+        0.17380355059528635,
+        49.11268902636275
+      ],
+      "xyz": [
+        -9.75,
+        1.3,
+        -7.95
+      ],
+      "actors": 1380,
+      "tile": {
+        "supported": true,
+        "enabled": true,
+        "active": true,
+        "reason": null,
+        "sources": 33,
+        "assignments": 1513,
+        "peak": 21,
+        "overflowTiles": 0,
+        "indexWords": 1513,
+        "profiles": 0,
+        "profileSamples": 0,
+        "uploadBytes": 13904,
+        "capacityBytes": 16384
+      },
+      "brightening": {
+        "mae": 0.8569135802469136,
+        "pixels": 112263,
+        "large": 24953,
+        "max": 146
+      },
+      "motion": {
+        "mae": 8.454615483539095,
+        "pixels": 206860,
+        "large": 105692,
+        "max": 232
+      },
+      "lampReturn": {
+        "mae": 0,
+        "pixels": 0,
+        "large": 0,
+        "max": 0
+      },
+      "offReturn": {
+        "mae": 0,
+        "pixels": 0,
+        "large": 0,
+        "max": 0
+      },
+      "images": {
+        "webgpu-amber-before.png": "5b8679a00b190aee43064c2727327b56fdb9b3177af79528e7f5abab517e0bca",
+        "webgpu-amber-after.png": "d1234c114d08634ea11f9fb1adfd50e3cc13bf428a3a1fe020fec6c763046e3f",
+        "webgpu-amber-moved.png": "874d802ef7477f6c9edc4c9c13dd9dd3ab9b94a7fd030eb996f8953cbea7163a",
+        "webgpu-amber-off.png": "17f89226b42c6ada895e7f450fe3f7dccd94856b61ee6989770bde621e26157c"
+      }
+    },
+    "webgpu-cyan": {
+      "device": "WebGPU amd rdna-2",
+      "camera": [
+        -14.48202886875,
+        0.9268428749999998,
+        -14.412601581250001,
+        2.7897243223580177,
+        0.15129708809043943,
+        45.21685367177873
+      ],
+      "xyz": [
+        -9.75,
+        1.3,
+        -7.95
+      ],
+      "actors": 1380,
+      "tile": {
+        "supported": true,
+        "enabled": true,
+        "active": true,
+        "reason": null,
+        "sources": 33,
+        "assignments": 1656,
+        "peak": 19,
+        "overflowTiles": 0,
+        "indexWords": 1656,
+        "profiles": 0,
+        "profileSamples": 0,
+        "uploadBytes": 14464,
+        "capacityBytes": 16384
+      },
+      "brightening": {
+        "mae": 1.8406520061728395,
+        "pixels": 132068,
+        "large": 45078,
+        "max": 141
+      },
+      "motion": {
+        "mae": 11.813303755144032,
+        "pixels": 223864,
+        "large": 131465,
+        "max": 228
+      },
+      "lampReturn": {
+        "mae": 0,
+        "pixels": 0,
+        "large": 0,
+        "max": 0
+      },
+      "offReturn": {
+        "mae": 0,
+        "pixels": 0,
+        "large": 0,
+        "max": 0
+      },
+      "images": {
+        "webgpu-cyan-before.png": "fafc5ec7c7bfe2b02ff02c93a12534580218247fdf74b7e954f0d44c740ece8d",
+        "webgpu-cyan-after.png": "980072823029e9642ae61a4624342ba75712e0293df2fdbce0327d1932ad1f69",
+        "webgpu-cyan-moved.png": "681b27de53f0c50a691ce8cf2fbaf2e5573c079cbfcf7b4e4015170abf713549",
+        "webgpu-cyan-off.png": "a0fbcfa4fc46728741f37aa702efea4c720f88e9f699c56919623b8338b5b2d0"
+      }
+    },
+    "webgl2-amber": {
+      "device": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+      "camera": [
+        -13.123433481249998,
+        0.5172161249999996,
+        -16.371982868750003,
+        2.8322237726515715,
+        0.17380355059528635,
+        49.11268902636275
+      ],
+      "xyz": [
+        -9.75,
+        1.3,
+        -7.95
+      ],
+      "actors": 1380,
+      "tile": {
+        "supported": false,
+        "enabled": false,
+        "active": false,
+        "reason": "WebGPU required"
+      },
+      "brightening": {
+        "mae": 0.8566943158436214,
+        "pixels": 112229,
+        "large": 24912,
+        "max": 146
+      },
+      "motion": {
+        "mae": 8.454361496913581,
+        "pixels": 206732,
+        "large": 105752,
+        "max": 232
+      },
+      "lampReturn": {
+        "mae": 0,
+        "pixels": 0,
+        "large": 0,
+        "max": 0
+      },
+      "offReturn": {
+        "mae": 0,
+        "pixels": 0,
+        "large": 0,
+        "max": 0
+      },
+      "images": {
+        "webgl2-amber-before.png": "dd3c02f756fc214e3e82c4e57084b68359a9fa39f83ba5d3f02a3ed6806c657c",
+        "webgl2-amber-after.png": "9d7def3005c71955bd1a85823bc6d1ffd601d25c06dbd74b9daa0687bd11b245",
+        "webgl2-amber-moved.png": "77d7b758a34d110f3cf23fcc163c9f3f8d9f0d42b6d292b54b500c63828c5da0",
+        "webgl2-amber-off.png": "b62e63b1f33d5852ce240f506f65299898a0fb58d1fc0301dde4d5f3f4789797"
+      }
+    },
+    "webgl2-cyan": {
+      "device": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+      "camera": [
+        -14.48202886875,
+        0.9268428749999998,
+        -14.412601581250001,
+        2.7897243223580177,
+        0.15129708809043943,
+        45.21685367177873
+      ],
+      "xyz": [
+        -9.75,
+        1.3,
+        -7.95
+      ],
+      "actors": 1380,
+      "tile": {
+        "supported": false,
+        "enabled": false,
+        "active": false,
+        "reason": "WebGPU required"
+      },
+      "brightening": {
+        "mae": 1.8417091049382717,
+        "pixels": 132166,
+        "large": 45087,
+        "max": 140
+      },
+      "motion": {
+        "mae": 11.817833719135802,
+        "pixels": 223911,
+        "large": 131494,
+        "max": 228
+      },
+      "lampReturn": {
+        "mae": 0,
+        "pixels": 0,
+        "large": 0,
+        "max": 0
+      },
+      "offReturn": {
+        "mae": 0,
+        "pixels": 0,
+        "large": 0,
+        "max": 0
+      },
+      "images": {
+        "webgl2-cyan-before.png": "287f9ed0b1897aa08d62dd0b26ecfd1298718f15c83bcbe3553fc1e7fbf9365b",
+        "webgl2-cyan-after.png": "db0fccda6ca5c10719009471e45eb62374224590309cb7e852587c6549d91575",
+        "webgl2-cyan-moved.png": "647b82774755885626f34bdff981570147c3336bd01d1568d9dafd05f79ecb6d",
+        "webgl2-cyan-off.png": "c1a37b0d1d35aaf0af9eccd3022c5cb65df515d332c3bfa621f318393efacbe8"
+      }
+    }
+  },
+  "browser": "155.0.8059.40",
+  "indirect": {
+    "webgpu": {
+      "width": 640,
+      "height": 360,
+      "steps": [
+        {
+          "x": -8.7,
+          "enabled": false,
+          "power": 0,
+          "added": true,
+          "maxDepth": -0.3368022219105047,
+          "active": 0,
+          "occupied": 0,
+          "bytes": 0
+        },
+        {
+          "x": -8.7,
+          "enabled": false,
+          "power": 240,
+          "added": true,
+          "maxDepth": -0.3368022219105047,
+          "active": 0,
+          "occupied": 0,
+          "bytes": 0
+        },
+        {
+          "x": -8.7,
+          "enabled": true,
+          "power": 0,
+          "added": true,
+          "maxDepth": -0.3368022219105047,
+          "active": 5166,
+          "occupied": 13407,
+          "bytes": 387072
+        },
+        {
+          "x": -8.7,
+          "enabled": true,
+          "power": 240,
+          "added": false,
+          "maxDepth": -0.3368022219105047,
+          "active": 5166,
+          "occupied": 13407,
+          "bytes": 387072
+        },
+        {
+          "x": -8.7,
+          "enabled": true,
+          "power": 240,
+          "added": true,
+          "maxDepth": -0.3368022219105047,
+          "active": 5166,
+          "occupied": 13407,
+          "bytes": 387072
+        },
+        {
+          "x": -5.3,
+          "enabled": true,
+          "power": 240,
+          "added": true,
+          "maxDepth": -0.3368022219105047,
+          "active": 5166,
+          "occupied": 13407,
+          "bytes": 387072
+        },
+        {
+          "x": -8.7,
+          "enabled": true,
+          "power": 240,
+          "added": true,
+          "maxDepth": -0.3368022219105047,
+          "active": 5166,
+          "occupied": 13407,
+          "bytes": 387072
+        },
+        {
+          "x": -8.7,
+          "enabled": true,
+          "power": 0,
+          "added": true,
+          "maxDepth": -0.3368022219105047,
+          "active": 5166,
+          "occupied": 13407,
+          "bytes": 387072
+        }
+      ],
+      "direct": {
+        "max": 0,
+        "large": 0,
+        "mae": 0
+      },
+      "bounce": {
+        "max": 0.003215789794921875,
+        "large": 660,
+        "mae": 0.00000571105689569204
+      },
+      "flag": {
+        "max": 0,
+        "large": 0,
+        "mae": 0
+      },
+      "motion": {
+        "max": 0.003204345703125,
+        "large": 526,
+        "mae": 0.000005179874219552234
+      },
+      "restored": {
+        "max": 0,
+        "large": 0,
+        "mae": 0
+      },
+      "dark": {
+        "max": 0,
+        "large": 0,
+        "mae": 0
+      }
+    },
+    "webgl2": {
+      "width": 640,
+      "height": 360,
+      "steps": [
+        {
+          "x": -8.7,
+          "enabled": false,
+          "power": 0,
+          "added": true,
+          "maxDepth": -0.3368022219105047,
+          "active": 0,
+          "occupied": 0,
+          "bytes": 0
+        },
+        {
+          "x": -8.7,
+          "enabled": false,
+          "power": 240,
+          "added": true,
+          "maxDepth": -0.3368022219105047,
+          "active": 0,
+          "occupied": 0,
+          "bytes": 0
+        },
+        {
+          "x": -8.7,
+          "enabled": true,
+          "power": 0,
+          "added": true,
+          "maxDepth": -0.3368022219105047,
+          "active": 5166,
+          "occupied": 13407,
+          "bytes": 387072
+        },
+        {
+          "x": -8.7,
+          "enabled": true,
+          "power": 240,
+          "added": false,
+          "maxDepth": -0.3368022219105047,
+          "active": 5166,
+          "occupied": 13407,
+          "bytes": 387072
+        },
+        {
+          "x": -8.7,
+          "enabled": true,
+          "power": 240,
+          "added": true,
+          "maxDepth": -0.3368022219105047,
+          "active": 5166,
+          "occupied": 13407,
+          "bytes": 387072
+        },
+        {
+          "x": -5.3,
+          "enabled": true,
+          "power": 240,
+          "added": true,
+          "maxDepth": -0.3368022219105047,
+          "active": 5166,
+          "occupied": 13407,
+          "bytes": 387072
+        },
+        {
+          "x": -8.7,
+          "enabled": true,
+          "power": 240,
+          "added": true,
+          "maxDepth": -0.3368022219105047,
+          "active": 5166,
+          "occupied": 13407,
+          "bytes": 387072
+        },
+        {
+          "x": -8.7,
+          "enabled": true,
+          "power": 0,
+          "added": true,
+          "maxDepth": -0.3368022219105047,
+          "active": 5166,
+          "occupied": 13407,
+          "bytes": 387072
+        }
+      ],
+      "direct": {
+        "max": 0,
+        "large": 0,
+        "mae": 0
+      },
+      "bounce": {
+        "max": 0.003215789794921875,
+        "large": 660,
+        "mae": 0.000005708635543231611
+      },
+      "flag": {
+        "max": 0,
+        "large": 0,
+        "mae": 0
+      },
+      "motion": {
+        "max": 0.003204345703125,
+        "large": 523,
+        "mae": 0.000005179905263638055
+      },
+      "restored": {
+        "max": 0,
+        "large": 0,
+        "mae": 0
+      },
+      "dark": {
+        "max": 0,
+        "large": 0,
+        "mae": 0
+      }
+    }
+  }
+}

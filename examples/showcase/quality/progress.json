@@ -1,6 +1,6 @@
 {
   "lede": "Two cameras, two real-time renderers. Inspect the first 1080p reference frames and track 65 tests for lighting, geometry, materials and frame delivery.",
-  "latest": "Compare the shadow of a control box under point, spot and panel lights. Open Films for the tunnel drive, or Direct light for all the stills.",
+  "latest": "Turn on the live work lamp beside the truck in Lower Sector. The original lighting and reflections stay in place as the lamp moves.",
   "items": {
     "01.1": {
       "state": "Verified",
@@ -50,8 +50,10 @@
       "pair": "batch"
     },
     "07.4": {
-      "state": "Local",
-      "note": "A change to dynamic lighting on prelit surfaces awaits integration."
+      "state": "Verified",
+      "note": "In the night street, returning either lamp to its starting position or turning it off restored every pixel on both APIs. A separate hidden lamp changed 660 linear HDR pixels through bounce alone. Its direct-light flag changed none of those samples.",
+      "path": "benchmarks/Lighting/README.md",
+      "pair": "cyan"
     },
     "11.1": {
       "state": "Local",
@@ -2191,6 +2193,60 @@
           "unit": " mm"
         }
       ]
+    },
+    {
+      "id": "cyan",
+      "title": "Cyan work lamp",
+      "group": "Direct light",
+      "scene": "Lower Sector · Night Freight",
+      "description": "A new work lamp used to appear in the glossy paint and road reflections without lighting the paint underneath. Each lamp can now tell the renderer whether its diffuse light is already in the bake.",
+      "left": "Assume baked",
+      "right": "Live lamp",
+      "a": "upgrade-46-cyan-before",
+      "b": "upgrade-46-cyan-after",
+      "note": "Changing only the bake flag affected 45,078 WebGPU pixels by at least eight RGB codes. The glossy highlight was already present on the left. The broad green patch on top is new.",
+      "linkLabel": "Run night scene ↗",
+      "run": "https://happycatkitten.github.io/Schwartz/#run/lower-sector/full/1/night",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Lighting/lower-lamps.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Lighting/lamps.mjs",
+      "author": "Test harness ↗",
+      "help": "Compare the tall yellow housing, the bumper and the street. Open the night scene and change Test light in the first shot. The pictures hold the camera fixed with exposure metering and temporal jitter disabled."
+    },
+    {
+      "id": "amber",
+      "title": "Amber work lamp",
+      "group": "Direct light",
+      "scene": "Lower Sector · Night Freight",
+      "description": "A new work lamp used to appear in the glossy paint and road reflections without lighting the paint underneath. Each lamp can now tell the renderer whether its diffuse light is already in the bake.",
+      "left": "Assume baked",
+      "right": "Live lamp",
+      "a": "upgrade-46-amber-before",
+      "b": "upgrade-46-amber-after",
+      "note": "The amber light reaches the grille and upper yellow housing. Both sides use the same source position, power and camera. Exactly 24,953 pixels differ by eight codes or more.",
+      "linkLabel": "Run night scene ↗",
+      "run": "https://happycatkitten.github.io/Schwartz/#run/lower-sector/full/1/night",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Lighting/lower-lamps.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Lighting/lamps.mjs",
+      "author": "Test harness ↗",
+      "help": "Compare the tall yellow housing, the bumper and the street. Open the night scene and change Test light in the first shot. The pictures hold the camera fixed with exposure metering and temporal jitter disabled."
+    },
+    {
+      "id": "move-cyan",
+      "title": "Move three metres",
+      "group": "Direct light",
+      "scene": "Lower Sector · Night Freight",
+      "description": "The new lamp moves three metres in the same scene. Watch the cyan reflection shift to the left as light leaves the truck.",
+      "left": "By the truck",
+      "right": "3 m away",
+      "a": "upgrade-46-move-cyan-before",
+      "b": "upgrade-46-move-cyan-after",
+      "note": "Putting the lamp back restores the original lit frame. Switching it off also restores the original dark frame. We checked RGB at all 518,400 positions on WebGPU and WebGL 2.",
+      "linkLabel": "Run night scene ↗",
+      "run": "https://happycatkitten.github.io/Schwartz/#run/lower-sector/full/1/night",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Lighting/lower-lamps.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Lighting/lamps.mjs",
+      "author": "Test harness ↗",
+      "help": "Compare the tall yellow housing, the bumper and the street. Open the night scene and change Test light in the first shot. The pictures hold the camera fixed with exposure metering and temporal jitter disabled."
     }
   ]
 }

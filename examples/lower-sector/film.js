@@ -47,14 +47,15 @@ function createTour(engine,meta,compact){
         const opaque=new Map((meta.glassFallback||[]).map(row=>[row[0],row]));
         let glass=true,lamp="off";
         function refreshActors(){
-            engine.actors=glass?scene:scene.map(row=>opaque.get(row[0])??row);
+            engine.actors=glass?scene.slice():scene.map(row=>opaque.get(row[0])??row);
+            // The work lamp is a new source. Don't delete a distant fixture
+            // to make room for it. Constrained devices still rank the list.
+            engine.setTiledLights?.(lamp!=="off");
             if(lamp!=="off"){
-                // Reuse the last distant accent to stay within 32 lights.
                 const test=engine.createActor(15,[-9.75,1.3,-7.95]);
-                test[2]=4;
+                test[2]=4|2048; // No shadow. This movable light is absent from the night bake.
                 test.splice(12,3,...(lamp==="amber"?[1,.53,.12]:[.08,.83,1]));
                 test[17]=128;test[27]=8;
-                engine.actors=engine.actors.slice(0,meta.actors+31);
                 engine.addActor(test);
             }
             engine.updateActors();

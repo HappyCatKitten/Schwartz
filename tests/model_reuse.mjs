@@ -1,7 +1,7 @@
 // Use a single asset-free streaming SDK for arbitrary static SCMESH/SCWORLD pairs.
 // node tests/model_reuse.mjs SDK.mjs OUTPUT PREFIX [PREFIX ...]
 import assert from "node:assert/strict";
-import {execFileSync} from "node:child_process";
+import {png} from "./showcase/rgba.mjs";
 import {createHash} from "node:crypto";
 import {mkdirSync,readFileSync,writeFileSync} from "node:fs";
 import {basename,join,resolve} from "node:path";
@@ -133,9 +133,7 @@ try{
             for(const [key,base64] of Object.entries({rootImage,detailImage})){
                 const bytes=Buffer.from(base64,"base64");
                 assert.equal(bytes.length,width*height*4);
-                execFileSync("ffmpeg",["-nostdin","-v","error","-f","rawvideo","-s",width+"x"+height,
-                    "-pix_fmt","rgba","-i","pipe:0","-frames:v","1","-threads","1",
-                    join(out,name+"-"+backend+"-"+key+".png")],{input:bytes});
+                writeFileSync(join(out,name+"-"+backend+"-"+key+".png"),png(bytes,width,height));
                 data[key+"RgbaSha256"]=sha(bytes);
             }
             assert.deepEqual(errors,[]);

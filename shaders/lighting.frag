@@ -315,12 +315,6 @@ void main() {
 // @else
     lit+=ambient*a.a+energy.spec*specEnv*glossyOcclusion(a.a,nv,rough);
 // @end
-    vec3 localDiffuse=diffuse;
-// @if surfaces
-#ifdef SC_SURFACES
-    if(baked.a>.5)localDiffuse=vec3(0.);
-#endif
-// @end
 // @if rect_lights
     // Derivatives must be taken before entering the per-tile light list.
     vec3 receiver=unit(cross(dFdx(p),dFdy(p)));
@@ -340,6 +334,13 @@ void main() {
         float d2=dot(l,l);
         if(d2>=range*range)continue;
         float cutoff=sq(sat(1.-sq(d2/(range*range))));
+        vec3 localDiffuse=diffuse;
+// @if surfaces
+#ifdef SC_SURFACES
+        // Only fixtures represented in the local atlas lose live diffuse.
+        if(baked.a>.5 && lights[i].power.w<.5)localDiffuse=vec3(0.);
+#endif
+// @end
 // @if rect_lights
         if(lights[i].cone.w<0.) {
 // @if material_layers

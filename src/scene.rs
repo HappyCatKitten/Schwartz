@@ -55,6 +55,9 @@ pub const RECT_LIGHT: u32 = 512;
 /// Forward dielectric shell. The material stores tint, roughness, opacity
 /// and relative IOR. Range stores optical thickness in millimetres.
 pub const GLASS: u32 = 1024;
+/// This POINT light is absent from imported local irradiance maps.
+/// Include its live diffuse term even on fully baked surfaces.
+pub const UNBAKED_LIGHT: u32 = 2048;
 pub const GHOST: u32 = 0;
 pub const FIXED: u32 = 1;
 pub const DYNAMIC: u32 = 2;
