@@ -21,8 +21,12 @@ impl Engine {
     /// immediately. A failure leaves the previous texture and tickets live.
     pub fn mount_texture(&mut self, asset: Asset, budget: Budget) -> Result<u32, String> {
         let cache = Cache::with_budget(asset, budget)?;
+        #[cfg(feature = "stream_budget")]
+        self.check_texture_mount(&cache)?;
         let generation = cache.generation();
         self.renderer.tiles.cache = Some(cache);
+        #[cfg(feature = "stream_budget")]
+        self.resize_streams();
         self.renderer.invalidate();
         Ok(generation)
     }
@@ -64,7 +68,7 @@ impl State {
         let slots = self
             .cache
             .as_ref()
-            .map_or(0, |c| c.budget().slots.min(c.catalog().pages));
+            .map_or(0, |c| c.effective_budget().slots.min(c.catalog().pages));
         let size = atlas(slots);
         let moved = size != self.allocated;
         if moved {

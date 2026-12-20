@@ -17,6 +17,8 @@ impl Engine {
             .visibility
             .supports_partition(asset.catalog())?;
         let stream = Stream::with_budget(asset, budget)?;
+        #[cfg(feature = "stream_budget")]
+        self.check_partition_mount(&stream)?;
         let generation = stream.generation();
         self.unmount_partition();
         #[cfg(feature = "gameplay")]
@@ -24,6 +26,8 @@ impl Engine {
             game.sync_partition(&stream);
         }
         self.world = Some(stream);
+        #[cfg(feature = "stream_budget")]
+        self.resize_streams();
         self.renderer.invalidate();
         Ok(generation)
     }

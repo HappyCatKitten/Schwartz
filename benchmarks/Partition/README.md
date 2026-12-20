@@ -6,6 +6,8 @@
 
 The city spans **575 cells** at a 64 m pitch. Its 5,127,208-byte world pack describes 57,629 detail instances and 2,949 proxies. The separate 3,980,956-byte level holds the camera, lighting settings and 56 shared meshes. The browser downloaded **286,372 bytes** of the pack before the first frame and **316,528 bytes** in total to resolve the opening harbor view.
 
+For the separate WebGPU tide clock run, see [shared streaming budgets](../../docs/stream_budget.md) and [the measured report](stream-budget.json).
+
 ## Browser results
 
 | Test | Result |

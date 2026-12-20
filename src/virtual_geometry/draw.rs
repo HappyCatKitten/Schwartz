@@ -265,7 +265,7 @@ impl Cache {
             .triangles
             .saturating_sub(coarse.min(u32::MAX as u64) as u32);
         let room = self.budget.pages.saturating_sub(roots);
-        let spare_bytes = u64::from(self.budget.bytes - self.root_bytes);
+        let spare_bytes = u64::from(self.resident_limit() - self.root_bytes);
         move |t, model| {
             let nodes = &model.catalog.nodes;
             let share = t.weight / weights;
@@ -405,6 +405,16 @@ impl Cache {
             }
             let model = &self.models[&key.0];
             let req = model.request(key.0, key.1);
+            // The shared window is strict, including the first indivisible page.
+            #[cfg(feature = "stream_budget")]
+            if let Some(g) = self.stream {
+                if g.issued >= g.work {
+                    break;
+                }
+                if req.length > g.network.saturating_sub(g.used) {
+                    continue;
+                }
+            }
             // Permit one indivisible page larger than a frame's soft I/O cap.
             if reads > 0 && bytes + req.length > self.budget.transfer_bytes {
                 continue;
@@ -414,7 +424,7 @@ impl Cache {
                     continue;
                 }
                 let page_bytes = size_of_page(&model.catalog.nodes[key.1 as usize]);
-                if self.root_bytes + page_bytes > self.budget.bytes {
+                if self.root_bytes + page_bytes > self.resident_limit() {
                     self.stats.limited += 1;
                     continue;
                 }
@@ -429,6 +439,11 @@ impl Cache {
                     Ok(mesh) => self.upload(key, &mesh),
                     Err(_) => self.fault(key),
                 }
+            }
+            #[cfg(feature = "stream_budget")]
+            if let Some(g) = self.stream.as_mut() {
+                g.used += req.length;
+                g.issued += 1;
             }
             bytes += req.length;
             reads += 1;

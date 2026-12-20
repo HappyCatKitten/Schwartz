@@ -12,7 +12,11 @@ use crate::scene::{Camera, Scene};
 mod checkpoint;
 #[cfg(feature = "partition")]
 mod partition;
+#[cfg(feature = "stream_budget")]
+mod streaming;
 pub struct Engine {
+    #[cfg(feature = "stream_budget")]
+    streaming: crate::stream_budget::Pool,
     #[cfg(feature = "partition")]
     world: Option<crate::partition::Stream>,
     #[cfg(feature = "partition")]
@@ -38,6 +42,8 @@ impl Engine {
         Self {
             scene,
             renderer,
+            #[cfg(feature = "stream_budget")]
+            streaming: Default::default(),
             #[cfg(feature = "partition")]
             world: None,
             #[cfg(feature = "partition")]
@@ -67,7 +73,11 @@ impl Engine {
         if self.partition_uses_mesh(slot) {
             return Err("Mesh slot in use by streamed cells".into());
         }
+        #[cfg(feature = "stream_budget")]
+        self.check_geometry_mount(slot, &asset)?;
         let (generation, _root) = self.renderer.visibility.mount(slot, asset)?;
+        #[cfg(feature = "stream_budget")]
+        self.resize_streams();
         #[cfg(feature = "radiance")]
         self.renderer
             .radiance
@@ -83,10 +93,14 @@ impl Engine {
         slot: u32,
         asset: crate::virtual_geometry::Asset,
     ) -> Result<u32, String> {
+        #[cfg(feature = "stream_budget")]
+        self.check_geometry_mount(slot, &asset)?;
         let generation = self
             .renderer
             .visibility
             .mount_detail_geometry(slot, asset)?;
+        #[cfg(feature = "stream_budget")]
+        self.resize_streams();
         self.renderer.invalidate();
         Ok(generation)
     }
@@ -177,6 +191,8 @@ impl Engine {
         if self.paused {
             return;
         }
+        #[cfg(feature = "stream_budget")]
+        self.begin_streams();
         #[cfg(feature = "partition")]
         self.update_partition();
         self.time += dt.clamp(0., 0.15);
@@ -401,6 +417,10 @@ impl Engine {
     /// Append transient instances or skinned characters just before culling.
     /// The callback runs once even if shadows and reflections need more views.
     pub fn draw_with(&mut self, prepare: impl FnOnce(&mut crate::visibility::Visibility)) {
+        #[cfg(feature = "stream_budget")]
+        if !self.streaming.advanced {
+            self.begin_streams();
+        }
         #[cfg(feature = "partition")]
         {
             if !self.world_advanced {
@@ -442,6 +462,8 @@ impl Engine {
             },
             prepare,
         );
+        #[cfg(feature = "stream_budget")]
+        self.finish_streams();
     }
     pub fn telemetry(&self, b: &mut [f32]) {
         let s = self.renderer.stats;

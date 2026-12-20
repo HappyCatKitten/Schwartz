@@ -91,6 +91,8 @@ struct Page {
 }
 
 pub struct ShadowPages {
+    #[cfg(feature = "stream_budget")]
+    pub(crate) stream: Option<(u32, u32)>,
     slots: [Option<Page>; SLOTS],
     key: Option<Key>,
     tick: u64,
@@ -101,6 +103,8 @@ pub struct ShadowPages {
 impl Default for ShadowPages {
     fn default() -> Self {
         Self {
+            #[cfg(feature = "stream_budget")]
+            stream: None,
             slots: [None; SLOTS],
             key: None,
             tick: 0,
@@ -312,6 +316,10 @@ impl ShadowPages {
             return Vec::new();
         }
         let quality = (frame.options[0] as usize).min(3);
+        #[cfg(feature = "stream_budget")]
+        let quality = self
+            .stream
+            .map_or(quality, |(cap, _)| quality.min(cap as usize));
         let sun = sun.norm();
         let layer = (sun.dot(camera.pos) / 192.).round() * 192.;
         let key = Key {
@@ -379,6 +387,8 @@ impl ShadowPages {
         }
         let mut jobs = Vec::new();
         let budget = BUDGET[quality];
+        #[cfg(feature = "stream_budget")]
+        let budget = self.stream.map_or(budget, |(_, n)| budget.min(n as usize));
         for &idx in requested {
             if jobs.len() == budget {
                 break;

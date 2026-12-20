@@ -124,6 +124,8 @@ struct Slot {
 /// One resident atlas and one tile source. CPU copies allow a host to replay
 /// uploads after a graphics context reset without reading the archive again.
 pub struct Cache {
+    #[cfg(feature = "stream_budget")]
+    pub(crate) stream: Option<crate::stream_budget::Grant>,
     asset: Asset,
     budget: Budget,
     generation: u32,
@@ -168,6 +170,8 @@ impl Cache {
         resident[0] = 0;
         let level = c.levels[0];
         let mut cache = Self {
+            #[cfg(feature = "stream_budget")]
+            stream: None,
             plan: Plan::new(c),
             budget,
             stats,
@@ -207,15 +211,50 @@ impl Cache {
             ..self.stats
         }
     }
+    #[cfg(feature = "stream_budget")]
+    pub fn cpu_page_bytes(&self) -> u32 {
+        PAGE_BYTES as u32
+    }
+    #[cfg(feature = "stream_budget")]
+    pub fn gpu_page_bytes(&self) -> u32 {
+        PAGE_BYTES as u32
+    }
+    #[cfg(feature = "stream_budget")]
+    pub fn range_bytes(&self) -> u32 {
+        PAGE_BYTES as u32
+    }
+
+    pub(crate) fn effective_budget(&self) -> Budget {
+        #[cfg(feature = "stream_budget")]
+        if let Some(g) = self.stream {
+            return Budget {
+                slots: self.budget.slots.min(g.resident),
+                pending: self.budget.pending.min(g.pending),
+                uploads: self.budget.uploads.min(g.work),
+                transfer_bytes: self.budget.transfer_bytes.min(g.network),
+            };
+        }
+        self.budget
+    }
+    #[cfg(feature = "stream_budget")]
+    pub(crate) fn grant(&mut self, next: Option<crate::stream_budget::Grant>) {
+        let old = self.effective_budget();
+        self.stream = next;
+        self.resize(old, self.effective_budget());
+    }
     /// Slot numbers are stable across a resize. Shrinking drops slots beyond
     /// the new bound. Replay the surviving slots if the atlas itself moved.
     pub fn set_budget(&mut self, budget: Budget) -> Result<(), String> {
         budget.validate()?;
-        if self.budget == budget {
-            return Ok(());
-        }
-        let old = self.budget;
+        let old = self.effective_budget();
         self.budget = budget;
+        self.resize(old, self.effective_budget());
+        Ok(())
+    }
+    fn resize(&mut self, old: Budget, budget: Budget) {
+        if old.slots == budget.slots && old.pending == budget.pending {
+            return;
+        }
         if self.slots.len() > budget.slots as usize {
             let removed = self.slots.len() as u32 - budget.slots;
             for slot in self.slots.drain(budget.slots as usize..) {
@@ -239,7 +278,6 @@ impl Cache {
         }
         self.outgoing
             .retain(|r| self.pending.get(&r.page) == Some(r));
-        Ok(())
     }
     /// Mark every resident tile for upload, including the pinned root.
     pub fn replay(&mut self) {
@@ -329,7 +367,7 @@ impl Cache {
             touched: self.tick,
             dirty: true,
         };
-        let slot = if self.slots.len() < self.budget.slots as usize {
+        let slot = if self.slots.len() < self.effective_budget().slots as usize {
             self.slots.push(new);
             self.slots.len() - 1
         } else {
@@ -407,9 +445,10 @@ impl Cache {
         self.tick = self.tick.saturating_add(1);
         self.stats.requested = 0;
         self.stats.uploads = 0;
+        let budget = self.effective_budget();
         if self
             .plan
-            .update(self.asset.catalog(), demands, self.budget.slots)
+            .update(self.asset.catalog(), demands, budget.slots)
         {
             self.reconcile();
         }
@@ -418,21 +457,21 @@ impl Cache {
         }
         // Completed replies wait for this point so many network completions
         // cannot burst past the physical page upload allowance.
-        while self.stats.uploads < self.budget.uploads {
+        while self.stats.uploads < budget.uploads {
             let Some((id, data)) = self.ready.pop_first() else {
                 break;
             };
             self.install(id, data);
         }
         let external = self.asset.is_external();
-        let limit = self
-            .budget
-            .uploads
-            .min(self.budget.transfer_bytes / PAGE_BYTES as u32);
+        #[cfg(feature = "stream_budget")]
+        let ticket = self.range_bytes();
+        #[cfg(not(feature = "stream_budget"))]
+        let ticket = PAGE_BYTES as u32;
+        let limit = budget.uploads.min(budget.transfer_bytes / ticket);
         for i in 0..self.plan.targets.len() {
             if self.stats.requested >= limit
-                || (external
-                    && self.pending.len() + self.ready.len() >= self.budget.pending as usize)
+                || (external && self.pending.len() + self.ready.len() >= budget.pending as usize)
             {
                 break;
             }
@@ -445,6 +484,10 @@ impl Cache {
                 continue;
             }
             self.stats.requested += 1;
+            #[cfg(feature = "stream_budget")]
+            if let Some(g) = self.stream.as_mut() {
+                g.used += ticket;
+            }
             self.stats.total_requests += 1;
             if external {
                 self.issue(page);

@@ -274,6 +274,8 @@ impl PageDraw {
 }
 #[derive(Default)]
 pub struct Cache {
+    #[cfg(feature = "stream_budget")]
+    pub(crate) stream: Option<crate::stream_budget::Grant>,
     budget: Budget,
     stats: Stats,
     serial: u32,
@@ -316,6 +318,63 @@ impl Cache {
             total_evictions: self.total_evictions,
             faults: self.faults,
             ..self.stats
+        }
+    }
+    fn resident_limit(&self) -> u32 {
+        #[cfg(feature = "stream_budget")]
+        if let Some(g) = self.stream {
+            return self.budget.bytes.min(g.resident.max(self.root_bytes));
+        }
+        self.budget.bytes
+    }
+
+    #[cfg(feature = "stream_budget")]
+    pub(crate) fn grant(&mut self, next: Option<crate::stream_budget::Grant>) {
+        self.stream = next;
+        self.trim(0, 0, false);
+    }
+
+    #[cfg(feature = "stream_budget")]
+    pub(crate) fn stream_demand(
+        &self,
+        d: &mut crate::stream_budget::Demand,
+        replacement: Option<(u32, &Asset)>,
+    ) {
+        use crate::stream_budget::GEOMETRY;
+        let mut root = 0u32;
+        let mut directory = 0u32;
+        let mut available = 0u64;
+        for (&slot, m) in &self.models {
+            if replacement.is_some_and(|(key, _)| key == slot) {
+                continue;
+            }
+            let n = &m.catalog.nodes[0];
+            root = root.saturating_add(size_of_page(n));
+            directory = directory.saturating_add(n.offset);
+            available = available.saturating_add(m.detail_bytes);
+        }
+        if let Some((_, asset)) = replacement {
+            let n = &asset.catalog.nodes[0];
+            root = root.saturating_add(size_of_page(n));
+            directory = directory.saturating_add(n.offset);
+            available = available.saturating_add(
+                asset.catalog.nodes[1..]
+                    .iter()
+                    .map(crate::cluster::Node::gpu_bytes)
+                    .sum::<u64>(),
+            );
+        }
+        d.cpu[GEOMETRY] = directory;
+        d.gpu[GEOMETRY] = root;
+        d.detail_gpu[GEOMETRY] =
+            available.min(u64::from(self.budget.bytes.saturating_sub(root))) as u32;
+        d.outstanding[GEOMETRY] = self
+            .pending
+            .values()
+            .fold(0u32, |n, r| n.saturating_add(r.length));
+        if self.active && d.detail_gpu[GEOMETRY] > 0 {
+            d.work[GEOMETRY] = self.budget.uploads;
+            d.transfer[GEOMETRY] = self.budget.transfer_bytes;
         }
     }
     pub fn budget(&self) -> Budget {
@@ -511,7 +570,7 @@ impl Cache {
     /// decoder may never overwrite them, even on a camera teleport.
     fn trim(&mut self, pages: u32, bytes: u32, protect: bool) -> bool {
         while self.occupied + self.models.len() as u32 + pages > self.budget.pages
-            || self.root_bytes + self.extra_bytes + bytes > self.budget.bytes
+            || self.root_bytes + self.extra_bytes + bytes > self.resident_limit()
         {
             let victim = self
                 .slots
@@ -532,7 +591,7 @@ impl Cache {
     fn make_room(&mut self, key: Key) -> bool {
         let n = &self.models[&key.0].catalog.nodes[key.1 as usize];
         let bytes = size_of_page(n);
-        if bytes + self.root_bytes > self.budget.bytes {
+        if bytes + self.root_bytes > self.resident_limit() {
             self.stats.limited += 1;
             return false;
         }

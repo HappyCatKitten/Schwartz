@@ -36,7 +36,7 @@ const PROBES: usize = XN * YN * ZN / 8;
 /// irradiance the remaining six bands. See shaders/radiance.glsl.
 pub const WIDTH: usize = XN * 6;
 pub const HEIGHT: usize = ZN * 4 + 6 * (ZN / 2);
-const ATLAS_BYTES: usize = WIDTH * HEIGHT * 4;
+pub(crate) const ATLAS_BYTES: usize = WIDTH * HEIGHT * 4;
 const VOXEL_BYTES: usize = WIDTH * ZN * 4 * 4;
 
 #[derive(Default, Debug, Clone, Copy)]
@@ -73,6 +73,8 @@ pub struct Sample {
 /// One field per renderer. All large arrays are lazy and the empty scene
 /// needs only a one-pixel placeholder for WebGL sampler completeness.
 pub struct Field {
+    #[cfg(feature = "stream_budget")]
+    pub(crate) defer: bool,
     pub enabled: bool,
     /// Surface voxel size in world metres. Effective range 0.125 to 4.0.
     /// The default volume spans 24 m × 12 m × 24 m.
@@ -136,6 +138,8 @@ impl Basis {
 impl Field {
     pub fn new(scene: &Scene) -> Self {
         let mut field = Self {
+            #[cfg(feature = "stream_budget")]
+            defer: false,
             enabled: true,
             spacing: 0.5,
             anchor: None,
@@ -274,6 +278,15 @@ impl Field {
         self.stats.rays = 0;
         frame.radiance = [0.; 4];
         if !self.enabled {
+            return;
+        }
+        // Keep the previous atlas and its original world transform together.
+        // On a cold start or discontinuity, the ordinary sky remains available.
+        #[cfg(feature = "stream_budget")]
+        if self.defer {
+            if self.lights.is_some() && self.stats.bytes > 0 {
+                frame.radiance = self.basis.origin.with(self.basis.inv);
+            }
             return;
         }
         let basis = Basis::new(V3::from(&frame.eye), self.spacing, self.anchor);

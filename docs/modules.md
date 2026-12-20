@@ -85,6 +85,7 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `cinematic` | upscale, bloom | [Combined shutter, lens blur and glare](../examples/neon/README.md) |
 | `physics` | scene | Fixed-step rigid bodies, collision tests, contacts and spatial queries |
 | `constraints` | physics | [Joints, impact breakage, raycasts, suspension, cloth](constraints.md) and optional JavaScript bindings |
+| `stream_budget` | renderer | [Shared memory, work and transfer limits for streaming caches](stream_budget.md) |
 | `profiling` | renderer | [Bounded browser frame records and game-specific limits](budgets.md) for time and streaming residency |
 | `jobs` | — | [Priority jobs and cancellation](jobs.md) for native threads, cooperative tasks and streamed data in web workers |
 | `checkpoint` | gameplay, partition | [Versioned game saves](checkpoint.md) with physics, user data and unloaded region edits |

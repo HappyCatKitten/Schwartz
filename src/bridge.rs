@@ -883,6 +883,10 @@ mod geometry;
 mod partition;
 #[cfg(feature = "texture_stream")]
 mod texture_stream;
+
+#[cfg(feature = "stream_budget")]
+mod streaming;
+
 #[cfg(feature = "occlusion")]
 #[no_mangle]
 pub extern "C" fn set_occlusion(enabled: u32) {

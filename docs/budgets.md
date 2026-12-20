@@ -2,6 +2,8 @@
 
 A game can limit its resolved modules, packaged sizes and runtime work in a `[budget]` table. The packager checks what it can measure and records the result in its JSON report. The optional `profiling` module adds a browser recorder. A separate command checks both reports against the original manifest, so changing a limit in a browser session cannot relax a release check.
 
+To limit how much each cache can admit during a frame, enable [shared streaming budgets](stream_budget.md).
+
 ## Run the Highline example
 
 Start at the repository root with Python 3.11+, Rust and the Wasm target installed. The [example manifest](../tests/budgets_highline.toml) sets a 260,000-byte SDK limit and records 90 frames of a moving camera.

@@ -92,6 +92,8 @@ pub mod partition;
 pub mod radiance;
 #[cfg(feature = "shadow_pages")]
 pub mod shadow_pages;
+#[cfg(feature = "stream_budget")]
+pub mod stream_budget;
 #[cfg(feature = "texture_stream")]
 pub mod texture_stream;
 #[cfg(feature = "virtual_geometry")]

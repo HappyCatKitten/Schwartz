@@ -1,0 +1,239 @@
+{
+  "sha256": {
+    "/city.scw": "b46c01103a91c61d839473dcf9b8b86327d7f63fe09fb8e0227e64c5e76b3546",
+    "/city.scpart": "19651773892b31d023df5c16aa6027537e3577d52b1e265c3f459f8fed6f55af",
+    "/bezel.scmesh": "0c4024dd653d07028add45b8cf7326ff2460746c65f2e7a4f781737fd741ca4a",
+    "/dial.sctex": "3d842894d7afb02b5de8c6088d5509b824de00ab6773c1f5407075963bef1700",
+    "/stream_route.mjs": "8c2607699e91d52696d6a13e13596f3b9da24a7015490b73bd818587a747f0ac",
+    "/webgpu_web.mjs": "1f26c37d0cb036d48772833c870c41ed0025f689948a40702f2d48ec6748bd11",
+    "/sdk.mjs": "5a8b561f9d35646a93ef48cbf25b0fd632c717e369b3cd4d76a68346b46c0300"
+  },
+  "trials": [
+    {
+      "width": 960,
+      "height": 540,
+      "browser": "155.0.8059.40",
+      "quality": {
+        "device": "WebGPU amd rdna-2",
+        "frames": 144,
+        "startupBytes": 4742387,
+        "detailBytes": 4555465,
+        "rangeResponses": 54,
+        "firstSubmitMs": 305,
+        "firstReadbackMs": 331.2,
+        "peak": {
+          "cpuBytes": 4460192,
+          "gpuBytes": 22954040,
+          "pendingBytes": 432317,
+          "transferBytes": 432317,
+          "work": 17
+        },
+        "budget": {
+          "cpuBytes": 33554432,
+          "gpuBytes": 100663296,
+          "networkBytes": 4194304,
+          "work": 48,
+          "priorities": {
+            "cells": 6,
+            "geometry": 8,
+            "tiles": 6,
+            "lighting": 4,
+            "shadows": 5
+          }
+        },
+        "tileSlots": 64,
+        "shadowQuality": 2,
+        "firstWorkFrame": {
+          "cells": 0,
+          "geometry": 0,
+          "shadows": 0,
+          "tiles": 11,
+          "lighting": 48
+        },
+        "totalWork": {
+          "cells": 29,
+          "geometry": 33,
+          "tiles": 60,
+          "lighting": 15,
+          "shadows": 374
+        },
+        "photos": {
+          "quality-119.png": "7daebaee202eefb4645534229662d75626f158584e364396db02edc629d15aa5",
+          "quality-143.png": "10164b0f531caa888c6c636525b6f12bf86fc96b589d7a5a647355c7562552a6",
+          "quality-000.png": "b28f2060665cc8bbae41d8386893f20edee208435e6fa39e5f3cb8f2c6550d4f",
+          "quality-023.png": "651d128c23e07b446d1a9e6d58f4419278166db8dd6b7dea82166b5a1e4faaa2",
+          "quality-047.png": "a63dbf3180cec02f7ec15541b46d89f9d56f33700a557a1699779a88790b75dd",
+          "quality-071.png": "092dc12f058fa604590c9501f85ce7ff11f3473d4a83332fd4aa1c3d40acb317",
+          "quality-095.png": "06cb1abbd16aebc57a7a8c7ebd2951bac7cd77a738c397cd1b4d8bd100cde4a5"
+        }
+      },
+      "constrained": {
+        "device": "WebGPU amd rdna-2",
+        "frames": 144,
+        "startupBytes": 4742387,
+        "detailBytes": 3013300,
+        "rangeResponses": 78,
+        "firstSubmitMs": 312.4,
+        "firstReadbackMs": 336.6,
+        "peak": {
+          "cpuBytes": 1761488,
+          "gpuBytes": 6146864,
+          "pendingBytes": 139392,
+          "transferBytes": 139392,
+          "work": 3
+        },
+        "budget": {
+          "cpuBytes": 3145728,
+          "gpuBytes": 6291456,
+          "networkBytes": 196608,
+          "work": 3,
+          "priorities": {
+            "cells": 5,
+            "geometry": 3,
+            "tiles": 5,
+            "lighting": 2,
+            "shadows": 2
+          }
+        },
+        "tileSlots": 12,
+        "shadowQuality": 0,
+        "firstWorkFrame": {
+          "cells": 0,
+          "shadows": 1,
+          "geometry": 3,
+          "tiles": 11,
+          "lighting": 48
+        },
+        "totalWork": {
+          "cells": 22,
+          "geometry": 16,
+          "tiles": 59,
+          "lighting": 8,
+          "shadows": 51
+        },
+        "photos": {
+          "constrained-119.png": "afda67b3a2119022188d0d152e132c742ad347fac2e1981f5535cdf788bba646",
+          "constrained-143.png": "0a27680d4827f8868b5c04223a8f2fa4e7de8e9ccd2f438fd8e3b518425de4bd",
+          "constrained-000.png": "8f0d48a311c6de26584a4fb6496d2efc9aef71564dadb2e44038b45a7151a9fd",
+          "constrained-023.png": "cc9b194aaf4e6fac9d722e8e05397043d5cbbc2d34ec749f5009555eb3397995",
+          "constrained-047.png": "68df0be68c8b90fe8933bf0860114029c54963032b0e0b2c9453a8ddc3dbcc08",
+          "constrained-071.png": "dabd2386a3697081438f4d0b0ceb15d91f0a5283be103370ee3fcb7f094ebeb0",
+          "constrained-095.png": "8fa2a5876edb94077b959478bce0f68c79783e1520b3ca45fd188a451a1b371c"
+        }
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "browser": "155.0.8059.40",
+      "quality": {
+        "device": "WebGPU amd rdna-2",
+        "frames": 144,
+        "startupBytes": 4742387,
+        "detailBytes": 7687004,
+        "rangeResponses": 69,
+        "firstSubmitMs": 260.4,
+        "firstReadbackMs": 307,
+        "peak": {
+          "cpuBytes": 5481552,
+          "gpuBytes": 23381192,
+          "pendingBytes": 632416,
+          "transferBytes": 632416,
+          "work": 23
+        },
+        "budget": {
+          "cpuBytes": 33554432,
+          "gpuBytes": 100663296,
+          "networkBytes": 4194304,
+          "work": 48,
+          "priorities": {
+            "cells": 6,
+            "geometry": 8,
+            "tiles": 6,
+            "lighting": 4,
+            "shadows": 5
+          }
+        },
+        "tileSlots": 64,
+        "shadowQuality": 2,
+        "firstWorkFrame": {
+          "cells": 0,
+          "geometry": 0,
+          "tiles": 0,
+          "shadows": 0,
+          "lighting": 48
+        },
+        "totalWork": {
+          "cells": 29,
+          "geometry": 46,
+          "tiles": 113,
+          "lighting": 15,
+          "shadows": 374
+        },
+        "photos": {
+          "quality-119.png": "764551ad08bc71fcb5fb81c6d553c54e51cfb4e919690a78c2a167243385a773",
+          "quality-143.png": "e255e2bb61a59dc31c50bbbffb5eb38f1a09682009e7ee1da1c43ff09862420c",
+          "quality-000.png": "7fe4b544c34ef2f1b8bd40cb38c7fbfefa6477caecbeed1117755e1958e7a16c",
+          "quality-023.png": "4dbf625b23d979dbf6f91592af7f20d2ea06ee0c1726853e94ef4dc7a48533f0",
+          "quality-047.png": "08367eabd67712b65b18baa2df5a07c5f4447d12169c929b92859737ccb4c921",
+          "quality-071.png": "0758aab02ff7153d8062ebd81b3511a1ecb41e56dfcaa876de3dcb74da6fe86a",
+          "quality-095.png": "87d01d2cb6116abd363d9306e4677e9b4713c275a59168e4f40454af48b560d3"
+        }
+      },
+      "constrained": {
+        "device": "WebGPU amd rdna-2",
+        "frames": 144,
+        "startupBytes": 4742387,
+        "detailBytes": 2943604,
+        "rangeResponses": 74,
+        "firstSubmitMs": 266.3,
+        "firstReadbackMs": 302.5,
+        "peak": {
+          "cpuBytes": 1761488,
+          "gpuBytes": 6146864,
+          "pendingBytes": 139392,
+          "transferBytes": 139392,
+          "work": 3
+        },
+        "budget": {
+          "cpuBytes": 3145728,
+          "gpuBytes": 6291456,
+          "networkBytes": 196608,
+          "work": 3,
+          "priorities": {
+            "cells": 5,
+            "geometry": 3,
+            "tiles": 5,
+            "lighting": 2,
+            "shadows": 2
+          }
+        },
+        "tileSlots": 12,
+        "shadowQuality": 0,
+        "firstWorkFrame": {
+          "cells": 0,
+          "shadows": 1,
+          "tiles": 2,
+          "geometry": 3,
+          "lighting": 48
+        },
+        "totalWork": {
+          "cells": 22,
+          "geometry": 16,
+          "tiles": 54,
+          "lighting": 8,
+          "shadows": 51
+        },
+        "photos": {
+          "constrained-119.png": "a58353ba05880bcebfe59b7fce62e8f4f785d220d505deb9f5e9b3c106280e39",
+          "constrained-143.png": "e5621d15960397e732cafdfb4b8482a3139ad378ce16468ad36059d9267faced",
+          "constrained-000.png": "015bd33b8475857a9618b7de4cda40d28aaa80f77b77c3e1cad19718912e8fd8",
+          "constrained-023.png": "dcabfc4a14a7118251e8b6484fd2faccdb2e895759c36d2c00ef4ebb7b35e47e",
+          "constrained-047.png": "a03bb8f471aaa57f2cbe16a0454ea1902b3799fcb271049b1930968495abae8e",
+          "constrained-071.png": "4dfea231f332cbfc70ecfbf94a88bd5ab967dcd161474c61d3ad44f2fc471322",
+          "constrained-095.png": "c5bbc7f9ee91eb48f914f71e9650fc9254ce62c8d7a4f77594325ce77d6c7c02"
+        }
+      }
+    }
+  ]
+}

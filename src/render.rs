@@ -658,6 +658,15 @@ impl Renderer {
     pub fn scale(&self) -> u32 {
         self.scale
     }
+    #[cfg(all(feature = "stream_budget", feature = "shadow_pages"))]
+    pub(crate) fn page_limits(&mut self, grant: Option<(u32, u32)>) {
+        if self.pages.stream.map(|p| p.0) != grant.map(|p| p.0) {
+            self.size = [0; 3];
+            self.pages.invalidate();
+        }
+        self.pages.stream = grant;
+    }
+
     fn targets(&mut self, w: u32, h: u32, quality: u32, shadow: u32) {
         if self.size == [w, h, quality] {
             return;
@@ -673,6 +682,11 @@ impl Renderer {
         }
         #[cfg(feature = "shadow_pages")]
         {
+            #[cfg(feature = "stream_budget")]
+            let quality = self
+                .pages
+                .stream
+                .map_or(quality, |(cap, _)| quality.min(cap));
             let atlas = crate::shadow_pages::atlas_size(quality);
             gpu::target(27, atlas, atlas, gpu::SHADOW);
         }

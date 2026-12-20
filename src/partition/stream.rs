@@ -181,6 +181,8 @@ struct Candidate {
 /// One independently budgeted working set. Mounting a fresh stream gives it
 /// a distinct generation, so even late replies from a previous world are inert.
 pub struct Stream {
+    #[cfg(feature = "stream_budget")]
+    pub(crate) stream: Option<crate::stream_budget::Grant>,
     asset: Asset,
     budget: Budget,
     generation: u32,
@@ -218,6 +220,8 @@ impl Stream {
             ..Stats::default()
         };
         Ok(Self {
+            #[cfg(feature = "stream_budget")]
+            stream: None,
             asset,
             budget,
             generation: generation(),
@@ -283,6 +287,23 @@ impl Stream {
     pub fn has_cell(&self, id: u32) -> bool {
         self.residents.contains_key(&id)
     }
+    #[cfg(feature = "stream_budget")]
+    pub(crate) fn pending_bytes(&self) -> u32 {
+        self.pending
+            .values()
+            .fold(0u32, |n, req| n.saturating_add(req.length))
+    }
+    #[cfg(feature = "stream_budget")]
+    pub(crate) fn grant(&mut self, next: Option<crate::stream_budget::Grant>) {
+        let changed = self.stream.map(|g| g.resident) != next.map(|g| g.resident);
+        self.stream = next;
+        if changed {
+            if let Some(eye) = self.eye {
+                self.plan(eye);
+                self.publish();
+            }
+        }
+    }
     pub fn stats(&self) -> Stats {
         Stats {
             resident: self.residents.len() as u32,
@@ -333,6 +354,11 @@ impl Stream {
     /// response arrives together, it will fit in the decoded memory limit.
     fn plan(&mut self, eye: V3) {
         let b = self.budget;
+        #[cfg(feature = "stream_budget")]
+        let b = Budget {
+            bytes: self.stream.map_or(b.bytes, |g| g.resident.min(b.bytes)),
+            ..b
+        };
         let catalog = self.asset.catalog();
         self.candidates.clear();
         let candidates = &mut self.candidates;
@@ -409,9 +435,17 @@ impl Stream {
     }
     fn request(&mut self) {
         let mut bytes = self.budget.transfer_bytes;
+        #[cfg(feature = "stream_budget")]
+        if let Some(g) = self.stream {
+            bytes = bytes.min(g.network.saturating_sub(g.used));
+        }
         let external = self.asset.is_external();
         for i in 0..self.wanted.len() {
             let id = self.wanted[i];
+            #[cfg(feature = "stream_budget")]
+            if self.stream.is_some_and(|g| self.events.requested >= g.work) {
+                break;
+            }
             if self.events.requested >= self.budget.requests
                 || (external && self.pending.len() >= self.budget.pending as usize)
             {
@@ -428,6 +462,10 @@ impl Stream {
                 continue;
             }
             bytes -= info.length;
+            #[cfg(feature = "stream_budget")]
+            if let Some(g) = self.stream.as_mut() {
+                g.used += info.length;
+            }
             self.events.requested += 1;
             self.stats.total_requests += 1;
             self.retry.remove(&id);

@@ -1,6 +1,6 @@
 {
   "lede": "Two cameras, two real-time renderers. Inspect the first 1080p reference frames and track 65 tests for lighting, geometry, materials and frame delivery.",
-  "latest": "Check which raster path won each of 16 tests, and see how a reflected roof keeps its fine detail when it leaves the camera.",
+  "latest": "Try a tighter streaming budget on Meridian’s waterfront and see which details change in the close-up.",
   "items": {
     "01.1": {
       "state": "Verified",
@@ -156,6 +156,12 @@
       "note": "On AMD RDNA 2, visibility won repeatedly at four overlapping textured layers and eight foliage cards. Compute had no end-to-end win. Five SwiftShader fallback cases selected indexed drawing on the same host. A second physical GPU remains untested.",
       "path": "benchmarks/Hierarchy/raster.md",
       "pair": "foliage"
+    },
+    "06.1": {
+      "state": "Verified",
+      "note": "Both 144-frame routes passed at 540p and 1080p. The tighter policy cut peak streamed GPU data from 23.38 to 6.15 MB at 1080p. All five caches stayed within budget. Fine marks soften and small range requests increase.",
+      "path": "docs/stream_budget.md",
+      "pair": "clock"
     }
   },
   "pairs": [
@@ -1403,6 +1409,90 @@
           ],
           "unit": "ms",
           "digits": 3
+        }
+      ]
+    },
+    {
+      "id": "clock",
+      "title": "At the harbour",
+      "group": "Streaming",
+      "scene": "Meridian · Tide clock",
+      "description": "The same route through 575 city cells shares one budget across geometry, materials, lights, shadows and the cells themselves. The tighter setting keeps the city visible and brings in less fine detail.",
+      "left": "Quality",
+      "right": "Constrained",
+      "a": "upgrade-38-clock-before",
+      "b": "upgrade-38-clock-after",
+      "note": "Peak GPU data for the five caches fell by 74%. Coarse cells, the clock mesh and a base image of the dial stayed available. These totals exclude ordinary render targets and driver memory.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/docs/stream_budget.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Partition/stream-budget.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/tests/stream_budget.mjs",
+      "author": "Test harness ↗",
+      "help": "Both settings use the same camera. Compare the thin brass graduations and the sunlit buildings behind them. Peaks cover streamed payloads over the complete 1080p route.",
+      "stats": [
+        {
+          "name": "GPU peak",
+          "unit": "MB",
+          "digits": 2,
+          "values": [
+            23.381192,
+            6.146864
+          ]
+        },
+        {
+          "name": "CPU peak",
+          "unit": "MB",
+          "digits": 2,
+          "values": [
+            5.481552,
+            1.761488
+          ]
+        },
+        {
+          "name": "Peak pending",
+          "unit": "kB",
+          "digits": 1,
+          "values": [
+            632.416,
+            139.392
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dial",
+      "title": "The dial",
+      "group": "Streaming",
+      "scene": "Meridian · Tide clock",
+      "description": "The same route through 575 city cells shares one budget across geometry, materials, lights, shadows and the cells themselves. The tighter setting keeps the city visible and brings in less fine detail.",
+      "left": "Quality",
+      "right": "Constrained",
+      "a": "upgrade-38-dial-before",
+      "b": "upgrade-38-dial-after",
+      "note": "The thin ticks lose contrast with fewer tiles in memory. The tighter policy fetched less detail in five more range responses. Startup data was the same in both runs.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/docs/stream_budget.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Partition/stream-budget.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/tests/stream_budget.mjs",
+      "author": "Test harness ↗",
+      "help": "Both settings use the same camera. Compare the thin brass graduations and the sunlit buildings behind them. Peaks cover streamed payloads over the complete 1080p route.",
+      "stats": [
+        {
+          "name": "Detail fetched",
+          "unit": "MB",
+          "digits": 2,
+          "values": [
+            7.687004,
+            2.943604
+          ]
+        },
+        {
+          "name": "Range responses",
+          "unit": "",
+          "values": [
+            69,
+            74
+          ]
         }
       ]
     }

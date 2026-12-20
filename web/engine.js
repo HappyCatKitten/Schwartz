@@ -13,6 +13,9 @@ class Schwartz {
         this.canvas=canvas;
         this.device=new WebDevice(canvas);
 // @end
+// @if stream_budget
+        this.streamOpened=performance.now();
+// @end
         this.quality=2;
         this.resolution=1;
         this.debug=0;
@@ -1046,6 +1049,10 @@ class Schwartz {
         const ptr=this.api.frame(dt);
         this.cpuMs=performance.now()-start;
         this.stats.set(new Float32Array(this.api.memory.buffer,ptr,64));
+// @if stream_budget
+        if(this.streamFirstUseful===undefined&&this.stats[4]>0)
+            this.streamFirstUseful=performance.now()-this.streamOpened;
+// @end
 // @if render_graph
         // Every pruned screen pass would have issued one full-screen draw.
         const skipped=this.device.renderGraph?.pruned??0;

@@ -24,6 +24,9 @@ mod towers;
 #[path = "meridian/waterfront.rs"]
 mod waterfront;
 use city::*;
+#[cfg(all(feature = "clusters", feature = "texture_stream"))]
+#[path = "meridian/tide.rs"]
+mod tide;
 
 fn main() -> Result<(), String> {
     let mut args = std::env::args_os().skip(1);
@@ -32,6 +35,10 @@ fn main() -> Result<(), String> {
     let partition_path = args.next().ok_or(usage)?;
     if args.next().is_some() || level_path == partition_path {
         return Err(usage.into());
+    }
+    #[cfg(all(feature = "clusters", feature = "texture_stream"))]
+    if level_path == "--tide" {
+        return tide::write(std::path::Path::new(&partition_path));
     }
     let (level, cells) = build()?;
     let base = level.encode()?;

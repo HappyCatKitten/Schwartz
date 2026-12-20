@@ -863,5 +863,25 @@
         "note": "The hybrid path used compute to rasterize small triangles but took 2.319 ms, compared with 1.419 ms for direct drawing. It remains optional."
       }
     ]
+  },
+  {
+    "id": 38,
+    "title": "Fitting a city into a smaller budget",
+    "scene": "Meridian",
+    "caption": "The same route through 575 city cells shares one budget across geometry, materials, lights, shadows and the cells themselves. The tighter setting keeps the city visible and brings in less fine detail.",
+    "views": [
+      {
+        "key": "clock",
+        "title": "At the harbour",
+        "captureWidth": 960,
+        "note": "Peak GPU data for the five caches fell by 74%. Coarse cells, the clock mesh and a base image of the dial stayed available. These totals exclude ordinary render targets and driver memory."
+      },
+      {
+        "key": "dial",
+        "title": "The dial",
+        "captureWidth": 960,
+        "note": "The thin ticks lose contrast with fewer tiles in memory. The tighter policy fetched less detail in five more range responses. Startup data was the same in both runs."
+      }
+    ]
   }
 ]
