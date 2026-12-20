@@ -78,6 +78,17 @@ async function startTour(){
         delete blobs[name];
     }
     const tour=createTour(engine,meta,compact);
+    if(meta.reflections){
+        const which=new URLSearchParams(location.search).get("light")==="day"?"day":"night";
+        const capture=await decodePayload(blobs[which+".scre"]);
+        engine.setReflectionMaps(capture);
+        const options=tour.options;
+        tour.options=register=>{
+            register("reflections","Local reflections","Show scenery beyond the frame in polished surfaces.",true,
+                enabled=>engine.setReflectionMaps(enabled?capture:null));
+            options?.(register);
+        };
+    }
     for(const name in blobs)delete blobs[name];
     const {shots,step=4}=tour, duration=step*shots.length;
     const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;

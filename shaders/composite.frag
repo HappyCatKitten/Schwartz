@@ -110,7 +110,7 @@ vec3 lake(vec3 ray,float surfaceDistance,float thickness) {
     vec3 samplePos=reconstruct(refractUV,refractDepth);
     if(samplePos.y>uLake.x) refractUV=uv;
     vec3 bed=texture(t11,refractUV).rgb;
-    float shade=shadow(p,vec3(0,1,0));
+    float shade=texture(t11,uv).a;
     vec3 atten=exp(-vec3(1.43,0.56,0.476)*max(0.,thickness)*0.82);
     vec3 scatter=toLinear(uWater.rgb)*(0.26+shade*0.78)*skyLight();
     vec3 refracted=mix(scatter,bed*vec3(0.81,0.96,0.94),atten);
@@ -144,48 +144,34 @@ vec4 filterIndirect(float dist) {
 // @end
 
 // @if reflections
-// Trace in UV and hardware depth. The ray parameter is world distance
-// divided by the destination clip w, so all three coordinates are affine.
-// Return UV, the ray parameter and confidence. A miss keeps the lit sky term.
+// Trace in UV and hardware depth, affine in travel / destination clip w.
+// Keep the ray stationary. Only the reconstruction kernel rotates between
+// frames so a nearly missed silhouette cannot become a history of hits.
 vec4 traceReflection(float depth,vec3 r,float rough,out vec2 axis,out float travel) {
-    axis=vec2(0.896,0.444);
+    axis=vec2(.896,.444);
     travel=0.;
     vec4 clip=uClip*vec4(r,0.);
-    if(clip.w< -0.72 && rough>0.36)return vec4(0.);
-    float depthSlope=2.*uWorld[2].w;
+    if(clip.w<-.72 && rough>.36)return vec4(0.);
+    float slope=2.*uWorld[2].w;
     float invW=(2.*depth-1.)*uWorld[2].w+uWorld[3].w;
-    vec3 delta=vec3(0.5*clip.xy-(uv-0.5)*clip.w,-clip.w*invW/depthSlope);
-
-    // Match the eight camera jitter positions so a still view converges.
-    // Without temporal history, use the fixed filter orientation above.
-    if(uLens.z>0.) {
-        float pixel=grain(gl_FragCoord.xy);
-        float phase=mod(uOptions.w,8.);
-        float angle=TAU*fract(pixel+phase*0.375);
-        axis=vec2(cos(angle),sin(angle));
-        float spread=sq(rough)*0.111*sqrt(fract(7.5*pixel+phase*0.125));
-        delta.xy+=axis*spread*vec2(uSize.y*uSize.z,1.);
-    }
-
-    // Clip once to the viewport and range. Skip rays confined to the source pixel.
+    vec3 delta=vec3(.5*clip.xy-(uv-.5)*clip.w,-clip.w*invW/slope);
     vec2 edge=mix(uv,1.-uv,greaterThan(delta.xy,vec2(0.)));
-    vec2 limit=edge/max(abs(delta.xy),vec2(0.00001));
+    vec2 limit=(edge-.5*uSize.zw)/max(abs(delta.xy),vec2(.00001));
     bool ultra=uOptions.x>2.;
     float reach=ultra?54.:33.;
-    float end=min(min(limit.x,limit.y),1./max(0.8,1./(reach*invW)+clip.w));
+    float end=min(min(limit.x,limit.y),1./max(.8,1./(reach*invW)+clip.w));
     float span=length(delta.xy*uSize.xy);
     if(span*end<3.)return vec4(0.);
     vec3 start=vec3(uv,depth);
-    float begin=1.45/span;
-    float bias=0.7/span;
+    float begin=1.35/span;
+    float bias=.7/span;
     float invZ=1./max(1.e-7,delta.z);
     float last=0.,hit=0.,error=0.,gap=0.,predict=end;
-    int steps=ultra?18:11;
-    for(int i=1;i<=steps;i++) {
-        // Take short steps near contact. Shorten a long step if it would
-        // jump past the depth just sampled, e.g. on a narrow panel.
-        float a=float(i)/float(steps);
-        a=min(predict,begin+(end-begin)*a*a);
+    int steps=ultra?20:12;
+    for(int i=0;i<=steps;i++) {
+        // Start on the adjacent pixel even on long rays. Stop short of
+        // narrow features when the previous sample predicts a crossing.
+        float a=min(predict,mix(begin,end,sq(float(i)/float(steps))));
         vec3 q=start+delta*a;
         float d=q.z-textureLod(t9,q.xy,0.).r;
         if(d>0. && last>0.) {hit=a;error=d;break;}
@@ -195,36 +181,112 @@ vec4 traceReflection(float depth,vec3 r,float rough,out vec2 axis,out float trav
     }
     if(hit==0.)return vec4(0.);
 
-    // Bisect the crossing, then interpolate across its final interval.
-    // Bound the depth mismatch in metres to reject foreground silhouettes.
-    int refinements=ultra?5:4;
+    // Refine to a subpixel bracket. Reject crossings against a much
+    // closer foreground object using exact perspective depth in metres.
+    int refinements=ultra?6:5;
     for(int i=0;i<refinements;i++) {
-        float a=0.5*(last+hit);
+        if((hit-last)*span<.35)break;
+        float a=.5*(last+hit);
         vec3 q=start+delta*a;
         float d=q.z-textureLod(t9,q.xy,0.).r;
         if(d>0.) {hit=a;error=d;} else {last=a;gap=-d;}
     }
-    float w=1./(invW*(1.-clip.w*hit));
-    float penetration=error*(-depthSlope)*w*w;
-    float thickness=0.075+0.009*w+abs(clip.w)*(hit-last)*w*w*invW;
+    float invHit=invW*(1.-clip.w*hit);
+    float w=1./invHit;
+    float penetration=w-1./(invHit-error*slope);
+    float pixel=2.*uSize.w*length(uWorld[1].xyz)*w;
+    float bracket=abs(clip.w)*(hit-last)*w*w*invW;
+    // A grazing plane spans more view depth per texel than a front-facing
+    // wall. Account for that slope without admitting distant occluders.
+    vec2 sampleUV=uv+hit*delta.xy;
+    vec3 surface=unpackNormal(textureLod(t7,sampleUV,0.).rg);
+    float incidence=max(.12,abs(dot(surface,viewRay(sampleUV))));
+    float thickness=.015+min(.27,2.*pixel/incidence)+min(.16,bracket);
     if(penetration>=thickness)return vec4(0.);
     float refined=mix(last,hit,gap/max(1.e-9,gap+error));
+    // Interpolate continuous depths only. At a jump the interpolated UV
+    // can land on the wrong side, pulling in a bright background fringe.
+    float split=abs(gap+error-delta.z*(hit-last))*(-slope)*w*w;
+    if(split>thickness)refined=hit;
     vec2 coord=uv+refined*delta.xy;
     travel=refined/(invW*(1.-clip.w*refined));
     float facing=dot(-r,unpackNormal(textureLod(t7,coord,0.).xy));
-    float weight=smoothstep(0.015,0.28,facing);
-    float border=max(abs(coord.x-0.5),abs(coord.y-0.5));
-    weight*=1.-smoothstep(0.451,0.5,border);
-    weight*=1.-smoothstep(0.66,1.,penetration/thickness);
-    weight*=1.-smoothstep(0.60,0.72,-clip.w)*smoothstep(0.24,0.36,rough);
-    weight*=1.-smoothstep(0.65*reach,reach,travel);
+    float weight=smoothstep(.02,.26,facing)*smoothstep(1.35,3.8,refined*span);
+    weight*=1.-smoothstep(.48,1.,penetration/thickness);
+    weight*=1.-smoothstep(.60,.72,-clip.w)*smoothstep(.24,.36,rough);
+    weight*=1.-smoothstep(.65*reach,reach,travel);
+    vec2 border=min(coord,1.-coord)*uSize.xy;
+    float margin=min(border.x,border.y);
+    weight*=smoothstep(1.,max(4.,uSize.y*(.03+.09*sq(rough))),margin);
+    if(uLens.z>0.) {
+        float phase=mod(uOptions.w,8.);
+        float angle=TAU*fract(grain(gl_FragCoord.xy)+phase*.375);
+        axis=vec2(cos(angle),sin(angle));
+    }
     return vec4(coord,refined,weight);
+}
+
+// A bilinear HDR lookup alone leaks foreground across depth discontinuities.
+// Validate each texel before combining colour. Inverse depth is affine on
+// the hit plane, even on an oblique pavement seen at a grazing angle.
+struct ReflectionPlane { vec3 normal; vec2 center; vec2 slope; float invW; };
+vec4 reflectionTap(ReflectionPlane plane,vec2 pixel,float amount) {
+    if(any(lessThan(pixel,vec2(0.))) || any(greaterThanEqual(pixel,uSize.xy)))return vec4(0.);
+    ivec2 at=ivec2(pixel);
+    float depth=texelFetch(t9,at,0).r;
+    vec2 offset=pixel-plane.center;
+    float prediction=dot(offset,plane.slope);
+    float expected=plane.invW+clamp(prediction,-.15*plane.invW,.15*plane.invW);
+    float tolerance=plane.invW*(.004+uSize.w*(2.5+length(offset)));
+    float actual=(2.*depth-1.)*uWorld[2].w+uWorld[3].w;
+    float residual=abs(actual-expected);
+    if(depth>=.9999999 || residual>=tolerance)return vec4(0.);
+    float agreement=dot(plane.normal,unpackNormal(texelFetch(t7,at,0).rg));
+    float w=amount*(1.-smoothstep(.3,1.,residual/tolerance))*smoothstep(.05,.78,agreement);
+    return vec4(texelFetch(t11,at,0).rgb,1.)*w;
+}
+vec4 reflectionGather(vec4 hit,vec2 axis,vec3 relative,vec3 n,float nv,float rough) {
+    vec2 pixel=hit.xy*uSize.xy;
+    vec2 center=floor(pixel);
+    vec3 normal=unpackNormal(texelFetch(t7,ivec2(center),0).rg);
+    float d=texelFetch(t9,ivec2(center),0).r;
+    float invW=(2.*d-1.)*uWorld[2].w+uWorld[3].w;
+    float distanceToPlane=dot(normal,relative);
+    vec2 slope=vec2(dot(normal,uWorld[0].xyz),dot(normal,uWorld[1].xyz));
+    slope=abs(distanceToPlane)>.03?2.*slope*uSize.zw/distanceToPlane:vec2(0.);
+    ReflectionPlane plane=ReflectionPlane(normal,center,slope,invW);
+
+    vec2 corner=floor(pixel-.5),f=fract(pixel-.5);
+    float radius=sq(rough)*hit.z*uSize.y*.43;
+    float blur=.81*smoothstep(.45,2.,radius);
+    vec4 sum=vec4(0.);
+    for(int i=0;i<4;i++) {
+        vec2 shift=vec2(float(i&1),float(i>>1));
+        vec2 w=mix(1.-f,f,shift);
+        sum+=reflectionTap(plane,corner+shift,w.x*w.y*(1.-blur));
+    }
+    if(blur>0.) {
+        // At grazing incidence the reflection cone projects to an ellipse.
+        // Taps rotate inside that ellipse without moving the intersection.
+        vec4 direction=uClip*vec4(n,0.);
+        vec2 major=(.5*direction.xy-(uv-.5)*direction.w)*uSize.xy;
+        major=dot(major,major)>.0001?normalize(major):vec2(1.,0.);
+        vec2 minor=vec2(-major.y,major.x)*mix(.48,1.,nv);
+        int count=uOptions.x>2.?8:4;
+        float size=min(radius,count==8?12.:8.);
+        for(int i=0;i<count;i++) {
+            vec2 tap=(axis.x*major+axis.y*minor)*(size*sqrt((float(i)+.5)/float(count)));
+            sum+=reflectionTap(plane,floor(pixel+tap),blur/float(count));
+            axis=vec2(-.73737*axis.x-.67549*axis.y,.67549*axis.x-.73737*axis.y);
+        }
+    }
+    return vec4(sum.rgb/max(sum.w,.0001),smoothstep(.08,.84,sum.w));
 }
 
 vec3 reflectedLight(vec3 color,vec3 p,vec3 ray,float dist,float depth) {
     vec4 m=textureLod(t7,uv,0.);
     float rough=m.b,metal=m.a;
-    float cutoff=mix(0.36,0.60,sat(metal*1.42));
+    float cutoff=mix(.43,.62,sat(metal*1.42));
     if(rough>=cutoff)return color;
     vec3 n=unpackNormal(m.rg);
     float nv=dot(n,-ray);
@@ -240,18 +302,9 @@ vec3 reflectedLight(vec3 color,vec3 p,vec3 ray,float dist,float depth) {
     weight*=1.-smoothstep(viewLimit-0.06,viewLimit,nv);
     weight*=1.-smoothstep(32.,70.,dist);
 
-    // Filter the projected footprint around the hit. Read the lit HDR
-    // buffer before compositing to avoid recursive reflections and feedback.
-    vec3 light=textureLod(t11,hit.xy,0.).rgb;
-    float radius=min(6.,sq(rough)*hit.z*uSize.y*0.26);
-    if(radius>0.5) {
-        vec2 x=radius*axis*uSize.zw;
-        vec2 y=radius*vec2(-axis.y,axis.x)*uSize.zw;
-        vec3 blur=textureLod(t11,hit.xy+x,0.).rgb+textureLod(t11,hit.xy-x,0.).rgb+
-                  textureLod(t11,hit.xy+y,0.).rgb+textureLod(t11,hit.xy-y,0.).rgb;
-        light=mix(light,blur*0.25,0.76*smoothstep(0.5,1.5,radius));
-    }
-    light=mix(fogColor(r),min(light,vec3(8.)),transmittance(p,p+r*travel));
+    vec4 filtered=reflectionGather(hit,axis,p+r*travel-uEye.xyz,n,nv,rough);
+    weight*=filtered.w;
+    vec3 light=mix(fogColor(r),min(filtered.rgb,vec3(8.)),transmittance(p,p+r*travel));
 
     // Replace the same Fresnel-weighted environment term as lighting.frag.
     vec4 base=textureLod(t6,uv,0.);
@@ -279,6 +332,9 @@ vec3 reflectedLight(vec3 color,vec3 p,vec3 ray,float dist,float depth) {
     if(baked.a>0.)specEnv*=specularVisibility(baked);
 #endif
 // @end
+// @if reflection_maps
+    specEnv=captureReflection(specEnv,p,r,rough);
+// @end
     return color+weight*envF*glossyOcclusion(base.a,nv,rough)*(light-specEnv);
 }
 // @end
@@ -294,13 +350,7 @@ void main() {
 // @if water
     // The lake already has a planar reflection. Avoid tracing or gathering
     // indirect light for the hidden bed, except in the diagnostic views.
-    float surfaceDistance=dist;
-    if(uLake.z>0.5 && ray.y< -0.00001 && uEye.y>uLake.x)
-        surfaceDistance=(uLake.x-uEye.y)/ray.y;
-// @if ocean
-    if(uLake.z>2.5 && surfaceDistance<dist+2. && ray.y<-.00001 && uEye.y>uLake.x)
-        surfaceDistance=seaHit(ray,surfaceDistance);
-// @end
+    float surfaceDistance=waterDistance(ray,dist);
     bool water=surfaceDistance<dist;
 // @else
     const bool water=false;
@@ -365,10 +415,10 @@ void main() {
         if(mode==4 && !background && uRadiance.w>0.)color=radianceDiffuse(p,unpackNormal(m.rg),vec3(0.));
 // @end
         if(mode==5)color=vec3(1.-exp(-dist*0.023));
-        if(mode==6)color=vec3(shadow(p,unpackNormal(m.rg)));
+        if(mode==6)color=texture(t11,uv).rgb;
         if(mode==7)color=vec3(m.b,m.a,0.);
 // @if shadow_pages
-        if(mode==8)color=pageDebug(p,shadow(p,unpackNormal(m.rg)));
+        if(mode==8)color=texture(t11,uv).rgb;
 // @end
         if(background)color=vec3(0.027);
     }

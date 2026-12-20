@@ -29,7 +29,13 @@ mod host {
         pub fn tile_field(w: u32, h: u32, layers: u32);
         #[cfg(feature = "texture_stream")]
         pub fn tile_upload(x: u32, y: u32, layer: u32, data: *const u8);
-        #[cfg(any(feature = "texture_stream", feature = "radiance"))]
+        #[cfg(feature = "reflection_maps")]
+        pub fn max_texture_size() -> u32;
+        #[cfg(any(
+            feature = "texture_stream",
+            feature = "radiance",
+            feature = "reflection_maps"
+        ))]
         pub fn upload_rgba8(slot: u32, w: u32, h: u32, data: *const u8);
         pub fn finish();
     }
@@ -51,7 +57,15 @@ mod host {
     pub unsafe fn tile_field(_: u32, _: u32, _: u32) {}
     #[cfg(feature = "texture_stream")]
     pub unsafe fn tile_upload(_: u32, _: u32, _: u32, _: *const u8) {}
-    #[cfg(any(feature = "texture_stream", feature = "radiance"))]
+    #[cfg(feature = "reflection_maps")]
+    pub unsafe fn max_texture_size() -> u32 {
+        8192
+    }
+    #[cfg(any(
+        feature = "texture_stream",
+        feature = "radiance",
+        feature = "reflection_maps"
+    ))]
     pub unsafe fn upload_rgba8(_: u32, _: u32, _: u32, _: *const u8) {}
     pub unsafe fn finish() {}
 }
@@ -131,6 +145,8 @@ pub struct Frame {
     pub contacts: [[f32; 4]; 25],
     #[cfg(feature = "surfaces")]
     pub sky_tint: [f32; 4],
+    #[cfg(feature = "reflection_maps")]
+    pub captures: crate::render::captures::Uniforms,
 }
 
 // Keep even the combined feature set within the WebGL 2 uniform block floor.
@@ -206,10 +222,18 @@ pub(crate) fn tile_upload([x, y, layer]: [u32; 3], bytes: &[u8]) {
     assert_eq!(bytes.len(), crate::texture_stream::PAGE_BYTES);
     unsafe { host::tile_upload(x, y, layer, bytes.as_ptr()) }
 }
-/// Upload the CPU illumination field or the streamed material's page table.
-#[cfg(any(feature = "texture_stream", feature = "radiance"))]
+#[cfg(feature = "reflection_maps")]
+pub(crate) fn max_texture_size() -> u32 {
+    unsafe { host::max_texture_size() }
+}
+/// Upload the CPU illumination field, a material page table or a reflection atlas.
+#[cfg(any(
+    feature = "texture_stream",
+    feature = "radiance",
+    feature = "reflection_maps"
+))]
 pub fn upload_rgba8(slot: u32, w: u32, h: u32, bytes: &[u8]) {
-    assert!(matches!(slot, 26 | 28));
+    assert!(matches!(slot, 26 | 28) || (cfg!(feature = "reflection_maps") && slot == 44));
     assert!(w > 0 && h > 0 && w <= 8192 && h <= 8192);
     assert_eq!(bytes.len(), (w * h * 4) as usize);
     unsafe { host::upload_rgba8(slot, w, h, bytes.as_ptr()) }

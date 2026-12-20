@@ -11,7 +11,8 @@ const stem = process.argv[2];
 assert(stem, "Usage: node tools/audit.mjs PATH_WITHOUT_EXTENSION [--origin=http://127.0.0.1:PORT]");
 const report = JSON.parse(readFileSync(stem + ".json", "utf8"));
 const has = name => report.modules.includes(name);
-const advanced = ["radiance", "shadow_pages", "upscale"].some(has);
+const advanced = ["radiance", "shadow_pages", "upscale", "rect_lights", "reflection_maps"].some(has);
+const rgbaUpload = ["radiance", "texture_stream", "reflection_maps"].some(has);
 const exercisePages = process.argv.includes("--exercise-pages");
 const sdk = readFileSync(stem + ".mjs", "utf8");
 const [host, packed] = sdk.replaceAll("\r\n", "\n").split("\nconst payload=");
@@ -69,6 +70,7 @@ const exportsByModule = {
     navigation: ["nav_new", "nav_node", "nav_link", "nav_find", "nav_advance", "nav_drop"],
     occlusion: ["set_occlusion", "occlusion_stats"],
     weather: ["weather_control", "weather_state"], probes: ["set_probe", "probe_stats"],
+    rect_lights: ["set_rect_lights"], reflection_maps: ["set_reflection_maps"],
     contact_shadows:["set_contact_shadows"],
     checkpoint:["cp_buffer", "cp_apply", "cp_clear"],
     partition: ["wp_directory", "wp_mount", "wp_unmount", "wp_config", "wp_requests", "wp_pending",
@@ -96,7 +98,9 @@ for (const name of ["input", "walls", "music_configure", "music_push", "music_ga
 assert.equal(exported.has("lighting_stats"), advanced, "Wasm lighting_stats");
 const imports = WebAssembly.Module.imports(binary);
 assert.equal(imports.some(i => i.module === "gpu" && i.name === "upload_rgba8"),
-    has("radiance") || has("texture_stream"), "RGBA8 upload import");
+    rgbaUpload, "RGBA8 upload import");
+assert.equal(imports.some(i => i.module === "gpu" && i.name === "max_texture_size"),
+    has("reflection_maps"), "Reflection atlas size query");
 for (const name of ["tile_field", "tile_upload"])
     assert.equal(imports.some(i => i.module === "gpu" && i.name === name), has("texture_stream"), "Tile import " + name);
 
@@ -315,6 +319,34 @@ async function checkPages(engine, frame) {
     assert.equal(read().triangles, root.triangles);
 }
 
+// Shared GLSL libraries declare samplers in passes that do not call their
+// helpers. Count only the references reachable from either shader's main().
+// Keep both bodies of overloads and conditional variants in the estimate.
+function sampledTextures(source) {
+    const text = source.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, "");
+    const bodies = new Map();
+    const definitions = /^\s*\w+\s+(\w+)\s*\([^;{}]*\)\s*\{/gm;
+    for (const match of text.matchAll(definitions)) {
+        const start = match.index + match[0].length;
+        let end = start, depth = 1;
+        while (depth && end < text.length) {
+            if (text[end] === "{") depth++;
+            if (text[end] === "}") depth--;
+            end++;
+        }
+        assert(!depth, "Unbalanced shader function " + match[1]);
+        bodies.set(match[1], (bodies.get(match[1]) ?? "") + text.slice(start, end));
+    }
+    assert(bodies.has("main"), "Missing shader entry point");
+    const textures = new Set(), calls = new Set(["main"]);
+    for (const name of calls) {
+        const body = bodies.get(name);
+        for (const [, call] of body.matchAll(/\b(\w+)\s*\(/g)) if (bodies.has(call)) calls.add(call);
+        for (const sampler of body.match(/\bt\d+\b/g) ?? []) textures.add(sampler);
+    }
+    return textures;
+}
+
 async function checkRenderer() {
     const { project, layers } = checkPlayer();
     // Keep the production WebDevice and its GPU imports. Replace only
@@ -339,9 +371,11 @@ async function checkRenderer() {
         createProgram: () => Object.assign(allocate(), { source: "" }),
         createShader: allocate, createTexture: allocate, createFramebuffer: allocate,
         createBuffer: allocate, createVertexArray: allocate,
-        deleteProgram: release, deleteShader: release, deleteTexture: release,
+        deleteProgram: release, deleteShader: release, deleteTexture: texture => { if(texture !== null) release(texture); },
         deleteFramebuffer: release, deleteBuffer: release, deleteVertexArray: release,
         getExtension: () => null,
+        getParameter: name => name === gl.MAX_TEXTURE_SIZE ? 8192 : name === gl.MAX_ARRAY_TEXTURE_LAYERS ? 256 : null,
+        getError: () => gl.NO_ERROR,
         getProgramParameter: () => true,
         checkFramebufferStatus: () => gl.FRAMEBUFFER_COMPLETE,
         shaderSource(shader, source) {
@@ -351,6 +385,10 @@ async function checkRenderer() {
         },
         attachShader(program, shader) { program.source += shader.source; },
         getUniformLocation(program, name) {
+            if (/^t\d+$/.test(name)) {
+                program.textures ??= sampledTextures(program.source);
+                return program.textures.has(name) ? name : null;
+            }
             return new RegExp("\\b" + name + "\\b").test(program.source) ? name : null;
         },
         useProgram(program) { submissions.push([program, framebuffer, viewport, []]); },
@@ -384,8 +422,11 @@ async function checkRenderer() {
             assert(width > 0 && height > 0);
             bound2D.storage = [levels, format, width, height];
         },
+        texParameteri(type, name, value) {
+            if (type === gl.TEXTURE_2D) bound2D[name] = value;
+        },
         texSubImage2D(type, level, x, y, width, height, format, kind, pixels) {
-            assert(has("radiance") || has("texture_stream"), "Unexpected 2D texture upload");
+            assert(rgbaUpload, "Unexpected 2D texture upload");
             assert.deepEqual([type, level, x, y, format, kind], [gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE]);
             assert.deepEqual(bound2D.storage, [1, gl.RGBA8, width, height]);
             assert(pixels instanceof Uint8Array && pixels.byteLength === 4 * width * height, "Invalid RGBA8 upload");
@@ -451,6 +492,10 @@ async function checkRenderer() {
     };
     const canvas = { clientWidth: 640, clientHeight: 360, getContext: type => type === "webgl2" ? gl : null };
     const engine = await api.createEngine(canvas);
+    if (has("surfaces")) {
+        await engine.mountSurfaces({version:1, layers:[], materials:[[1,1,1,-1,.2,0,0,0,0,0,0,0]]},
+            () => assert.fail("Solid test material requested an image"));
+    }
     const wgsl=has("webgpu")&&!report.webgpu_unsupported.length;
     assert.equal(sdk.includes("class WebGpuDevice"), wgsl, "Unexpected WebGPU host");
     assert.equal(sdk.includes("@vertex fn mesh"), wgsl, "Unexpected shader");
@@ -514,6 +559,7 @@ async function checkRenderer() {
         setGeometryMode: "virtual_geometry", setRenderScale: "upscale", setRadiance: "radiance",
         setShadowPages: "shadow_pages", setWeather: "weather", weatherState: "weather",
         setProbe: "probes", probeStats: "probes", setContactShadows: "contact_shadows",
+        setRectLights: "rect_lights", setReflectionMaps: "reflection_maps",
     })) assert.equal(typeof engine[name] === "function", has(module), "SDK " + name);
 
     assert.equal(typeof engine.lightingStats === "function", advanced, "SDK lightingStats");
@@ -528,9 +574,11 @@ async function checkRenderer() {
     const targetIds = expected({
         renderer: [6, 11, 19], shadows: [4, 5, 20], indirect: [10], volumetrics: [13],
         bloom: [14, 15, 16], taa: [17, 18], water: [21, 22], shadow_pages: [27], probes: [31],
+        rect_lights: [43],
     });
     const extraTextures = expected({ textures: [0, 1], skies: [2], flora: [3], renderer: [7, 8, 9],
-        water: [23, 24, 25], radiance: [26], texture_stream: [28, 29], probes: [32] });
+        surfaces: [33, 34, 35, 36, 37, 38, 39, ...(has("water") ? [40] : [])], landscapes: [41, 42],
+        water: [23, 24, 25], radiance: [26], texture_stream: [28, 29], probes: [32], reflection_maps: [44] });
     const textureIds = [...targetIds, ...extraTextures].sort((a, b) => a - b);
     assert.deepEqual(ids(programs), programIds, "Compiled programs");
     const sources = programs.map(p => p.handle.source).join("\n");
@@ -543,13 +591,15 @@ async function checkRenderer() {
         water: "vec3 waterNormal(", reflections: "vec4 traceReflection(", indirect: "vec4 filterIndirect(",
         volumetrics: "sampler2D t13;", bloom: "sampler2D t16;", taa: "sampler2D t19;", particles: "flat out vec4 vEnergy;",
         weather: "float pool=", probes: "sampler2D t31;", contact_shadows: "float contactVisibility(", coatings: "void coatSurface(", spotlights: "float coneGain(",
+        rect_lights: "sampler2D t43;", reflection_maps: "sampler2D t44;",
     })) {
         assert.equal(sources.includes(needle), has(module), "Submitted GLSL for " + module);
         assert.equal(wasm.includes(needle), has(module), "Embedded GLSL for " + module);
     }
     assert.equal(sources.includes("Sample terrain("), has("textures") && has("terrain"), "Nested terrain shader gate");
 
-    for (const [slot, feature] of [[26, "radiance"], [27, "shadow_pages"], [31,"probes"]])
+    for (const [slot, feature] of [[26, "radiance"], [27, "shadow_pages"], [31,"probes"],
+            [43, "rect_lights"], [44, "reflection_maps"]])
         assert.equal(programs[3].samplers.includes(slot), has(feature), "Lighting texture slot " + slot);
     for (const slot of [28, 29])
         assert.equal(programs[11].samplers.includes(slot), has("texture_stream"), "Texture stream sampler " + slot);
@@ -579,7 +629,7 @@ async function checkRenderer() {
     const used = new Set();
     // Keys are program IDs in src/render.rs. Target zero is the visible canvas.
     const outputs = {
-        1: [22], 2: [4, 5, 20, 27], 3: [11, 21], 4: [10], 5: [13], 6: [19], 7: [17, 18],
+        1: [22], 2: [4, 5, 20, 27, 43], 3: [11, 21], 4: [10], 5: [13], 6: [19], 7: [17, 18],
         8: [14, 15, 16], 9: [0], 10: [6], 11: [6], 12: [6], 13: [19], 14: [31],
     };
     let scale = has("upscale") ? 75 : 100;
@@ -605,6 +655,12 @@ async function checkRenderer() {
                 assert.equal(format,5);
                 const side=engine.probeStats().side;
                 assert.deepEqual([width,height],[3*side,2*side]);
+                continue;
+            }
+            if(id===43){
+                assert.equal(format,6);
+                const side=4*engine.lightingStats().panels.tileSize||1;
+                assert.deepEqual([width,height],[side,side]);
                 continue;
             }
             assert.equal(format, shadow ? 2 : [6, 22].includes(id) ? 3 : 1, "Target format " + id);
@@ -667,7 +723,7 @@ async function checkRenderer() {
             assert(samplers.length <= 16, "Sampler budget exceeded for pass " + id);
             for (const slot of targets[out]?.slots ?? [])
                 assert(!bindings.includes(engine.device.textures[slot]), "Texture feedback on t" + slot + " in " + id);
-            for (const slot of [26, 27, 28, 29, 31]) {
+            for (const slot of [26, 27, 28, 29, 31, 43, 44]) {
                 const unit = samplers.indexOf(slot);
                 if (unit >= 0) assert.equal(bindings[unit], engine.device.textures[slot], "Wrong sampler " + slot);
             }
@@ -692,6 +748,32 @@ async function checkRenderer() {
     if(has("contact_shadows")){
         assert.throws(()=>engine.setContactShadows(1),TypeError);
         engine.setContactShadows(false); frame(); engine.setContactShadows(true);
+    }
+    if (has("reflection_maps")) {
+        const stats = () => engine.lightingStats().reflectionMaps;
+        assert.deepEqual(stats(), { count:0, edge:0, gain:0, width:1, height:1, allocatedBytes:4 });
+        const bytes = new Uint8Array(48 + 792 * 264 * 4);
+        bytes.set([83, 67, 82, 69]);
+        new Uint32Array(bytes.buffer, 4, 3).set([1, 1, 128]);
+        new Float32Array(bytes.buffer, 16, 8).set([0, 3, 0, 12, 4, 3, 6, 0.4]);
+        engine.setReflectionMaps(bytes);
+        const atlas = engine.device.textures[44];
+        assert.deepEqual(atlas.storage, [1, gl.RGBA8, 792, 264]);
+        assert.equal(atlas[gl.TEXTURE_MIN_FILTER], gl.LINEAR);
+        assert.equal(atlas[gl.TEXTURE_MAG_FILTER], gl.LINEAR);
+        assert.equal(atlas.uploadedBytes, bytes.length - 48);
+        frame();
+        assert.equal(atlas.uploadCount, 1, "Static atlas re-uploaded on draw");
+        engine.setReflectionMaps(bytes, 0.5);
+        assert.throws(() => engine.setReflectionMaps(bytes.subarray(0, -4)), /SCRE/);
+        assert.throws(() => engine.setReflectionMaps(bytes, NaN), RangeError);
+        assert.throws(() => engine.setReflectionMaps(bytes.buffer), TypeError);
+        assert.equal(engine.device.textures[44], atlas, "Reallocated a same-sized atlas");
+        assert.equal(atlas.uploadCount, 2);
+        assert.deepEqual(stats(), { count:1, edge:128, gain:0.5, width:792, height:264, allocatedBytes:792*264*4 });
+        engine.setReflectionMaps(null);
+        assert.equal(stats().allocatedBytes, 4);
+        assert(!live.has(atlas), "Old reflection atlas still resident");
     }
     if(has("probes")){
         const a=engine.createActor(0,engine.camera.slice(0,3));

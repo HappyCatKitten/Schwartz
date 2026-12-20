@@ -107,6 +107,7 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `shadows` | renderer | Cached static cascades and moving shadow map |
 | `indirect` | renderer | Screen-space ambient occlusion and secondary light approximation |
 | `reflections` | renderer | Screen-space reflections on glossy surfaces |
+| `reflection_maps` | reflections | Up to eight box-projected HDR captures. Load SCRE bytes with `setReflectionMaps(bytes, gain = 1)` or `--reflection-maps file.scre`. Pass `null` to clear. |
 | `volumetrics` | renderer | Light shafts and atmospheric scattering |
 | `particles` | renderer | GPU particle pass |
 | `bloom` | renderer | Bright-pass bloom |

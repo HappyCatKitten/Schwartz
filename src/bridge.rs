@@ -50,6 +50,9 @@ fn prepare_engine() {
     // terrain and scenery and avoid retaining a level-sized transfer area.
     #[cfg(feature = "flora")]
     ATLAS.with(|b| *b.borrow_mut() = Vec::new());
+    reset_transfer();
+}
+fn reset_transfer() {
     buffer(|b| {
         if b.capacity() > MAX_ACTORS * ACTOR_SIZE {
             *b = Vec::new();
@@ -541,11 +544,29 @@ pub extern "C" fn set_rect_lights(enabled: u32, shadows: u32) {
         ctx.renderer.reset = true;
     })
 }
+#[cfg(feature = "reflection_maps")]
+#[no_mangle]
+pub extern "C" fn set_reflection_maps(size: usize, gain: f32) -> u32 {
+    let ok = buffer(|b| {
+        if size > crate::render::captures::MAX_BYTES || size > std::mem::size_of_val(b.as_slice()) {
+            return 0;
+        }
+        // The GL host copies this borrowed slice synchronously. A zero length
+        // is the explicit clear command, never a successful file decode.
+        let data = (size != 0)
+            .then(|| unsafe { std::slice::from_raw_parts(b.as_ptr().cast::<u8>(), size) });
+        with(|e| e.set_reflection_maps(data, gain).is_ok() as u32)
+    });
+    // Let the Wasm allocator reuse a potentially 25 MiB staging area now.
+    reset_transfer();
+    ok
+}
 #[cfg(any(
     feature = "shadow_pages",
     feature = "radiance",
     feature = "upscale",
-    feature = "rect_lights"
+    feature = "rect_lights",
+    feature = "reflection_maps"
 ))]
 #[no_mangle]
 pub extern "C" fn lighting_stats() {
@@ -555,6 +576,18 @@ pub extern "C" fn lighting_stats() {
             b[..28].fill(0.);
             b[0] = r.size[0] as f32;
             b[1] = r.size[1] as f32;
+            #[cfg(feature = "reflection_maps")]
+            {
+                let s = ctx.reflection_map_stats();
+                b[28..34].copy_from_slice(&[
+                    s.count as f32,
+                    s.edge as f32,
+                    s.gain,
+                    s.width as f32,
+                    s.height as f32,
+                    s.allocated_bytes as f32,
+                ]);
+            }
             #[cfg(feature = "rect_lights")]
             {
                 let s = &r.rect.stats;

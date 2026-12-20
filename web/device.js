@@ -44,6 +44,9 @@ class WebDevice {
         this.uploadSizes=[];
         this.imports.upload_rgba8=this.upload_rgba8.bind(this);
 // @end
+// @if reflection_maps
+        this.imports.max_texture_size=()=>gl.getParameter(gl.MAX_TEXTURE_SIZE);
+// @end
     }
 
     bytes(offset, length) { return new Uint8Array(this.memory.buffer, offset, length); }
@@ -94,6 +97,9 @@ class WebDevice {
             if (block !== gl.INVALID_INDEX) gl.uniformBlockBinding(handle,block,0);
             p.param = gl.getUniformLocation(handle,"uPass");
             p.samplers = [];
+// @if reflection_maps
+            const lastSlot=44;
+// @else
 // @if rect_lights
             const lastSlot=43;
 // @else
@@ -101,6 +107,7 @@ class WebDevice {
             const lastSlot=42;
 // @else
             const lastSlot=31;
+// @end
 // @end
 // @end
             for (let slot = 0; slot <= lastSlot; slot++) {
@@ -230,8 +237,13 @@ class WebDevice {
             this.textures[slot]=t;
             gl.bindTexture(type,t);
             gl.texStorage2D(type,1,gl.RGBA8,width,height);
-            gl.texParameteri(type,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
-            gl.texParameteri(type,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+// @if reflection_maps
+            const filter=slot===44?gl.LINEAR:gl.NEAREST;
+// @else
+            const filter=gl.NEAREST;
+// @end
+            gl.texParameteri(type,gl.TEXTURE_MIN_FILTER,filter);
+            gl.texParameteri(type,gl.TEXTURE_MAG_FILTER,filter);
             gl.texParameteri(type,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
             gl.texParameteri(type,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
             this.uploadSizes[slot]={width,height};

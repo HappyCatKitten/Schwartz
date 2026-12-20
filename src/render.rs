@@ -8,6 +8,8 @@ use crate::scene::{
 };
 use crate::visibility::{List, View, Visibility};
 
+#[cfg(feature = "reflection_maps")]
+pub mod captures;
 mod lights;
 #[cfg(feature = "probes")]
 pub mod probes;
@@ -60,6 +62,10 @@ fn setup_programs() {
     let lighting = probenv.as_str();
     #[cfg(not(feature = "probes"))]
     let lighting = environment;
+    #[cfg(feature = "reflection_maps")]
+    let captured = [lighting, "\n", shader!("captures.glsl"), "\n"].concat();
+    #[cfg(feature = "reflection_maps")]
+    let lighting = captured.as_str();
     #[cfg(feature = "contact_shadows")]
     let contactenv = [lighting, "\n", shader!("contact.glsl")].concat();
     #[cfg(feature = "contact_shadows")]
@@ -192,6 +198,8 @@ pub struct Renderer {
     pub weather: crate::weather::Weather,
     #[cfg(feature = "probes")]
     pub probe: probes::Capture,
+    #[cfg(feature = "reflection_maps")]
+    pub(crate) captures: captures::Uniforms,
     #[cfg(feature = "rect_lights")]
     pub rect: rect::Atlas,
     #[cfg(feature = "contact_shadows")]
@@ -384,6 +392,8 @@ impl Renderer {
             weather: crate::weather::Weather::from_settings(&scene.settings),
             #[cfg(feature = "probes")]
             probe: Default::default(),
+            #[cfg(feature = "reflection_maps")]
+            captures: captures::Uniforms::empty(),
             #[cfg(feature = "rect_lights")]
             rect: Default::default(),
             #[cfg(feature = "contact_shadows")]
@@ -690,6 +700,8 @@ impl Renderer {
             ],
             cursor: o.cursor,
             splashes: self.splashes,
+            #[cfg(feature = "reflection_maps")]
+            captures: self.captures,
             ..Frame::default()
         };
         #[cfg(feature = "surfaces")]

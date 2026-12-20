@@ -15,7 +15,7 @@ from pathlib import Path
 import re
 import tempfile
 
-from pack import HERE, inline
+from pack import HERE, inline, reflection_files
 
 
 CHUNK_BYTES = 8 * 1024**2
@@ -30,6 +30,9 @@ async function loadHostedStage(node) {
     const compact = new URLSearchParams(location.search).get("quality") !== "full";
     const version = network[compact ? "compact" : "full"];
     const jobs = [...network.shared, ...version.chunks];
+    const lighting = new URLSearchParams(location.search).get("light")==="day" ? "day" : "night";
+    const capture = network.reflections?.[lighting];
+    if (capture) jobs.push(...capture.chunks);
     const total = jobs.reduce((n, job) => n + job[1], 0);
     const progress = document.getElementById("progress");
     const state = document.getElementById("state");
@@ -119,7 +122,9 @@ async function loadHostedStage(node) {
         payload.wasm = buffers[network.sdk.wasm];
         payload.project.data = buffers[network.sdk.project];
         payload.textures = resolve(network.sdk.textures);
-        return {meta, pack, compact, blobs: resolve(version.files)};
+        const blobs = resolve(version.files);
+        if (capture) blobs[lighting + ".scre"] = buffers[capture.id];
+        return {meta, pack, compact, blobs};
     } catch (error) {
         controller.abort();
         if (closing) throw new DOMException("Film closed", "AbortError");
@@ -291,11 +296,19 @@ def package(source, cooked, player, destination):
     jobs = pool.chunks(runtime, folder) + pool.chunks(shared - runtime, folder)
     network = dict(sdk=sdk, lengths=list(map(len, pool.items)), shared=jobs)
     active = {name for name, _, _ in jobs}
+    largest_capture = 0
+    for light, data in reflection_files(cooked, meta).items():
+        number = pool.add(data)
+        chunks = pool.chunks({number}, folder)
+        network.setdefault("reflections", {})[light] = dict(id=number, chunks=chunks)
+        active.update(name for name, _, _ in chunks)
+        largest_capture = max(largest_capture, len(data))
+    network["lengths"] = list(map(len, pool.items))
     sizes = {}
     for quality in PROFILES:
         chunks = pool.chunks(set(files[quality].values()) - shared, folder)
         network[quality] = dict(files=files[quality], chunks=chunks)
-        sizes[quality] = sum(size for _, size, _ in jobs + chunks)
+        sizes[quality] = largest_capture + sum(size for _, size, _ in jobs + chunks)
         active.update(name for name, _, _ in chunks)
 
     sources = [p.read_text(encoding="utf-8") for p in entry]

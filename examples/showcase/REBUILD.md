@@ -4,6 +4,8 @@ Each scene builds to a self-contained HTML file. Open it locally in a current de
 
 The first build uses a locally installed Unreal Editor to export geometry and placement from the original maps. The Poly Haven export and material steps also fetch source data. **For a fully offline rebuild**, start with a saved scene workspace and an installed toolchain, then use the [cached build commands](#rebuild-from-a-saved-workspace). The HTML alone does not contain the source workspace.
 
+For the Lower Sector reflection maps, first build the base scene, then run the [reflection bake](bake/reflections/README.md) and repeat the pack step. The baker uses the renderer itself to capture the surrounding buildings at seven positions in daylight and at night. Omitting the atlas leaves screen-space and sky reflections available.
+
 ## Set up a fresh build
 
 Run these examples from the Schwartz repository root on little-endian Linux. Use a short path for each editor project. Keep each scene in its own directory. A full export requires an empty destination and leaves the original source archive untouched.

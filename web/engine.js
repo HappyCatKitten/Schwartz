@@ -231,6 +231,22 @@ class Schwartz {
         this.api.set_rect_lights(+enabled,+shadows);
     }
 // @end
+// @if reflection_maps
+    setReflectionMaps(data,gain=1){
+        this.assertActive();
+        if(!Number.isFinite(gain)||gain<0||gain>16)throw new RangeError("Reflection gain must be from 0 to 16.");
+        if(data!==null){
+            if(!(data instanceof Uint8Array))throw new TypeError("Expected SCRE bytes or null.");
+            if(data.length<16||data.length>25958672)throw new RangeError("Invalid reflection atlas size.");
+            // transfer() may grow Wasm memory and detach an aliased source.
+            if(data.buffer===this.api.memory.buffer)data=data.slice();
+            const dst=this.buffer(Math.ceil(data.length/4));
+            new Uint8Array(dst.buffer,dst.byteOffset,data.length).set(data);
+        }
+        if(!this.api.set_reflection_maps(data?.length??0,gain))
+            throw new Error("Invalid SCRE reflection atlas or unsupported texture dimensions.");
+    }
+// @end
 // @if shadow_pages
     setShadowPages(on){
         this.assertActive();
@@ -247,6 +263,9 @@ class Schwartz {
             shadowPages:{requested:b[5],resident:b[6],hits:b[7],drawn:b[8],evicted:b[9],refreshed:b[10]},
 // @if rect_lights
             panels:{lights:b[24],resident:b[25],refreshed:b[26],tileSize:b[27]},
+// @end
+// @if reflection_maps
+            reflectionMaps:{count:b[28],edge:b[29],gain:b[30],width:b[31],height:b[32],allocatedBytes:b[33]},
 // @end
             radiance:{active:b[11],occupied:b[12],updates:b[13],bytes:b[14],
                 rays:b[20],pending:b[21],rasterizations:b[22],updated:!!b[23]},

@@ -10,6 +10,7 @@ import {parseArgs} from "node:util";
 import {compareShot,hiddenLight} from "./capture.mjs";
 import {inspectSurfaces,checkSurfaces} from "./surfaces.mjs";
 import {panelDiagnostic} from "./panel.mjs";
+import {checkCaptures} from "./captures.mjs";
 
 const {values:arg}=parseArgs({options:{
     site:{type:"string",default:"dist"}, out:{type:"string",default:"dist/verification"},
@@ -20,7 +21,7 @@ const {values:arg}=parseArgs({options:{
     batches:{type:"string",default:"3"}, checkpoint:{type:"string",default:"8"},
     png:{type:"boolean"}, software:{type:"boolean"}, isolated:{type:"boolean"},
     "no-isolation":{type:"boolean"}, "strict-views":{type:"boolean"}, materials:{type:"boolean"},
-    panels:{type:"boolean"}
+    panels:{type:"boolean"}, captures:{type:"boolean"}
 }});
 const profiles=arg.profile==="both"?["compact","full"]:[arg.profile];
 const scene=arg.scene, baseline=arg.mode==="baseline", gi=arg.mode==="gi";
@@ -152,7 +153,7 @@ try {
     for(const q of profiles){
         const hidden=(gi||baseline) && scene==="lower-sector" && !arg["no-isolation"];
         const days=arg.isolated?[]:shots.filter(x=>x!=="tour");
-        if(hidden||days.length||arg.materials||arg.panels){
+        if(hidden||days.length||arg.materials||arg.panels||arg.captures){
             const p=await open(q,"day",site);
             try {
                 for(const name of ["street","bridge"])if(days.includes(name))await shot(p,q,name);
@@ -168,6 +169,11 @@ try {
                     save(q+"-panels",r);
                     check(!r.issues.length,q+" panels "+r.issues.join(", "));
                     console.log(q+" panel orientation, occlusion, penumbra and cache passed");
+                }
+                if(arg.captures){
+                    const r=await p.evaluate(checkCaptures,q==="full"?3:2);
+                    report.measurements[q+"-reflections"]=r;
+                    console.log(q+" reflection parallax, GGX and bounds passed",r.levels);
                 }
             }finally{await p.close()}
         }

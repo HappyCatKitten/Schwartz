@@ -81,6 +81,8 @@ impl Engine {
         self.unmount_partition();
         #[cfg(feature = "texture_stream")]
         self.unmount_texture();
+        #[cfg(feature = "reflection_maps")]
+        self.clear_reflection_maps();
         #[cfg(feature = "weather")]
         {
             self.renderer.weather = crate::weather::Weather::from_settings(&scene.settings);

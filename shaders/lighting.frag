@@ -29,6 +29,34 @@ void main() {
     bool mirror=uPass.x>0.5;
     vec3 eye=uEye.xyz;
     if(mirror)eye.y=2.*uLake.x-eye.y;
+    vec3 p=reconstruct(uv,depth);
+    vec3 shadowPoint=p;
+    float waterSun=1.;
+// @if water
+    if(!mirror && uLake.z>.5 && (uLake.z<1.5 || uLake.z>2.5 || uDebug.x>.5)) {
+        float distanceToBed=length(p-eye);
+        vec3 direction=unit(p-eye);
+        float t=waterDistance(direction,distanceToBed);
+        if(t<distanceToBed) {
+            shadowPoint=eye+t*direction;
+            waterSun=shadow(shadowPoint,vec3(0.,1.,0.));
+        }
+    }
+// @end
+    // Keep diagnostic shadow lookups with the regular sun lighting. The
+    // composite pass can now use all reflection sources even on 16 units.
+    int diagnostic=int(uDebug.x+.5);
+    if(!mirror && diagnostic==6) {
+        fragColor=vec4(vec3(shadow(shadowPoint,unpackNormal(texture(t7,uv).rg))),waterSun);
+        return;
+    }
+// @if shadow_pages
+    if(!mirror && diagnostic==8) {
+        float shade=shadow(shadowPoint,unpackNormal(texture(t7,uv).rg));
+        fragColor=vec4(pageDebug(shadowPoint,shade),waterSun);
+        return;
+    }
+// @end
     if(depth>=0.9999999) {
         vec3 ray=viewRay(uv);
         if(mirror)ray.y=-ray.y;
@@ -45,10 +73,9 @@ void main() {
 // @end
 // @end
         sky=mix(sky,fogColor(ray),horizon);
-        fragColor=vec4(sky,1.);
+        fragColor=vec4(sky,waterSun);
         return;
     }
-    vec3 p=reconstruct(uv,depth);
     if(mirror) p.y=2.*uLake.x-p.y;
     vec4 a=texture(t6,uv);
     vec4 b=texture(t7,uv);
@@ -147,6 +174,10 @@ void main() {
     }
 #endif
 // @end
+// @if reflection_maps
+    // The local capture already contains the room’s sky visibility.
+    specEnv=captureReflection(specEnv,p,refl,rough);
+// @end
     lit+=ambient*a.a+energy.spec*specEnv*glossyOcclusion(a.a,nv,rough);
     vec3 localDiffuse=diffuse;
 // @if surfaces
@@ -188,5 +219,5 @@ void main() {
     float glow=exp2(8.*meta.b)-1.;
     lit+=base*glow;
     if(mirror)lit=mix(fogColor(-view),lit,transmittance(eye,p));
-    fragColor=vec4(min(lit,vec3(120.)),1.);
+    fragColor=vec4(min(lit,vec3(120.)),waterSun);
 }

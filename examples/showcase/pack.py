@@ -14,6 +14,23 @@ def inline(data):
     return json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False).replace("<", "\\u003c")
 
 
+def reflection_files(cooked, meta):
+    """Include both light rigs offline. The hosted player only requests one."""
+    maps = {}
+    for light in ("night", "day"):
+        path = cooked / "reflections" / (light + ".scre")
+        if not path.is_file():
+            continue
+        if not path.resolve().is_relative_to(cooked.resolve()):
+            raise ValueError("Invalid reflection map path")
+        maps[light] = gzip.compress(path.read_bytes(), compresslevel=6, mtime=0)
+    if maps:
+        if len(maps) != 2:
+            raise ValueError("Provide both day.scre and night.scre in reflections/")
+        meta["reflections"] = True
+    return maps
+
+
 def package(source, cooked, player, destination, compact=False):
     meta = json.loads((cooked / "meta.json").read_text())
     pack = json.loads((cooked / "pack.json").read_text())
@@ -21,6 +38,8 @@ def package(source, cooked, player, destination, compact=False):
     resources = [layer[key] for key in "abc" for layer in pack["layers"]]
     resources += pack["images"] + pack["lightmaps"] + pack.get("auxiliary", [])
     blobs = {}
+    for light, data in reflection_files(cooked, meta).items():
+        blobs[light + ".scre"] = base64.b64encode(data).decode()
     for key in resources:
         path = (source / key).resolve()
         if not path.is_relative_to(source.resolve()):

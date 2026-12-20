@@ -6,28 +6,6 @@ uniform sampler2DArray t37;
 #endif
 // @end
 vec2 slope(vec2 p);
-vec3 swell(vec2 p,float time){
-    // For each component omega = sqrt(g k), direction = (kx,kz)/k.
-    const vec4 kx=vec4(.281,.491,.672,-.177);
-    const vec4 kz=vec4(.183,-.028,.727,.522);
-    const vec4 amplitude=vec4(.122,.091,.052,.044);
-    vec4 phase=kx*p.x+kz*p.y-vec4(1.813,2.197,3.116,2.326)*time;
-    vec4 dx=amplitude*cos(phase);
-    return vec3(dot(kx,dx),dot(kz,dx),dot(amplitude,sin(phase)))*uLake.y;
-}
-float seaHit(vec3 ray,float distance){
-    if(distance>1800.)return distance;
-    float t=uEye.w*max(uSky.z,.05);
-    vec2 p=uEye.xz+ray.xz*distance;
-    float lift=swell(p,t).z;
-    float fade=smoothstep(.021,.22,-ray.y);
-    // One bounded Newton step. Near the horizon a tangent intersection
-    // can otherwise jump over hundreds of metres between frames.
-    float travel=lift/max(.14,-ray.y);
-    vec3 surface=swell(p-ray.xz*travel,t);
-    travel+=(surface.z+travel*ray.y)/max(.14,dot(surface.xy,ray.xz)-ray.y);
-    return max(.02,distance-fade*clamp(travel,-2.,2.));
-}
 vec3 seaNormal(vec2 p,float dist,float time,out float foam) {
     vec3 longWave=swell(p,time);
     vec2 advect=vec2(.65,.31)*time;
@@ -72,7 +50,7 @@ vec3 seaColor(vec2 st,vec3 ray,float dist,float thickness,
         image+=.25*(texture(mirrorMap,q+stretch).rgb+texture(mirrorMap,q-stretch).rgb);
         reflected=mix(sky,image,border*.96);
     }
-    float shade=shadow(p,vec3(0,1,0));
+    float shade=texture(colorMap,st).a;
     float shelter=1.;
 // @if landscapes
 #ifdef SC_LANDSCAPES

@@ -172,6 +172,42 @@ float sunVisibility(vec3 p) {
 float shadow(vec3 p,vec3 n) {return 1.;}
 float sunVisibility(vec3 p) {return 1.;}
 // @end
+// The lighting pass writes sun visibility at the water intersection to
+// its spare alpha channel. Composition can release the shadow samplers.
+// @if ocean
+vec3 swell(vec2 p,float time){
+    // For each component omega = sqrt(g k), direction = (kx,kz)/k.
+    const vec4 kx=vec4(.281,.491,.672,-.177);
+    const vec4 kz=vec4(.183,-.028,.727,.522);
+    const vec4 amplitude=vec4(.122,.091,.052,.044);
+    vec4 phase=kx*p.x+kz*p.y-vec4(1.813,2.197,3.116,2.326)*time;
+    vec4 dx=amplitude*cos(phase);
+    return vec3(dot(kx,dx),dot(kz,dx),dot(amplitude,sin(phase)))*uLake.y;
+}
+float seaHit(vec3 ray,float distance){
+    if(distance>1800.)return distance;
+    float t=uEye.w*max(uSky.z,.05);
+    vec2 p=uEye.xz+ray.xz*distance;
+    float lift=swell(p,t).z;
+    float fade=smoothstep(.021,.22,-ray.y);
+    // One bounded Newton step. Near the horizon a tangent intersection
+    // can otherwise jump over hundreds of metres between frames.
+    float travel=lift/max(.14,-ray.y);
+    vec3 surface=swell(p-ray.xz*travel,t);
+    travel+=(surface.z+travel*ray.y)/max(.14,dot(surface.xy,ray.xz)-ray.y);
+    return max(.02,distance-fade*clamp(travel,-2.,2.));
+}
+// @end
+// @if water
+float waterDistance(vec3 ray,float dist) {
+    if(uLake.z<.5 || ray.y>=-.00001 || uEye.y<=uLake.x)return dist;
+    float hit=(uLake.x-uEye.y)/ray.y;
+// @if ocean
+    if(uLake.z>2.5 && hit<dist+2.)hit=seaHit(ray,hit);
+// @end
+    return min(dist,hit);
+}
+// @end
 float transmittance(vec3 from,vec3 to) {
     float distance=length(to-from);
     distance*=mix(0.29,1.0,smoothstep(0.,104.,distance));

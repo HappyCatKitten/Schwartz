@@ -141,6 +141,8 @@ fn help() -> String {
         "  --scale 50..100                 Internal shading resolution in percent",
         #[cfg(feature = "radiance")]
         "  --no-radiance                   Disable world-space lighting",
+        #[cfg(feature = "reflection_maps")]
+        "  --reflection-maps file.scre     Load local reflections for this scene",
         #[cfg(feature = "shadow_pages")]
         "  --no-pages                      Use the baseline cascaded shadows",
         #[cfg(feature = "weather")]
@@ -250,6 +252,8 @@ struct Config {
     scale: u32,
     #[cfg(feature = "radiance")]
     radiance: bool,
+    #[cfg(feature = "reflection_maps")]
+    reflection_maps: Option<String>,
     #[cfg(feature = "shadow_pages")]
     pages: bool,
     width: i32,
@@ -314,6 +318,8 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Config, String> {
         scale: 75,
         #[cfg(feature = "radiance")]
         radiance: true,
+        #[cfg(feature = "reflection_maps")]
+        reflection_maps: None,
         #[cfg(feature = "shadow_pages")]
         pages: true,
         width: 1280,
@@ -418,6 +424,8 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Config, String> {
             }
             #[cfg(feature = "radiance")]
             "--no-radiance" => c.radiance = false,
+            #[cfg(feature = "reflection_maps")]
+            "--reflection-maps" => c.reflection_maps = Some(next()?),
             #[cfg(feature = "shadow_pages")]
             "--no-pages" => c.pages = false,
             #[cfg(feature = "weather")]
@@ -862,6 +870,23 @@ fn run() -> Result<(), String> {
         e.renderer.weather.set(value);
     }
     e.options.quality = c.quality;
+    #[cfg(feature = "reflection_maps")]
+    if let Some(path) = &c.reflection_maps {
+        use std::io::Read;
+        let mut bytes = Vec::new();
+        std::fs::File::open(path)
+            .map_err(|why| format!("{path} {why}"))?
+            .take(schwartz::render::captures::MAX_BYTES as u64 + 1)
+            .read_to_end(&mut bytes)
+            .map_err(|why| format!("{path} {why}"))?;
+        e.set_reflection_maps(Some(&bytes), 1.)
+            .map_err(|why| format!("{path} {why}"))?;
+        let stats = e.reflection_map_stats();
+        println!(
+            "Loaded {} reflection maps in a {}×{} atlas ({} bytes)",
+            stats.count, stats.width, stats.height, stats.allocated_bytes
+        );
+    }
     #[cfg(feature = "upscale")]
     e.renderer.set_scale(c.scale);
     #[cfg(feature = "occlusion")]
@@ -1093,6 +1118,10 @@ mod tests {
             ("--level test.scw", cfg!(feature = "levels")),
             ("--model test.obj", cfg!(feature = "models")),
             ("--weather 1,0.5,0.45,0.2,0,-1", cfg!(feature = "weather")),
+            (
+                "--reflection-maps test.scre",
+                cfg!(feature = "reflection_maps"),
+            ),
             ("--partition test.scpart", cfg!(feature = "partition")),
             ("--fly", cfg!(feature = "gameplay")),
             ("--reduced-motion", cfg!(feature = "gameplay")),

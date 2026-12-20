@@ -47,6 +47,9 @@ layout(std140) uniform Globals {
 // @if surfaces
     vec4 uSkyTint;
 // @end
+// @if reflection_maps
+    vec4 uCaptureInfo, uCaptureBox[8], uCaptureExtent[8];
+// @end
 };
 uniform vec4 uPass;
 // @if landscapes

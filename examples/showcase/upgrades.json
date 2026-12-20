@@ -55,5 +55,24 @@
         "note": "An imported panel shines down over the yellow rails. Notice the shadows on the pipes and wall behind them."
       }
     ]
+  },
+  {
+    "id": 4,
+    "title": "Reflections",
+    "caption": "Polished surfaces now reflect buildings behind the camera. Rough metal spreads the same light over a wider area.",
+    "slug": "lower-sector",
+    "scene": "Lower Sector",
+    "views": [
+      {
+        "key": "chrome",
+        "title": "Metal test",
+        "note": "Three identical spheres become rougher from left to right. Look for the wall behind the camera in the left sphere."
+      },
+      {
+        "key": "balcony",
+        "title": "Balcony",
+        "note": "The windows pick up the building opposite them. Both frames use the same camera, lighting and window materials."
+      }
+    ]
   }
 ]

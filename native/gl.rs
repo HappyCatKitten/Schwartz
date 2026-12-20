@@ -138,7 +138,9 @@ gl_api!(wgl {
     fn glViewport(x: i32, y: i32, w: i32, h: i32);
     #[cfg(any(feature = "shadow_pages", feature = "probes", feature = "rect_lights"))]
     fn glScissor(x: i32, y: i32, w: i32, h: i32);
-    #[cfg(any(feature = "texture_stream", feature = "radiance"))]
+    #[cfg(feature = "reflection_maps")]
+    fn glGetIntegerv(parameter: u32, value: *mut i32);
+    #[cfg(any(feature = "texture_stream", feature = "radiance", feature = "reflection_maps"))]
     fn glTexSubImage2D(
         ty: u32,
         level: i32,
@@ -207,17 +209,15 @@ struct Target {
     format: u32,
 }
 // The probe capture owns a second texture (depth) just past target 31.
-// Local shadow maps share one additional depth-only target at slot 43.
-const TARGET_COUNT: usize = if cfg!(feature = "rect_lights") {
+// Depth maps use slot 43. The optional reflection atlas occupies slot 44.
+const TARGET_COUNT: usize = if cfg!(feature = "reflection_maps") {
+    45
+} else if cfg!(feature = "rect_lights") {
     44
 } else {
     32
 };
-const TEXTURE_COUNT: usize = if cfg!(feature = "rect_lights") {
-    44
-} else {
-    33
-};
+const TEXTURE_COUNT: usize = if TARGET_COUNT == 32 { 33 } else { TARGET_COUNT };
 struct Device {
     textures: [Id; TEXTURE_COUNT],
     targets: [Target; TARGET_COUNT],
@@ -681,7 +681,17 @@ pub(crate) unsafe fn tile_upload(x: u32, y: u32, layer: u32, bytes: *const u8) {
         );
     })
 }
-#[cfg(any(feature = "texture_stream", feature = "radiance"))]
+#[cfg(feature = "reflection_maps")]
+pub(crate) unsafe fn max_texture_size() -> u32 {
+    let mut limit = 0;
+    glGetIntegerv(0x0d33, &mut limit); // GL_MAX_TEXTURE_SIZE
+    limit.max(0) as u32
+}
+#[cfg(any(
+    feature = "texture_stream",
+    feature = "radiance",
+    feature = "reflection_maps"
+))]
 pub(crate) unsafe fn upload_rgba8(slot: u32, w: u32, h: u32, bytes: *const u8) {
     with(|d| {
         let slot = slot as usize;
@@ -705,7 +715,12 @@ pub(crate) unsafe fn upload_rgba8(slot: u32, w: u32, h: u32, bytes: *const u8) {
                 U8,
                 bytes.cast(),
             );
-            sampler(TEXTURE, NEAREST, NEAREST, EDGE, EDGE);
+            let filter = if cfg!(feature = "reflection_maps") && slot == 44 {
+                LINEAR
+            } else {
+                NEAREST
+            };
+            sampler(TEXTURE, filter, filter, EDGE, EDGE);
         } else {
             glTexSubImage2D(TEXTURE, 0, 0, 0, f.width, f.height, RGBA, U8, bytes.cast());
         }
