@@ -51,4 +51,4 @@ To generate the same catalogue for your checkout, run `python examples/agent/cat
 
 - Run `schwartz test --visual --json` against an approved baseline. Review the [image differences](agent-toolkit.md#catch-a-visual-regression) before approving a replacement. Reserve `--update` for intentional approvals.
 - Keep source links, creators, licences and hashes with each asset. The [library](../tools/agent/assets_usage.md#keep-track-of-origins-and-permissions) preserves credits for registered GLBs. Direct imports need separate credit records. Verify redistribution rights before publishing.
-- [Scan an Unreal project](unreal-conversion.md) before conversion. Opening it can run project code. Prefer an exported `scene.json` when the editor is unnecessary.
+- [Scan an Unreal project](unreal-conversion.md) before conversion. Opening it can run project code. Prefer an exported `scene.json` when the editor is unnecessary. For [maps with gameplay](unreal-gameplay.md), inspect each report's `gameplay` list and `maps[].routes` in the project summary. Test key actions, body motion and travel before treating a conversion as playable.

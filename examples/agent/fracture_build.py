@@ -47,6 +47,9 @@ def build(plugin, out, editor):
             "Linux",
             "Development",
             f"-Project={host}",
+            # UBT enforces one active build per engine, including other bridge
+            # caches and editor builds. Queue behind that build.
+            "-WaitMutex",
             "-NoEngineChanges",
             "-NoHotReloadFromIDE",
             "-DisableUnity",

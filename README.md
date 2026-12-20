@@ -36,6 +36,8 @@ Try [off-camera lighting](https://happycatkitten.github.io/Schwartz/#upgrades/9)
 
 [Physics Lab](https://happycatkitten.github.io/Schwartz/#physics) runs six Unreal 5.9 imports using Schwartz physics. [Drive the course](https://happycatkitten.github.io/Schwartz/#demo/physics-course), [drop a ragdoll](https://happycatkitten.github.io/Schwartz/#demo/physics-ragdoll), or [switch between three maps](https://happycatkitten.github.io/Schwartz/physics/drive/index.html). See the [physics import guide](docs/chaos.md) for what transfers.
 
+To try a trusted Unreal source project locally, [set up the importer](docs/unreal-conversion.md#launch-a-project) and run `./import-unreal.sh MyGame.uproject --open`. Test [walking from PlayerStart](docs/chaos-character.md), [sliding constraints](docs/chaos-sliders.md) and [Level Blueprint events](docs/unreal-gameplay.md) that control props and switch maps. General Blueprint graphs and C++ gameplay still need porting.
+
 [Showcase source](examples/showcase/) · [Rebuild the scenes](examples/showcase/REBUILD.md) · [Generated site](https://github.com/HappyCatKitten/Schwartz/tree/gh-pages)
 
 ## Ocean Research
@@ -56,7 +58,7 @@ Follow five service ships between six rings of solar collectors. The camera move
 
 ## Build with an agent
 
-Give your coding agent the [quick start](docs/agents.md) or [connect an MCP client](docs/agent-toolkit.md#connect-an-agent). The [interactive toolkit](https://happycatkitten.github.io/Schwartz/toolkit/) pairs 13 worked examples with screenshots, prompts, MCP calls and terminal commands. Import assets, edit named actors, bake lighting, inspect camera angles, test gameplay and compare renders before packaging a browser build. [Import an Unreal project](docs/unreal-conversion.md) with `--all-maps` to build a browser launcher and review each level separately. The [physics importer](docs/chaos.md) supports rigid bodies, limited joints, collision channels, triggers, Landscape collision, segmented ragdolls, four-wheel vehicles, radial forces, fracture pieces and cloth. Blueprint and C++ gameplay still require a port.
+Give your coding agent the [quick start](docs/agents.md) or [connect an MCP client](docs/agent-toolkit.md#connect-an-agent). The [interactive toolkit](https://happycatkitten.github.io/Schwartz/toolkit/) pairs 13 worked examples with screenshots, prompts, MCP calls and terminal commands. Import assets, edit named actors, bake lighting, inspect camera angles, test gameplay and compare renders before packaging a browser build. [Import an Unreal project](docs/unreal-conversion.md) with `--all-maps` to build a browser launcher and review each level separately. The [physics importer](docs/chaos.md) supports rigid bodies, limited joints, collision channels, triggers, Landscape collision, segmented ragdolls, four-wheel vehicles, radial forces, fracture pieces and cloth. The [gameplay test](docs/unreal-gameplay.md#reproduce-the-two-map-test) checks imported key bindings, physics events and travel between maps.
 
 [![Agent Toolkit with Orbiter render passes and playable examples](docs/media/toolkit-showcase.webp)](https://happycatkitten.github.io/Schwartz/toolkit/)
 

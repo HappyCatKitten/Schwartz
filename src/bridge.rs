@@ -869,6 +869,8 @@ mod boat;
 mod chaos;
 #[cfg(feature = "chaos_channels")]
 mod chaos_channels;
+#[cfg(feature = "chaos_character")]
+mod chaos_character;
 #[cfg(feature = "chaos_heightfield")]
 mod chaos_heightfield;
 #[cfg(feature = "chaos_vehicles")]

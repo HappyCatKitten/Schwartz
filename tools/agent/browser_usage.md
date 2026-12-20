@@ -49,6 +49,8 @@ Save this array to `lab/walk.json`. The player lands, walks forward, collects th
 
 Open `lab/.schwartz/playtest/index.html` to see the input timeline. Select a segment to find its step, final position, displacement and expected and actual values. Green segments pass all checks, orange segments have failures and grey ones run without assertions.
 
+For [imported Level Blueprints](../../docs/unreal-gameplay.md), send a bound key code with `{"pressKey":"KeyK"}` or `{"releaseKey":"KeyK"}`. Inspect `rulesFired`, `actionsFired`, `lastMessage`, `body.Prop.simulating` and `nextLevel`. Map travel is recorded during a test so that assertions can finish. The [launcher check](../../examples/agent/gameplay_playtest.cjs) verifies real navigation separately.
+
 The runner drives the engine's gameplay inputs at 60 simulation frames per second. Each script can have 1–1024 steps and 1–18,000 total frames. The default is one frame per step. Without `--steps` the runner looks for `playtest.json` in the project, then falls back to a walk and jump smoke test.
 
 | Step field | Meaning |

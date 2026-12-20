@@ -1,0 +1,11 @@
+[
+  {"frames":1, "expect":{"rulesFired":1, "actionsFired":1, "lastMessage":"CollisionLab ready", "body.DropSphere.simulating":true}},
+  {"frames":35, "expect":{"lastMessage":"Trigger entered", "beginOverlap.Trigger/DropSphere":1, "endOverlap.Trigger/DropSphere":0, "overlap.Trigger/DropSphere":true}},
+  {"frames":54, "expect":{"lastMessage":"Trigger exited", "beginOverlap.Trigger/DropSphere":0, "endOverlap.Trigger/DropSphere":1, "overlap.Trigger/DropSphere":false, "droppedOverlaps":0, "body.DropSphere.y":{"min":0.55,"max":0.70}}},
+  {"frames":1, "pressKey":"KeyE", "expect":{"lastMessage":"Launcher fired", "rulesFired":4, "actionsFired":5, "body.DropSphere.speed":{"min":4.5}}},
+  {"frames":9, "expect":{"lastMessage":"Trigger entered", "beginOverlap.Trigger/DropSphere":1, "rulesFired":5, "actionsFired":6, "body.DropSphere.y":{"min":1.1}, "body.DropSphere.speed":{"min":2.5}}},
+  {"frames":20, "pressKey":"KeyK", "expect":{"body.DropSphere.simulating":false, "body.DropSphere.enabled":true, "body.DropSphere.speed":0, "body.DropSphere.y":{"min":1.1,"max":1.4}}},
+  {"frames":6, "releaseKey":"KeyK", "expect":{"body.DropSphere.simulating":true, "body.DropSphere.speed":{"min":0.7}}},
+  {"frames":10, "pressKey":"KeyI", "expect":{"body.DropSphere.y":{"min":1.55}, "body.DropSphere.speed":{"min":1.9}}},
+  {"frames":1, "pressKey":"KeyN", "expect":{"nextLevel":"NextLab"}}
+]

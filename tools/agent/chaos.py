@@ -11,7 +11,7 @@ from collections import Counter
 from .project import number, vector
 
 SHAPES = {"box": 1, "sphere": 2, "capsule": 3}
-JOINTS = {"weld": 1, "ball": 2, "hinge": 3}
+JOINTS = {"weld": 1, "ball": 2, "hinge": 3, "slider": 4}
 ZERO = [0, 0, 0]
 
 
@@ -82,6 +82,8 @@ def import_joint(raw, names, bodies):
         "axis": xyz(raw.get("axis", [1, 0, 0]), 1),
         "disable_collision": flag(raw, "disable_collision"),
     }
+    if "travel" in raw:
+        joint["travel"] = number(raw["travel"], 0.0001, 1e8, "slider travel") * 0.01
     for side in ("a", "b"):
         if side not in raw or (raw[side] is not None and raw[side] not in names):
             raise ValueError(f"Endpoint {side} has no imported collision body")
@@ -175,6 +177,8 @@ def attach(data, mapped, doc, rows, issues, skipped):
         extra["angular_limits"] = limited
     if motors := sum("twist_motor" in j for j in joints):
         extra["motors"] = motors
+    if sliders := sum(j["kind"] == "slider" for j in joints):
+        extra["sliders"] = sliders
     return {
         **extra,
         "dynamic_bodies": counts["dynamic"],
@@ -264,7 +268,7 @@ def motor_row(joint):
 
 def joint_row(joint, bodies):
     if not isinstance(joint, dict) or joint.get("kind") not in JOINTS:
-        raise ValueError("Expected a hinge, weld or ball joint")
+        raise ValueError("Expected a hinge, weld, ball or slider joint")
     key = joint.get("name")
     if not isinstance(key, str) or not key or len(key) > 512:
         raise ValueError("A joint needs a unique name")
@@ -277,8 +281,10 @@ def joint_row(joint, bodies):
     if a == b or not any(bodies[k].get("mass", 0) for k in (a, b) if k is not None):
         raise ValueError("A joint requires distinct endpoints and a moving body")
     axis = vector(joint.get("axis", [1, 0, 0]), -1e6, 1e6, "joint axis")
-    if joint["kind"] == "hinge" and math.hypot(*axis) < 1e-6:
-        raise ValueError("Hinge axis must have a direction")
+    if joint["kind"] in ("hinge", "slider") and math.hypot(*axis) < 1e-6:
+        raise ValueError(f"{joint['kind'].title()} axis must have a direction")
+    if joint["kind"] != "slider" and "travel" in joint:
+        raise ValueError("Only a slider joint can specify travel")
 
     def limit(field):
         # The solver tests accumulated impulse per fixed 90 Hz tick.
@@ -288,7 +294,7 @@ def joint_row(joint, bodies):
             return 0
         return max(1e-12, number(joint[field], 0, 1e25, field) / 90)
 
-    return [
+    row = [
         key,
         a,
         b,
@@ -299,6 +305,17 @@ def joint_row(joint, bodies):
         limit("break_torque"),
         int(flag(joint, "disable_collision")),
     ]
+    if joint["kind"] == "slider":
+        row.append(
+            number(joint["travel"], 1e-6, 1e6, "slider travel")
+            if "travel" in joint else -1
+        )
+    return row
+
+
+def attached_bodies(config):
+    constrained = {joint[key] for joint in config.get("joints", []) for key in ("a", "b")}
+    return constrained | {v["chassis"] for v in config.get("vehicles", [])}
 
 
 def cook(doc, world, metadata):
@@ -306,7 +323,7 @@ def cook(doc, world, metadata):
     config = doc.get("chaos", {})
     if not isinstance(config, dict):
         raise TypeError("Expected a chaos settings object")
-    bodies, rows, joints, seen = {}, [], [], set()
+    bodies, rows, joints, sliders, seen = {}, [], [], [], set()
     for actor, meta in zip(doc["actors"], metadata, strict=True):
         if "physics" not in actor:
             continue
@@ -321,8 +338,18 @@ def cook(doc, world, metadata):
         if row[0] in seen:
             raise ValueError(f"Duplicate joint {row[0]}")
         seen.add(row[0])
-        joints.append(row)
+        if desc["kind"] == "slider":
+            sliders.append(row)
+        else:
+            joints.append(row)
     profile = {"bodies": rows, "joints": joints}
+    frozen = [key for key, body in bodies.items() if flag(body, "start_frozen")]
+    if frozen:
+        if attached_bodies(config).intersection(frozen) or not all(bodies[k].get("mass") for k in frozen):
+            raise ValueError("Only unconstrained dynamic props can start frozen")
+        profile["start_frozen"] = frozen
+    if sliders:
+        profile["sliders"] = sliders
     limits = [limit_row(d) for d in constraints if "angular_limits" in d]
     if limits:
         profile["limits"] = limits

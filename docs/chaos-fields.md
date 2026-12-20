@@ -21,4 +21,4 @@ The Unreal 5.9 reader follows the object query in `RadialForceComponent.cpp` and
 
 Each field's `ignored` list excludes the owning actor's converted bodies when **Ignore Owning Actor** is enabled. Individual `ignore_radial_force` and `ignore_radial_impulse` settings still work independently. Bodies missing a profile are excluded from filtered fields. Older bundles without `object_channels` keep their previous behavior. Re-export them to capture channel selections.
 
-Fields use fixed world positions and act on converted dynamic bodies. Port Blueprint triggers separately. Run `python3 tests/toolkit_chaos_fields.py` to check the exporter and cooker without Unreal.
+Fields use fixed world positions and act on converted dynamic bodies. The [Level Blueprint reader](unreal-gameplay.md) can bind FireImpulse to a supported event. Run `python3 tests/toolkit_chaos_fields.py` to check the exporter and cooker without Unreal.

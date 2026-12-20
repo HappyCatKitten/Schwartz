@@ -1,5 +1,7 @@
 # Start a converted Unreal vehicle project
 
+If the controlled pawn is a Character, follow the [walking import guide](chaos-character.md). For keyboard actions and map travel, see [Level Blueprint support](unreal-gameplay.md).
+
 An Unreal driving map can contain a road and a PlayerStart while its car appears only during gameplay. Schwartz reads the map's GameMode and [four-wheel vehicle](chaos-vehicles.md) defaults to recreate that starting state. This requires a compatible Unreal Editor, the original project content and an enabled Chaos Vehicles plugin.
 
 Use a project you trust. Opening a project can execute native plugins and Blueprint construction scripts. To convert and open its default map from the Schwartz checkout, run

@@ -340,6 +340,18 @@ def convert_scene(source, root, size=256, selected=None, extra_warnings=(), prev
     from .chaos_channels import attach as channels
 
     physics.update(channels(data, doc, rows, issues, skipped))
+    if data.get("startup"):
+        from .chaos_character import attach as character
+
+        physics.update(character(data, doc, issues, selected))
+        if physics.get("characters") and not spawns:
+            spawns = 1
+            instances += 1
+    gameplay = {}
+    if data.get("gameplay") and "ocean" not in data:
+        from .unreal_gameplay import attach as bind_events
+
+        gameplay = bind_events(data, doc, mapped, issues, skipped)
     if not triangle_count:
         raise ValueError(
             "No visible static geometry converted. Check the map, export log and mesh files. "
@@ -356,14 +368,20 @@ def convert_scene(source, root, size=256, selected=None, extra_warnings=(), prev
         raise ValueError(f"{instances} instances exceed the 4096 limit. Export a smaller level.")
     if "ocean" not in data:
         if physics:
-            mode = "drive the first converted vehicle" if physics.get("vehicles") else "simulate and fly through the scene"
+            if doc.get("character"):
+                mode = "walk and jump from the imported player start"
+            else:
+                mode = "drive the first converted vehicle" if physics.get("vehicles") else "simulate and fly through the scene"
             issues.append(
                 f"Press Play to {mode}. The solver approximates Unreal "
                 "contacts and joint reactions. Check collision profiles, channels and lighting."
             )
         else:
             issues.append("Static map only. Lighting is approximate. No physics bodies imported.")
-        issues.append("Port Blueprint and C++ behaviour, UI and gameplay systems separately.")
+        if gameplay:
+            issues.append("Only the listed Level Blueprint chains run. Port remaining graphs, UI and C++ separately.")
+        else:
+            issues.append("Port Blueprint and C++ behaviour, UI and gameplay systems separately.")
     if not texture_count and not doc.get("projectors"):
         issues.append("No mapped textures were exported. The scene uses material factors only.")
     if skipped:
@@ -400,8 +418,9 @@ def convert_scene(source, root, size=256, selected=None, extra_warnings=(), prev
             if i not in assigned:
                 issues.append(f"{entry['source']} has no intersecting mesh bounds.")
     stats.update(physics)
+    stats.update(gameplay)
     return dict(
-        **({"chaos": doc["chaos"]} if "chaos" in doc else {}),
+        **{key: doc[key] for key in ("chaos", "character", "gameplay") if key in doc},
         project=title,
         level=level,
         **({"startup": data["startup"]} if data.get("startup") else {}),
@@ -511,7 +530,7 @@ def unreal(root, opt, sandbox=None, *, project_scan=None):
                     html=product["html"],
                     width=1440,
                     height=810,
-                    physicsPreview=bool(report["stats"].get("dynamic_bodies") or report["stats"].get("cloth_panels")),
+                    physicsPreview=any(report["stats"].get(k) for k in ("dynamic_bodies", "start_frozen", "cloth_panels")),
                     angles=1,
                     output=str(shots),
                 ),

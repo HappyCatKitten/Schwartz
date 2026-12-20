@@ -1,0 +1,21 @@
+[
+  {"frames":30, "expect":{"playing":true,"flying":false,"grounded":true,
+    "feet":{"min":2.04,"max":2.14},"yaw":{"min":1.55,"max":1.59},
+    "overlap.WalkGate/$player":false,"beginOverlap.WalkGate/$player":0,
+    "endOverlap.WalkGate/$player":0}},
+  {"frames":12, "forward":1, "expect":{"grounded":true,
+    "overlap.WalkGate/$player":true,"beginOverlap.WalkGate/$player":1,
+    "endOverlap.WalkGate/$player":0,"droppedOverlaps":0}},
+  {"frames":8, "forward":1, "expect":{"grounded":true,
+    "overlap.WalkGate/$player":false,"beginOverlap.WalkGate/$player":0,
+    "endOverlap.WalkGate/$player":1,"droppedOverlaps":0,
+    "speed":{"min":5.8,"max":6.1},"x":{"min":1.5,"max":2.1}}},
+  {"frames":26, "jump":true, "expect":{"grounded":false,"flying":false,
+    "peakFeet":{"min":2.85,"max":3.10}}},
+  {"frames":50, "expect":{"grounded":true,"feet":{"min":2.04,"max":2.14}}},
+  {"frames":240, "forward":1, "expect":{"grounded":true,
+    "feet":{"min":-0.05,"max":0.05},"x":{"min":15.8,"max":16.4}}},
+  {"frames":20, "forward":1, "expect":{"distance":{"max":0.02},"speed":{"max":0.05}}},
+  {"frames":30, "respawn":true, "expect":{"grounded":true,"flying":false,
+    "x":{"min":-0.01,"max":0.01},"feet":{"min":2.04,"max":2.14}}}
+]

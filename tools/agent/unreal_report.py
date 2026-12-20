@@ -35,7 +35,10 @@ def report_page(directory: Path, report: dict):
                    ("ragdolls", "Ragdolls"), ("angular_limits", "Angular limits"),
                    ("channel_filters", "Channel filters"), ("excluded_pairs", "Excluded pairs"),
                    ("trigger_volumes", "Triggers"), ("capsules", "Capsules"),
-                   ("heightfields", "Collision grids"), ("motors", "Velocity motors")):
+                   ("heightfields", "Collision grids"), ("motors", "Velocity motors"),
+                   ("sliders", "Sliders"), ("characters", "Player characters"),
+                   ("start_frozen", "Initially frozen"),
+                   ("gameplay_rules", "Event bindings"), ("gameplay_actions", "Actions")):
         if stats.get(metric[0]):
             counts.append(metric)
     if "waves" in stats:
@@ -53,6 +56,17 @@ def report_page(directory: Path, report: dict):
         if "waves" in stats else
         "Blueprint logic, C++, Niagara effects, UI and skeletal animation require separate porting."
     )
+    bindings = []
+    if report.get("gameplay"):
+        scope = "These Level Blueprint chains run in Schwartz. Other graphs, C++, Niagara effects, UI and skeletal animation require separate porting."
+        for rule in report["gameplay"]:
+            event = rule["event"].replace("_", " ")
+            subject = rule.get("code", rule.get("trigger", ""))
+            steps = [event + (" " + subject if subject else "")]
+            for action in rule["actions"]:
+                value = action.get("target", action.get("text", action.get("level", "")))
+                steps.append(action["kind"].replace("_", " ") + " " + value)
+            bindings.append("<li>" + escape(" → ".join(steps)) + "</li>")
     project = escape(report["project"])
     level = escape(report["level"])
     engine = escape(report.get("engine") or "Unreal Engine")
@@ -122,7 +136,9 @@ Peak sampled contacts {int(physics["peakContacts"])}</p></div>"""
 {"".join("<p>" + note + "</p>" for note in summary)}
 <p>Supported GLB textures and PBR values carry over. Missing or unsupported material graphs can leave plain surfaces. Check lighting and collision in the converted scene. Both are approximate.</p>
 <p>{scope}</p>
-{"<p>Press Play to drive. Use W/S for throttle and reverse, A/D to steer, Space to brake and R to reset.</p>" if stats.get("vehicles") else ""}
+{"<ul>" + "".join(bindings) + "</ul>" if bindings else ""}
+{"<p>Press Play to walk from the imported start. Move with WASD and jump with Space.</p>" if stats.get("characters") else ""}
+{"<p>Press Play to drive. Use W/S for throttle and reverse, A/D to steer, Space to brake and R to reset.</p>" if stats.get("vehicles") and not stats.get("characters") else ""}
 {"<p>Press B during play to trigger the first radial impulse.</p>" if any(field.get("impulse") for field in report.get("chaos", {}).get("fields", [])) else ""}
 {"<p>Press Play to simulate. Compare imported bodies and joint settings in the JSON report. Bounds proxies can block openings.</p>" if "dynamic_bodies" in stats else ""}
 </section>

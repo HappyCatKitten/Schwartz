@@ -1,6 +1,6 @@
 # Import an Unreal project into Schwartz
 
-Use the [Agent Toolkit](agent-toolkit.md) to convert one or all available maps from a source `.uproject`. Each map becomes an editable Schwartz project. The default conversion also builds an offline HTML player. The resulting world supports camera inspection, free flight and [simulation of imported bodies, joints, vehicles, fracture pieces, radial forces and cloth](chaos.md). **Original Blueprint and C++ gameplay still needs to be ported.**
+Use the [Agent Toolkit](agent-toolkit.md) to convert one or all available maps from a source `.uproject`. Each map becomes an editable Schwartz project. The default conversion also builds an offline HTML player. The resulting world supports camera inspection, free flight and [simulation of imported bodies, joints, vehicles, fracture pieces, radial forces and cloth](chaos.md). [Level Blueprint events](unreal-gameplay.md) can drive physics and travel between converted maps. General Blueprint and C++ gameplay still needs a port.
 
 ![A street-level camera from Lower Sector, converted from the Unreal map and running in the Schwartz WebGL player](media/toolkit-sector.png)
 
@@ -24,7 +24,7 @@ On Linux, this command builds the optional editor readers, converts the maps and
   --physics-bridges --landscapes --out city-levels --preview --open --json
 ```
 
-- Open `city-levels/dist/index.html` to start the configured game map. Pick another level from the list or press **Restart**. Each level loads into a clean instance. These switches reset game state and do not implement Unreal streaming, travel events or save-game logic.
+- Open `city-levels/dist/index.html` to start the configured game map. Pick another level from the list or press **Restart**. Each level loads into a clean instance. [OpenLevel by name](unreal-gameplay.md) can trigger the same switch. Each switch resets game state. Streaming, seamless travel and save-game logic need separate work.
 - Inspect `city-levels/conversion/index.html` for per-level reports and errors. The project JSON includes `converted`, `failed`, `requested_map`, `entry_map` and `maps`. If a level fails to import, the launcher uses the first success. If none succeed, the command returns an error and preserves the report.
 - Inspect `maps[].startup` for [vehicle possession and PlayerStart](unreal-startup.md). Check `maps[].stats` and the detailed warnings for skipped actors and approximations. A successful build alone does not establish gameplay compatibility.
 - Use `./schwartz --project city-levels/levels/level-0001 doctor --json` on an individual generated level. Its standalone player lives under that level's `dist/`. The launcher keeps a copy of each player under the top-level `dist/`. After editing and rebuilding a level, refresh its corresponding HTML copy there.
@@ -106,7 +106,8 @@ For MCP clients, use `schwartz_unreal_scan`, `schwartz_unreal_export` and `schwa
 | Physics Assets and trigger volumes | [Segmented ragdolls](chaos-ragdoll.md), twist and swing limits, [collision responses and overlaps](chaos-channels.md). Check unsupported drives and animation. |
 | Four-wheel vehicles placed or [spawned by GameMode](unreal-startup.md) and Radial Force components | [Vehicle controls](chaos-vehicles.md), tyre contacts, brake and steering inputs. Continuous forces and explicit impulses transfer. Recreate Blueprint triggers separately. |
 | [Geometry Collections](fracture.md) and cloth | The native readers extract fracture pieces and simulation triangles. Check anchors, inferred bonds, cloth pins and proxy warnings. |
-| Niagara, skeletal animation, navigation, gameplay logic, UI, audio and complex collision | Require separate work. Free flight lets you inspect the map. Report counts describe loaded actors and encountered components. They do not enumerate hidden dependencies or unloaded World Partition cells. |
+| Character pawns and persistent Level Blueprints | [Walking from PlayerStart](chaos-character.md), [keyboard and overlap actions](unreal-gameplay.md), impulses, simulation toggles and literal map travel. |
+| Niagara, skeletal animation, navigation, other gameplay logic, UI, audio and complex collision | Require separate work. Free flight lets you inspect the map. Report counts describe loaded actors and encountered components. They do not enumerate hidden dependencies or unloaded World Partition cells. |
 
 The converter reads a source project with loose `Content/*.umap` files or the bridge's exported manifest. Packaged games, cooked archives and arbitrary individual `.uasset` files are outside this workflow. The resident stage supports 4,096 runtime instances, 256 meshes, 1,024 materials, 256 distinct texture layers, a 32-megapixel layer budget per channel group and a 64 MiB geometry file. Split larger levels before conversion. These limits apply to the generated stage, including extra mesh parts and mirrored variants.
 

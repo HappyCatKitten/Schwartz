@@ -39,9 +39,10 @@ pub extern "C" fn chaos_response(a: usize, b: usize) -> i32 {
 #[no_mangle]
 pub extern "C" fn chaos_overlap(a: usize, b: usize) -> bool {
     with(|ctx| {
-        ctx.game
-            .as_ref()
-            .is_some_and(|g| g.physics.channel_overlap(a, b))
+        ctx.game.as_ref().is_some_and(|g| match (a, b) {
+            (0, id) | (id, 0) => g.physics.player_overlap(id),
+            _ => g.physics.channel_overlap(a, b),
+        })
     })
 }
 

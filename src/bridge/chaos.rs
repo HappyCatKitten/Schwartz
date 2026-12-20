@@ -31,6 +31,21 @@ pub extern "C" fn chaos_joint() -> u32 {
     })
 }
 
+#[cfg(feature = "chaos_sliders")]
+#[no_mangle]
+pub extern "C" fn chaos_slider() -> u32 {
+    with(|ctx| {
+        let Some(game) = ctx.game.as_mut() else {
+            return 0;
+        };
+        buffer(|data| {
+            data.get(..13)
+                .and_then(|row| game.chaos_joint(row).ok())
+                .unwrap_or(0)
+        })
+    })
+}
+
 #[cfg(feature = "chaos_limits")]
 #[no_mangle]
 pub extern "C" fn chaos_limit(id: u32) -> bool {
@@ -89,6 +104,17 @@ pub extern "C" fn chaos_angles(id: u32) -> bool {
 }
 
 #[no_mangle]
+pub extern "C" fn chaos_set_simulating(id: usize, enabled: u32) -> bool {
+    with(|ctx| {
+        enabled <= 1
+            && ctx
+                .game
+                .as_mut()
+                .is_some_and(|game| game.chaos_set_simulating(id, enabled != 0).is_ok())
+    })
+}
+
+#[no_mangle]
 pub extern "C" fn chaos_read(id: usize) -> bool {
     with(|ctx| {
         let Some(body) = ctx.game.as_ref().and_then(|g| g.physics.bodies.get(id)) else {
@@ -98,13 +124,14 @@ pub extern "C" fn chaos_read(id: usize) -> bool {
             return false;
         }
         buffer(|b| {
-            b.resize(b.len().max(15), 0.);
+            b.resize(b.len().max(16), 0.);
             b[..3].copy_from_slice(&body.p.array());
             b[3..7].copy_from_slice(&body.q.xyz.with(body.q.w));
             b[7..10].copy_from_slice(&body.velocity.array());
             b[10..13].copy_from_slice(&body.spin.array());
             b[13] = u8::from(body.enabled) as f32;
             b[14] = u8::from(body.sleep >= 50) as f32;
+            b[15] = u8::from(body.enabled && body.dynamic()) as f32;
         });
         true
     })

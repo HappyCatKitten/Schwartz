@@ -36,7 +36,10 @@ function installChaosChannels(engine,profile,bodies) {
             if(response<0)throw Error('Unknown collision body');
             return ['ignore','overlap','block'][response];
         },
-        overlapping(a,b) { return !!api.chaos_overlap(id(a),id(b)); },
+        overlapping(a,b) {
+            const slot=name=>name==="$player"?0:id(name);
+            return !!api.chaos_overlap(slot(a),slot(b));
+        },
         drainOverlaps() {
             if(!bodies.size)return {events:[],dropped:0};
             const count=api.chaos_drain_overlaps(), data=engine.buffer(2+count*5);
@@ -44,7 +47,7 @@ function installChaosChannels(engine,profile,bodies) {
             const events=[];
             for(let i=2;i<data.length;i+=5) {
                 events.push({type:data[i]?'BeginOverlap':'EndOverlap',
-                    trigger:names.get(data[i+1]),body:names.get(data[i+2]),tick:counter(i+3)});
+                    trigger:names.get(data[i+1]),body:data[i+2]===0?"$player":names.get(data[i+2]),tick:counter(i+3)});
             }
             return {events,dropped:counter(0)};
         },

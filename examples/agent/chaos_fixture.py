@@ -6,6 +6,12 @@ Run these commands from the Schwartz checkout, using new output directories.
     python examples/agent/chaos_fixture.py ./CollisionLab
     ./schwartz unreal export CollisionLab/CollisionLab.uproject --out ./CollisionLabExport
 
+Add --gameplay for a saved Level Blueprint and a second map called NextLab.
+The generator builds the editor reader on Linux or accepts an absolute
+SCHWARTZ_FRACTURE_PLUGIN pointing at a trusted, compiled bridge. E fires
+the radial impulse, I launches the sphere, holding K pauses physics on the
+sphere until release and N opens NextLab.
+
 The generator writes a project, four materials and /Game/Maps/CollisionLab.
 It references the installed engine's cube and sphere meshes in place. The
 commandlet saves and reopens the map to check its simulation flags, constraint
@@ -21,6 +27,55 @@ import tempfile
 from pathlib import Path
 
 LEVEL = "/Game/Maps/CollisionLab"
+
+
+def verify_rules(data, trigger, launcher, ball):
+    """Match exact source object references and execution order after reloading."""
+
+    def message(text):
+        return dict(kind="print_string", text=text)
+
+    expected = {
+        ("begin_play", None): [message("CollisionLab ready")],
+        ("begin_overlap", trigger): [message("Trigger entered")],
+        ("end_overlap", trigger): [message("Trigger exited")],
+        ("key_pressed", "E"): [
+            dict(kind="fire_impulse", actor=launcher[0], component=launcher[1]),
+            message("Launcher fired"),
+        ],
+        ("key_pressed", "I"): [
+            dict(
+                kind="add_impulse",
+                actor=ball[0],
+                component=ball[1],
+                impulse=[0, 0, 500],
+                velocity_change=True,
+            ),
+        ],
+        ("key_pressed", "N"): [dict(kind="open_level", level="NextLab")],
+        ("key_pressed", "K"): [
+            dict(
+                kind="set_simulate_physics",
+                actor=ball[0],
+                component=ball[1],
+                simulate=False,
+            ),
+        ],
+        ("key_released", "K"): [
+            dict(
+                kind="set_simulate_physics",
+                actor=ball[0],
+                component=ball[1],
+                simulate=True,
+            ),
+        ],
+    }
+    actual = {
+        (rule["event"], rule.get("key", rule.get("actor"))): rule["actions"]
+        for rule in data["rules"]
+    }
+    if data["warnings"] or len(data["rules"]) != len(expected) or actual != expected:
+        raise RuntimeError(f"Reopened Level Blueprint mismatch {data}")
 
 
 def make_map(u):
@@ -170,8 +225,43 @@ def make_map(u):
     light.set_editor_property("intensity", 4.0)
     light.set_editor_property("attenuation_radius", 740.0)
 
+    gameplay = os.environ.get("SCHWARTZ_DEMO_GAMEPLAY") == "1"
+    if gameplay:
+        bindings = (
+            trigger.get_name(),
+            (pulse.get_name(), force.get_name()),
+            (sphere.get_owner().get_name(), sphere.get_name()),
+        )
+        world = u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world()
+        error = u.SchwartzGameplayLibrary.create_demo_rules(
+            world, trigger, pulse, sphere.get_owner()
+        )
+        if error:
+            raise RuntimeError(error)
     if not levels.save_current_level():
         raise RuntimeError(f"Could not save {LEVEL}")
+    if gameplay:
+        if not levels.new_level("/Game/Maps/NextLab", False):
+            raise RuntimeError("Could not create NextLab")
+        solid(
+            "Landing",
+            "Cube",
+            (0, 0, -15),
+            (9, 9, 0.3),
+            u.load_asset("/Game/Materials/Slate"),
+        )
+        solid(
+            "Orb",
+            "Sphere",
+            (0, 0, 300),
+            (2, 2, 2),
+            u.load_asset("/Game/Materials/Amber"),
+            mass=2,
+        )
+        spawn(u.CameraActor, "NextView", (-760, 0, 340), pitch=-14)
+        spawn(u.DirectionalLight, "Sun", (-300, -300, 770), pitch=-51, yaw=48)
+        if not levels.save_current_level():
+            raise RuntimeError("Could not save NextLab")
     if not levels.load_level(LEVEL):
         raise RuntimeError(f"Could not reopen {LEVEL}")
     summary = {}
@@ -213,10 +303,17 @@ def make_map(u):
         "break_force": 40.0,
     }:
         raise RuntimeError(f"Reopened map mismatch {summary}")
+    if gameplay:
+        world = u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world()
+        rules = json.loads(u.SchwartzGameplayLibrary.read_level_rules(world))
+        verify_rules(rules, *bindings)
+        summary["gameplay"] = rules
     (result / "scene.json").write_text(json.dumps(summary))
 
 
-def create(folder):
+def create(folder, gameplay=False):
+    from unittest.mock import patch
+
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     previous_bytecode = sys.dont_write_bytecode
     try:
@@ -250,9 +347,14 @@ def create(folder):
         f"[/Script/EngineSettings.GameMapsSettings]\nGameDefaultMap={LEVEL}\nEditorStartupMap={LEVEL}\n"
         "[/Script/Engine.RendererSettings]\nr.GenerateMeshDistanceFields=False\nr.RayTracing=False\n"
     )
+    env = {"SCHWARTZ_DEMO_GAMEPLAY": "1" if gameplay else "0"}
+    if gameplay and not os.getenv("SCHWARTZ_FRACTURE_PLUGIN"):
+        env["SCHWARTZ_FRACTURE_PLUGIN"] = str(
+            unreal_project._build_bridge(editor, "Fracture", descriptor)
+        )
     # The commandlet launcher puts its transient home, DDC and logs in the
     # result's parent. Keep all of them inside the new project.
-    with tempfile.TemporaryDirectory(dir=folder) as tmp:
+    with patch.dict(os.environ, env), tempfile.TemporaryDirectory(dir=folder) as tmp:
         previous = unreal_project.SCRIPT
         try:
             unreal_project.SCRIPT = Path(__file__).resolve()
@@ -272,4 +374,10 @@ elif __name__ == "__main__":
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
-    create(parser.parse_args().folder.resolve())
+    parser.add_argument(
+        "--gameplay",
+        action="store_true",
+        help="Generate Level Blueprint events and NextLab",
+    )
+    args = parser.parse_args()
+    create(args.folder.resolve(), args.gameplay)

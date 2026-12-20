@@ -63,6 +63,15 @@ impl Joint {
                 out.vec(axis);
             }
             JointKind::Weld => out.word(4),
+            #[cfg(feature = "chaos_sliders")]
+            JointKind::Slider { axis, travel } => {
+                out.word(5);
+                out.vec(axis);
+                out.bool(travel.is_some());
+                if let Some(distance) = travel {
+                    out.scalar(distance);
+                }
+            }
         }
         out.scalar(threshold(d.break_impulse)?);
         out.scalar(threshold(d.break_angular_impulse)?);
@@ -87,6 +96,11 @@ impl Physics {
             2 => JointKind::Rope(r.scalar()?),
             3 => JointKind::Hinge(r.vec()?),
             4 => JointKind::Weld,
+            #[cfg(feature = "chaos_sliders")]
+            5 => JointKind::Slider {
+                axis: r.vec()?,
+                travel: if r.bool()? { Some(r.scalar()?) } else { None },
+            },
             _ => return Err("unknown saved joint kind".into()),
         };
         let desc = JointDesc {

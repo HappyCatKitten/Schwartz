@@ -139,6 +139,8 @@ def body_settings(component, default_material=None):
     out.update(shape(mesh, setup))
     # is_simulating_physics() reports the live scene, which can be absent in a commandlet.
     out["simulate"] = out["collision"] and bool(prop(body, "simulate_physics", False))
+    if out["collision"] and enum_name(prop(component, "mobility")) == "movable":
+        out["movable"] = True
     material = (
         prop(body, "phys_material_override")
         or prop(setup, "phys_material")
@@ -158,7 +160,7 @@ def body_settings(component, default_material=None):
         prop(body, "mass_in_kg_override")
         if prop(body, "override_mass")
         else call(component, "get_mass")
-        if out["simulate"]
+        if out["simulate"] or out.get("movable")
         else None
     )
     if number(mass) and mass > 0:
@@ -224,6 +226,27 @@ def twist_motor(profile, label, warnings):
     }
 
 
+def slider_travel(joint, linear, state, label, warnings):
+    """Unreal's limit is a distance from the reference point in either direction."""
+    if state == "free":
+        return None
+    travel = prop(linear, "limit")
+    if not number(travel) or travel < 0:
+        raise ValueError("invalid slider travel")
+    if prop(prop(joint, "constraint_instance"), "scale_linear_limits", True):
+        scale = prop(call(joint, "get_world_transform"), "scale3d")
+        if scale is not None:
+            travel *= min(map(abs, xyz(scale)))
+    if prop(linear, "soft_constraint"):
+        if prop(linear, "stiffness") == 0 and prop(linear, "damping") == 0:
+            return None
+        warnings.add(f"{label} approximates soft slider stops with hard stops.")
+    if prop(linear, "restitution", 0):
+        warnings.add(f"{label} slider stops omit restitution.")
+    # UE locks linear motion below its 0.1 cm minimum size.
+    return 0 if travel < 0.1 else travel
+
+
 def constraint(joint, label, names, warnings):
     first, bone1, second, bone2 = joint.get_constrained_components()
     a = endpoint(joint, "1", first, bone1, names)
@@ -235,8 +258,8 @@ def constraint(joint, label, names, warnings):
 
     profile = prop(prop(joint, "constraint_instance"), "profile_instance")
     linear = prop(profile, "linear_limit")
-    if any(motion(linear, k + "_motion") != "locked" for k in "xyz"):
-        raise ValueError("translating joints require a custom constraint")
+    linear_axes = [motion(linear, k + "_motion") for k in "xyz"]
+    sliding = [i for i, state in enumerate(linear_axes) if state != "locked"]
     swing = prop(profile, "cone_limit")
     twist = prop(profile, "twist_limit")
     # UE swing1 rotates about local Z. Swing2 rotates about Y and twist about X.
@@ -246,6 +269,8 @@ def constraint(joint, label, names, warnings):
         (motion(swing, "swing2_motion"), "get_right_vector"),
     ]
     moving = [axis for state, axis in axes if state != "locked"]
+    if sliding and (moving or len(sliding) != 1):
+        raise ValueError("translating joints need one sliding axis and locked rotation")
     kind = ("weld", "hinge", "ball", "ball")[len(moving)]
     limits = {}
     motor = twist_motor(profile, label, warnings)
@@ -272,7 +297,19 @@ def constraint(joint, label, names, warnings):
             warnings.add(
                 f"{label} approximated as a {kind}. Recreate angular stops separately."
             )
-    axis = call(joint, moving[0] if kind == "hinge" else "get_forward_vector")
+    direction = moving[0] if kind == "hinge" else "get_forward_vector"
+    if sliding:
+        i = sliding[0]
+        direction = ("get_forward_vector", "get_right_vector", "get_up_vector")[i]
+        travel = slider_travel(joint, linear, linear_axes[i], label, warnings)
+        if travel != 0:
+            kind = "slider"
+            if travel is not None:
+                limits["travel"] = travel
+        drive = prop(prop(profile, "linear_drive"), "xyz"[i] + "_drive")
+        if prop(drive, "enable_velocity_drive") or prop(drive, "enable_position_drive"):
+            warnings.add(f"{label} slider omits its linear drive.")
+    axis = call(joint, direction)
     out = {
         "name": label,
         "a": a,
@@ -341,7 +378,7 @@ def radial(actor, comp, data, warnings, ue, channel_reader):
     field.update(channel_reader["radial_filter"](ue, comp, warnings))
     data.setdefault("fields", []).append(field)
     warnings.add(
-        "Radial fields act on dynamic bodies at fixed world positions. Port FireImpulse triggers separately."
+        "Radial fields act on dynamic bodies at fixed world positions. Check the report for converted FireImpulse triggers."
     )
     return True
 

@@ -177,6 +177,12 @@ pub(crate) fn prepare(world: &mut Physics, ground: &Ground, gravity: f32) {
 }
 
 pub(crate) fn finish(world: &mut Physics, ground: &Ground, gravity: f32) {
+    // A drive or competing joint can still fracture a slider on the last
+    // solver iteration. Only project stops once all reactions are final.
+    #[cfg(feature = "chaos_sliders")]
+    for (_, joint) in &world.constraints.joints.entries {
+        joint.project_stop(&mut world.bodies);
+    }
     for (_, car) in &mut world.constraints.vehicles.entries {
         car.finish(&world.bodies);
     }

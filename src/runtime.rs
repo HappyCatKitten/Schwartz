@@ -14,6 +14,8 @@ use crate::terrain::VOID;
 mod chaos;
 #[cfg(feature = "chaos_channels")]
 pub(crate) mod chaos_channels;
+#[cfg(feature = "chaos_character")]
+mod chaos_character;
 #[cfg(feature = "chaos_cloth")]
 mod chaos_cloth;
 #[cfg(feature = "chaos_fields")]
@@ -147,6 +149,8 @@ impl Game {
         } else {
             Self::spawn_camera(scene)
         };
+        // A spawn marker alone does not guarantee a walkable surface.
+        // The character adapter opts into walking after validating its profile.
         let flying = at_camera || scene.settings[field::FLY] != 0. || scene.ground.kind == VOID;
         let course = !at_camera && scene.preset == Some(4);
         let mut game = Self {
@@ -406,6 +410,8 @@ impl Game {
         let mut previous_feet = self.old_feet;
         #[cfg(feature = "partition")]
         let partitioned = self.physics.partition_active();
+        #[cfg(not(feature = "partition"))]
+        let partitioned = false;
         #[cfg(feature = "partition")]
         let streamed = partitioned || self.streamed_last_step;
         while self.time_remaining >= STEP {
@@ -450,6 +456,11 @@ impl Game {
                 self.player
                     .step(&mut self.physics, &scene.ground, &scene.settings, input);
             }
+            #[cfg(feature = "chaos_channels")]
+            self.physics.update_player_overlaps(
+                (!driving && !self.player.flying).then_some(self.player.feet),
+                self.player.motor(),
+            );
             if self.player.swimming && !swim {
                 self.splash(self.player.feet, entry_speed);
             }
@@ -463,10 +474,9 @@ impl Game {
                     continue;
                 }
                 let id = b.actor;
-                let distant = b.p.horiz().len() > 2800.;
-                #[cfg(feature = "partition")]
-                let distant = !partitioned && distant;
-                let escaped = b.p.y < -130. || distant;
+                // A projectile thrown at a distant PlayerStart must not
+                // disappear immediately because it crossed a stock map limit.
+                let escaped = self.player.escaped(b.p, partitioned, 2800.);
                 #[cfg(feature = "chaos")]
                 let escaped = if b.profile.is_some() {
                     // Imported maps may have deep basements and distant props.

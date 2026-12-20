@@ -1,0 +1,103 @@
+    // Only linked into levels with converted Level Blueprint rules.
+    gameplay=(()=>{
+        const bindings=new Map(), codes=new Set();
+        let overlaps=false, timer, state;
+        for(const rule of scene.gameplay){
+            if(rule.code)codes.add(rule.code);
+            if(rule.trigger)overlaps=true;
+            const key=rule.event+"/"+(rule.code??rule.trigger??"");
+            if(!bindings.has(key))bindings.set(key,[]);
+            bindings.get(key).push(rule.actions);
+        }
+        const groupOf=new Map(), touching=new Map();
+        for(const group of scene.chaos?.channels?.actor_groups??[])
+            for(const component of group)groupOf.set(component,group[0]);
+        const hints=new Map();
+        for(const rule of scene.gameplay){
+            if(!rule.code||hints.has(rule.code)&&rule.event==="key_released")continue;
+            const key=rule.code.replace(/^(Key|Digit)/,""), first=rule.actions[0];
+            const action={fire_impulse:"pulse",add_impulse:"impulse",print_string:"message",
+                set_simulate_physics:first.simulate?"simulate":"freeze",open_level:"travel"}[first.kind];
+            hints.set(rule.code,key+" "+action);
+        }
+        const messages=[];
+        const notice=document.createElement("output");
+        notice.setAttribute("aria-live","polite");
+        notice.style.cssText="position:fixed;top:3vh;left:3vw;padding:9px 16px;max-width:90vw;overflow-wrap:anywhere;white-space:pre-wrap;background:#101421eb;color:#adf1ff;border-left:3px solid #61d9fa;border-radius:4px;pointer-events:none";
+        notice.hidden=true;
+        document.body.append(notice);
+        function show(text){
+            clearTimeout(timer);
+            if(notice.hidden)messages.length=0;
+            messages.push(text);
+            if(messages.length>4)messages.shift();
+            notice.textContent=messages.join("\n");
+            notice.hidden=false;
+            timer=setTimeout(()=>{notice.hidden=true},3500);
+        }
+        function dispatch(event,subject=""){
+            const chains=bindings.get(event+"/"+subject);
+            if(!chains)return;
+            for(const chain of chains){
+                state.rulesFired++;
+                for(const action of chain){
+                    state.actionsFired++;
+                    switch(action.kind){
+                        case "print_string":
+                            state.lastMessage=action.text;
+                            show(action.text);
+                            break;
+                        case "set_simulate_physics":
+                            if(engine.chaos.body(action.target).enabled)
+                                engine.chaos.setSimulating(action.target,action.simulate);
+                            break;
+                        case "add_impulse":{
+                            const body=engine.chaos.body(action.target);
+                            if(body.enabled&&body.simulating)
+                                engine.chaos.impulse(action.target,action.impulse);
+                            break;
+                        }
+                        case "fire_impulse":
+                            engine.chaos.fireField(action.target);
+                            break;
+                        case "open_level":
+                            state.nextLevel=action.level;
+                            if(agentMode)break;
+                            if(parent===window)show("Open the project launcher to travel to "+action.level);
+                            else parent.postMessage({type:"schwartz:open-level",level:action.level},"*");
+                            break;
+                    }
+                }
+            }
+        }
+        // Agent tests record the request without navigating the test runner.
+        const agentMode=new URLSearchParams(location.search).has("agent");
+        return {
+            codes, overlaps,
+            help:[...hints.values()].slice(0,8).join(" · ")+ (hints.size>8?" …":""),
+            reset(active){
+                clearTimeout(timer);
+                touching.clear();
+                notice.hidden=true;
+                notice.textContent="";
+                state={rulesFired:0,actionsFired:0,lastMessage:"",nextLevel:""};
+                if(active)dispatch("begin_play");
+            },
+            key(code,pressed){dispatch(pressed?"key_pressed":"key_released",code)},
+            step(batch){
+                if(batch.dropped)touching.clear();
+                for(const edge of batch.events){
+                    const begin=edge.type==="BeginOverlap", actor=groupOf.get(edge.body);
+                    if(actor){
+                        const key=edge.trigger+"/"+actor, count=touching.get(key)??0;
+                        if(begin)touching.set(key,count+1);
+                        else if(count>1)touching.set(key,count-1);
+                        else touching.delete(key);
+                        if(begin?count>0:count>1)continue;
+                    }
+                    dispatch(begin?"begin_overlap":"end_overlap",edge.trigger);
+                }
+            },
+            state:()=>({...state})
+        };
+    })();

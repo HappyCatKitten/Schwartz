@@ -139,7 +139,8 @@ impl Physics {
 }
 
 /// One channel-qualified change in the current play session. Physics IDs
-/// refer to the same persistent slots used by channel_overlap.
+/// refer to the same persistent slots used by channel_overlap. The player
+/// has no rigid body, so its events reserve body zero (never a trigger pair).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct OverlapEvent {
     pub tick: u32,
@@ -154,12 +155,21 @@ const MAX_EVENTS: usize = 1024;
 struct Overlaps {
     triggers: Vec<usize>,
     targets: Vec<usize>,
+    player: Vec<(usize, bool)>,
     // One bit per eligible pair. Only one body’s row needs temporary storage.
     active: Vec<u64>,
     next: Vec<u64>,
     tick: u32,
     pending: VecDeque<OverlapEvent>,
     dropped: u32,
+}
+
+fn enqueue(pending: &mut VecDeque<OverlapEvent>, dropped: &mut u32, event: OverlapEvent) {
+    if pending.len() == MAX_EVENTS {
+        pending.pop_front();
+        *dropped = dropped.saturating_add(1);
+    }
+    pending.push_back(event);
 }
 
 impl Overlaps {
@@ -171,6 +181,9 @@ impl Overlaps {
                 // immovable. Only standalone query volumes have STATIC here.
                 if bodies[index].actor == STATIC {
                     result.triggers.push(index);
+                    if setting.is_some_and(|f| f.response(PAWN) == OVERLAP) {
+                        result.player.push((index, false));
+                    }
                 } else {
                     result.targets.push(index);
                 }
@@ -209,16 +222,16 @@ impl Overlaps {
                 while changed != 0 {
                     let bit = changed.trailing_zeros() as usize;
                     changed &= changed - 1;
-                    if self.pending.len() == MAX_EVENTS {
-                        self.pending.pop_front();
-                        self.dropped = self.dropped.saturating_add(1);
-                    }
-                    self.pending.push_back(OverlapEvent {
-                        tick: self.tick,
-                        trigger: self.triggers[word * 64 + bit],
-                        body,
-                        begin: now & (1 << bit) != 0,
-                    });
+                    enqueue(
+                        &mut self.pending,
+                        &mut self.dropped,
+                        OverlapEvent {
+                            tick: self.tick,
+                            trigger: self.triggers[word * 64 + bit],
+                            body,
+                            begin: now & (1 << bit) != 0,
+                        },
+                    );
                 }
             }
         }
@@ -233,6 +246,34 @@ impl Physics {
         let mut tracker = std::mem::take(&mut self.channels.overlaps);
         tracker.step(self);
         self.channels.overlaps = tracker;
+    }
+
+    /// Called after the walking controller resolves contacts on this physics tick.
+    pub(crate) fn update_player_overlaps(&mut self, feet: Option<V3>, motor: crate::player::Motor) {
+        let tracker = &mut self.channels.overlaps;
+        for (trigger, inside) in &mut tracker.player {
+            let b = &self.bodies[*trigger];
+            let now = b.enabled && feet.is_some_and(|p| motor.touches(p, b));
+            if now != *inside {
+                *inside = now;
+                enqueue(
+                    &mut tracker.pending,
+                    &mut tracker.dropped,
+                    OverlapEvent {
+                        tick: tracker.tick,
+                        trigger: *trigger,
+                        body: 0,
+                        begin: now,
+                    },
+                );
+            }
+        }
+    }
+
+    pub fn player_overlap(&self, trigger: usize) -> bool {
+        let rows = &self.channels.overlaps.player;
+        rows.binary_search_by_key(&trigger, |row| row.0)
+            .is_ok_and(|i| rows[i].1)
     }
 
     /// Return the count of evicted transitions since the last drain and
@@ -387,6 +428,40 @@ mod tests {
     }
 
     #[test]
+    fn walking_controller_enters_and_leaves_only_pawn_triggers() {
+        let (scene, mut game, _, _) = world();
+        let ids = volumes(&mut game, 3);
+        let mut data = vec![3., 0.];
+        data.extend(filter(ids[0], 1, QUERY | EVENTS, 0, 1 << PAWN));
+        data.extend(filter(ids[1], 1, QUERY | EVENTS, 0, 1 << PHYSICS_BODY));
+        data.extend(filter(ids[2], 1, QUERY, 0, 1 << PAWN));
+        game.chaos_channels(&data).unwrap();
+        let physics = &mut game.physics;
+        for feet in [Some(-2. * Y), Some(ZERO), Some(4. * X), Some(ZERO), None] {
+            physics.step(&scene.ground, 0.);
+            physics.update_player_overlaps(feet, game.player.motor());
+            assert_eq!(
+                physics.player_overlap(ids[0]),
+                matches!(feet, Some(p) if p.x == 0.)
+            );
+        }
+        let (drops, events) = physics.drain_overlaps();
+        assert_eq!(drops, 0);
+        let edges: Vec<_> = events
+            .map(|e| (e.tick, e.trigger, e.body, e.begin))
+            .collect();
+        assert_eq!(
+            edges,
+            [
+                (1, ids[0], 0, true),
+                (3, ids[0], 0, false),
+                (4, ids[0], 0, true),
+                (5, ids[0], 0, false)
+            ]
+        );
+    }
+
+    #[test]
     fn events_are_edges_even_if_both_occur_before_a_render() {
         let (scene, mut game, one, two) = world();
         let trigger = volumes(&mut game, 1)[0];
@@ -537,7 +612,7 @@ mod tests {
         data.extend(filter(two, 5, 7, u64::MAX, 0));
         game.chaos_channels(&data).unwrap();
         assert!(game.physics.channel_overlap(trigger, two));
-        let (_, nearby) = game.physics.for_player(ZERO);
+        let (_, nearby) = game.physics.for_player(ZERO, 1.5);
         assert!(nearby.contains(&two) && !nearby.contains(&one) && !nearby.contains(&trigger));
         let hit = game
             .physics

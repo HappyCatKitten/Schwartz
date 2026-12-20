@@ -4,7 +4,7 @@
 
 One set of commands drives the terminal, CI and an MCP server. Build an editable scene, inspect the real WebAssembly renderer from several cameras, change one object and check what changed. The CLI uses Python for offline processing and Node for browser automation. Your game runs in Rust, WebAssembly and the Schwartz browser host.
 
-[Convert an Unreal project](unreal-conversion.md) · [Test imported physics](chaos.md) · [Import and optimise assets](../tools/agent/assets_usage.md) · [Bake lighting](../tools/agent/lighting_usage.md) · [Browser tests and film](../tools/agent/browser_usage.md) · [MCP setup](#connect-an-agent)
+[Convert an Unreal project](unreal-conversion.md) · [Test imported physics](chaos.md) · [Play a Level Blueprint](unreal-gameplay.md) · [Import and optimise assets](../tools/agent/assets_usage.md) · [Bake lighting](../tools/agent/lighting_usage.md) · [Browser tests and film](../tools/agent/browser_usage.md) · [MCP setup](#connect-an-agent)
 
 ## Install
 

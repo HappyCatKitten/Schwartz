@@ -77,20 +77,20 @@ if (dropped) console.warn("Lost transitions", dropped, "Inside now",
 ```
 
 The solver checks imported TriggerBox and TriggerSphere volumes against
-eligible imported bodies at the end of each 90 Hz physics tick. A body already
+eligible imported bodies at the end of each 90 Hz physics tick. A [walking character](chaos-character.md) also tests its contact spheres against volumes configured to overlap Pawn. Use the reserved name `$player` in `overlapping` and event assertions. The native event encodes the walking player with body slot zero. A body already
 inside on the first tick emits one entry. Leaving or disabling that body
 emits one exit. Remaining inside produces no repeats. An object crossing the
 entire volume between solver ticks can still be missed. Volume-to-volume
 pairs do not emit events.
 
 Events are chronological. Within a tick they follow body slot, then trigger
-slot. The queue retains the newest 1,024 transitions. `dropped` counts older
+slot, followed by player transitions. The queue retains the newest 1,024 transitions. `dropped` counts older
 entries evicted since the previous drain. Starting a new play session clears
 the queue and restarts the tick counter at 1. Native callers can use
 `Physics::drain_overlaps()` to retrieve the drop count and an iterator of
 `OverlapEvent` values containing body and trigger IDs.
 
-The agent playtester drains once per step. Assert the numeric fields
+The agent playtester reports totals per step. With [Level Blueprint overlap handlers](unreal-gameplay.md), it drains after every frame and accumulates the same counts. Assert the numeric fields
 `beginOverlap.Trigger/DropSphere`, `endOverlap.Trigger/DropSphere` and
 `droppedOverlaps` alongside the boolean `overlap.Trigger/DropSphere`.
 Even if the sphere entered and left within a single step, both counts can
@@ -119,7 +119,7 @@ be 1 while the final boolean is false.
   query-only meshes also participate in traces. Traces and overlaps use
   converted proxy shapes, so complex meshes can produce approximate hits.
 
-Blueprint event graphs, arbitrary trigger components, per-triangle traces,
+General Blueprint graphs, arbitrary trigger components, per-triangle traces,
 swept trigger detection and runtime changes to Unreal profiles
 require separate implementation. The importer currently uses component-level
 settings for skeletal proxies. The editor reader and the Rust implementation

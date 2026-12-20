@@ -4,7 +4,7 @@
 // a shipping build. Only public SDK methods are needed for normal captures.
 module.exports = function configure(r) {
     const {engine:e,scene} = window.schwartz;
-    const ocean=window.schwartz.ocean;
+    const ocean=window.schwartz.ocean, gameplay=window.schwartz.gameplay;
     const d = e.device, gl = d.gl;
     const modes = {beauty:0, albedo:1, normals:2, ao:3, indirect:4, depth:5, sun:6, material:7, wireframe:1};
     const check = (v,reason)=>{if(!v) throw Error(reason)};
@@ -176,14 +176,15 @@ module.exports = function configure(r) {
     }
     // Resolve only the requested bodies. Large scenes have thousands of
     // colliders, and emitting all their transforms every step is unnecessary.
-    function physicsChecks(state,spec) {
-        // Always drain on step boundaries, including steps with no expectations.
-        const overlaps=e.chaos?.drainOverlaps?.();
+    function physicsChecks(state,spec,counts) {
+        // With active handlers we drain every frame. Preserve the step's counts.
+        const overlaps=counts??e.chaos?.drainOverlaps?.();
         for(const key of Object.keys(spec)) {
             const transition=/^(beginOverlap|endOverlap)\.(.+)\/(.+)$/.exec(key);
             if(transition||key==="droppedOverlaps"){
                 check(overlaps,"Missing collision event stream");
                 if(!transition)state[key]=overlaps.dropped;
+                else if(counts)state[key]=counts.edges.get(key)??0;
                 else{
                     const type=transition[1]==="beginOverlap"?"BeginOverlap":"EndOverlap";
                     state[key]=overlaps.events.filter(event=>event.type===type&&
@@ -191,7 +192,7 @@ module.exports = function configure(r) {
                 }
                 continue;
             }
-            const match=/^body\.(.+)\.(x|y|z|speed|sleeping|enabled)$/.exec(key);
+            const match=/^body\.(.+)\.(x|y|z|speed|sleeping|enabled|simulating)$/.exec(key);
             const overlap=/^overlap\.(.+)\/(.+)$/.exec(key);
             if(overlap){
                 check(e.chaos?.overlapping,'Missing collision channels');
@@ -225,6 +226,7 @@ module.exports = function configure(r) {
     function physicsPreview() {
         check(e.chaos,'No imported physics profile');
         e.play(2);
+        gameplay?.reset(true);
         const snapshot=()=>scene.chaos.bodies.map(([key])=>e.chaos.body(key).position);
         const initial=snapshot();
         const probes=(scene.chaos.cloth??[]).map(([name,,,count])=>{
@@ -234,6 +236,7 @@ module.exports = function configure(r) {
         let contacts=0;
         for(let i=0;i<30;i++) {
             e.draw(1/20);
+            if(gameplay?.overlaps)gameplay.step(e.chaos.drainOverlaps());
             contacts=Math.max(contacts,e.stats[59]);
             check(e.stats.every(Number.isFinite),'Physics preview produced invalid telemetry');
         }
@@ -244,12 +247,14 @@ module.exports = function configure(r) {
             check(p.every(Number.isFinite),'Non-finite simulated position');
             if(Math.hypot(...delta(p,initial[i]))>.001)moved.push(scene.chaos.bodies[i][0]);
         });
-        const broken=scene.chaos.joints.filter(([name])=>e.chaos.broken(name)).map(([name])=>name);
+        const joints=scene.chaos.joints.concat(scene.chaos.sliders??[]);
+        const broken=joints.filter(([name])=>e.chaos.broken(name)).map(([name])=>name);
         for(const probe of probes) {
             probe.end=e.chaos.clothPoint(probe.name,probe.index);
             check(probe.end.every(Number.isFinite),'Non-finite simulated cloth position');
         }
         return {png:png(),elapsed:e.stats[53],peakContacts:contacts,moved,broken,
+            ...(gameplay?{gameplay:gameplay.state()}:{}),
             ...(probes.length?{cloth:probes}:{})};
     }
     function expectations(state,spec) {
@@ -290,6 +295,7 @@ module.exports = function configure(r) {
         let frames=0;
         const results=[];
         if(ocean)ocean.reset();else e.play(1);
+        gameplay?.reset(true);
         e.draw(0);
         const start=gameState();
         check(start.playing,'Could not start gameplay.');
@@ -299,6 +305,11 @@ module.exports = function configure(r) {
             check(Number.isInteger(n)&&n>=1&&frames+n<=18000, 'Use 1–18,000 total simulation frames.');
             for(const [key,value] of Object.entries(step)) {
                 if(key==='expect'||key==='frames') continue;
+                if(key==="pressKey"||key==="releaseKey"){
+                    check(gameplay?.codes.has(value),"Expected a bound level key code in "+key);
+                    gameplay.key(value,key==="pressKey");
+                    continue;
+                }
                 if(key==='clothWind'){
                     check(e.chaos?.clothWind&&Array.isArray(value)&&value.length===4&&typeof value[0]==='string',
                         'Use clothWind [panel, x, y, z] in a cloth scene');
@@ -330,6 +341,7 @@ module.exports = function configure(r) {
             const prior=gameState();
             if(!ocean) for(const [i,key] of axes.entries()) e.input[i]=step[key]??(i>=3?prior[key]:0);
             for(const [i,key] of buttons.entries()) e.input[i+5]=Number(step[key]??false);
+            const counts=gameplay?.overlaps?{edges:new Map(),dropped:0}:null;
             let peakContacts=0,peakFeet=-Infinity,eventMask=0;
             for(let f=0;f<n;f++) {
                 if(ocean){
@@ -337,6 +349,16 @@ module.exports = function configure(r) {
                     ocean.camera('follow');
                 }
                 e.draw(1/60);
+                if(counts){
+                    const batch=e.chaos.drainOverlaps();
+                    gameplay.step(batch);
+                    counts.dropped+=batch.dropped;
+                    for(const edge of batch.events){
+                        const key=edge.type[0].toLowerCase()+edge.type.slice(1)+"."+edge.trigger+"/"+edge.body;
+                        if(step.expect&&Object.hasOwn(step.expect,key))
+                            counts.edges.set(key,(counts.edges.get(key)??0)+1);
+                    }
+                }
                 check(e.stats.every(Number.isFinite),'Invalid simulation at frame '+(frames+f));
                 peakContacts=Math.max(peakContacts,e.stats[59]);
                 peakFeet=Math.max(peakFeet,e.stats[62]);
@@ -346,7 +368,8 @@ module.exports = function configure(r) {
             const state=gameState();
             const distance=Math.hypot(state.x-prior.x,state.z-prior.z);
             Object.assign(state,ocean?{distance}:{distance,peakContacts,peakFeet,eventMask});
-            physicsChecks(state,step.expect??{});
+            if(gameplay)Object.assign(state,gameplay.state());
+            physicsChecks(state,step.expect??{},counts);
             const failed=expectations(state,step.expect??{});
             const {expect={},frames:duration=1,...inputs}=step;
             results.push({step:index,frame:frames,duration,inputs,expect,state,failed});

@@ -46,6 +46,10 @@ Schwartz.prototype.mountChaos = function(profile) {
                 const body=name=>name===null?0:requireId(bodies,name);
                 for(const [name,a,b,...row] of profile.joints)
                     add(joints,name,[body(a),body(b),...row],12,e.api.chaos_joint);
+// @if chaos_sliders
+                for(const [name,a,b,...row] of profile.sliders??[])
+                    add(joints,name,[body(a),body(b),...row],13,e.api.chaos_slider);
+// @end
 // @if chaos_limits
                 for(const [name,...row] of profile.limits??[]) {
                     if(row.length!==9||!row.every(Number.isFinite))throw Error("Invalid limit data "+name);
@@ -69,10 +73,20 @@ Schwartz.prototype.mountChaos = function(profile) {
                 for(const [name,...row] of profile.cloth??[])
                     add(panels,name,row,row.length,e.api.chaos_cloth);
 // @end
+// @if chaos_character
+                if(mode===1 && profile.character) {
+                    const c=profile.character;
+                    const params=[c.radius,c.half_height,c.eye_height,c.max_step,c.walkable_floor_z,c.gravity_scale];
+                    if(!params.every(Number.isFinite)||!e.api.chaos_character(...params))
+                        throw Error("Invalid walking character or missing spawn");
+                    e.stats.set(e.buffer().subarray(0,64));
+                }
+// @end
                 this.startVehicles?.();
 // @if chaos_channels
                 this.startChannels?.();
 // @end
+                for(const name of profile.start_frozen??[])this.setSimulating(name,false);
             } catch(error) {
                 bodies.clear();joints.clear();
 // @if chaos_fields
@@ -101,10 +115,15 @@ Schwartz.prototype.mountChaos = function(profile) {
 // @end
         body(name) {
             if(!e.api.chaos_read(requireId(bodies,name)))throw Error('Missing body '+name);
-            const b=e.buffer(15);
+            const b=e.buffer(16);
             return {position:Array.from(b.subarray(0,3)),rotation:Array.from(b.subarray(3,7)),
                 velocity:Array.from(b.subarray(7,10)),angularVelocity:Array.from(b.subarray(10,13)),
-                enabled:!!b[13],sleeping:!!b[14]};
+                enabled:!!b[13],sleeping:!!b[14],simulating:!!b[15]};
+        },
+        setSimulating(name,enabled) {
+            if(typeof enabled!=="boolean" ||
+               !e.api.chaos_set_simulating(requireId(bodies,name),Number(enabled)))
+                throw Error("Simulation toggle requires an active, unconstrained dynamic body "+name);
         },
         impulse(name,force) {
             if(!Array.isArray(force)||force.length!==3||!force.every(Number.isFinite)||

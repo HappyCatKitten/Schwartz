@@ -100,7 +100,19 @@ def cook(config, bodies):
         if a == b or a not in known or b not in known:
             raise ValueError(f"Unresolved collision exclusion {a}, {b}")
         excluded.add(tuple(sorted((a, b))))
+    groups = config.get("actor_groups", [])
+    if not isinstance(groups, list) or len(groups) > 2048:
+        raise ValueError("Invalid overlap actor groups")
+    members = set()
+    for group in groups:
+        if not isinstance(group, list) or not 2 <= len(group) <= 4096:
+            raise ValueError("Expected a group of named mesh components")
+        for key in group:
+            if not isinstance(key, str) or key not in bodies or key in members:
+                raise ValueError(f"Unknown or repeated overlap component {key}")
+            members.add(key)
     return {
+        **({"actor_groups": groups} if groups else {}),
         "filters": result,
         "excluded": [list(pair) for pair in sorted(excluded)],
         "volumes": triggers,

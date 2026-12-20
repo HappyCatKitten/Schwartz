@@ -30,7 +30,7 @@ def bundle(folder, output, sdk, agent):
     scene = read(folder / "scene.json")
     ocean = "ocean" in scene
     if not agent and not ocean:
-        scene = {key: scene[key] for key in ("title", "camera", "target", "chaos") if key in scene}
+        scene = {key: scene[key] for key in ("title", "camera", "target", "chaos", "character", "gameplay") if key in scene}
     files = {}
     for path in (
         [p for layer in pack["layers"] for p in layer.values()] + pack["lightmaps"] + pack["images"]
@@ -55,6 +55,7 @@ def bundle(folder, output, sdk, agent):
         source = source.replace("%NOTICE%", (HERE / "ocean-LICENSE.txt").read_text())
     else:
         source = (HERE / "player.html").read_text()
+        source = source.replace("%GAMEPLAY%", (HERE / "gameplay.js").read_text() if scene.get("gameplay") else "")
     if not agent and not ocean:
         source = re.sub(
             r"^    (?:window\.schwartz=|if\(new URLSearchParams).*\n", "", source, flags=re.M
@@ -136,9 +137,11 @@ def compile_game(folder, dest, temp, agent, reflection=False):
     scene = read(folder / "scene.json")
     if "chaos" in scene:
         modules.append("chaos")
+        if "character" in scene:
+            modules.append("chaos_character")
         if any(row[3] == 3 for row in scene["chaos"]["bodies"]):
             modules.append("chaos_capsules")
-        for subsystem in ("vehicles", "fields", "cloth", "channels", "limits", "heightfield"):
+        for subsystem in ("vehicles", "fields", "cloth", "channels", "limits", "sliders", "heightfield"):
             if scene["chaos"].get(subsystem) or (subsystem == "limits" and scene["chaos"].get("motors")):
                 modules.append("chaos_" + subsystem)
     if "ocean" in scene:

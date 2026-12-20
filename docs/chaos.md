@@ -45,10 +45,10 @@ A playtest step advances at 60 input frames per second. The solver integrates at
 
 | Authoring | Result |
 | --- | --- |
-| Visible static mesh components with physics collision | A component with Simulate Physics enabled becomes dynamic. Other supported colliders stay fixed. Query-only, probe-only and disabled collision are excluded. Material splits share one body. |
+| Visible static mesh components with physics collision | A component with Simulate Physics enabled becomes dynamic. Other supported colliders stay fixed. Supported query-only shapes can still participate in traces and overlaps. Probe-only and disabled collision are excluded. Material splits share one body. |
 | Local box, sphere or capsule | Local centre and dimensions are transformed into metres, including actor scale and mirrored placement. Spheres use the smallest absolute scale. Compound, rotated local boxes and complex shapes can fall back to mesh bounds. This can close doorways and other openings. |
 | Physical properties | Mass overrides or available measured mass, material friction and restitution, linear and angular damping, gravity enable and world gravity. Missing dynamic mass gets a reported 1 kg fallback. |
-| Physics Constraint components | Locked translation with fixed, ball or hinge rotation, optional world anchor, connected-body collision suppression and linear or angular break thresholds. Readable angular limits become twist stops and a swing cone. Missing limits generate a warning. Translating or unresolved joints are skipped with a warning. |
+| Physics Constraint components | Locked translation with fixed, ball or hinge rotation, optional world anchor, connected-body collision suppression and linear or angular break thresholds. Readable angular limits become twist stops and a swing cone. Missing limits generate a warning. A [slider](chaos-sliders.md) supports one free or limited translation axis with locked rotation. Other translating or unresolved joints are skipped with a warning. |
 | [Skeletal Physics Assets](chaos-ragdoll.md) | A rig can become a segmented ragdoll with individual colliders, masses, exclusions and joint limits. |
 | [Collision profiles](chaos-channels.md) | Resolved channel masks, filtered traces, ignored body pairs and trigger overlap queries. |
 | Landscape | One supported rectangular grid supplies contacts for rigid bodies, suspension, cloth and ray queries. |
@@ -75,6 +75,8 @@ export UE_EDITOR=/path/to/Engine/Binaries/Linux/UnrealEditor-Cmd
 
 | Imported system | How to check it | What changes |
 | --- | --- | --- |
+| [Walking characters](chaos-character.md) | Use **WASD** and **Space** at PlayerStart. | The controller uses imported dimensions, gravity scale, step and slope settings, walk speed and jump velocity. |
+| [Level Blueprint events](unreal-gameplay.md) | Review the controls and actions in the conversion report. | Supported keyboard and overlap events can trigger impulses, toggle simulation, display messages or open another converted map. |
 | [Chaos Vehicles](chaos-vehicles.md) | Press **Play**, use **W/S** to accelerate or reverse and **A/D** to steer. Check the four tyre contacts, brake with **Space**, reset with **R**. | The [startup adapter](unreal-startup.md) resolves a supported player vehicle from possession or GameMode defaults and gives it a follow camera. A box chassis, raycast wheels and simplified tyre and drivetrain models replace the original controller. |
 | [Geometry Collections](fracture.md) | Press **I** to apply a test impact to a moving endpoint of the last breakable weld. Watch for broken bonds under `physics.broken` in the report. Compare the before and after frames. | The bridge reads authored pieces and anchors. Without it, the converter can use box proxies. Welds approximate fracture and the converter flags inferred connections. |
 | [Radial Force components](chaos-fields.md) | **B** fires the first nonzero pulse in the player. Use `engine.chaos.fireField(name)` for a specific component. | Continuous forces run at 90 Hz while enabled at import. Pulses run only when triggered. World positions stay fixed. Constant and linear falloff, velocity change, owner exclusion, object channel filters and per-body ignore flags are supported. |
@@ -88,7 +90,7 @@ The [optional physics features](modules.md) are selected by the imported profile
 
 Agent steps can supply `drive` as `[vehicle, throttle, steer, brake]` or `fireField` as a name. Test `vehicle.NAME.contacts`, signed `vehicle.NAME.speed` in m/s or `cloth.NAME.INDEX.y`. For wind, pass `clothWind` as `[panel, x, y, z]` in m/s². Each cloth panel accepts up to 16,384 particles and 32,768 triangles. The converter rejects collapsed and non-manifold triangles. Inspect the warnings if a panel is absent or has no pins.
 
-**Compatibility limits.** Schwartz implements its own solver. Arbitrary Unreal plugins, Blueprint event graphs, C++ gameplay, live skeletal animation, moving cloth attachments, cloth self-collision, Field System graphs, position drives and Blueprint overlap callbacks still need separate work. Positive painted cloth travel limits and original render fabrics do not transfer. The imported construction result of a Blueprint can supply components, but its event logic needs a port.
+**Compatibility limits.** Schwartz implements its own solver. Arbitrary Unreal plugins, general Blueprint graphs, C++ gameplay, live skeletal animation, moving cloth attachments, cloth self-collision, Field System graphs and position drives still need separate work. Positive painted cloth travel limits and original render fabrics do not transfer. The importer can read constructed components from actor Blueprints. Only [supported Level Blueprint events](unreal-gameplay.md) run in the player.
 
 ## Run the demos
 

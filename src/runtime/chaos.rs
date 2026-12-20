@@ -15,6 +15,7 @@ use crate::{
 pub(super) struct Binding {
     first: usize,
     parts: Vec<(V3, Quat)>,
+    parked: (f32, V3),
 }
 
 impl Binding {
@@ -138,6 +139,7 @@ impl Game {
             self.bindings.push(Binding {
                 first,
                 parts: locals,
+                parked: (0., crate::math::ZERO),
             });
             // Interpolate the body centre, then reconstruct all parts with
             // the same orientation. Interpolating each pivot would shear it.
@@ -168,11 +170,76 @@ impl Game {
         }
     }
 
+    /// Pause or resume an imported dynamic rigid body without changing its
+    /// collider, channel responses, actor slots or broad-phase identity.
+    pub fn chaos_set_simulating(&mut self, id: usize, enabled: bool) -> Result<(), String> {
+        let body = self
+            .physics
+            .bodies
+            .get_mut(id)
+            .filter(|b| b.enabled && b.profile.is_some())
+            .ok_or("expected an active imported body")?;
+        let binding = self
+            .bindings
+            .iter_mut()
+            .find(|b| b.first == body.actor)
+            .ok_or("expected an initially dynamic imported body")?;
+        let constraints = &self.physics.constraints;
+        if constraints.joints.iter().any(|(_, joint)| {
+            let d = joint.desc();
+            d.a.body == id || d.b.body == id
+        }) || constraints.vehicles.iter().any(|(_, car)| car.body() == id)
+            || constraints.cloths.iter().any(|(_, cloth)| {
+                cloth
+                    .anchors()
+                    .iter()
+                    .flatten()
+                    .any(|anchor| anchor.body == id)
+            })
+        {
+            return Err("cannot change simulation on a constrained body".into());
+        }
+        if body.dynamic() == enabled {
+            return Ok(());
+        }
+        // Persistent slots are appended in ascending order. Keep the same
+        // traversal order after any number of freeze and resume operations.
+        let moving = &mut self.physics.moving;
+        match (enabled, moving.binary_search(&id)) {
+            (true, Err(index)) if binding.parked.0 > 0. => moving.insert(index, id),
+            (false, Ok(index)) if binding.parked.0 == 0. => {
+                moving.remove(index);
+            }
+            _ => return Err("inconsistent imported body registration".into()),
+        }
+        body.swap_mass_properties(&mut binding.parked);
+        let (p, q, extent) = (body.p, body.q, body.extent);
+        // Commit the current physics pose, including any mesh pivot offset.
+        self.previous[binding.first] = (p, q);
+        self.poses[binding.first] = (p, q);
+        self.transforms[binding.first] = (p, q);
+        binding.sync(&mut self.transforms, &mut self.hidden);
+        // A sleeping stack may have lost its fixed support.
+        for &idx in moving.iter() {
+            let other = &mut self.physics.bodies[idx];
+            if other.sleep != 0
+                && ((other.p - p).abs() - extent - other.extent).max_component() <= 0.05
+            {
+                other.sleep = 0;
+            }
+        }
+        Ok(())
+    }
+
     /// Row: body A, body B (either can be 0 for world), kind (1 weld, 2 ball, 3 hinge), world
     /// anchor XYZ, world axis XYZ, break impulse, break angular impulse and
-    /// disable-collision flag. Zero break thresholds mean no limit.
+    /// disable-collision flag. Zero break thresholds mean no limit. Sliders
+    /// (kind 4) append symmetric travel in metres, or -1 for no stop.
     pub fn chaos_joint(&mut self, row: &[f32]) -> Result<u32, String> {
-        self.check_profile(row, 12)?;
+        let size = 12;
+        #[cfg(feature = "chaos_sliders")]
+        let size = if row.get(2) == Some(&4.) { 13 } else { size };
+        self.check_profile(row, size)?;
         let a = index(row[0])?;
         let b = index(row[1])?;
         // Unreal can author either endpoint as the world. The common path
@@ -193,6 +260,9 @@ impl Game {
                 .get(slot)
                 .filter(|b| b.profile.is_some())
                 .ok_or("unknown imported physics body")?;
+            if !body.dynamic() && self.bindings.iter().any(|b| b.first == body.actor) {
+                return Err("cannot constrain a paused body".into());
+            }
             Ok(Anchor::new(slot, body.q.conjugate().rotate(point - body.p)))
         };
         let first = anchor(a)?;
@@ -201,7 +271,14 @@ impl Game {
             1. => JointDesc::weld(first, second),
             2. => JointDesc::ball(first, second),
             3. => JointDesc::hinge(first, second, V3::from(&row[6..9])),
-            _ => return Err("expected weld, ball or hinge".into()),
+            #[cfg(feature = "chaos_sliders")]
+            4. => JointDesc::slider(
+                first,
+                second,
+                V3::from(&row[6..9]),
+                (row[12] != -1.).then_some(row[12]),
+            ),
+            _ => return Err("unsupported joint type".into()),
         };
         if row[9] > 0. {
             joint.break_impulse = row[9];
@@ -253,6 +330,126 @@ mod tests {
 
     fn near(a: V3, b: V3) {
         assert!((a - b).len() < 1e-5, "{a:?} differs from {b:?}");
+    }
+
+    #[test]
+    fn simulation_toggle_keeps_part_offsets_and_restores_exact_inertia() {
+        let scene = scene(&[5. * Y, 5. * Y + X]);
+        let mut game = Game::new(&scene, &[], false);
+        let mut desc = body(0, 3.);
+        desc[1] = 2.;
+        desc[4] = 0.8;
+        desc[6] = 0.75;
+        desc[15] = 4.;
+        desc[20] = 2.;
+        let id = game.chaos_body(&desc).unwrap();
+        game.tick(&scene, 5.5 * STEP, Input::default());
+        let original = game.physics.bodies[id];
+        let inertia = original.inertia(X + Y + Z);
+        game.chaos_set_simulating(id, false).unwrap();
+        game.chaos_set_simulating(id, false).unwrap();
+        assert!(game.physics.moving.is_empty());
+        let frozen = &mut game.physics.bodies[id];
+        assert!(frozen.enabled && !frozen.dynamic());
+        frozen.impulse(X * 100., Y);
+        assert_eq!(
+            (frozen.velocity, frozen.spin, frozen.inertia(X)),
+            (ZERO, ZERO, ZERO)
+        );
+        for _ in 0..30 {
+            game.tick(&scene, STEP, Input::default());
+        }
+        near(
+            game.transforms[0].0,
+            original.p - original.q.rotate(0.75 * X),
+        );
+        near(
+            game.transforms[1].0,
+            original.p + original.q.rotate(0.25 * X),
+        );
+        assert_eq!(game.physics.bodies[id].p, original.p);
+        game.chaos_set_simulating(id, true).unwrap();
+        game.chaos_set_simulating(id, true).unwrap();
+        assert_eq!(game.physics.moving, vec![id]);
+        let restored = game.physics.bodies[id];
+        assert_eq!(restored.inv_mass, original.inv_mass);
+        assert_eq!(restored.inertia(X + Y + Z), inertia);
+        assert_eq!((restored.velocity, restored.spin), (ZERO, ZERO));
+        game.tick(&scene, 2. * STEP, Input::default());
+        assert!(game.physics.bodies[id].p.y < original.p.y);
+    }
+
+    #[test]
+    fn frozen_body_still_blocks_and_unfreezing_wakes_its_stack() {
+        let scene = scene(&[ZERO, 2. * Y, 8. * X]);
+        let mut game = Game::new(&scene, &[], false);
+        let base = game.chaos_body(&body(0, 3.)).unwrap();
+        let mut ball = body(1, 1.);
+        ball[2] = 2.;
+        let top = game.chaos_body(&ball).unwrap();
+        let far = game.chaos_body(&body(2, 1.)).unwrap();
+        game.physics.bodies[far].sleep = 50;
+        game.chaos_set_simulating(base, false).unwrap();
+        assert_eq!(game.physics.moving, vec![top, far]);
+        for _ in 0..150 {
+            game.physics.step(&scene.ground, 9.81);
+        }
+        assert!((0.97..1.02).contains(&game.physics.bodies[top].p.y));
+        assert_eq!(game.physics.bodies[base].p, ZERO);
+        game.physics.bodies[top].sleep = 50;
+        game.chaos_set_simulating(base, true).unwrap();
+        assert_eq!(game.physics.moving, vec![base, top, far]);
+        assert_eq!(game.physics.bodies[top].sleep, 0);
+        assert_eq!(game.physics.bodies[far].sleep, 50);
+        for _ in 0..30 {
+            game.physics.step(&scene.ground, 9.81);
+        }
+        assert!(game.physics.bodies[base].p.y < -0.4);
+        assert!(game.physics.bodies[top].p.y < 0.6);
+    }
+
+    #[test]
+    fn toggle_rejects_fixed_missing_and_constrained_bodies_atomically() {
+        let scene = scene(&[ZERO, 3. * Y, 7. * X]);
+        let mut game = Game::new(&scene, &[], false);
+        let fixed = game.chaos_body(&body(0, 0.)).unwrap();
+        let cart = game.chaos_body(&body(1, 1.)).unwrap();
+        let other = game.chaos_body(&body(2, 1.)).unwrap();
+        for id in [fixed, 0, usize::MAX] {
+            assert!(game.chaos_set_simulating(id, true).is_err());
+            assert!(game.chaos_set_simulating(id, false).is_err());
+        }
+        let initial = game.physics.bodies[cart];
+        let link = game.chaos_joint(&joint(fixed, cart, 1.)).unwrap();
+        assert!(game.chaos_set_simulating(cart, false).is_err());
+        game.physics.constraints.joints.remove(link).unwrap();
+        let car = game.physics.add_vehicle(cart, Default::default()).unwrap();
+        assert!(game.chaos_set_simulating(cart, false).is_err());
+        game.physics.constraints.vehicles.remove(car).unwrap();
+        let fabric = crate::constraints::Cloth::grid(ZERO, X, Y, 2, 2, Default::default()).unwrap();
+        let cloth = game.physics.add_cloth(fabric).unwrap();
+        game.physics
+            .pin_cloth(cloth, 0, Anchor::new(cart, ZERO))
+            .unwrap();
+        assert!(game.chaos_set_simulating(cart, false).is_err());
+        game.physics.unpin_cloth(cloth, 0).unwrap();
+        assert_eq!(game.physics.bodies[cart], initial);
+        assert_eq!(game.physics.moving, vec![cart, other]);
+        game.chaos_set_simulating(cart, false).unwrap();
+        assert!(game.chaos_joint(&joint(cart, other, 1.)).is_err());
+        assert!(game.physics.add_vehicle(cart, Default::default()).is_err());
+        assert_eq!(game.physics.moving, vec![other]);
+    }
+
+    #[cfg(feature = "checkpoint")]
+    #[test]
+    fn checkpoint_rejects_parked_profiles() {
+        let scene = scene(&[ZERO]);
+        let mut game = Game::new(&scene, &[], false);
+        let id = game.chaos_body(&body(0, 1.)).unwrap();
+        game.chaos_set_simulating(id, false).unwrap();
+        let error = crate::checkpoint::save(&scene, &game, None, &[]).unwrap_err();
+        assert!(error.contains("imported physics"), "{error}");
     }
 
     #[test]
@@ -402,6 +599,37 @@ mod tests {
         let event = game.physics.constraints.breaks[0];
         assert_eq!(event.joint, id);
         assert!((event.angular_impulse - 0.02).abs() < 1e-6);
+    }
+
+    #[cfg(feature = "chaos_sliders")]
+    #[test]
+    fn slider_packets_require_an_explicit_travel_or_free_sentinel() {
+        let scene = scene(&[Y]);
+        let mut game = Game::new(&scene, &[], false);
+        let slot = game.chaos_body(&body(0, 1.)).unwrap();
+        let mut row = joint(0, slot, 4.).to_vec();
+        row[4] = 1.;
+        assert!(game.chaos_joint(&row).is_err());
+        row.push(0.);
+        for travel in [0., -0.5, 2e6, f32::NAN] {
+            row[12] = travel;
+            assert!(game.chaos_joint(&row).is_err());
+        }
+        assert!(game.physics.constraints.joints.is_empty());
+        for travel in [-1., 0.25] {
+            row[12] = travel;
+            let id = game.chaos_joint(&row).unwrap();
+            let desc = game.physics.constraints.joints.get(id).unwrap().desc();
+            assert_eq!((desc.a.body, desc.b.body), (slot, 0));
+            assert_eq!(
+                desc.kind,
+                crate::constraints::JointKind::Slider {
+                    axis: Y,
+                    travel: (travel > 0.).then_some(travel)
+                }
+            );
+            game.physics.constraints.joints.remove(id).unwrap();
+        }
     }
 
     #[cfg(feature = "checkpoint")]

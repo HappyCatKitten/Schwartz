@@ -129,6 +129,16 @@ impl Body {
     pub fn dynamic(&self) -> bool {
         self.inv_mass > 0.
     }
+    /// Parking an imported body leaves its shape and collision slot intact.
+    /// Keep the exact mass and local inertia together for lossless resumption.
+    #[cfg(feature = "chaos")]
+    pub(crate) fn swap_mass_properties(&mut self, saved: &mut (f32, V3)) {
+        std::mem::swap(&mut self.inv_mass, &mut saved.0);
+        std::mem::swap(&mut self.inv_tensor, &mut saved.1);
+        self.velocity = ZERO;
+        self.spin = ZERO;
+        self.sleep = 0;
+    }
     pub(crate) fn inertia(&self, v: V3) -> V3 {
         self.q
             .rotate(self.inv_tensor * self.q.conjugate().rotate(v))
@@ -613,10 +623,11 @@ impl Physics {
         idx
     }
     #[cfg(any(feature = "gameplay", test))]
-    pub(crate) fn for_player(&mut self, eye: V3) -> (&mut [Body], &[usize]) {
+    pub(crate) fn for_player(&mut self, eye: V3, clearance: f32) -> (&mut [Body], &[usize]) {
         self.nearby.clear();
         self.nearby.extend_from_slice(&self.actor_indices);
-        self.fixed.visit(eye, 1.5, |idx| self.nearby.push(idx));
+        self.fixed
+            .visit(eye, clearance.max(1.5), |idx| self.nearby.push(idx));
         #[cfg(feature = "chaos_channels")]
         self.nearby.retain(|&id| {
             self.channels
@@ -889,7 +900,7 @@ mod tests {
             );
             ball.velocity = X * 6.;
             let id = world.add(ball);
-            assert!(world.for_player(ball.p).1.contains(&obstacle));
+            assert!(world.for_player(ball.p, 1.5).1.contains(&obstacle));
             for _ in 0..28 {
                 world.step(&ground, 0.);
             }

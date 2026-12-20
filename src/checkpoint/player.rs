@@ -35,6 +35,16 @@ impl Player {
         for value in [self.jump_buffer, self.grace, self.bob, self.visual_y] {
             out.scalar(value);
         }
+        // The extra tag precedes the normal support record only for imported
+        // characters. Existing saves retain their exact layout.
+        #[cfg(feature = "chaos_character")]
+        if self.profile.imported {
+            let m = self.profile;
+            out.word(3);
+            for value in [m.radius, m.half_height, m.eye, m.step, m.slope, m.gravity] {
+                out.scalar(value);
+            }
+        }
         match self.support {
             None => out.word(0),
             Some(i) if world.partition_bodies().contains(&i) => {
@@ -74,7 +84,20 @@ impl Player {
         self.visual_y = r.scalar()?;
         self.check_checkpoint()?;
         self.support = None;
-        match r.word()? {
+        let support = r.word()?;
+        #[cfg(feature = "chaos_character")]
+        let support = if support == 3 {
+            let mut values = [0.; 6];
+            for value in &mut values {
+                *value = r.scalar()?;
+            }
+            self.profile = super::Motor::import(values).ok_or("invalid character settings")?;
+            r.word()?
+        } else {
+            self.profile = super::Motor::STOCK;
+            support
+        };
+        match support {
             0 => Ok(None),
             1 => Ok(Some(r.tag()?)),
             2 => {

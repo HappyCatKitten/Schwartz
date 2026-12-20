@@ -156,5 +156,5 @@ def collect(ue, components, data, warnings, actors=()):
         )
     if data.get("trigger_volumes"):
         warnings.add(
-            "Box and sphere triggers emit overlap events. Port Blueprint event handlers separately."
+            "Box and sphere triggers emit overlap events. Check the report for converted handlers."
         )

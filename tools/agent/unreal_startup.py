@@ -1,5 +1,6 @@
 """Resolve player zero's initial pawn from editor data, without entering PIE."""
 
+import math
 import os
 import re
 
@@ -49,8 +50,40 @@ def prefer(vehicles, player):
     vehicles.update((name, record) for name, record in others if name != player)
 
 
+def character(u, pawn, anchor, record, warnings):
+    """Read the standing capsule and native movement defaults without starting PIE."""
+    move = pawn.get_component_by_class(u.CharacterMovementComponent)
+    capsule = pawn.get_component_by_class(u.CapsuleComponent)
+    if not move or not capsule:
+        raise ValueError("The character needs a capsule and CharacterMovement")
+    mode = prop(move, "default_land_movement_mode")
+    if mode is not None and not str(getattr(mode, "name", mode)).endswith("WALKING"):
+        raise ValueError("Default land movement is not walking")
+    p = anchor.get_actor_location()
+    floor = prop(move, "walkable_floor_angle", 44.765)
+    record["character"] = {
+        "p": [p.x, p.y, p.z],
+        "yaw": anchor.get_actor_rotation().yaw,
+        "radius": capsule.get_scaled_capsule_radius(),
+        "half_height": capsule.get_scaled_capsule_half_height(),
+        "base_eye_height": prop(pawn, "base_eye_height", 64),
+        "max_walk_speed": prop(move, "max_walk_speed"),
+        "jump_z_velocity": prop(move, "jump_z_velocity")
+        if prop(pawn, "jump_max_count", 1)
+        else 0,
+        "gravity_scale": prop(move, "gravity_scale", 1),
+        "max_step_height": prop(move, "max_step_height", 45),
+        "walkable_floor_z": max(0, math.cos(math.radians(floor))),
+    }
+    record["status"] = "placed_character" if pawn is anchor else "spawned_character"
+    warnings.add(
+        "Character uses the first-person walking controller. Port Blueprint input, abilities and custom movement separately."
+    )
+    return record
+
+
 def collect(u, actors, scene, vehicles, read_vehicles, patch_glb):
-    """Export a transient four-wheel default pawn or describe the fallback."""
+    """Resolve the first walking character or four-wheel pawn, or report a fallback."""
     # The explicit ocean adapter supplies its own pawn, camera and controller.
     # Loading the project mode pulls in widgets that call an unstaged C++ module.
     if os.getenv("SCHWARTZ_OCEAN_RESEARCH") == "1":
@@ -82,6 +115,12 @@ def collect(u, actors, scene, vehicles, read_vehicles, patch_glb):
         if first.get_name() in vehicles:
             prefer(vehicles, first.get_name())
             record["status"] = "placed_vehicle"
+        elif isinstance(first, getattr(u, "Character", ())):
+            try:
+                return character(u, first, first, record, scene.warnings)
+            except Exception as exc:
+                record.update(status="unresolved", reason=str(exc))
+                scene.warnings.add(f"Could not resolve the placed character. {exc}")
         else:
             record["status"] = "unsupported_pawn"
             scene.warnings.add("The placed Player 0 pawn requires a controller port.")
@@ -124,6 +163,14 @@ def collect(u, actors, scene, vehicles, read_vehicles, patch_glb):
             return dict(info, status="no_default_pawn")
         info["pawn"] = pawn.get_path_name()
         template = u.get_default_object(pawn)
+        if isinstance(template, getattr(u, "Character", ())):
+            if not starts:
+                raise ValueError("Walking character requires a PlayerStart")
+            if len(starts) > 1:
+                scene.warnings.add(
+                    "Multiple PlayerStarts. Selected the first by path without occupancy checks."
+                )
+            return character(u, template, start, info, scene.warnings)
         movement = getattr(u, "ChaosWheeledVehicleMovementComponent", None)
         if (
             not isinstance(template, u.Pawn)

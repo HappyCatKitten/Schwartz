@@ -386,4 +386,12 @@ def assemble(root, doc, dest):
             world.settings[24] = number(doc["chaos"].get("gravity", 9.8), -1000, 1000, "gravity")
         if profile:
             scene["chaos"] = profile
+    if "character" in doc:
+        from .chaos_character import cook as cook_character
+
+        scene["character"] = cook_character(doc["character"], world)
+    if "gameplay" in doc:
+        from .unreal_gameplay import cook as cook_gameplay
+
+        scene["gameplay"] = cook_gameplay(doc)
     return world, pack, scene

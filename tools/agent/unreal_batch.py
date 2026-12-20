@@ -23,6 +23,33 @@ def _page(template, title, rows):
     return re.sub(r"%(?:TITLE|LEVELS)%", lambda match: fields[match[0]], content)
 
 
+def _link_levels(summary, launches):
+    # Resolve against all source maps, so a failed sibling cannot make an
+    # ambiguous short name silently point at the wrong surviving map.
+    by_name = {}
+    for item in summary["maps"]:
+        package = item["map"].casefold()
+        for name in (package, package.rsplit("/", 1)[-1]):
+            by_name.setdefault(name, []).append(item)
+    routes = {}
+    for item in summary["maps"]:
+        if not item.get("travel"):
+            continue
+        routes[item["id"]] = edges = {}
+        for destination in item["travel"]:
+            matches = by_name.get(destination.casefold(), [])
+            if len(matches) == 1 and "error" not in matches[0]:
+                edges[destination] = matches[0]["id"]
+            else:
+                summary["warnings"].append(
+                    f"{item['map']} cannot open {destination}. The map is missing, ambiguous or failed conversion."
+                )
+        item["routes"] = edges
+    for row in launches:
+        if row["id"] in routes:
+            row["routes"] = routes[row["id"]]
+
+
 def _report(root, summary):
     rows = []
     for item in summary["maps"]:
@@ -49,7 +76,8 @@ h1{{letter-spacing:-.04em}}a{{color:#ffae82}}table{{border-collapse:collapse;wid
 td,th{{border-bottom:1px solid #444d58;padding:.9em .5em;overflow-wrap:anywhere}}th,p{{color:#acb8c5}}
 div{{overflow:auto}}</style><small>SCHWARTZ / UNREAL PROJECT</small><h1>{title}</h1>
 <p>{summary["converted"]} of {len(rows)} maps converted. Starting map is {escape(summary["entry_map"] or "unavailable")}.</p>
-<p>Each level runs independently. Check the warnings for missing actors, approximations and gameplay requiring a port.</p>
+<p>Travel loads a fresh copy of the destination level. Review each report for missing actors and unsupported gameplay.</p>
+{"".join("<p>" + escape(w) + "</p>" for w in summary["warnings"])}
 <div><table><thead><tr><th>Map</th><th>Status</th><th>Actors</th><th>Details</th><th></th></tr></thead>
 <tbody>{"".join(rows)}</tbody></table></div><p><a href="report.json">Project JSON</a></p></html>"""
 
@@ -134,6 +162,11 @@ def convert_maps(root, opt, sandbox, src, dest):
                 warning_count=len(report["warnings"]),
                 startup=report.get("startup"),
             )
+            if report.get("gameplay"):
+                item["travel"] = sorted({
+                    a["level"] for rule in report["gameplay"] for a in rule["actions"]
+                    if a["kind"] == "open_level"
+                })
             summary["converted"] += 1
             if summary["entry_map"] is None:
                 summary["entry_map"] = level
@@ -152,6 +185,7 @@ def convert_maps(root, opt, sandbox, src, dest):
             summary["warnings"].append(
                 f"The selected starting map {chosen} did not convert."
             )
+        _link_levels(summary, launches)
         if launches:
             summary["built"] = True
             write(

@@ -6,6 +6,6 @@ public class SchwartzFracture : ModuleRules
     {
         PCHUsage = PCHUsageMode.NoPCHs;
         PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "GeometryCollectionEngine" });
-        PrivateDependencyModuleNames.AddRange(new[] { "Chaos", "Json", "Landscape" });
+        PrivateDependencyModuleNames.AddRange(new[] { "Chaos", "Json", "Landscape", "BlueprintGraph", "UnrealEd", "InputCore" });
     }
 }

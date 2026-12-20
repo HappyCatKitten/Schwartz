@@ -862,6 +862,22 @@ def run():
     if vehicles:
         result["vehicles"] = list(vehicles.values())
     physics["collect"](u, actors, scene.physics_components, result, scene, patch_glb)
+    library = getattr(u, "SchwartzGameplayLibrary", None)
+    if library and os.getenv("SCHWARTZ_OCEAN_RESEARCH") != "1":
+        try:
+            world = u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world()
+            extracted = json.loads(library.read_level_rules(world))
+            diagnostics = extracted.get("warnings", [])
+            result["warnings"].extend(diagnostics)
+            if diagnostics:
+                result["skipped"]["Unsupported Level Blueprint path"] = len(diagnostics)
+            if extracted.get("rules"):
+                result["gameplay"] = extracted["rules"]
+        except Exception as exc:
+            result["warnings"].append(f"Level Blueprint could not be inspected. {exc}")
+            result["skipped"]["Level Blueprint reader failed"] = 1
+    elif getattr(u, "SchwartzChannelsLibrary", None) and not library:
+        result["warnings"].append("Rebuild the SchwartzFracture plugin to read Level Blueprints.")
     if os.getenv("SCHWARTZ_OCEAN_RESEARCH") == "1":
         adapter = runpy.run_path(str(Path(__file__).with_name("unreal_ocean.py")))
         result["ocean"] = adapter["collect"](actors)

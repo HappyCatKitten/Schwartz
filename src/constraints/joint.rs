@@ -3,6 +3,8 @@ use super::*;
 mod limits;
 #[cfg(feature = "chaos_limits")]
 mod motor;
+#[cfg(feature = "chaos_sliders")]
+mod slider;
 
 #[cfg(feature = "checkpoint")]
 #[path = "../checkpoint/joints.rs"]
@@ -16,7 +18,23 @@ pub enum JointKind {
     Rope(f32),
     Ball,
     Hinge(V3),
+    #[cfg(feature = "chaos_sliders")]
+    Slider {
+        axis: V3,
+        travel: Option<f32>,
+    },
     Weld,
+}
+
+impl JointKind {
+    fn locks_rotation(self) -> bool {
+        match self {
+            Self::Weld => true,
+            #[cfg(feature = "chaos_sliders")]
+            Self::Slider { .. } => true,
+            _ => false,
+        }
+    }
 }
 
 /// Positive infinity leaves a threshold disabled. Linear and angular limits
@@ -144,6 +162,10 @@ impl Rows {
         if tension_only && self.rows[0].axis.dot(next) > 0. {
             next = ZERO;
         }
+        self.finish(next, limit)
+    }
+
+    fn finish(&mut self, mut next: V3, limit: f32) -> (V3, bool) {
         let broken = next.len2() > limit * limit;
         if broken {
             // Transfer only the sustainable impulse, leaving excess
@@ -165,6 +187,8 @@ pub struct Joint {
     axis_a: V3,
     axis_b: V3,
     last_axis: V3,
+    #[cfg(feature = "chaos_sliders")]
+    slide: f32,
     ra: V3,
     rb: V3,
     point: V3,
@@ -204,6 +228,16 @@ impl Physics {
                 }
                 axis.norm()
             }
+            #[cfg(feature = "chaos_sliders")]
+            JointKind::Slider { axis, travel } => {
+                if !valid_vec(axis)
+                    || axis.len2() < 1e-12
+                    || travel.is_some_and(|t| !(1e-6..=1e6).contains(&t))
+                {
+                    return Err("invalid slider axis or travel".into());
+                }
+                axis.norm()
+            }
             _ => X,
         };
         let joint = Joint {
@@ -213,6 +247,8 @@ impl Physics {
             axis_a: a.q.conjugate().rotate(axis),
             axis_b: b.q.conjugate().rotate(axis),
             last_axis: X,
+            #[cfg(feature = "chaos_sliders")]
+            slide: 0.,
             ra: ZERO,
             rb: ZERO,
             point: ZERO,
@@ -301,12 +337,28 @@ impl Joint {
         let pb = b.p + self.rb;
         let offset = pa - pb;
         self.point = (pa + pb) * 0.5;
+        #[cfg(feature = "chaos_sliders")]
+        if matches!(self.desc.kind, JointKind::Slider { .. }) {
+            self.prepare_guide(a, b, offset);
+        }
         let response = |axis: V3| {
             axis * (a.inv_mass + b.inv_mass)
                 + a.inertia(self.ra.cross(axis)).cross(self.ra)
                 + b.inertia(self.rb.cross(axis)).cross(self.rb)
         };
         match self.desc.kind {
+            #[cfg(feature = "chaos_sliders")]
+            JointKind::Slider { travel, .. } => {
+                let rail = self.last_axis;
+                let t = rail.cross(if rail.x.abs() < 0.8 { X } else { Y }).norm();
+                self.linear.set_bias(offset - rail * self.slide, 5.);
+                for axis in [t, rail.cross(t)] {
+                    self.linear.push(axis, response(axis));
+                }
+                if travel.is_some() {
+                    self.linear.push(rail, response(rail));
+                }
+            }
             JointKind::Distance(length) | JointKind::Rope(length) => {
                 let distance = offset.len();
                 if matches!(self.desc.kind, JointKind::Rope(_)) && distance < length {
@@ -347,7 +399,7 @@ impl Joint {
                     self.angular.push(axis, response(axis));
                 }
             }
-            JointKind::Weld => {
+            kind if kind.locks_rotation() => {
                 let diff = a.q * (b.q * self.relative).conjugate();
                 let axis = diff.xyz * diff.w.signum();
                 let s = axis.len();
@@ -374,7 +426,14 @@ impl Joint {
         let rope = matches!(self.desc.kind, JointKind::Rope(_));
         if self.linear.count != 0 {
             let rel = bodies[ia].point_speed(self.ra) - bodies[ib].point_speed(self.rb);
-            let (j, broken) = self.linear.reaction(rel, self.desc.break_impulse, rope);
+            let (j, broken) = match self.desc.kind {
+                #[cfg(feature = "chaos_sliders")]
+                JointKind::Slider {
+                    travel: Some(limit),
+                    ..
+                } if self.linear.count == 3 => self.slide_reaction(rel, limit),
+                _ => self.linear.reaction(rel, self.desc.break_impulse, rope),
+            };
             bodies[ia].impulse(j, self.ra);
             bodies[ib].impulse(-j, self.rb);
             if broken {
