@@ -625,6 +625,13 @@ class Schwartz {
     mountGeometry(slot,input){return this.virtual.mount(slot,input);}
 // @end
     geometryStats(){return this.virtual.stats();}
+// @if geometry_views
+    setGeometryViews(enabled=true) {
+        this.assertActive();
+        if(typeof enabled!=="boolean")throw new TypeError("Expected boolean secondary view mode.");
+        this.api.vg_views(+enabled);
+    }
+// @end
 // @if gpu_geometry
     setGpuGeometry(enabled=true,hierarchicalZ=false){
         this.assertActive();

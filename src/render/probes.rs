@@ -107,6 +107,8 @@ impl Capture {
                 continue;
             }
             let m = face_matrix(origin, face, side);
+            #[cfg(feature = "geometry_views")]
+            visibility.virtual_geometry.view_face(face);
             let list = visibility.collect(m, View::Probe, origin, q);
             self.eyes[face] = origin;
             self.stats.triangles += list.triangles;

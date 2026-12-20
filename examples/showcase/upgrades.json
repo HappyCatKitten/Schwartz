@@ -817,5 +817,25 @@
         "note": "The reference submits every admitted root. The grouped path can reject hidden instances. At five seconds the two stills match exactly. Across four runs every one of the 32 jumps drew valid roots immediately."
       }
     ]
+  },
+  {
+    "id": 36,
+    "title": "Keep the roof in the reflection",
+    "scene": "Renderer test",
+    "caption": "A folded metal roof moves out of the main camera’s view. The mirror, shadow and lighting passes can now request detailed geometry even after the roof leaves the frame.",
+    "views": [
+      {
+        "key": "water",
+        "title": "Reflected roof",
+        "captureWidth": 960,
+        "note": "Look along the ridged edge beneath the five lanterns. Compared with the complete mesh, 16,568 pixels changed when the camera alone selected the pages. The shared approach matched every pixel."
+      },
+      {
+        "key": "mirror",
+        "title": "Mirror texture",
+        "captureWidth": 480,
+        "note": "The mirror sees details the camera cannot. All five targets matched the complete roof after unloading and fetching the detail pages again."
+      }
+    ]
   }
 ]

@@ -1,0 +1,133 @@
+{
+  "device": "WebGPU amd rdna-2",
+  "width": 960,
+  "height": 540,
+  "hardware": true,
+  "positions": {
+    "visible": [
+      0,
+      6.1,
+      10,
+      0,
+      -0.1,
+      60
+    ],
+    "hidden": [
+      0,
+      6.1,
+      10,
+      0,
+      -0.415,
+      40
+    ]
+  },
+  "traversalActive": true,
+  "firstOffscreen": 15,
+  "reflectedSamples": {
+    "full": [
+      2772,
+      2700,
+      2858,
+      3040,
+      3014,
+      3284,
+      3270,
+      3490,
+      3616,
+      3694,
+      4070,
+      4286,
+      4546,
+      4698,
+      5096,
+      5314
+    ],
+    "before": [
+      2792,
+      2720,
+      2876,
+      3052,
+      3038,
+      3310,
+      3288,
+      3510,
+      3643,
+      3710,
+      4086,
+      4314,
+      4568,
+      4729,
+      5126,
+      5344
+    ],
+    "after": [
+      2772,
+      2700,
+      2858,
+      3040,
+      3014,
+      3284,
+      3270,
+      3490,
+      3616,
+      3694,
+      4070,
+      4286,
+      4546,
+      4698,
+      5096,
+      5314
+    ]
+  },
+  "changedPixels": {
+    "before-visible": {
+      "final": 14476,
+      "mirror": 2237,
+      "nearShadow": 15901,
+      "capture": 8180,
+      "mask": 20
+    },
+    "before-hidden": {
+      "final": 16568,
+      "mirror": 4394,
+      "nearShadow": 15901,
+      "capture": 8180,
+      "mask": 30
+    },
+    "after-visible": {
+      "final": 0,
+      "mirror": 0,
+      "nearShadow": 0,
+      "capture": 0,
+      "mask": 0
+    },
+    "after-hidden": {
+      "final": 0,
+      "mirror": 0,
+      "nearShadow": 0,
+      "capture": 0,
+      "mask": 0
+    },
+    "cold-hidden": {
+      "final": 0,
+      "mirror": 0,
+      "nearShadow": 0,
+      "capture": 0,
+      "mask": 0
+    }
+  },
+  "cold": {
+    "shared": 62,
+    "camera": 0,
+    "gpuBytes": 604608,
+    "reloadedBytes": 401861
+  },
+  "pressure": {
+    "resident": 64,
+    "pageBudget": 64,
+    "triangles": 3328,
+    "sourceTriangles": 3328,
+    "camera": 62,
+    "limited": 1
+  }
+}

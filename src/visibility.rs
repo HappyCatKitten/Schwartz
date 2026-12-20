@@ -629,6 +629,8 @@ impl Visibility {
     }
     pub fn collect(&mut self, clip: M4, view: View, eye: V3, quality: u32) -> List {
         let mut list = List::new();
+        #[cfg(feature = "geometry_views")]
+        self.virtual_geometry.view_pass(view, quality);
         let f = Frustum::new(clip);
         if view != View::MovingShadow {
             #[cfg(feature = "terrain")]
@@ -697,6 +699,8 @@ impl Visibility {
                             clip,
                             &mut list,
                             &mut self.instances,
+                            #[cfg(feature = "geometry_views")]
+                            true,
                         )
                     }
                 },
@@ -716,6 +720,20 @@ impl Visibility {
                 continue;
             }
             if let Some(lod) = Self::choose(item, view, eye, quality) {
+                #[cfg(feature = "geometry_views")]
+                if view != View::Primary
+                    && item.kind >= CUSTOM
+                    && self.virtual_geometry.draw_cached(
+                        item.kind - CUSTOM,
+                        item.data,
+                        clip,
+                        &mut list,
+                        &mut self.instances,
+                        false,
+                    )
+                {
+                    continue;
+                }
                 let index = slot(item.kind, lod);
                 #[cfg(feature = "occlusion")]
                 if view == View::Primary && self.occlusion.object(item, &self.geometry[index]) {

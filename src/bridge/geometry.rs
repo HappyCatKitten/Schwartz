@@ -136,6 +136,16 @@ pub extern "C" fn vg_reply(
     })
     .unwrap_or(-1)
 }
+#[cfg(feature = "geometry_views")]
+#[no_mangle]
+pub extern "C" fn vg_views(enabled: u32) {
+    with(|ctx| {
+        ctx.renderer
+            .visibility
+            .virtual_geometry
+            .set_views(enabled != 0)
+    });
+}
 #[no_mangle]
 pub extern "C" fn vg_stats() {
     with(|ctx| {
@@ -172,6 +182,28 @@ pub extern "C" fn vg_stats() {
                 k.uploads as f32,
                 k.transfer_bytes as f32,
             ]);
+            #[cfg(feature = "geometry_views")]
+            {
+                let v = cache.view_stats();
+                b[27..40].copy_from_slice(
+                    &[
+                        u32::from(cache.views_enabled()),
+                        v.camera,
+                        v.shadow,
+                        v.reflection,
+                        v.capture,
+                        v.shared,
+                        v.resident,
+                        v.requested,
+                        v.issued,
+                        v.limited,
+                        v.shadow_draws,
+                        v.reflection_draws,
+                        v.capture_draws,
+                    ]
+                    .map(|x| x as f32),
+                );
+            }
         })
     })
 }

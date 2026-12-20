@@ -1,6 +1,6 @@
 {
   "lede": "Two cameras, two real-time renderers. Inspect the first 1080p reference frames and track 65 tests for lighting, geometry, materials and frame delivery.",
-  "latest": "Check grouped GPU visibility on the jetty and scrub a six-scan geometry test frame by frame.",
+  "latest": "Inspect a metal roof in the water after it leaves the camera. The reflection, shadow and lighting probe all keep the fine mesh.",
   "items": {
     "01.1": {
       "state": "Verified",
@@ -144,6 +144,12 @@
       "note": "All 2,564 streamed frames matched the reference in depth and four colour targets. All 32 jumps had immediate root coverage. In a separate occluder test, 81 hidden placements returned on the next frame.",
       "path": "benchmarks/Hierarchy/gpu-route.md",
       "pair": "jetty"
+    },
+    "05.4": {
+      "state": "Verified",
+      "note": "After the roof left the camera, the reflection, shadow, probe, reflected silhouette and finished image all matched a complete mesh. The camera kept every triangle when a second roof competed for the same 64 page slots.",
+      "path": "benchmarks/Hierarchy/views.md",
+      "pair": "roof"
     }
   },
   "pairs": [
@@ -1228,6 +1234,81 @@
       "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/tests/showcase/cove_route.mjs",
       "author": "Test harness ↗",
       "help": "The stills use only the six root pages. The live scene streams additional detail. Press R to change the page renderer and request mode."
+    },
+    {
+      "id": "roof",
+      "title": "Reflected roof",
+      "group": "Geometry",
+      "scene": "Roof test · Reflected roof",
+      "description": "The main view, mirror, shadow maps and lighting probe share a page budget. The main view has first choice. Counts below are differences from a fully detailed roof.",
+      "left": "Camera only",
+      "right": "Shared",
+      "a": "upgrade-36-water-before",
+      "b": "upgrade-36-water-after",
+      "note": "Look along the ridged edge beneath the five lanterns. Compared with the complete mesh, 16,568 pixels changed when the camera alone selected the pages. The shared approach matched every pixel.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Hierarchy/views.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Hierarchy/views.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/tests/geometry_views.mjs",
+      "author": "Test harness ↗",
+      "help": "The right side keeps fine detail in secondary views. Matching the reference after an empty cache requires the streamer to request that detail again.",
+      "stats": [
+        {
+          "name": "Final pixels",
+          "values": [
+            16568,
+            0
+          ]
+        },
+        {
+          "name": "Shadow samples",
+          "values": [
+            15901,
+            0
+          ]
+        },
+        {
+          "name": "Probe texels",
+          "values": [
+            8180,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "roof-detail",
+      "title": "Mirror texture",
+      "group": "Geometry",
+      "scene": "Roof test · Mirror texture",
+      "description": "The main view, mirror, shadow maps and lighting probe share a page budget. The main view has first choice. Counts below are differences from a fully detailed roof.",
+      "left": "Camera only",
+      "right": "Shared",
+      "a": "upgrade-36-mirror-before",
+      "b": "upgrade-36-mirror-after",
+      "note": "The mirror sees details the camera cannot. All five targets matched the complete roof after unloading and fetching the detail pages again.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Hierarchy/views.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Hierarchy/views.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/tests/geometry_views.mjs",
+      "author": "Test harness ↗",
+      "help": "The right side keeps fine detail in secondary views. Matching the reference after an empty cache requires the streamer to request that detail again.",
+      "stats": [
+        {
+          "name": "Mirror pixels",
+          "values": [
+            4394,
+            0
+          ]
+        },
+        {
+          "name": "Silhouette pixels",
+          "values": [
+            30,
+            0
+          ]
+        }
+      ]
     }
   ]
 }

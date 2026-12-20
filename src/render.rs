@@ -948,8 +948,13 @@ impl Renderer {
             height,
         );
         let primary = self.visibility.collect(visible_clip, View::Primary, eye, q);
-        #[cfg(all(feature = "instancing", feature = "virtual_geometry"))]
+        #[cfg(all(
+            any(feature = "geometry_views", feature = "instancing"),
+            feature = "virtual_geometry"
+        ))]
         if self.visibility.virtual_geometry.secondary_changed() {
+            #[cfg(all(feature = "geometry_views", feature = "probes"))]
+            self.probe.invalidate();
             self.invalidate_sun = true;
             self.mirror_valid = false;
         }
@@ -1225,6 +1230,18 @@ impl Renderer {
         let meter = 0.;
         self.screen(PRESENT, 0, current as f32, meter);
         gpu::finish();
+        // Queue secondary refinement after submission so it can never
+        // overwrite an optional page referenced by this frame's draws.
+        #[cfg(feature = "geometry_views")]
+        {
+            #[cfg(feature = "probes")]
+            let probes = self.probe.stats().active;
+            #[cfg(not(feature = "probes"))]
+            let probes = false;
+            self.visibility
+                .virtual_geometry
+                .finish_views(reflect, probes);
+        }
         // Both temporal paths store history on the fixed display grid.
         self.prev = if cfg!(feature = "taa") && o.taa {
             camera.matrices(aspect, [0., 0.]).0

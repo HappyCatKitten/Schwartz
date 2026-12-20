@@ -12,6 +12,10 @@ use crate::{
 use std::collections::{BTreeMap, BTreeSet};
 
 mod draw;
+#[cfg(feature = "geometry_views")]
+mod views;
+#[cfg(feature = "geometry_views")]
+pub use views::ViewStats;
 #[cfg(all(
     feature = "gpu_geometry",
     any(all(test, not(feature = "desktop")), target_arch = "wasm32")
@@ -274,7 +278,9 @@ pub struct Cache {
     stats: Stats,
     serial: u32,
     stamp: u64,
-    #[cfg(feature = "instancing")]
+    #[cfg(feature = "geometry_views")]
+    views: views::ViewSet,
+    #[cfg(any(feature = "geometry_views", feature = "instancing"))]
     secondary_dirty: Option<u64>,
     models: BTreeMap<u32, Model>,
     slots: Vec<Option<Resident>>,
@@ -333,9 +339,20 @@ impl Cache {
             .get(&slot)
             .is_some_and(|model| model.detail_only)
     }
-    // Coalesce a wave of refinement into a single shadow refresh. During
+    #[cfg(any(feature = "geometry_views", feature = "instancing"))]
+    fn affects_views(&self, _slot: u32) -> bool {
+        #[cfg(feature = "geometry_views")]
+        if self.views_enabled() {
+            return true;
+        }
+        #[cfg(feature = "instancing")]
+        return self.detail_only(_slot);
+        #[cfg(not(feature = "instancing"))]
+        false
+    }
+    #[cfg(any(feature = "geometry_views", feature = "instancing"))]
+    // Coalesce a wave of refinement into a single refresh. During
     // continuous motion, refresh at least once per eight dirty frames.
-    #[cfg(feature = "instancing")]
     pub(crate) fn secondary_changed(&mut self) -> bool {
         if self.secondary_dirty.is_some_and(|stamp| {
             self.stamp - stamp >= 8 || self.pending.is_empty() && self.todo.is_empty()
@@ -347,6 +364,8 @@ impl Cache {
     }
     #[cfg(feature = "instancing")]
     pub(crate) fn clear_field_history(&mut self) {
+        #[cfg(feature = "geometry_views")]
+        self.views.reset();
         for model in self.models.values_mut() {
             model.histories.retain(|key, _| key & PAINTED == 0);
         }
@@ -378,6 +397,8 @@ impl Cache {
     }
     /// Drop all optional detail. Root meshes stay available for budgeted views.
     pub fn flush(&mut self) {
+        #[cfg(feature = "geometry_views")]
+        self.views.reset();
         for i in 0..self.slots.len() {
             self.evict(i);
         }
@@ -405,6 +426,8 @@ impl Cache {
         if !self.has(slot) {
             return;
         }
+        #[cfg(feature = "geometry_views")]
+        self.views.reset();
         for i in 0..self.slots.len() {
             if self.slots[i].as_ref().is_some_and(|s| s.key.0 == slot) {
                 self.evict(i);
@@ -474,8 +497,8 @@ impl Cache {
             self.extra_bytes -= item.bytes;
             self.occupied -= 1;
             let (slot, page) = item.key;
-            #[cfg(feature = "instancing")]
-            if self.detail_only(slot) {
+            #[cfg(any(feature = "geometry_views", feature = "instancing"))]
+            if self.affects_views(slot) {
                 self.secondary_dirty.get_or_insert(self.stamp);
             }
             self.models.get_mut(&slot).unwrap().handles[page as usize] = 0;
@@ -516,8 +539,8 @@ impl Cache {
         self.trim(1, bytes, true)
     }
     fn upload(&mut self, key: Key, mesh: &Mesh) {
-        #[cfg(feature = "instancing")]
-        if self.detail_only(key.0) {
+        #[cfg(any(feature = "geometry_views", feature = "instancing"))]
+        if self.affects_views(key.0) {
             self.secondary_dirty.get_or_insert(self.stamp);
         }
         let page = self.models[&key.0].catalog.nodes[key.1 as usize];

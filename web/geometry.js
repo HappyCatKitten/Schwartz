@@ -112,6 +112,11 @@ class GeometryPages {
             tested:b[6],culled:b[7],fallbacks:b[8],limited:b[9],resident:b[10],gpuBytes:b[11],
             requested:b[12],pending:b[13],uploads:b[14],evictions:b[15],uploadedBytes:b[16],
             totalRead:b[17],totalEvictions:b[18],faults:b[19],errorPx:b[20],reads,received,lastError:this.lastError,
+// @if geometry_views
+            views:{enabled:!!b[27],camera:b[28],shadow:b[29],reflection:b[30],capture:b[31],
+                shared:b[32],resident:b[33],requested:b[34],issued:b[35],limited:b[36],
+                shadowDraws:b[37],reflectionDraws:b[38],captureDraws:b[39]},
+// @end
             budget:{pages:b[21],bytes:b[22],triangles:b[23],errorPx:b[24],uploads:b[25],transferBytes:b[26]}};
     }
     configure(changes){

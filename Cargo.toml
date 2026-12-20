@@ -19,6 +19,7 @@ occlusion = ["renderer"]
 texture_stream = []
 partition = ["scene"]
 virtual_geometry = ["renderer", "clusters"]
+geometry_views = ["virtual_geometry"]
 radiance = ["renderer"]
 surface_cache = ["radiance", "indirect"]
 card_occluders = ["surface_cache"]
@@ -164,6 +165,9 @@ required-features = ["levels", "gameplay"]
 [[example]]
 name = "boot"
 required-features = ["lifecycle", "physics"]
+[[example]]
+name = "geometry_views_roof"
+required-features = ["clusters"]
 [[example]]
 name = "cluster_bench"
 required-features = ["clusters"]

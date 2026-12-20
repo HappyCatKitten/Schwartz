@@ -27,25 +27,32 @@ fn view_of(data: Instance, clip: M4, eye: V3, height: u32) -> Option<(M4, V3, f3
     Some((clip * m, local, focal, m))
 }
 
-// A secondary frustum can see children the main camera never requested.
-// Descend only when *all* needed children are resident, without issuing
-// reads, claiming slots, affecting histories or changing the primary cut.
-#[cfg(feature = "instancing")]
-fn cached_cover(model: &Model, f: &Frustum, id: u32, out: &mut [u32]) -> usize {
+// Secondary passes always retain a complete parent until all required
+// children are resident. A visitor may record demand, never change handles.
+#[cfg(any(feature = "geometry_views", feature = "instancing"))]
+fn cached_cover(
+    model: &Model,
+    f: &Frustum,
+    id: u32,
+    out: &mut [u32],
+    visit: &mut impl FnMut(u32, [bool; 2]) -> bool,
+) -> usize {
     let node = &model.catalog.nodes[id as usize];
     if out.len() > 1 && !node.is_leaf() {
         let visible = node.children.map(|i| {
             let child = &model.catalog.nodes[i as usize];
             f.box_visible(child.center, child.extent)
         });
-        if (0..2).all(|i| !visible[i] || model.handles[node.children[i] as usize] != 0) {
+        if visit(id, visible)
+            && (0..2).all(|i| !visible[i] || model.handles[node.children[i] as usize] != 0)
+        {
             let mut used = 0;
             if visible[0] {
                 let cap = if visible[1] { out.len() / 2 } else { out.len() };
-                used = cached_cover(model, f, node.children[0], &mut out[..cap]);
+                used = cached_cover(model, f, node.children[0], &mut out[..cap], visit);
             }
             if visible[1] {
-                used += cached_cover(model, f, node.children[1], &mut out[used..]);
+                used += cached_cover(model, f, node.children[1], &mut out[used..], visit);
             }
             return used;
         }
@@ -83,32 +90,64 @@ impl Placement {
 }
 
 impl Cache {
-    #[cfg(feature = "instancing")]
+    #[cfg(any(feature = "geometry_views", feature = "instancing"))]
     pub(crate) fn draw_cached(
-        &self,
+        &mut self,
         slot: u32,
         data: Instance,
         clip: M4,
         list: &mut List,
         instances: &mut Vec<Instance>,
+        #[cfg(feature = "geometry_views")] painted: bool,
     ) -> bool {
         // Keep a hard per-pass cap. Remaining placements go through the
         // ordinary batched root path, including every unrefined placement.
         const LIMIT: usize = 64;
         let remaining = LIMIT.saturating_sub(list.calls.len() - list.terrain_end);
-        if !self.active || remaining < 2 || !self.detail_only(slot) {
+        if !self.active || remaining < 2 {
+            return false;
+        }
+        #[cfg(feature = "instancing")]
+        let detail = self.detail_only(slot);
+        #[cfg(not(feature = "instancing"))]
+        let detail = false;
+        #[cfg(not(feature = "geometry_views"))]
+        let painted = true;
+        if detail != painted {
+            return false;
+        }
+        #[cfg(feature = "geometry_views")]
+        if !painted && !self.views_enabled() {
+            return false;
+        }
+        if !self.has(slot) {
             return false;
         }
         let model = &self.models[&slot];
-        let f = Frustum::new(clip * transform(data));
+        let local = clip * transform(data);
+        let f = Frustum::new(local);
         let mut pages = [0; LIMIT];
-        let n = cached_cover(model, &f, 0, &mut pages[..remaining]);
+        #[cfg(feature = "geometry_views")]
+        let mut visit = |id: u32, visible| {
+            self.views.visit(
+                (slot, id),
+                &model.catalog.nodes[id as usize],
+                local,
+                visible,
+                self.budget.error_px,
+            )
+        };
+        #[cfg(not(feature = "geometry_views"))]
+        let mut visit = |_, _| true;
+        let n = cached_cover(model, &f, 0, &mut pages[..remaining], &mut visit);
         if n == 1 && pages[0] == 0 {
             return false;
         }
         if n == 0 {
             return true;
         }
+        #[cfg(feature = "geometry_views")]
+        self.views.drawn(n as u32);
         let first = instances.len() as u32;
         instances.push(data);
         list.visible += 1;
@@ -127,6 +166,8 @@ impl Cache {
     }
     pub(crate) fn begin(&mut self) {
         self.stamp += 1;
+        #[cfg(feature = "geometry_views")]
+        self.views.begin();
         self.stats = Stats::default();
         self.work.clear();
         self.todo.clear();
@@ -350,11 +391,13 @@ impl Cache {
         }
         self.stats.requested = self.wanted.len() as u32;
     }
-    fn service(&mut self) {
+    pub(super) fn service(&mut self) {
         self.todo
             .sort_unstable_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
-        let mut bytes = 0;
-        let mut reads = 0;
+        #[cfg(feature = "geometry_views")]
+        let (mut reads, mut bytes, max_pending) = self.views.allowance();
+        #[cfg(not(feature = "geometry_views"))]
+        let (mut reads, mut bytes, max_pending) = (0, 0, MAX_IN_FLIGHT);
         for i in 0..self.todo.len() {
             let (_, key) = self.todo[i];
             if reads >= self.budget.uploads {
@@ -367,7 +410,7 @@ impl Cache {
                 continue;
             }
             if matches!(model.source, Source::External) {
-                if self.pending.len() >= MAX_IN_FLIGHT {
+                if self.pending.len() >= max_pending {
                     continue;
                 }
                 let page_bytes = size_of_page(&model.catalog.nodes[key.1 as usize]);
@@ -390,6 +433,8 @@ impl Cache {
             bytes += req.length;
             reads += 1;
         }
+        #[cfg(feature = "geometry_views")]
+        self.views.spent(reads, bytes);
     }
 
     pub(crate) fn collect(
