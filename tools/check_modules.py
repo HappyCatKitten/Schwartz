@@ -95,11 +95,12 @@ def check_plans(path):
                                   "shadow_pages": {"shadows"}, "upscale": {"taa"},
                                   "occlusion": set(), "cinematic": {"upscale", "taa", "bloom"},
                                   "visibility_buffer": {"gpu_geometry", "webgpu", "virtual_geometry", "clusters"},
+                                  "microtriangles": {"visibility_buffer", "gpu_geometry", "webgpu", "virtual_geometry", "clusters"},
                                   "gpu_geometry": {"webgpu", "virtual_geometry", "clusters"}}.items():
         equal(plan(["--modules", feature], {feature})["modules"],
               sorted(BASE | {feature} | dependencies), f"Focused {feature}")
     equal(plan(["--modules", "webgpu"], {"webgpu"})["webgpu_unsupported"], [], "WebGPU renderer")
-    shared = {"visibility_buffer", "upscale", "shadow_pages", "radiance", "texture_stream", "indirect", "reflections"}
+    shared = {"microtriangles", "upscale", "shadow_pages", "radiance", "texture_stream", "indirect", "reflections"}
     equal(plan(["--modules", ",".join(sorted(shared))], shared)["webgpu_unsupported"], [], "WebGPU passes")
     cache = {"webgpu", "surface_cache"}
     equal(plan(["--modules", "webgpu,surface_cache"], cache)["webgpu_unsupported"], [], "WebGPU surface cache")
@@ -313,6 +314,8 @@ def check_packages(path, args):
         "renderer": "renderer",
         "webgpu": "webgpu",
         "visibility_buffer": "visibility_buffer",
+        "microtriangles": "microtriangles",
+        "micro-cutouts": "microtriangles,surfaces",
         "webgpu-cards": "webgpu,surface_cache",
         "webgpu-exposure": "webgpu,exposure",
         "webgpu-cinematic": "webgpu,cinematic,exposure,shadows,reflections,indirect",

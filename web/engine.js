@@ -435,6 +435,23 @@ class Schwartz {
         return this.device.visibility?.stats()??{enabled:false,active:false,workspaceBytes:0,reason:"WebGPU required"};
     }
 // @end
+// @if microtriangles
+    setMicroTriangles(enabled=true){
+        this.assertActive();
+        if(typeof enabled!=="boolean")throw new TypeError("Expected a boolean microtriangle mode.");
+        this.device.visibility?.micro?.setEnabled(enabled);
+    }
+    microTriangleStats(){
+        this.assertActive();
+        const visibility=this.device.visibility;
+        return visibility?.micro?.stats()??{enabled:false,active:false,workspaceBytes:0,
+            reason:visibility?"Imported surfaces require hardware coverage":"WebGPU required"};
+    }
+    async readMicroTriangles(){
+        this.assertActive();
+        return this.device.visibility?.micro?.read()??null;
+    }
+// @end
     setGeometryBudget(options){this.virtual.configure(options);}
     setGeometryMode(enabled,colors=false,flush=false){this.virtual.mode(enabled,colors,flush);}
 // @end

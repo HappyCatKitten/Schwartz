@@ -2,6 +2,8 @@
 
 The optional `visibility_buffer` module adds a WebGPU material resolve to [GPU virtual geometry](gpu_geometry.md). It can save work where many layers of textured opaque meshes cover one another. Simple views can cost more because this mode pulls vertices from storage, writes an extra identity texture and runs a full-screen resolve. Start with it off and measure in the game.
 
+The experimental [microtriangle rasterizer](microtriangles.md) can generate the same IDs in compute for small opaque triangles. Its additional passes currently cost more than hardware visibility on the measured scenes.
+
 ## Enable it
 
 Build a Windward SDK with WebGPU-compatible effects. The feature pulls in `gpu_geometry`, `webgpu` and `virtual_geometry`. Its JavaScript controller, WGSL and public methods are omitted from builds without the module.

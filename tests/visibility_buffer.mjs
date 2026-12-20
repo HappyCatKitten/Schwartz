@@ -1,6 +1,8 @@
 // End-to-end visibility and material check on Windward, including moving
 // nonuniform transforms, mixed ordinary draws and changing residency.
 //   node tests/visibility_buffer.mjs [--hardware] [--benchmark] [Windward.mjs]
+// Add --microtriangles to compare hybrid and hardware visibility. Also
+// pass --classic to use ordinary indexed draws as the hybrid reference.
 import {execFileSync} from "node:child_process";
 import {mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -12,11 +14,14 @@ const {chromium}=await import(SCHWARTZ_PLAYWRIGHT?
     pathToFileURL(resolve(SCHWARTZ_PLAYWRIGHT)).href:"playwright");
 const options=process.argv.slice(2);
 const hardware=options.includes("--hardware");
+const micro=options.includes("--microtriangles"),classic=options.includes("--classic");
+if(classic&&!micro)throw new Error("--classic requires --microtriangles");
 const supplied=options.find(arg=>!arg.startsWith("--"));
 
-async function exercise({hardware,benchmark}){
+async function exercise({hardware,benchmark,micro,classic}){
     const sdk=await import("/windward.mjs");
     const check=(ok,message)=>{if(!ok)throw new Error(message)};
+    const referenceIds=micro&&!classic;
     const players=[],errors=[];
     const width=768,height=432;
     const pose=[0,100,14,0,0,60];
@@ -62,6 +67,29 @@ async function exercise({hardware,benchmark}){
         header[12]=crc([data.subarray(0,48),data.subarray(52,68)]);
         return data;
     }
+    // Read the compute-produced point stream separately from the rendered
+    // IDs. Prove that each software sample names exactly the pixel that won.
+    async function verifyPoints(e,data,ids,grid){
+        if(!data?.pixels)return;
+        const {gpu,visibility}=e.device;
+        const bytes=data.pixels*16;
+        const buffer=gpu.createBuffer({size:bytes,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST});
+        try{
+            const encoder=gpu.createCommandEncoder();
+            encoder.copyBufferToBuffer(visibility.micro.buffers.pixels,0,buffer,0,bytes);
+            gpu.queue.submit([encoder.finish()]);
+            await buffer.mapAsync(GPUMapMode.READ);
+            const words=new Uint32Array(buffer.getMappedRange()),depth=new Float32Array(words.buffer);
+            const stride=Math.ceil(grid.width/32)*64,used=new Set();
+            for(let i=0;i<words.length;i+=4){
+                const address=words[i],x=address%grid.width,y=Math.floor(address/grid.width);
+                const index=y*stride+2*x;
+                check(!used.has(address)&&depth[i+1]>0&&depth[i+1]<1,"Bad compute pixel or duplicate owner");
+                check(ids[index]===words[i+2]&&ids[index+1]===words[i+3],"Software point missed its pixel");
+                used.add(address);
+            }
+        }finally{buffer.destroy()}
+    }
     async function capture(e){
         e.draw(0);
         const {gpu,context,textures,visibility}=e.device;
@@ -78,12 +106,14 @@ async function exercise({hardware,benchmark}){
         });
         gpu.queue.submit([encoder.finish()]);
         try{
-            const [r]=await Promise.all([e.readGpuGeometry(),...copies.map(b=>b.mapAsync(GPUMapMode.READ))]);
+            const [r,hybrid]=await Promise.all([e.readGpuGeometry(),micro?e.readMicroTriangles():null,
+                ...copies.map(b=>b.mapAsync(GPUMapMode.READ))]);
             check(!e.device.error&&!errors.length,e.device.error?.message||errors[0]);
             check(e.device.calls===e.stats[0]&&e.device.triangles===e.stats[1],"Primary counters changed");
             const [color,base,surface,tags,ids]=copies.map((b,i)=>i===4?
                 new Uint32Array(b.getMappedRange()).slice():new Uint8Array(b.getMappedRange()).slice());
-            return {r,stats,color,base,surface,tags,ids,viewport:sources[0],grid:sources[1]};
+            await verifyPoints(e,hybrid,ids,sources[1]);
+            return {r,stats,hybrid,color,base,surface,tags,ids,viewport:sources[0],grid:sources[1]};
         }finally{for(const b of copies)b.destroy()}
     }
     function inspect(trial,isolated){
@@ -130,10 +160,20 @@ async function exercise({hardware,benchmark}){
         }
         return {rms:Math.sqrt(s/(width*height*channels)),peak,large};
     }
-    async function compare(name,{isolated=false,active=true}={}){
+    async function compare(name,{isolated=false,active=true,hybrid=micro&&active}={}){
         const [ref,trial]=await Promise.all(players.map(capture));
         const {r,stats}=trial;
-        check(!ref.stats.enabled&&!ref.stats.active&&!ref.stats.workspaceBytes,"Disabled path allocated");
+        if(!referenceIds)check(!ref.stats.enabled&&!ref.stats.active&&!ref.stats.workspaceBytes,
+            "Disabled path allocated");
+        check(!ref.hybrid&&!!trial.hybrid===hybrid,name+" unexpected compute status");
+        if(hybrid){
+            const q=trial.hybrid;
+            check(q.triangles===r.triangles&&q.frame===r.frame&&q.workspaceBytes>0,
+                name+" incorrect compute workload");
+            check(q.hardware+q.uncovered+q.hidden+q.pixels===q.triangles&&q.hidden>=0&&q.uncovered>=0&&
+                q.hardware===q.clipped+q.large+q.uncertain+q.multiSample+q.depthFallback,
+                name+" unaccounted triangle");
+        }
         check(stats.active===active,name+" active mismatch "+stats.reason);
         check(JSON.stringify(r?.nodes)===JSON.stringify(ref.r?.nodes)&&
             JSON.stringify(r?.commands)===JSON.stringify(ref.r?.commands),name+" changed cut");
@@ -151,12 +191,18 @@ async function exercise({hardware,benchmark}){
         // Packed octahedral normals also have a seam on the rear hemisphere.
         check(sample.color.rms<1.5&&sample.base.rms<1.2&&sample.surface.rms<6,
             name+" attachment regression "+JSON.stringify(sample));
+        if(referenceIds&&active){
+            check(ref.ids?.length===trial.ids.length&&trial.ids.every((k,i)=>k===ref.ids[i]),
+                name+" different visibility IDs");
+            check(!sample.base.peak&&!sample.surface.peak,name+" changed material resolve");
+        }
+        if(micro)sample.compute=trial.hybrid;
         report.cases.push(sample);
         return {...sample,r,stats};
     }
     async function time(name){
         if(!benchmark)return;
-        const count=24,warm=24,pairs=12;
+        const count=micro?12:24,warm=count,pairs=micro?8:12;
         const series=players.map(()=>[]);
         for(const e of players){
             for(let f=0;f<warm;f++)e.draw(0);
@@ -175,7 +221,8 @@ async function exercise({hardware,benchmark}){
             return (a[pairs/2-1]+a[pairs/2])/2;
         };
         report.timings.push({name,count,warm,pairs,runs:series.map((values,i)=>({
-            visibility:!!i,submitMs:median(values.map(v=>v[0])),elapsedMs:median(values.map(v=>v[1]))
+            visibility:referenceIds||!!i,compute:micro&&!!i,
+            submitMs:median(values.map(v=>v[0])),elapsedMs:median(values.map(v=>v[1]))
         }))});
     }
     try{
@@ -189,7 +236,12 @@ async function exercise({hardware,benchmark}){
                 "Requested hardware, got "+report.adapter);
             e.quality=2;e.taa=false;e.setRenderScale(100);
             check(!e.visibilityBufferStats().enabled,"Visibility must be opt-in");
-            if(enabled)e.setVisibilityBuffer(true);
+            if(enabled||referenceIds)e.setVisibilityBuffer(true);
+            if(micro){
+                check(!e.microTriangleStats().enabled&&!e.microTriangleStats().workspaceBytes,
+                    "Compute coverage must be opt-in");
+                if(enabled)e.setMicroTriangles(true);
+            }
             e.setGeometryBudget({pages:2,errorPx:0});
         }
         let sample=await compare("Windward coarse");
@@ -239,6 +291,41 @@ async function exercise({hardware,benchmark}){
         check(sample.pixels>32000&&sample.pages===16,"Missing layered overdraw");
         await time("16 textured layers");
 
+        if(micro){
+            // Two different real root meshes pushed toward subpixel sizes.
+            // Their triangle counts exercise long prefix scans and tails.
+            for(const [kind,name,size] of [[101,"dense outcrops",[.48,.5,.5]],
+                                          [100,"dense headlands",[.009,.030,.037]]]){
+                all(e=>{
+                    e.actors=[];
+                    for(let j=0;j<16;j++)for(let i=0;i<32;i++){
+                        const row=actor(e,kind,(i-15.5)*.8,99.63+(j-7.5)*.78,Math.sin(i*1.41+j)*.5,
+                            size,[.56,.11,.08]);
+                        row[18]=(i+j)%7;
+                    }
+                    e.updateActors();
+                });
+                sample=await compare(name,{isolated:true});
+                const q=sample.compute;
+                check(q.triangles>300000&&q.pixels>1000&&q.uncovered>100000&&q.depthFallback>0,
+                    "No substantial hybrid workload");
+                await time(name);
+            }
+            all(e=>{e.camera[0]=.077;e.camera[3]=-.008;e.actors[130][7]=123;e.updateActors()});
+            await compare("dense subpixel motion",{isolated:true});
+            const engine=players[1],worker=engine.device.visibility.micro;
+            const cap=worker.limit;
+            worker.limit=16;
+            try{
+                await compare("compute storage refusal",{hybrid:false});
+                check(engine.microTriangleStats().reason==="Compute workspace limit","Missing compute bypass");
+            }finally{worker.limit=cap}
+            engine.setMicroTriangles(false);
+            check(!engine.microTriangleStats().workspaceBytes,"Compute workspace leak");
+            await compare("compute disabled",{hybrid:false});
+            engine.setMicroTriangles(true);
+        }
+
         all(e=>{e.setGpuGeometry(true,true);grid(e)});
         sample=await compare("covered");
         check(sample.occluded===220&&!sample.pixels,"Occluded pages wrote pixels");
@@ -285,6 +372,7 @@ async function exercise({hardware,benchmark}){
         all(e=>{e.setGpuGeometry(true);e.setRenderScale(100)});
         trial.setVisibilityBuffer(false);
         check(!trial.visibilityBufferStats().workspaceBytes,"Visibility workspace leak");
+        if(micro)check(!trial.microTriangleStats().workspaceBytes,"Nested workspace leak");
         await compare("disabled",{active:false});
         trial.setVisibilityBuffer(true);
         sample=await compare("re-enabled",{isolated:true});
@@ -312,6 +400,7 @@ async function exercise({hardware,benchmark}){
             const v=e.device.visibility;
             e.dispose();
             check(!v.stats().workspaceBytes,"Visibility workspace leak after disposal");
+            if(micro)check(!v.micro.stats().workspaceBytes,"Compute workspace leak after disposal");
         }
     }
 }
@@ -320,7 +409,8 @@ const temp=mkdtempSync(join(tmpdir(),"schwartz-visibility-"));
 try{
     const path=supplied?resolve(supplied):join(temp,"windward.mjs");
     if(!supplied)execFileSync(PYTHON||"python3",["build.py","--game","games/windward/game.toml",
-        "--modules","visibility_buffer,upscale,textures,texture_stream,shadows","--sdk-only","--compact","--sdk",path],
+        "--modules",(micro?"microtriangles":"visibility_buffer")+",upscale,textures,texture_stream,shadows",
+        "--sdk-only","--compact","--sdk",path],
         {cwd:fileURLToPath(new URL("../",import.meta.url))});
     const args=["--ignore-gpu-blocklist","--enable-gpu","--use-angle=vulkan",
         "--enable-features=Vulkan","--disable-vulkan-surface","--enable-unsafe-webgpu"];
@@ -332,7 +422,7 @@ try{
         await page.route("http://127.0.0.1/**",r=>r.request().url().endsWith("/windward.mjs")?
             r.fulfill({contentType:"text/javascript",path}):r.fulfill({contentType:"text/html",body:"<html/>"}));
         await page.goto("http://127.0.0.1/");
-        const result=await page.evaluate(exercise,{hardware,benchmark:options.includes("--benchmark")});
+        const result=await page.evaluate(exercise,{hardware,micro,classic,benchmark:options.includes("--benchmark")});
         console.log(JSON.stringify(result,null,2));
     }finally{await browser.close()}
 }finally{rmSync(temp,{recursive:true,force:true})}

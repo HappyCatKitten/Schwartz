@@ -569,6 +569,15 @@ async function checkRenderer() {
         shadow_pages:"@vertex fn pageDepth", texture_stream:"fn streamedColor(", indirect:"@fragment fn indirect",
     })) assert.equal(sdk.includes(marker), wgsl && has(module), "WebGPU module " + module);
     assert.equal(sdk.includes("@fragment fn visibilityMaterial"), wgsl && has("visibility_buffer"));
+    const microRaster=wgsl && has("microtriangles") && !has("surfaces");
+    assert.equal(sdk.includes("class MicroTriangles"), microRaster);
+    assert.equal(sdk.includes("fn rasterMicroTriangles("), microRaster);
+    if(has("microtriangles")){
+        assert.throws(()=>engine.setMicroTriangles(1), TypeError);
+        engine.setMicroTriangles(true);
+        assert.equal(engine.microTriangleStats().workspaceBytes, 0);
+        assert.equal(await engine.readMicroTriangles(), null);
+    }
     for (const stage of ["cardLight","screenProbe","probeFilter","cardView","worldGloss"]) {
         const present=wgsl && has("surface_cache") && (stage!=="worldGloss" || has("reflections"));
         assert.equal(sdk.includes("@fragment fn "+stage+"("), present, "WebGPU surface stage "+stage);
@@ -625,6 +634,7 @@ async function checkRenderer() {
         startProfile: "profiling", stopProfile: "profiling", profileReport: "profiling",
         setGpuGeometry: "gpu_geometry", gpuGeometryStats: "gpu_geometry", readGpuGeometry: "gpu_geometry",
         setVisibilityBuffer: "visibility_buffer", visibilityBufferStats: "visibility_buffer",
+        setMicroTriangles: "microtriangles", microTriangleStats: "microtriangles", readMicroTriangles: "microtriangles",
         jobStats: "jobs",
         mountPartition: "partition", partitionStats: "partition", setPartitionBudget: "partition",
         mountTexture: "texture_stream", textureStats: "texture_stream", setTextureBudget: "texture_stream",

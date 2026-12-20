@@ -189,7 +189,7 @@ class WebGpuDevice {
         work.push(this.geometryJobs.prepare(src["geometry-jobs"]));
 // @end
 // @if visibility_buffer
-        this.visibility.prepare(src.geometry,pipeline);
+        work.push(this.visibility.prepare(src.geometry,pipeline));
 // @end
         await Promise.all(work);
     }

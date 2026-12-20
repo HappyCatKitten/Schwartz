@@ -10,6 +10,9 @@ class VisibilityBuffer {
         this.cache=new Map();
         this.revision=0;
         this.enabled=false;
+// @if micro_raster
+        this.micro=new MicroTriangles(this);
+// @end
         this.reset();
     }
     prepare(module,pipeline){
@@ -25,8 +28,14 @@ class VisibilityBuffer {
                 targets:Array.from({length:3},()=>({format:"rgba8unorm"}))},
             depthStencil:{format:"depth24plus",depthWriteEnabled:false,depthCompare:"always"}
         });
+// @if micro_raster
+        return this.micro.prepare(module,pipeline);
+// @end
     }
     reset(){
+// @if micro_raster
+        this.micro.reset();
+// @end
         this.active=false;
         this.reason=this.enabled?"No GPU page list":null;
         this.copied=this.pages=this.upload=this.used=0;
@@ -42,6 +51,9 @@ class VisibilityBuffer {
         if(enabled)return;
         this.invalidate();
         this.cache.clear();
+// @if micro_raster
+        this.micro.release();
+// @end
         this.atlas?.destroy();
         this.rows?.destroy();
         this.ids?.destroy();
@@ -176,6 +188,9 @@ class VisibilityBuffer {
             this.reason=String(error.message||error);
             return;
         }
+// @if micro_raster
+        if(this.micro.enabled)this.micro.encode(cmd,target,p);
+// @end
         const descriptor={label:"visibility IDs",colorAttachments:[
             {view:this.view,loadOp:"clear",clearValue:[0,0,0,0],storeOp:"store"}],
             depthStencilAttachment:{view:target.depth,depthClearValue:1,depthLoadOp:"clear",depthStoreOp:"store"}};
@@ -183,6 +198,16 @@ class VisibilityBuffer {
         h.profileTimer?.stamp(descriptor);
 // @end
         const pass=h.encoder.beginRenderPass(descriptor);
+        this.drawIds(pass,binding,p);
+        pass.end();
+        h.triangles+=p.triangleLimit;
+        p.drawn=this.active=true;
+    }
+    drawIds(pass,binding,p){
+// @if micro_raster
+        if(this.micro.active)return this.micro.draw(pass);
+// @end
+        const h=this.host,jobs=h.geometryJobs;
         pass.setPipeline(h.pipelines.visibilityId);
         pass.setBindGroup(0,binding);
         for(let i=0;i<p.batches;i++){
@@ -192,9 +217,6 @@ class VisibilityBuffer {
             // arguments here. firstIndex, baseVertex and firstInstance are 0.
             pass.drawIndirect(jobs.buffers.commands,i*24);
         }
-        pass.end();
-        h.triangles+=p.triangleLimit;
-        p.drawn=this.active=true;
     }
     resolve(pass){
         const h=this.host;
