@@ -38,7 +38,9 @@ async function startTour(){
     const progress=tourUI("progress"),state=tourUI("state"),screen=document.querySelector("canvas");
     const loadingProgress=x=>{progress.value=hosted ? .8+.2*x : x};
     loadingProgress(.03);
-    const engine=await createEngine(screen);
+    const requested=queryParams.get("backend");
+    const backend=["webgpu","webgl2"].includes(requested)?requested:"auto";
+    const engine=await createEngine(screen,0,{backend});
     const read=async file=>{
         if(!Object.hasOwn(blobs,file)) throw new Error("Missing texture "+file);
         return decodeBytes(blobs[file]);
@@ -457,7 +459,7 @@ async function startTour(){
     window.film={e:engine,draw,duration,step,renderAudio:score.render,dispose,geometry:pages,
         get time(){return at},get mode(){return mode},get paused(){return paused},
         seek(t){at=((t%duration)+duration)%duration;last=-1;draw()},go,change,inputs};
-    galleryMessage("ready",{title:meta.title,compact,duration});
+    galleryMessage("ready",{title:meta.title,compact,duration,backend:engine.backend});
     if(captureMode)document.body.classList.add("idle");
     else{if(paused)settle=18;controls();reveal();requestAnimationFrame(tick)}
 }

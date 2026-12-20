@@ -81,6 +81,11 @@
 <div class="bar" id="playerBar">
 <button id="return" class="exit"><svg class="left"><use href="#arrow"/></svg><span>Gallery</span></button>
 <div class="now"><span class="live" id="kind"></span><b id="playing"></b></div>
+<select id="renderer" aria-label="Renderer for this scene. Changing it restarts the scene." hidden>
+  <option value="auto">Auto</option>
+  <option value="webgpu">WebGPU</option>
+  <option value="webgl2">WebGL 2</option>
+</select>
 <div class="navPlayer">
 <button id="playerPrev" aria-label="Previous scene" title="Previous scene ["><svg class="left"><use href="#arrow"/></svg></button>
 <button id="playerNext" title="Next scene ]"><span>Next<span class="wide"> scene</span></span><svg><use href="#arrow"/></svg></button>

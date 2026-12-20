@@ -36,6 +36,10 @@
         catch{location.hash=path}
     };
     let selected=0,quality="compact",active=null,previousFocus=null,serial=0;
+    const renderer=$("renderer");
+    const requested=new URLSearchParams(location.search).get("backend");
+    renderer.value=["webgpu","webgl2"].includes(requested)?requested:"auto";
+    renderer.options[1].disabled=!navigator.gpu;
     let angle="street",light="day",returnTo="";
     const dialogs=[$("pair"),$("library"),$("player"),$("upgrades")];
     const open=()=>dialogs.find(e=>e.open);
@@ -126,6 +130,7 @@
         const base=offline?s.dir+"/"+s.dir+(!s.single&&q==="compact"?" Compact":"")+".html":
             s.single?"extras/"+s.slug+".html":"scenes/"+s.slug+"/index.html";
         const query=new URLSearchParams(s.single?{}:{quality:q,...options});
+        if(renderer.value!=="auto")query.set("backend",renderer.value);
         const build=window.libraryData.builds?.[s.slug];
         if(build)query.set("v",build);
         return query.size?base+"?"+query:base;
@@ -210,6 +215,8 @@
         $("return").querySelector("span").textContent=destination;
         $("return").setAttribute("aria-label","Back to "+destination);
         $("playing").textContent=name;
+        renderer.hidden=true;
+        renderer.options[0].textContent="Auto";
         $("kind").textContent=extra?"Demo":isFilm?"Film":"Live";
         $("playerNext").title=extra?"Next demo":"Next scene ]";
         $("playerPrev").setAttribute("aria-label",extra?"Previous demo":"Previous scene");
@@ -259,6 +266,9 @@
     $("watch").onclick=()=>{returnTo="";launch(scenes[selected],"watch")};
     $("playerNext").onclick=()=>advance(1);
     $("playerPrev").onclick=()=>advance(-1);
+    renderer.onchange=()=>{
+        if(active?.mode==="run")launch(active.scene,active.mode,active.options,true,false);
+    };
     $("retry").onclick=()=>{
         if(!active)return;
         if(active.mode==="run")setQuality("compact");
@@ -280,8 +290,18 @@
         if(!active||active.el.contentWindow!==e.source||(!offline&&e.origin!==location.origin))return;
         const item=active;
         switch(e.data?.type){
-            case "schwartz:ready":clearTimeout(item.startup);item.ready=true;break;
-            case "schwartz:error":problem(e.data.message);break;
+            case "schwartz:ready":{
+                clearTimeout(item.startup);item.ready=true;
+                const backend=e.data.backend;
+                if(item.mode==="run"&&(backend==="webgpu"||backend==="webgl2")){
+                    renderer.options[0].textContent="Auto · "+(backend==="webgpu"?"WebGPU":"WebGL 2");
+                    renderer.hidden=false;
+                }
+                break;
+            }
+            case "schwartz:error":
+                if(item.mode==="run"&&renderer.value!=="auto")renderer.hidden=false;
+                problem(e.data.message);break;
             case "schwartz:loop":if($("auto").checked)advance(1);break;
             case "schwartz:back":back();break;
             case "schwartz:next":advance(1);break;

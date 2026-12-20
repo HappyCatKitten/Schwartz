@@ -195,7 +195,7 @@ async function launchDyson(){
     resize();
     for(let i=0;i<5;i++){draw(0);await new Promise(r=>setTimeout(r,0))}
     playState();loading.remove();
-    gallery("ready",{title:"Dyson Sphere",duration});
+    gallery("ready",{title:"Dyson Sphere",duration,backend:e.backend});
     if(offline)window.film={e,draw,seek,next,get time(){return time},duration,step,aspect,
         renderAudio:score.renderAudio};
     else {requestAnimationFrame(frame);wake()}

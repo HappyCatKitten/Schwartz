@@ -72,3 +72,5 @@ node tests/dyson_examples.mjs 'dist/dyson/Dyson Sphere.html' --hardware --webgpu
 ```
 
 Omit `--hardware` to test with SwiftShader. The browser check visits all eight camera cuts, tests the live controls, changes the receiver output and rejects unexpected network traffic.
+
+The [WebGPU and WebGL 2 comparison](../../benchmarks/WebGPU/README.md#dyson-sphere) includes moving and stationary image checks, timings, and commands for both display sizes.

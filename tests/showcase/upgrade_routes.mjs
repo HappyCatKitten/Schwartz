@@ -7,7 +7,8 @@ import {fileURLToPath,pathToFileURL} from "node:url";
 import {parseArgs} from "node:util";
 
 const {values:arg}=parseArgs({options:{
-    site:{type:"string",default:"dist/site"},offline:{type:"boolean"},software:{type:"boolean"}
+    site:{type:"string",default:"dist/site"},offline:{type:"boolean"},software:{type:"boolean"},
+    renderers:{type:"boolean"}
 }});
 const playwright=process.env.SCHWARTZ_PLAYWRIGHT;
 const {chromium}=await import(playwright?pathToFileURL(resolve(playwright)).href:"playwright");
@@ -26,8 +27,10 @@ async function site(){
 try{
     const url=await site();
     const args=["--ignore-gpu-blocklist","--enable-gpu","--disable-dev-shm-usage",
-        ...(arg.software?["--use-angle=swiftshader","--enable-unsafe-swiftshader"]:
-            ["--use-angle=vulkan","--enable-features=Vulkan","--disable-vulkan-surface"])];
+        ...(arg.renderers?["--enable-unsafe-webgpu"]:[]),
+        ...(arg.software?(arg.renderers?["--use-angle=vulkan","--enable-features=Vulkan","--use-vulkan=swiftshader",
+            "--use-webgpu-adapter=swiftshader","--enable-unsafe-swiftshader"]:["--use-angle=swiftshader","--enable-unsafe-swiftshader"]):
+            ["--use-angle=vulkan","--enable-features=Vulkan","--use-vulkan=native"])];
     browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args});
     const p=await browser.newPage({viewport:{width:1080,height:762},reducedMotion:"reduce"});
     p.setDefaultTimeout(95000);
@@ -70,6 +73,35 @@ try{
         assert.deepEqual(errors,[]);
         console.log("OK",path);
     };
+    if(arg.renderers){
+        await open("run/dyson-sphere");
+        const select=p.locator("#renderer");
+        await select.waitFor();
+        const url=await p.url();
+        for(const backend of ["webgl2","webgpu","auto"]){
+            await select.selectOption(backend);
+            await p.waitForFunction(()=>!document.querySelector("#renderer").hidden);
+            assert.equal(await select.inputValue(),backend);
+            assert.equal(p.url(),url);
+            assert.equal(await p.locator("#problem").isVisible(),false);
+            if(backend!=="auto"){
+                const frame=await screen("backend="+backend);
+                await frame.locator("#wait").waitFor({state:"detached"});
+                assert.equal(await frame.evaluate(()=>!!document.querySelector("canvas").getContext(
+                    new URLSearchParams(location.search).get("backend"))),true);
+            }
+            console.log("OK",backend,await select.locator("option").first().textContent());
+        }
+        for(const width of [320,390,601,760,1060]){
+            await p.setViewportSize({width,height:724});
+            assert(await p.evaluate(()=>{
+                const bar=document.querySelector("#playerBar");
+                return bar.scrollWidth<=bar.clientWidth&&bar.scrollHeight<=bar.clientHeight;
+            }),"Renderer selector did not fit at "+width+"px");
+        }
+        await p.locator("#return").click();
+        assert.deepEqual(errors,[]);
+    }
     const room=await play("upgrades/9",arg.offline?"Lightwell.html":"lightwell.html");
     await room.locator("#compare").click();
     assert.equal(await room.locator("#compare").getAttribute("aria-pressed"),"true");
