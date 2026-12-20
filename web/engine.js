@@ -118,6 +118,9 @@ class Schwartz {
 // @end
         this.assertActive();
         this.api=instance.exports;
+// @if triangle_trace
+        this.device.rayMesh=new TraceMesh(this.device.gpu);
+// @end
         const names=new Uint8Array(this.api.memory.buffer,this.api.modules_ptr(),this.api.modules_len());
         this.modules=Object.freeze(new TextDecoder().decode(names).split(","));
         this.taa=this.taa&&this.modules.includes("taa");
@@ -520,6 +523,20 @@ class Schwartz {
             throw new RangeError("Invalid horizon AO settings.");
     }
 // @end
+// @if triangle_trace
+    setTraceGeometry(records){
+        this.assertActive();
+        return this.device.rayMesh.install(this,records);
+    }
+    traceStats(){
+        this.assertActive();
+        return this.device.rayMesh.stats;
+    }
+    async traceRays(rays){
+        this.assertActive();
+        return this.device.rayMesh.trace(this,rays);
+    }
+// @end
 // @if surface_cache
     setSurfaceCache(data){
         this.assertActive();
@@ -913,6 +930,9 @@ class Schwartz {
         this.profiler=null;
 // @end
 // @if webgpu
+// @if triangle_trace
+        this.device?.rayMesh?.dispose();
+// @end
         this.device?.dispose();
 // @else
         this.device.dispose();
@@ -967,6 +987,9 @@ class Schwartz {
         return new Float32Array(this.api.memory.buffer,ptr,n);
     }
     readScene() {
+// @if triangle_trace
+        if(this.traceStats().source)this.setTraceGeometry(null);
+// @end
         const count=this.api.read_scene();
         const values=this.buffer(46+32*count);
         this.settings=Array.from(values.subarray(0,40));

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070909">
+<title>Eclipse · Schwartz</title>
+<style>@@CSS@@</style>
+</head>
+<body>
+<main id="viewer">
+  <div id="field">
+    <img id="photo" alt="The brass frame of a mirror and its reflection of a mechanical eclipse">
+    <canvas id="screen" width="1280" height="720" hidden aria-label="Interactive reflection of a mechanical eclipse"></canvas>
+  </div>
+  <header>
+    <div class="identity">
+      <svg viewBox="0 0 52 52" width="42" height="42" fill="none" stroke="currentColor">
+        <circle cx="26" cy="26" r="20" stroke-width=".85"/>
+        <ellipse cx="26" cy="26" rx="26" ry="10" transform="rotate(-32 26 26)" stroke-width="1"/>
+        <path d="M32 13a14 14 0 1 0 5 21A13 13 0 0 1 32 13Z" fill="currentColor" stroke="none"/>
+        <circle cx="46" cy="10" r="2" fill="currentColor"/>
+      </svg>
+      <div><h1>Eclipse</h1><p>Schwartz &nbsp; / &nbsp; Reflection study</p></div>
+    </div>
+    <div class="state"><span aria-hidden="true"></span><span id="status" role="status">Opening the observatory</span></div>
+  </header>
+  <footer>
+    <div id="tray">
+      <div id="methods" role="group" aria-label="Reflection method">
+        <button id="cards" type="button" aria-pressed="false" title="Reflect captured patches (1)">Surface cards</button>
+        <button id="mesh" type="button" aria-pressed="true" title="Intersect the original triangles (2)">Triangles</button>
+      </div>
+      <div id="tools">
+        <button id="motion" class="icon" aria-label="Pause camera" title="Pause camera (Space)" disabled>
+          <svg viewBox="0 0 24 24"><path id="pause" d="M8 5v14M16 5v14" stroke-width="3"/><path id="play" d="m7 4 12 8-12 8Z" fill="currentColor" stroke="none" hidden/></svg>
+        </button>
+        <button id="home" class="icon" aria-label="Reset camera" title="Reset camera (R)" disabled>
+          <svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.5 7M3 4v7h7"/></svg>
+        </button>
+        <button id="full" class="icon" aria-label="Enter fullscreen" title="Fullscreen (F)">
+          <svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg>
+        </button>
+      </div>
+    </div>
+    <p id="hint">The mechanism is behind the camera. Look at its reflection in the glass.</p>
+    <button id="resume" hidden>Open live WebGL 2 view</button>
+  </footer>
+</main>
+<script type="application/json" id="bundle">@@FILES@@</script>
+<script type="module">@@SCRIPT@@</script>
+</body>
+</html>

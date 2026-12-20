@@ -38,12 +38,25 @@ fn cardShadow(start: vec3f, ray: vec3f, limit: f32) -> f32 {
     return 1.0;
 }
 
+// @if triangle_trace
+// Test from the actual receiver. The card march uses a much wider bias
+// which would step through the very details this path is meant to keep.
+fn meshVisible(p:vec3f,n:vec3f,ray:vec3f,limit:f32)->bool {
+    return meshCast(p+n*0.0004,ray,0.0002,limit-0.0004,true).index<0;
+}
+// @end
 fn cardIrradiance(grid: vec3f, p: vec3f, n: vec3f) -> vec3f {
     let start = grid + n * 0.28;
     let sun = saturate(dot(n, g.sun.xyz)) * g.sun.w;
     var irradiance = vec3f(0);
     if sun > 0.0 {
+// @if triangle_trace
+        if meshVisible(p,n,g.sun.xyz,120./g.cardOrigin.w) {
+// @end
         irradiance = g.sunlight.rgb * sun * cardShadow(start, g.sun.xyz, 120.0);
+// @if triangle_trace
+        }
+// @end
     }
     for (var i = 0; i < i32(g.options.z); i++) {
         let light = g.lights[i];
@@ -65,6 +78,9 @@ fn cardIrradiance(grid: vec3f, p: vec3f, n: vec3f) -> vec3f {
         }
 // @end
         if gain < 0.00001 { continue; }
+// @if triangle_trace
+        if !meshVisible(p,n,ray,dist) {continue;}
+// @end
         let vis = cardShadow(start, ray, dist * g.cardOrigin.w - 0.3);
         irradiance += light.power.rgb * (facing / dist * gain * vis);
     }

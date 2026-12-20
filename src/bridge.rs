@@ -45,6 +45,9 @@ pub extern "C" fn foliage() -> *const u8 {
         b.as_ptr()
     })
 }
+#[cfg(feature = "triangle_trace")]
+mod rays;
+
 fn prepare_engine() {
     // The host uploaded the atlas synchronously. Reuse that allocation for
     // terrain and scenery and avoid retaining a level-sized transfer area.

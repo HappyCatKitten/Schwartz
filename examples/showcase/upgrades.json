@@ -1157,5 +1157,31 @@
         "note": "Watch the small sphere left of centre and the nearest plinths in the floor. The pink patch on the distant sphere is a remaining error in the coarse grid."
       }
     ]
+  },
+  {
+    "id": 50,
+    "title": "Reflect the mechanism behind the camera",
+    "scene": "Eclipse",
+    "caption": "A brass orrery sits behind the observer. The mirror sees it through an arch, down to the gaps between the luminous rings and the thin rails.",
+    "views": [
+      {
+        "key": "eclipse",
+        "title": "Observatory mirror",
+        "captureWidth": 1600,
+        "note": "Between the moon and the railing, the narrow gold rays are thinner than a cell of the original lighting capture. The mirror still traces at half resolution."
+      },
+      {
+        "key": "orrery",
+        "title": "Brass orbits",
+        "captureWidth": 1600,
+        "note": "A closer camera reveals the gaps between the gold rings. The same 8,208 triangles are represented in both passes. The second pass tests the triangles directly."
+      },
+      {
+        "key": "luminous",
+        "title": "Reflection pass",
+        "captureWidth": 1600,
+        "note": "Shortfall measures how much of a known source’s emitted light never arrived. A value of zero still allows a reflection to be too bright."
+      }
+    ]
   }
 ]

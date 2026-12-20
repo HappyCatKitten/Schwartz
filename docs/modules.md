@@ -74,6 +74,9 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `visibility_batching` | visibility_buffer | [Pack visible page ranges into one WebGPU hardware draw](visibility_buffer.md#optional-hardware-batching) |
 | `microtriangles` | visibility_buffer | [Experimental compute rasterization for tiny triangles](microtriangles.md) |
 | `radiance` | renderer | [Diffuse bounce and reflections from a nearby 3D grid](radiance.md) |
+| `radiance_stream` | radiance | [Move near and far lighting regions with the camera](../benchmarks/Lighting/volume.md) |
+| `ray_mesh` | — | [Build and query a triangle hierarchy in Rust](triangle_trace.md) |
+| `triangle_trace` | webgpu, ray_mesh | [Trace secondary rays on WebGPU and support browser query batches](triangle_trace.md) |
 | `surface_cache` | radiance, indirect | [GPU screen probes, relit surface cards and off-camera reflection rays](surface_cache.md) |
 | `layered_cards` | surface_cache | [Keep a second surface at thin panels and corners](layered_cards.md) |
 | `card_occluders` | surface_cache | [Trace moving opaque boxes against the captured world](card_occluders.md) |

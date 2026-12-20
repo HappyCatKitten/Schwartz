@@ -38,6 +38,8 @@ pub mod physics;
 pub mod player;
 #[cfg(feature = "renderer")]
 pub mod prefabs;
+#[cfg(feature = "ray_mesh")]
+pub mod ray_mesh;
 #[cfg(feature = "renderer")]
 pub mod render;
 #[cfg(feature = "gameplay")]

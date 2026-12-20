@@ -330,6 +330,8 @@ pub(crate) struct State {
     config: Config,
     stats: Stats,
     last: Option<Lighting>,
+    #[cfg(all(feature = "triangle_trace", feature = "transport_links"))]
+    mesh_active: bool,
     phase: u32,
 }
 
@@ -410,6 +412,9 @@ impl State {
             let dynamic_hits = self.occluders.needs_hit_lighting();
             #[cfg(not(feature = "card_occluders"))]
             let dynamic_hits = false;
+            // Links encode card addresses. A triangle hit is not representable.
+            #[cfg(feature = "triangle_trace")]
+            let dynamic_hits = dynamic_hits || self.mesh_active;
             self.solver.links.observe(&lighting, moved, dynamic_hits);
         }
         #[cfg(feature = "card_occluders")]
@@ -512,6 +517,8 @@ impl Engine {
             solver: self.renderer.cache.solver.detached(),
             #[cfg(feature = "adaptive_probes")]
             adaptive: self.renderer.cache.adaptive.detached(),
+            #[cfg(all(feature = "triangle_trace", feature = "transport_links"))]
+            mesh_active: self.renderer.cache.mesh_active,
             uniforms: input.uniforms,
             stats: input.stats,
             config: self.renderer.cache.config,
@@ -539,13 +546,31 @@ impl Engine {
     pub fn surface_cache_stats(&self) -> Stats {
         self.renderer.cache.stats
     }
+    #[cfg(feature = "triangle_trace")]
+    pub fn trace_overlay_changed(&mut self, _active: bool) {
+        let state = &mut self.renderer.cache;
+        state.phase = 0;
+        state.last = None;
+        #[cfg(feature = "transport_links")]
+        {
+            state.mesh_active = _active;
+            state.solver.links.suspend();
+        }
+        self.renderer.reset = true;
+    }
     pub(crate) fn clear_surface_cache(&mut self) {
         if self.renderer.cache.stats.cards > 0 {
             #[cfg(feature = "radiosity")]
             let solver = self.renderer.cache.solver.detached();
             #[cfg(feature = "adaptive_probes")]
             let adaptive = self.renderer.cache.adaptive.detached();
+            #[cfg(all(feature = "triangle_trace", feature = "transport_links"))]
+            let active = self.renderer.cache.mesh_active;
             self.renderer.cache = State::empty();
+            #[cfg(all(feature = "triangle_trace", feature = "transport_links"))]
+            {
+                self.renderer.cache.mesh_active = active;
+            }
             #[cfg(feature = "adaptive_probes")]
             {
                 self.renderer.cache.adaptive = adaptive;

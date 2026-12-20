@@ -754,6 +754,9 @@ class WebGpuDevice {
             case "cardLight":
                 frame();
                 for(let i=49;i<=53;i++)bind(i,view(i));
+// @if triangle_trace
+                bind(121,{buffer:this.rayMesh.current.buffer});
+// @end
 // @if card_occluders
                 bind(101,{buffer:this.cardBoxes});
 // @end
@@ -772,6 +775,9 @@ class WebGpuDevice {
                 frame();
                 for(let i=49;i<=52;i++)bind(i,view(i));
                 bind(54,view(54));bind(59,view(input));
+// @if triangle_trace
+                bind(121,{buffer:this.rayMesh.current.buffer});
+// @end
 // @if card_guides
                 bind(108,{buffer:this.cardGuides});
 // @end
@@ -789,6 +795,9 @@ class WebGpuDevice {
                 bind(54,view(54));
 // @if radiosity
                 if(key!=="cardView")bind(59,view(input));
+// @end
+// @if triangle_trace
+                if(key!=="cardView")bind(121,{buffer:this.rayMesh.current.buffer});
 // @end
                 if(key!=="cardView")bind(2,view(7));
 // @if card_occluders

@@ -24,7 +24,7 @@ MODULES = set(FEATURES) - {"default", "desktop", "mesh_replay", "lifecycle"}
 
 # The whole frame must be supported. A selected effect must not disappear
 # silently when the packager includes the second rendering backend.
-WEBGPU_MODULES = set(("radiance_stream webgpu render_graph horizon_ao gpu_geometry geometry_residency geometry_feedback geometry_traversal visibility_buffer visibility_batching microtriangles renderer culling geometry scene levels models gameplay physics "
+WEBGPU_MODULES = set(("radiance_stream webgpu ray_mesh triangle_trace render_graph horizon_ao gpu_geometry geometry_residency geometry_feedback geometry_traversal visibility_buffer visibility_batching microtriangles renderer culling geometry scene levels models gameplay physics "
                       "audio navigation multiplayer checkpoint constraints chaos chaos_vehicles chaos_fields chaos_character chaos_cloth chaos_capsules chaos_limits chaos_sliders chaos_channels chaos_heightfield physics_api jobs "
                       "profiling partition clusters virtual_geometry occlusion spotlights tiled_lights "
                       "shadows bloom terrain skies textures scans animation radiance shadow_pages shadow_feedback indirect reflections hierarchical_reflections "
@@ -566,6 +566,8 @@ def package(args, project, enabled, catalog, assets, wasm, report):
             scripts.append("render-graph.js")
         if "tiled_lights" in flags:
             scripts.append("tiled-lights.js")
+        if "triangle_trace" in flags:
+            scripts.append("ray-mesh.js")
         scripts.extend(["pipelines.js", "webgpu.js"])
     if {"virtual_geometry", "partition", "texture_stream", "jobs"} & enabled:
         scripts.append("pages.js")
@@ -720,6 +722,12 @@ def package(args, project, enabled, catalog, assets, wasm, report):
                     passes.append("transport_links")
                 for name in passes:
                     code["lighting"] += specialize(WEB / "gpu" / (name + ".wgsl"), flags)
+            if "triangle_trace" in flags:
+                mesh = specialize(WEB / "gpu" / "ray_mesh.wgsl", flags)
+                query = specialize(WEB / "gpu" / "ray_query.wgsl", flags)
+                if "surface_cache" in flags:
+                    runtime = "WGSL.lighting+=TRACE_MESH;\n" + runtime
+                runtime = f"const TRACE_MESH={inline_json(mesh)},TRACE_QUERY={inline_json(query)};\n" + runtime
             runtime = f"const WGSL={inline_json(code)};\n" + runtime
         runtime = f"const GPU_FALLBACK={unsupported};\n" + runtime
     if "profiling" in enabled:

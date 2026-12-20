@@ -1,0 +1,417 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "browser": "155.0.8059.40",
+  "files": {
+    "sdk.mjs": "0c8dd158ddeac1db8865e464d2a9f98e39b074387c50060d5f5cf2ec410cf3f7",
+    "read.mjs": "1f26c37d0cb036d48772833c870c41ed0025f689948a40702f2d48ec6748bd11",
+    "eclipse.scw": "36e7ec914382be5d72a6e92cc43b4ea315389937474492698f7f543a184c0ba9",
+    "eclipse.bin": "16f0731dbab32a9e0036b08c03cfa15046efba533c9ee286237158bdcbb0392f",
+    "hall.bin": "9388106fa780e9fdbd85e20df911803b68b3bb8e2336a759c40cfd4b7120f51f",
+    "mechanism.bin": "f061e0f9989ef34dbf7d239a1773dad95a8149611d732edb3f68338365df1709",
+    "rays.bin": "23c5c3deabc735cc6b9f2e373a022d93700af673e5ff964faacf708a9354e6b3",
+    "probes.bin": "b1243e765764305f86ea092107bc0058c97f7188b83c29479b898caa634d3526"
+  },
+  "photos": {
+    "before-hall.png": "d7ec8b5960660381f6ddd6bf3d6135dedd12042dafe351e2da9df388491e5518",
+    "before-reflection.png": "0e23422137149d17113d0924420fa18eedddd4aba99d4c2629c6347d56852697",
+    "before-detail.png": "9e948ec5961f49dbbfd9765ae4bc4fbe3647c5e9e7f4b12b82cd3d6f350e35a3",
+    "after-hall.png": "01bc3d22f4e4007387af284b9eed4d143b792e87a7ccd155d8c8b38da7baddef",
+    "after-reflection.png": "6db44d527807b8d4d22fbc2a0f8d5b798b10ce822045c95855a499de6cd7af3f",
+    "after-detail.png": "64d135d69c74b6eda4ce9b1d65154e84b952af7fdeb7080df65a359a3bb9d48f",
+    "cleared-hall.png": "bfdd16dd90a0962edbe95b0c647198f4ecdf9e3a43f5e7a2798f18a9bca46f81",
+    "cleared-reflection.png": "e0379ced996c8f705971ce275999536d24b2750304eb2361b5a7ad3091e574eb"
+  },
+  "device": "WebGPU amd rdna-2",
+  "passes": {
+    "before": {
+      "hall": {
+        "camera": [
+          0,
+          2.450000047683716,
+          4.800000190734863,
+          0,
+          0,
+          54
+        ],
+        "first": {
+          "cells": [
+            72,
+            64,
+            64
+          ],
+          "cards": 18296,
+          "pitch": 0.1875,
+          "staticBytes": 2138112,
+          "updates": 1,
+          "relit": true,
+          "probeWidth": 0,
+          "probeHeight": 0,
+          "history": false,
+          "reflections": true
+        },
+        "cache": {
+          "cells": [
+            72,
+            64,
+            64
+          ],
+          "cards": 18296,
+          "pitch": 0.1875,
+          "staticBytes": 2138112,
+          "updates": 1,
+          "relit": false,
+          "probeWidth": 0,
+          "probeHeight": 0,
+          "history": false,
+          "reflections": true
+        },
+        "hdr": {
+          "moon": {
+            "rgb": [
+              0.0014894824689204139,
+              0.007699137788836861,
+              0.02794768385882369
+            ],
+            "confidence": 0.03147077560424805,
+            "n": 240
+          },
+          "crescent": {
+            "rgb": [
+              3.4631562563690395,
+              1.8965288393027833,
+              0.8475716076011583
+            ],
+            "confidence": 0.8118846659757653,
+            "n": 196
+          }
+        },
+        "wall": {
+          "blocked": 0.03709028882736732,
+          "exposed": 0.5068156698963541
+        }
+      },
+      "detail": {
+        "camera": [
+          0.33000001311302185,
+          2.6600000858306885,
+          4.460000038146973,
+          0,
+          0,
+          35
+        ],
+        "first": {
+          "cells": [
+            72,
+            64,
+            64
+          ],
+          "cards": 18296,
+          "pitch": 0.1875,
+          "staticBytes": 2138112,
+          "updates": 1,
+          "relit": false,
+          "probeWidth": 0,
+          "probeHeight": 0,
+          "history": false,
+          "reflections": true
+        },
+        "cache": {
+          "cells": [
+            72,
+            64,
+            64
+          ],
+          "cards": 18296,
+          "pitch": 0.1875,
+          "staticBytes": 2138112,
+          "updates": 1,
+          "relit": false,
+          "probeWidth": 0,
+          "probeHeight": 0,
+          "history": false,
+          "reflections": true
+        }
+      }
+    },
+    "after": {
+      "hall": {
+        "camera": [
+          0,
+          2.450000047683716,
+          4.800000190734863,
+          0,
+          0,
+          54
+        ],
+        "first": {
+          "cells": [
+            72,
+            64,
+            64
+          ],
+          "cards": 15219,
+          "pitch": 0.1875,
+          "staticBytes": 1978368,
+          "updates": 1,
+          "relit": true,
+          "probeWidth": 0,
+          "probeHeight": 0,
+          "history": false,
+          "reflections": true
+        },
+        "cache": {
+          "cells": [
+            72,
+            64,
+            64
+          ],
+          "cards": 15219,
+          "pitch": 0.1875,
+          "staticBytes": 1978368,
+          "updates": 1,
+          "relit": false,
+          "probeWidth": 0,
+          "probeHeight": 0,
+          "history": false,
+          "reflections": true
+        },
+        "hdr": {
+          "moon": {
+            "rgb": [
+              0.0016089929809689374,
+              0.0076723963791499455,
+              0.026730120449434753
+            ],
+            "confidence": 1,
+            "n": 240
+          },
+          "crescent": {
+            "rgb": [
+              4.482149338379051,
+              2.1189999512566233,
+              0.47243450596592346
+            ],
+            "confidence": 1,
+            "n": 196
+          }
+        },
+        "wall": {
+          "blocked": 0.03709028882736732,
+          "exposed": 0.5068156698963541
+        }
+      },
+      "detail": {
+        "camera": [
+          0.33000001311302185,
+          2.6600000858306885,
+          4.460000038146973,
+          0,
+          0,
+          35
+        ],
+        "first": {
+          "cells": [
+            72,
+            64,
+            64
+          ],
+          "cards": 15219,
+          "pitch": 0.1875,
+          "staticBytes": 1978368,
+          "updates": 1,
+          "relit": false,
+          "probeWidth": 0,
+          "probeHeight": 0,
+          "history": false,
+          "reflections": true
+        },
+        "cache": {
+          "cells": [
+            72,
+            64,
+            64
+          ],
+          "cards": 15219,
+          "pitch": 0.1875,
+          "staticBytes": 1978368,
+          "updates": 1,
+          "relit": false,
+          "probeWidth": 0,
+          "probeHeight": 0,
+          "history": false,
+          "reflections": true
+        }
+      }
+    },
+    "cleared": {
+      "hall": {
+        "camera": [
+          0,
+          2.450000047683716,
+          4.800000190734863,
+          0,
+          0,
+          54
+        ],
+        "first": {
+          "cells": [
+            72,
+            64,
+            64
+          ],
+          "cards": 15219,
+          "pitch": 0.1875,
+          "staticBytes": 1978368,
+          "updates": 2,
+          "relit": true,
+          "probeWidth": 0,
+          "probeHeight": 0,
+          "history": false,
+          "reflections": true
+        },
+        "cache": {
+          "cells": [
+            72,
+            64,
+            64
+          ],
+          "cards": 15219,
+          "pitch": 0.1875,
+          "staticBytes": 1978368,
+          "updates": 2,
+          "relit": false,
+          "probeWidth": 0,
+          "probeHeight": 0,
+          "history": false,
+          "reflections": true
+        },
+        "hdr": {
+          "moon": {
+            "rgb": [
+              4.821955879163947,
+              2.1690765305049817,
+              0.326470667601137
+            ],
+            "confidence": 1,
+            "n": 240
+          },
+          "crescent": {
+            "rgb": [
+              4.8219558791639585,
+              2.1893930743618046,
+              0.33694981537454566
+            ],
+            "confidence": 1,
+            "n": 196
+          }
+        },
+        "wall": {
+          "blocked": 0.5199400555396443,
+          "exposed": 0.5068156698963541
+        }
+      }
+    }
+  },
+  "stats": {
+    "backend": "webgpu",
+    "nodes": 3543,
+    "triangles": 8208,
+    "source": 8208,
+    "bytes": 638704
+  },
+  "installMs": 15.399999618530273,
+  "reflection": {
+    "before": {
+      "samples": 630,
+      "meanEmissionDeficit": 0.6366531404947301,
+      "meanConfidence": 0.44979226172916476,
+      "belowHalf": 429
+    },
+    "after": {
+      "samples": 630,
+      "meanEmissionDeficit": 0,
+      "meanConfidence": 1,
+      "belowHalf": 0
+    }
+  },
+  "rays": {
+    "count": 4839,
+    "ties": [
+      {
+        "ray": 2611,
+        "metres": 5.940024400556853,
+        "sources": [
+          6442,
+          6453
+        ],
+        "ordered": 263
+      },
+      {
+        "ray": 2669,
+        "metres": 5.951911778138351,
+        "sources": [
+          6694,
+          6704
+        ],
+        "ordered": 2537
+      },
+      {
+        "ray": 2969,
+        "metres": 5.599864659316093,
+        "sources": [
+          6512,
+          6522
+        ],
+        "ordered": 314
+      },
+      {
+        "ray": 2995,
+        "metres": 5.604583185175288,
+        "sources": [
+          6624,
+          6635
+        ],
+        "ordered": 2205
+      }
+    ],
+    "mirror": 4068,
+    "distinctFaces": 1316,
+    "byOwner": {
+      "100": 451,
+      "101": 15,
+      "110": 125,
+      "120": 53,
+      "121": 46,
+      "122": 39,
+      "130": 32,
+      "131": 5,
+      "200": 149,
+      "201": 45,
+      "202": 30,
+      "300": 376,
+      "301": 63,
+      "302": 267,
+      "303": 101,
+      "304": 53,
+      "305": 23,
+      "400": 1,
+      "miss": 2965
+    },
+    "maxErrorMetres": 0.000002035276882906411,
+    "maxBaryError": 0.000012510007763921749,
+    "minNormalDot": 0.9999998943345343,
+    "wrong": 0,
+    "meanNodeVisits": 32.99628022318661,
+    "meanTriangleTests": 5.802645174622856,
+    "bruteForceTests": 8208,
+    "queryMs": [
+      3.200000286102295,
+      3.3000001907348633,
+      3.1999998092651367,
+      3.4000000953674316,
+      3
+    ],
+    "raySHA256": "23c5c3deabc735cc6b9f2e373a022d93700af673e5ff964faacf708a9354e6b3"
+  }
+}

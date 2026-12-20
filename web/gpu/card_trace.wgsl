@@ -37,9 +37,16 @@ fn traceCards(p: vec3f, n: vec3f, ray: vec3f, limit: f32, cone: f32, transfer: b
 // @if card_occluders
     let p0 = p + n * (0.19 / g.cardOrigin.w);
     let hit = firstBox(p0, ray, limit, false);
-    let end = hit.travel * g.cardOrigin.w;
+    let range = hit.travel;
 // @else
-    let end = limit * g.cardOrigin.w;
+    let range = limit;
+// @end
+// @if triangle_trace
+    let startPoint=p+n*0.0004;
+    let contact=meshCast(startPoint,ray,0.0002,range,false);
+    let end=contact.distance*g.cardOrigin.w;
+// @else
+    let end=range*g.cardOrigin.w;
 // @end
     let steps = select(select(28, 43, g.options.x >= 2.0), 62, g.options.x >= 3.0);
     var t = 0.085;
@@ -93,6 +100,24 @@ fn traceCards(p: vec3f, n: vec3f, ray: vec3f, limit: f32, cone: f32, transfer: b
         }
         t += cardStep(record, leave);
     }
+// @if triangle_trace
+    if contact.index>=0 {
+        let k=meshRecord(u32(contact.index));
+        let surface=meshTree[k+3u];
+        let q=startPoint+contact.distance*ray;
+        let winding=meshWinding(k);
+        let normal=select(winding,-winding,dot(winding,ray)>0.);
+        let grid=(q-g.cardOrigin.xyz)*g.cardOrigin.w;
+        let direct=cardIrradiance(grid,q,normal);
+        let rgb=surface.rgb*(surface.w*g.cardLo.w+direct);
+        let value=vec4f(min(vec3f(255),rgb),1);
+// @if transport_links
+        return CardHit(value,contact.distance,0u);
+// @else
+        return CardHit(value,contact.distance);
+// @end
+    }
+// @end
 // @if card_occluders
     if hit.index >= 0 {
         let item = boxes.objects[hit.index];

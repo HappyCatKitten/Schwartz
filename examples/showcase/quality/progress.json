@@ -1,6 +1,6 @@
 {
   "lede": "Two cameras, two real-time renderers. Inspect the first 1080p reference frames and track 65 tests for lighting, geometry, materials and frame delivery.",
-  "latest": "Travel 72 metres into Lightwalk. Compare the old fixed region, one moving grid and a second grid for distant light.",
+  "latest": "Run Eclipse and switch the reflection method at the same camera position. Both methods see the same mechanical sky behind the observer.",
   "items": {
     "01.1": {
       "state": "Verified",
@@ -224,6 +224,12 @@
       "note": "On both APIs, a 72 metre crossing settled in seven draws and the teleport in eight. After 512 walking draws all 16 near and four far shifts had settled. The original lighting returned exactly after a round trip, teleport back and lamp reset. Fast travel can still outrun the near grid.",
       "path": "benchmarks/Lighting/volume.md",
       "pair": "lightwalk"
+    },
+    "08.3": {
+      "state": "Verified",
+      "note": "In Eclipse, 9,678 WebGPU rays matched a double-precision test at two sizes. At 1080p the count of luminous targets below half their expected emission fell from 429 of 630 to zero. A second test matched the first surface on 5,120 rays across a truck, robot, boat and orbiter on both backends.",
+      "path": "benchmarks/Trace/eclipse.md",
+      "pair": "eclipse"
     }
   },
   "pairs": [
@@ -2793,6 +2799,154 @@
           "Floor",
           47,
           74,
+          3
+        ]
+      ]
+    },
+    {
+      "id": "eclipse",
+      "title": "Observatory mirror",
+      "group": "Bounce light",
+      "scene": "Eclipse · The observatory",
+      "description": "A brass orrery sits behind the observer. The mirror sees it through an arch, down to the gaps between the luminous rings and the thin rails.",
+      "left": "Surface cards",
+      "right": "Triangles",
+      "a": "upgrade-50-eclipse-before",
+      "b": "upgrade-50-eclipse-after",
+      "note": "Between the moon and the railing, the narrow gold rays are thinner than a cell of the original lighting capture. The mirror still traces at half resolution.",
+      "linkLabel": "Run Eclipse ↗",
+      "run": "https://happycatkitten.github.io/Schwartz/#demo/eclipse",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Trace/eclipse.md",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Trace/REPORT.md",
+      "author": "Query report ↗",
+      "help": "Compare the orbits and the railing. The same geometry is present in both frames. In the live view, press 1 or 2 to freeze the camera and change the reflection method.",
+      "stats": [
+        {
+          "name": "Below half emission",
+          "values": [
+            429,
+            0
+          ],
+          "digits": 0,
+          "unit": ""
+        },
+        {
+          "name": "Luminous samples",
+          "values": [
+            630,
+            630
+          ],
+          "digits": 0,
+          "unit": ""
+        }
+      ],
+      "details": [
+        [
+          "Moon",
+          48,
+          44,
+          3
+        ],
+        [
+          "Orbit",
+          61,
+          37,
+          4
+        ],
+        [
+          "Rail",
+          51,
+          70,
+          3
+        ]
+      ]
+    },
+    {
+      "id": "orrery",
+      "title": "Brass orbits",
+      "group": "Bounce light",
+      "scene": "Eclipse · The observatory",
+      "description": "A brass orrery sits behind the observer. The mirror sees it through an arch, down to the gaps between the luminous rings and the thin rails.",
+      "left": "Surface cards",
+      "right": "Triangles",
+      "a": "upgrade-50-orrery-before",
+      "b": "upgrade-50-orrery-after",
+      "note": "A closer camera reveals the gaps between the gold rings. The same 8,208 triangles are represented in both passes. The second pass tests the triangles directly.",
+      "linkLabel": "Run Eclipse ↗",
+      "run": "https://happycatkitten.github.io/Schwartz/#demo/eclipse",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Trace/eclipse.md",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Trace/REPORT.md",
+      "author": "Query report ↗",
+      "help": "Compare the orbits and the railing. The same geometry is present in both frames. In the live view, press 1 or 2 to freeze the camera and change the reflection method.",
+      "details": [
+        [
+          "Rays",
+          35,
+          44,
+          3
+        ],
+        [
+          "Upper arc",
+          56,
+          28,
+          3
+        ],
+        [
+          "Rail posts",
+          42,
+          81,
+          3
+        ]
+      ]
+    },
+    {
+      "id": "luminous",
+      "title": "Reflection pass",
+      "group": "Bounce light",
+      "scene": "Eclipse · The observatory",
+      "description": "The reflection buffer shows which surfaces the mirror sees before the final glow and colour adjustments.",
+      "left": "Surface cards",
+      "right": "Triangles",
+      "a": "upgrade-50-luminous-before",
+      "b": "upgrade-50-luminous-after",
+      "note": "Shortfall measures how much of a known source’s emitted light never arrived. A value of zero still allows a reflection to be too bright.",
+      "linkLabel": "Run Eclipse ↗",
+      "run": "https://happycatkitten.github.io/Schwartz/#demo/eclipse",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Trace/eclipse.md",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Trace/REPORT.md",
+      "author": "Query report ↗",
+      "help": "Compare the orbits and the railing. The same geometry is present in both frames. In the live view, press 1 or 2 to freeze the camera and change the reflection method.",
+      "stats": [
+        {
+          "name": "Mean shortfall",
+          "values": [
+            63.67,
+            0
+          ],
+          "digits": 2,
+          "unit": "%"
+        },
+        {
+          "name": "Below half emission",
+          "values": [
+            429,
+            0
+          ],
+          "digits": 0,
+          "unit": ""
+        }
+      ],
+      "details": [
+        [
+          "Railing",
+          49,
+          70,
+          3
+        ],
+        [
+          "Crescent",
+          45,
+          46,
           3
         ]
       ]

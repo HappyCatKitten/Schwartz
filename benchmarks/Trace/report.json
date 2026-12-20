@@ -1,0 +1,2977 @@
+{
+  "schema": 1,
+  "oracle": "Float64 brute force, line-plane t, dominant-axis barycentrics",
+  "seed": 6072195,
+  "tolerances": {
+    "absoluteT": 0.00000762939453125,
+    "relativeT": 0.00000762939453125,
+    "normalLength": 0.00000762939453125,
+    "normalDegrees": 0.1,
+    "simplex": 0.00000762939453125,
+    "pointRelative": 0.0000152587890625,
+    "tieRelative": 1.4210854715202004e-14
+  },
+  "hardware": true,
+  "oracleOnly": false,
+  "reference": {
+    "corridor": {
+      "provenance": {
+        "type": "procedural",
+        "units": "metres",
+        "view": "origin (0,1.6,0), forward -Z",
+        "gapFromPostMetres": 0.00006103515625,
+        "railWidthMetres": 0.03125,
+        "seed": 6072195
+      },
+      "source": 228,
+      "triangles": 228,
+      "skipped": 0,
+      "rays": 6042,
+      "intersections": 1377576,
+      "hits": 5757,
+      "misses": 285,
+      "ties": 0,
+      "analytic": 9,
+      "queryMs": 23.347602,
+      "groups": {
+        "doorway": {
+          "rays": 1052,
+          "hits": 1052,
+          "misses": 0,
+          "ties": 0
+        },
+        "wall": {
+          "rays": 3943,
+          "hits": 3943,
+          "misses": 0,
+          "ties": 0
+        },
+        "rail": {
+          "rays": 145,
+          "hits": 145,
+          "misses": 0,
+          "ties": 0
+        },
+        "gap": {
+          "rays": 145,
+          "hits": 145,
+          "misses": 0,
+          "ties": 0
+        },
+        "overlap": {
+          "rays": 252,
+          "hits": 252,
+          "misses": 0,
+          "ties": 0
+        },
+        "offscreen": {
+          "rays": 253,
+          "hits": 220,
+          "misses": 33,
+          "ties": 0
+        },
+        "miss": {
+          "rays": 252,
+          "hits": 0,
+          "misses": 252,
+          "ties": 0
+        }
+      },
+      "recordsBytes": 14592,
+      "raysBytes": 193344,
+      "recordsSha256": "258cd09cee48abc107d5f9da8f7d2541e12cab94915cb13d29ec22e01d14ab7d",
+      "raysSha256": "8cd76b717a72eb2267b22efef6c9aab13473990c160ffd14300d47562a3de989"
+    },
+    "boundary": {
+      "provenance": {
+        "type": "analytic",
+        "units": "metres",
+        "degenerates": 2,
+        "seed": null
+      },
+      "source": 11,
+      "triangles": 9,
+      "skipped": 2,
+      "rays": 17,
+      "intersections": 153,
+      "hits": 14,
+      "misses": 3,
+      "ties": 3,
+      "analytic": 17,
+      "queryMs": 0.161434,
+      "groups": {
+        "edge": {
+          "rays": 3,
+          "hits": 3,
+          "misses": 0,
+          "ties": 2
+        },
+        "overlap": {
+          "rays": 2,
+          "hits": 2,
+          "misses": 0,
+          "ties": 1
+        },
+        "clip": {
+          "rays": 5,
+          "hits": 4,
+          "misses": 1,
+          "ties": 0
+        },
+        "parallel": {
+          "rays": 4,
+          "hits": 2,
+          "misses": 2,
+          "ties": 0
+        },
+        "winding": {
+          "rays": 1,
+          "hits": 1,
+          "misses": 0,
+          "ties": 0
+        },
+        "sliver": {
+          "rays": 1,
+          "hits": 1,
+          "misses": 0,
+          "ties": 0
+        },
+        "distant": {
+          "rays": 1,
+          "hits": 1,
+          "misses": 0,
+          "ties": 0
+        }
+      },
+      "recordsBytes": 704,
+      "raysBytes": 544,
+      "recordsSha256": "9a5c751c118afb47506d1a379b691fe55202d0cd9ce0d89bb33a0e8272960b6a",
+      "raysSha256": "199c2ed02e59ffb4203765968c7d9c7f79471e1eea93116d065b51076fc0d09b"
+    },
+    "model": {
+      "provenance": {
+        "type": "static-indexed-glb",
+        "asset": "orbiter.glb",
+        "sha256": "8b81b39049b4b0d52ea309b40d9414679caa135ef84817071fd21d5650c3c8dd",
+        "bytes": 2782648,
+        "meshes": [
+          {
+            "node": 0,
+            "name": "Beacon",
+            "material": 0,
+            "triangles": 696
+          },
+          {
+            "node": 1,
+            "name": "Brushed aluminium",
+            "material": 1,
+            "triangles": 8444
+          },
+          {
+            "node": 2,
+            "name": "Cold white",
+            "material": 2,
+            "triangles": 540
+          },
+          {
+            "node": 3,
+            "name": "Graphite coating",
+            "material": 3,
+            "triangles": 11980
+          },
+          {
+            "node": 4,
+            "name": "Ion blue",
+            "material": 4,
+            "triangles": 3252
+          },
+          {
+            "node": 5,
+            "name": "Porcelain enamel",
+            "material": 5,
+            "triangles": 4624
+          },
+          {
+            "node": 6,
+            "name": "Rescue orange",
+            "material": 6,
+            "triangles": 5184
+          },
+          {
+            "node": 7,
+            "name": "Rubber bellows",
+            "material": 7,
+            "triangles": 15100
+          },
+          {
+            "node": 8,
+            "name": "Sapphire optic",
+            "material": 8,
+            "triangles": 1632
+          },
+          {
+            "node": 9,
+            "name": "Titanium rotor",
+            "material": 9,
+            "triangles": 8292
+          }
+        ],
+        "lo": [
+          -1.7510000467300415,
+          0.4945000112056732,
+          -0.859000027179718
+        ],
+        "hi": [
+          1.7510000467300415,
+          2.594949960708618,
+          1.0449999570846558
+        ],
+        "directions": [
+          [
+            1,
+            0.45,
+            0.65
+          ],
+          [
+            -1,
+            0.24,
+            -0.56
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            -1
+          ],
+          [
+            0.6,
+            -0.87,
+            -0.25
+          ]
+        ],
+        "grid": 16,
+        "seed": 6072195
+      },
+      "source": 59744,
+      "triangles": 59232,
+      "skipped": 512,
+      "rays": 1280,
+      "intersections": 75816960,
+      "hits": 321,
+      "misses": 959,
+      "ties": 0,
+      "analytic": 0,
+      "queryMs": 966.05657,
+      "groups": {
+        "view-0": {
+          "rays": 256,
+          "hits": 63,
+          "misses": 193,
+          "ties": 0
+        },
+        "view-1": {
+          "rays": 256,
+          "hits": 57,
+          "misses": 199,
+          "ties": 0
+        },
+        "view-2": {
+          "rays": 256,
+          "hits": 65,
+          "misses": 191,
+          "ties": 0
+        },
+        "view-3": {
+          "rays": 256,
+          "hits": 69,
+          "misses": 187,
+          "ties": 0
+        },
+        "view-4": {
+          "rays": 256,
+          "hits": 67,
+          "misses": 189,
+          "ties": 0
+        }
+      },
+      "recordsBytes": 3823616,
+      "raysBytes": 40960,
+      "recordsSha256": "8f3dcb8be89a77e02ad1bf94dc98751d4f0d1c72f6b3270d98e6ef1540e1ea85",
+      "raysSha256": "66725c4a59f7cb22f73c8f6e0b22df23b2368754808e2130d93dc6be8e05c5c0"
+    }
+  },
+  "sdk": {
+    "file": "query.mjs",
+    "bytes": 147002,
+    "sha256": "ef59d0487fcbd34a57ade82fba461b899b859a807f1865dc98510419c236478e"
+  },
+  "timing": {
+    "batch": 8192,
+    "warmup": 5,
+    "samples": 24,
+    "runs": 3,
+    "batchInputBytes": 262144,
+    "batchOutputBytes": 393216,
+    "method": "Repeated ray prefix, serial awaited traceRays including transfer, traversal and host readback. No rendering, geometry build, instrumentation, comparison or explicit queue drain in samples.",
+    "setup": "Synchronous setTraceGeometry, excluding queue drain. Bytes refer to the packed BVH only.",
+    "units": "milliseconds",
+    "quantiles": "nearest rank",
+    "launchOrder": "alternate backend order each run"
+  },
+  "failures": [],
+  "trials": [
+    {
+      "run": 1,
+      "browser": "155.0.8059.40",
+      "backend": "webgpu",
+      "adapter": "WebGPU amd rdna-2",
+      "isolated": true,
+      "modules": [
+        "culling",
+        "geometry",
+        "ray_mesh",
+        "renderer",
+        "scene",
+        "triangle_trace",
+        "webgpu"
+      ],
+      "results": [
+        {
+          "name": "corridor",
+          "stats": {
+            "backend": "webgpu",
+            "nodes": 129,
+            "triangles": 228,
+            "source": 228,
+            "bytes": 18736
+          },
+          "setupMs": 0.8550000190734863,
+          "log": {
+            "wasm": {},
+            "dispatch": [
+              [
+                95,
+                1,
+                1
+              ]
+            ],
+            "submits": 1,
+            "readMaps": 1,
+            "copies": 1,
+            "pipelines": [
+              "Trace mesh"
+            ]
+          },
+          "ms": [
+            3.695000171661377,
+            3.630000114440918,
+            3.255000114440918,
+            3.429999828338623,
+            3.4650001525878906,
+            3.5850000381469727,
+            3.505000114440918,
+            3.4000000953674316,
+            3.3600001335144043,
+            3.684999942779541,
+            3.6100001335144043,
+            3.6499996185302734,
+            3.7350001335144043,
+            3.364999771118164,
+            3.695000171661377,
+            3.7249999046325684,
+            3.299999713897705,
+            3.7649998664855957,
+            3.5500001907348633,
+            3.5699996948242188,
+            3.7300000190734863,
+            3.2800002098083496,
+            3.575000286102295,
+            3.565000057220459
+          ],
+          "hitsSha256": "00d6c6f33def746969a1b9ae6269994b7c39a0a25073a079cd510ea507a04001",
+          "sampleMs": {
+            "n": 24,
+            "min": 3.2550001,
+            "mean": 3.546875,
+            "median": 3.5699997,
+            "p95": 3.7350001,
+            "max": 3.7649999
+          }
+        },
+        {
+          "name": "boundary",
+          "stats": {
+            "backend": "webgpu",
+            "nodes": 5,
+            "triangles": 9,
+            "source": 11,
+            "bytes": 752
+          },
+          "setupMs": 0.1100001335144043,
+          "log": {
+            "wasm": {},
+            "dispatch": [
+              [
+                1,
+                1,
+                1
+              ]
+            ],
+            "submits": 1,
+            "readMaps": 1,
+            "copies": 1,
+            "pipelines": [
+              "Trace mesh"
+            ]
+          },
+          "ms": [
+            3.315000057220459,
+            3.434999942779541,
+            3.6349997520446777,
+            3.5950002670288086,
+            3.5749998092651367,
+            3.6100001335144043,
+            3.565000057220459,
+            3.5850000381469727,
+            3.5350003242492676,
+            3.5149998664855957,
+            3.7849998474121094,
+            3.6349997520446777,
+            3.265000343322754,
+            3.549999713897705,
+            3.5450000762939453,
+            3.630000114440918,
+            3.5350003242492676,
+            3.609999656677246,
+            3.560000419616699,
+            3.4700002670288086,
+            3.4200000762939453,
+            3.429999828338623,
+            3.4000000953674316,
+            3.3550000190734863
+          ],
+          "hitsSha256": "eadf2e4dc87db3da64a9d37b354e16a9f7d3b974a5dd866613adf7016716cb1b",
+          "sampleMs": {
+            "n": 24,
+            "min": 3.2650003,
+            "mean": 3.523125,
+            "median": 3.5450001,
+            "p95": 3.6349998,
+            "max": 3.7849998
+          }
+        },
+        {
+          "name": "model",
+          "stats": {
+            "backend": "webgpu",
+            "nodes": 28205,
+            "triangles": 59232,
+            "source": 59744,
+            "bytes": 4693424
+          },
+          "setupMs": 88.08500003814697,
+          "log": {
+            "wasm": {},
+            "dispatch": [
+              [
+                20,
+                1,
+                1
+              ]
+            ],
+            "submits": 1,
+            "readMaps": 1,
+            "copies": 1,
+            "pipelines": [
+              "Trace mesh"
+            ]
+          },
+          "ms": [
+            3.3849997520446777,
+            3.3600001335144043,
+            3.6550002098083496,
+            3.5699996948242188,
+            3.5999999046325684,
+            3.570000171661377,
+            3.549999713897705,
+            3.5550003051757812,
+            3.5900001525878906,
+            3.570000171661377,
+            3.5749998092651367,
+            3.5399999618530273,
+            3.5149998664855957,
+            3.4600000381469727,
+            3.4549999237060547,
+            3.4149999618530273,
+            3.3199996948242188,
+            3.315000057220459,
+            3.6549997329711914,
+            3.580000400543213,
+            3.6299996376037598,
+            3.575000286102295,
+            3.554999828338623,
+            3.5199999809265137
+          ],
+          "hitsSha256": "6091b48ff0cc3f8392b1963bf2bf8d8d821b71197d65aece25db1bc453ea1ee8",
+          "sampleMs": {
+            "n": 24,
+            "min": 3.3150001,
+            "mean": 3.5214583,
+            "median": 3.5549998,
+            "p95": 3.6549997,
+            "max": 3.6550002
+          }
+        }
+      ],
+      "checked": [
+        "geometry length",
+        "coordinate",
+        "vertex NaN",
+        "infinite Z",
+        "owner",
+        "fractional face",
+        "material",
+        "base underflow",
+        "base overflow",
+        "emission underflow",
+        "emission overflow",
+        "too many rays",
+        "ray length",
+        "ray NaN",
+        "unbounded maxT",
+        "negative minT",
+        "empty interval",
+        "reversed interval",
+        "zero direction",
+        "tiny direction",
+        "null",
+        "degenerate"
+      ],
+      "errors": []
+    },
+    {
+      "run": 1,
+      "browser": "155.0.8059.40",
+      "backend": "webgl2",
+      "adapter": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+      "isolated": true,
+      "modules": [
+        "culling",
+        "geometry",
+        "ray_mesh",
+        "renderer",
+        "scene",
+        "triangle_trace",
+        "webgpu"
+      ],
+      "results": [
+        {
+          "name": "corridor",
+          "stats": {
+            "backend": "wasm",
+            "nodes": 129,
+            "triangles": 228,
+            "source": 228,
+            "bytes": 18736
+          },
+          "setupMs": 0.9000000953674316,
+          "log": {
+            "wasm": {
+              "transfer": 2,
+              "trace_mesh_batch": 1,
+              "trace_mesh_release": 1
+            },
+            "dispatch": [],
+            "submits": 0,
+            "readMaps": 0,
+            "copies": 0,
+            "pipelines": []
+          },
+          "ms": [
+            11.414999961853027,
+            11.239999771118164,
+            11.244999885559082,
+            11.235000133514404,
+            11.170000076293945,
+            11.595000267028809,
+            11.210000038146973,
+            11.174999713897705,
+            11.265000343322754,
+            11.244999885559082,
+            11.21999979019165,
+            11.175000190734863,
+            11.184999942779541,
+            11.15500020980835,
+            11.110000133514404,
+            11.204999923706055,
+            11.304999828338623,
+            11.244999885559082,
+            11.099999904632568,
+            11.21500015258789,
+            11.179999828338623,
+            11.125,
+            11.115000247955322,
+            11.110000133514404
+          ],
+          "hitsSha256": "810d214c56399cc931d923c802182865c424f02a0ed73181292534c02f63c52c",
+          "sampleMs": {
+            "n": 24,
+            "min": 11.1,
+            "mean": 11.218333,
+            "median": 11.205,
+            "p95": 11.415,
+            "max": 11.595
+          }
+        },
+        {
+          "name": "boundary",
+          "stats": {
+            "backend": "wasm",
+            "nodes": 5,
+            "triangles": 9,
+            "source": 11,
+            "bytes": 752
+          },
+          "setupMs": 0.04500007629394531,
+          "log": {
+            "wasm": {
+              "transfer": 2,
+              "trace_mesh_batch": 1,
+              "trace_mesh_release": 1
+            },
+            "dispatch": [],
+            "submits": 0,
+            "readMaps": 0,
+            "copies": 0,
+            "pipelines": []
+          },
+          "ms": [
+            3.7549996376037598,
+            3.7899999618530273,
+            3.7699999809265137,
+            3.7549996376037598,
+            3.75,
+            3.7400002479553223,
+            3.8449997901916504,
+            3.7850003242492676,
+            3.7049999237060547,
+            3.7249999046325684,
+            3.744999885559082,
+            3.7249999046325684,
+            3.7350001335144043,
+            3.7350001335144043,
+            3.760000228881836,
+            3.7750000953674316,
+            3.9449996948242188,
+            3.765000343322754,
+            3.7249999046325684,
+            3.7249999046325684,
+            3.7800002098083496,
+            3.7450003623962402,
+            3.8249998092651367,
+            3.875
+          ],
+          "hitsSha256": "debe4b6e3b80e5293d7270f4fb5c563a3b2d57014982b401b4b7f30c2b0019af",
+          "sampleMs": {
+            "n": 24,
+            "min": 3.7049999,
+            "mean": 3.77,
+            "median": 3.7549996,
+            "p95": 3.875,
+            "max": 3.9449997
+          }
+        },
+        {
+          "name": "model",
+          "stats": {
+            "backend": "wasm",
+            "nodes": 28205,
+            "triangles": 59232,
+            "source": 59744,
+            "bytes": 4693424
+          },
+          "setupMs": 86.45999956130981,
+          "log": {
+            "wasm": {
+              "transfer": 2,
+              "trace_mesh_batch": 1,
+              "trace_mesh_release": 1
+            },
+            "dispatch": [],
+            "submits": 0,
+            "readMaps": 0,
+            "copies": 0,
+            "pipelines": []
+          },
+          "ms": [
+            19.759999752044678,
+            19.929999828338623,
+            19.824999809265137,
+            19.605000019073486,
+            19.46500015258789,
+            19.510000228881836,
+            19.674999713897705,
+            20.09499979019165,
+            20.15000009536743,
+            20.644999980926514,
+            20.554999828338623,
+            20.789999961853027,
+            21.085000038146973,
+            20.59000015258789,
+            20.65499973297119,
+            20.829999923706055,
+            20.69000005722046,
+            20.835000038146973,
+            20.40499973297119,
+            19.945000171661377,
+            19.81500005722046,
+            20.039999961853027,
+            19.75,
+            19.59499979019165
+          ],
+          "hitsSha256": "7b0e240bafd567ac5a06f9c770136c95073fd30a0912f52781f2b1b4b55390f3",
+          "sampleMs": {
+            "n": 24,
+            "min": 19.465,
+            "mean": 20.176667,
+            "median": 20.04,
+            "p95": 20.835,
+            "max": 21.085
+          }
+        }
+      ],
+      "checked": [
+        "geometry length",
+        "coordinate",
+        "vertex NaN",
+        "infinite Z",
+        "owner",
+        "fractional face",
+        "material",
+        "base underflow",
+        "base overflow",
+        "emission underflow",
+        "emission overflow",
+        "too many rays",
+        "ray length",
+        "ray NaN",
+        "unbounded maxT",
+        "negative minT",
+        "empty interval",
+        "reversed interval",
+        "zero direction",
+        "tiny direction",
+        "null",
+        "degenerate"
+      ],
+      "errors": []
+    },
+    {
+      "run": 2,
+      "browser": "155.0.8059.40",
+      "backend": "webgl2",
+      "adapter": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+      "isolated": true,
+      "modules": [
+        "culling",
+        "geometry",
+        "ray_mesh",
+        "renderer",
+        "scene",
+        "triangle_trace",
+        "webgpu"
+      ],
+      "results": [
+        {
+          "name": "corridor",
+          "stats": {
+            "backend": "wasm",
+            "nodes": 129,
+            "triangles": 228,
+            "source": 228,
+            "bytes": 18736
+          },
+          "setupMs": 0.9050002098083496,
+          "log": {
+            "wasm": {
+              "transfer": 2,
+              "trace_mesh_batch": 1,
+              "trace_mesh_release": 1
+            },
+            "dispatch": [],
+            "submits": 0,
+            "readMaps": 0,
+            "copies": 0,
+            "pipelines": []
+          },
+          "ms": [
+            12.78499984741211,
+            11.794999599456787,
+            11.779999732971191,
+            11.804999828338623,
+            11.960000038146973,
+            11.46500015258789,
+            11.619999885559082,
+            11.809999942779541,
+            11.605000019073486,
+            11.429999828338623,
+            12.5,
+            12.12999963760376,
+            11.320000171661377,
+            11.315000057220459,
+            11.285000324249268,
+            11.269999980926514,
+            11.235000133514404,
+            11.180000305175781,
+            11.235000133514404,
+            11.175000190734863,
+            11.134999752044678,
+            11.079999923706055,
+            11.140000343322754,
+            11.140000343322754
+          ],
+          "hitsSha256": "810d214c56399cc931d923c802182865c424f02a0ed73181292534c02f63c52c",
+          "sampleMs": {
+            "n": 24,
+            "min": 11.08,
+            "mean": 11.549792,
+            "median": 11.32,
+            "p95": 12.5,
+            "max": 12.785
+          }
+        },
+        {
+          "name": "boundary",
+          "stats": {
+            "backend": "wasm",
+            "nodes": 5,
+            "triangles": 9,
+            "source": 11,
+            "bytes": 752
+          },
+          "setupMs": 0.04500007629394531,
+          "log": {
+            "wasm": {
+              "transfer": 2,
+              "trace_mesh_batch": 1,
+              "trace_mesh_release": 1
+            },
+            "dispatch": [],
+            "submits": 0,
+            "readMaps": 0,
+            "copies": 0,
+            "pipelines": []
+          },
+          "ms": [
+            3.809999942779541,
+            3.8299999237060547,
+            3.7799997329711914,
+            3.8600001335144043,
+            4.050000190734863,
+            3.8550000190734863,
+            3.8299999237060547,
+            3.815000057220459,
+            3.820000171661377,
+            3.890000343322754,
+            3.7649998664855957,
+            3.7649998664855957,
+            3.8000001907348633,
+            3.7899999618530273,
+            3.8249998092651367,
+            3.815000057220459,
+            3.7899999618530273,
+            3.7750000953674316,
+            3.825000286102295,
+            3.794999599456787,
+            4.005000114440918,
+            3.809999942779541,
+            3.820000171661377,
+            3.8249998092651367
+          ],
+          "hitsSha256": "debe4b6e3b80e5293d7270f4fb5c563a3b2d57014982b401b4b7f30c2b0019af",
+          "sampleMs": {
+            "n": 24,
+            "min": 3.7649999,
+            "mean": 3.8310417,
+            "median": 3.8150001,
+            "p95": 4.0050001,
+            "max": 4.0500002
+          }
+        },
+        {
+          "name": "model",
+          "stats": {
+            "backend": "wasm",
+            "nodes": 28205,
+            "triangles": 59232,
+            "source": 59744,
+            "bytes": 4693424
+          },
+          "setupMs": 87.80000019073486,
+          "log": {
+            "wasm": {
+              "transfer": 2,
+              "trace_mesh_batch": 1,
+              "trace_mesh_release": 1
+            },
+            "dispatch": [],
+            "submits": 0,
+            "readMaps": 0,
+            "copies": 0,
+            "pipelines": []
+          },
+          "ms": [
+            20.130000114440918,
+            20.454999923706055,
+            20.15999984741211,
+            20.25,
+            20.414999961853027,
+            20.52500009536743,
+            20.699999809265137,
+            21.295000076293945,
+            21.824999809265137,
+            21.960000038146973,
+            22.480000019073486,
+            22.429999828338623,
+            22.045000076293945,
+            22.010000228881836,
+            22.44000005722046,
+            21.990000247955322,
+            21.545000076293945,
+            21.579999923706055,
+            20.739999771118164,
+            21.12000036239624,
+            20.609999656677246,
+            20.630000114440918,
+            20.755000114440918,
+            20.90999984741211
+          ],
+          "hitsSha256": "7b0e240bafd567ac5a06f9c770136c95073fd30a0912f52781f2b1b4b55390f3",
+          "sampleMs": {
+            "n": 24,
+            "min": 20.13,
+            "mean": 21.208333,
+            "median": 20.91,
+            "p95": 22.44,
+            "max": 22.48
+          }
+        }
+      ],
+      "checked": [
+        "geometry length",
+        "coordinate",
+        "vertex NaN",
+        "infinite Z",
+        "owner",
+        "fractional face",
+        "material",
+        "base underflow",
+        "base overflow",
+        "emission underflow",
+        "emission overflow",
+        "too many rays",
+        "ray length",
+        "ray NaN",
+        "unbounded maxT",
+        "negative minT",
+        "empty interval",
+        "reversed interval",
+        "zero direction",
+        "tiny direction",
+        "null",
+        "degenerate"
+      ],
+      "errors": []
+    },
+    {
+      "run": 2,
+      "browser": "155.0.8059.40",
+      "backend": "webgpu",
+      "adapter": "WebGPU amd rdna-2",
+      "isolated": true,
+      "modules": [
+        "culling",
+        "geometry",
+        "ray_mesh",
+        "renderer",
+        "scene",
+        "triangle_trace",
+        "webgpu"
+      ],
+      "results": [
+        {
+          "name": "corridor",
+          "stats": {
+            "backend": "webgpu",
+            "nodes": 129,
+            "triangles": 228,
+            "source": 228,
+            "bytes": 18736
+          },
+          "setupMs": 0.9449996948242188,
+          "log": {
+            "wasm": {},
+            "dispatch": [
+              [
+                95,
+                1,
+                1
+              ]
+            ],
+            "submits": 1,
+            "readMaps": 1,
+            "copies": 1,
+            "pipelines": [
+              "Trace mesh"
+            ]
+          },
+          "ms": [
+            4.24500036239624,
+            3.690000057220459,
+            3.5850000381469727,
+            3.7800002098083496,
+            3.494999885559082,
+            3.9149999618530273,
+            3.6549997329711914,
+            3.5300002098083496,
+            3.565000057220459,
+            3.5300002098083496,
+            3.320000171661377,
+            3.7300000190734863,
+            3.8299999237060547,
+            3.770000457763672,
+            3.684999942779541,
+            3.690000057220459,
+            3.450000286102295,
+            3.7950000762939453,
+            3.5850000381469727,
+            3.260000228881836,
+            3.6299996376037598,
+            3.625,
+            3.5899996757507324,
+            3.4250001907348633
+          ],
+          "hitsSha256": "00d6c6f33def746969a1b9ae6269994b7c39a0a25073a079cd510ea507a04001",
+          "sampleMs": {
+            "n": 24,
+            "min": 3.2600002,
+            "mean": 3.6406251,
+            "median": 3.625,
+            "p95": 3.915,
+            "max": 4.2450004
+          }
+        },
+        {
+          "name": "boundary",
+          "stats": {
+            "backend": "webgpu",
+            "nodes": 5,
+            "triangles": 9,
+            "source": 11,
+            "bytes": 752
+          },
+          "setupMs": 0.16499996185302734,
+          "log": {
+            "wasm": {},
+            "dispatch": [
+              [
+                1,
+                1,
+                1
+              ]
+            ],
+            "submits": 1,
+            "readMaps": 1,
+            "copies": 1,
+            "pipelines": [
+              "Trace mesh"
+            ]
+          },
+          "ms": [
+            3.8399996757507324,
+            3.4049997329711914,
+            3.609999656677246,
+            3.5500001907348633,
+            3.684999942779541,
+            3.955000400543213,
+            3.809999942779541,
+            3.4549999237060547,
+            3.575000286102295,
+            3.5249996185302734,
+            3.5,
+            3.7100000381469727,
+            3.3849997520446777,
+            3.809999942779541,
+            3.5999999046325684,
+            3.8550000190734863,
+            3.434999942779541,
+            3.4099998474121094,
+            3.809999942779541,
+            3.4699997901916504,
+            3.7150001525878906,
+            3.625,
+            3.3249998092651367,
+            3.6750001907348633
+          ],
+          "hitsSha256": "eadf2e4dc87db3da64a9d37b354e16a9f7d3b974a5dd866613adf7016716cb1b",
+          "sampleMs": {
+            "n": 24,
+            "min": 3.3249998,
+            "mean": 3.6139583,
+            "median": 3.5999999,
+            "p95": 3.855,
+            "max": 3.9550004
+          }
+        },
+        {
+          "name": "model",
+          "stats": {
+            "backend": "webgpu",
+            "nodes": 28205,
+            "triangles": 59232,
+            "source": 59744,
+            "bytes": 4693424
+          },
+          "setupMs": 90.1749997138977,
+          "log": {
+            "wasm": {},
+            "dispatch": [
+              [
+                20,
+                1,
+                1
+              ]
+            ],
+            "submits": 1,
+            "readMaps": 1,
+            "copies": 1,
+            "pipelines": [
+              "Trace mesh"
+            ]
+          },
+          "ms": [
+            4.695000171661377,
+            3.4099998474121094,
+            3.6500000953674316,
+            3.554999828338623,
+            3.6449999809265137,
+            3.5950002670288086,
+            3.554999828338623,
+            3.565000057220459,
+            3.570000171661377,
+            3.625,
+            3.6349997520446777,
+            3.8450002670288086,
+            3.3999996185302734,
+            3.755000114440918,
+            3.4549999237060547,
+            4.715000152587891,
+            3.6649999618530273,
+            3.5900001525878906,
+            3.4699997901916504,
+            3.559999942779541,
+            3.505000114440918,
+            3.5199999809265137,
+            3.630000114440918,
+            3.739999771118164
+          ],
+          "hitsSha256": "6091b48ff0cc3f8392b1963bf2bf8d8d821b71197d65aece25db1bc453ea1ee8",
+          "sampleMs": {
+            "n": 24,
+            "min": 3.3999996,
+            "mean": 3.68125,
+            "median": 3.5900002,
+            "p95": 4.6950002,
+            "max": 4.7150002
+          }
+        }
+      ],
+      "checked": [
+        "geometry length",
+        "coordinate",
+        "vertex NaN",
+        "infinite Z",
+        "owner",
+        "fractional face",
+        "material",
+        "base underflow",
+        "base overflow",
+        "emission underflow",
+        "emission overflow",
+        "too many rays",
+        "ray length",
+        "ray NaN",
+        "unbounded maxT",
+        "negative minT",
+        "empty interval",
+        "reversed interval",
+        "zero direction",
+        "tiny direction",
+        "null",
+        "degenerate"
+      ],
+      "errors": []
+    },
+    {
+      "run": 3,
+      "browser": "155.0.8059.40",
+      "backend": "webgpu",
+      "adapter": "WebGPU amd rdna-2",
+      "isolated": true,
+      "modules": [
+        "culling",
+        "geometry",
+        "ray_mesh",
+        "renderer",
+        "scene",
+        "triangle_trace",
+        "webgpu"
+      ],
+      "results": [
+        {
+          "name": "corridor",
+          "stats": {
+            "backend": "webgpu",
+            "nodes": 129,
+            "triangles": 228,
+            "source": 228,
+            "bytes": 18736
+          },
+          "setupMs": 1.0349998474121094,
+          "log": {
+            "wasm": {},
+            "dispatch": [
+              [
+                95,
+                1,
+                1
+              ]
+            ],
+            "submits": 1,
+            "readMaps": 1,
+            "copies": 1,
+            "pipelines": [
+              "Trace mesh"
+            ]
+          },
+          "ms": [
+            3.6700000762939453,
+            4.149999618530273,
+            4.070000171661377,
+            3.6349997520446777,
+            3.739999771118164,
+            3.804999828338623,
+            3.6050000190734863,
+            3.5199999809265137,
+            3.4150004386901855,
+            3.7249999046325684,
+            3.989999771118164,
+            4.114999771118164,
+            3.684999942779541,
+            3.7350001335144043,
+            3.505000114440918,
+            3.4449996948242188,
+            4.130000114440918,
+            3.7099995613098145,
+            3.765000343322754,
+            3.75,
+            3.8249998092651367,
+            3.7649998664855957,
+            3.5,
+            3.6750001907348633
+          ],
+          "hitsSha256": "00d6c6f33def746969a1b9ae6269994b7c39a0a25073a079cd510ea507a04001",
+          "sampleMs": {
+            "n": 24,
+            "min": 3.4150004,
+            "mean": 3.7470833,
+            "median": 3.7249999,
+            "p95": 4.1300001,
+            "max": 4.1499996
+          }
+        },
+        {
+          "name": "boundary",
+          "stats": {
+            "backend": "webgpu",
+            "nodes": 5,
+            "triangles": 9,
+            "source": 11,
+            "bytes": 752
+          },
+          "setupMs": 0.125,
+          "log": {
+            "wasm": {},
+            "dispatch": [
+              [
+                1,
+                1,
+                1
+              ]
+            ],
+            "submits": 1,
+            "readMaps": 1,
+            "copies": 1,
+            "pipelines": [
+              "Trace mesh"
+            ]
+          },
+          "ms": [
+            3.6700000762939453,
+            3.565000057220459,
+            3.4549999237060547,
+            3.5199999809265137,
+            4,
+            3.9000000953674316,
+            3.7799997329711914,
+            3.690000057220459,
+            3.4800000190734863,
+            3.619999885559082,
+            3.565000057220459,
+            3.4600000381469727,
+            3.510000228881836,
+            5.289999961853027,
+            3.4699997901916504,
+            3.4800000190734863,
+            3.7300000190734863,
+            3.4250001907348633,
+            3.6000003814697266,
+            3.7350001335144043,
+            3.9600000381469727,
+            3.440000057220459,
+            3.4650001525878906,
+            3.3400001525878906
+          ],
+          "hitsSha256": "eadf2e4dc87db3da64a9d37b354e16a9f7d3b974a5dd866613adf7016716cb1b",
+          "sampleMs": {
+            "n": 24,
+            "min": 3.3400002,
+            "mean": 3.6729167,
+            "median": 3.5650001,
+            "p95": 4,
+            "max": 5.29
+          }
+        },
+        {
+          "name": "model",
+          "stats": {
+            "backend": "webgpu",
+            "nodes": 28205,
+            "triangles": 59232,
+            "source": 59744,
+            "bytes": 4693424
+          },
+          "setupMs": 90.75999975204468,
+          "log": {
+            "wasm": {},
+            "dispatch": [
+              [
+                20,
+                1,
+                1
+              ]
+            ],
+            "submits": 1,
+            "readMaps": 1,
+            "copies": 1,
+            "pipelines": [
+              "Trace mesh"
+            ]
+          },
+          "ms": [
+            3.9099998474121094,
+            5.815000057220459,
+            3.6449999809265137,
+            3.6750001907348633,
+            3.6700000762939453,
+            9.050000190734863,
+            3.8449997901916504,
+            8.119999885559082,
+            3.6750001907348633,
+            3.6649999618530273,
+            3.6399998664855957,
+            5.744999885559082,
+            3.489999771118164,
+            3.4300003051757812,
+            4.369999885559082,
+            4.684999942779541,
+            3.559999942779541,
+            3.5699996948242188,
+            3.6150002479553223,
+            5.909999847412109,
+            3.6599998474121094,
+            3.559999942779541,
+            3.6649999618530273,
+            4.699999809265137
+          ],
+          "hitsSha256": "6091b48ff0cc3f8392b1963bf2bf8d8d821b71197d65aece25db1bc453ea1ee8",
+          "sampleMs": {
+            "n": 24,
+            "min": 3.4300003,
+            "mean": 4.4445833,
+            "median": 3.6700001,
+            "p95": 8.1199999,
+            "max": 9.0500002
+          }
+        }
+      ],
+      "checked": [
+        "geometry length",
+        "coordinate",
+        "vertex NaN",
+        "infinite Z",
+        "owner",
+        "fractional face",
+        "material",
+        "base underflow",
+        "base overflow",
+        "emission underflow",
+        "emission overflow",
+        "too many rays",
+        "ray length",
+        "ray NaN",
+        "unbounded maxT",
+        "negative minT",
+        "empty interval",
+        "reversed interval",
+        "zero direction",
+        "tiny direction",
+        "null",
+        "degenerate"
+      ],
+      "errors": []
+    },
+    {
+      "run": 3,
+      "browser": "155.0.8059.40",
+      "backend": "webgl2",
+      "adapter": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+      "isolated": true,
+      "modules": [
+        "culling",
+        "geometry",
+        "ray_mesh",
+        "renderer",
+        "scene",
+        "triangle_trace",
+        "webgpu"
+      ],
+      "results": [
+        {
+          "name": "corridor",
+          "stats": {
+            "backend": "wasm",
+            "nodes": 129,
+            "triangles": 228,
+            "source": 228,
+            "bytes": 18736
+          },
+          "setupMs": 1.3700003623962402,
+          "log": {
+            "wasm": {
+              "transfer": 2,
+              "trace_mesh_batch": 1,
+              "trace_mesh_release": 1
+            },
+            "dispatch": [],
+            "submits": 0,
+            "readMaps": 0,
+            "copies": 0,
+            "pipelines": []
+          },
+          "ms": [
+            12.674999713897705,
+            13.149999618530273,
+            13.960000038146973,
+            12.139999866485596,
+            11.289999961853027,
+            11.535000324249268,
+            11.829999923706055,
+            11.699999809265137,
+            12.510000228881836,
+            12.934999942779541,
+            12.119999885559082,
+            11.599999904632568,
+            12.15500020980835,
+            11.795000076293945,
+            11.849999904632568,
+            11.934999942779541,
+            11.829999923706055,
+            12.744999885559082,
+            11.980000019073486,
+            12.040000438690186,
+            11.450000286102295,
+            11.565000057220459,
+            11.559999942779541,
+            11.730000019073486
+          ],
+          "hitsSha256": "810d214c56399cc931d923c802182865c424f02a0ed73181292534c02f63c52c",
+          "sampleMs": {
+            "n": 24,
+            "min": 11.29,
+            "mean": 12.086667,
+            "median": 11.85,
+            "p95": 13.15,
+            "max": 13.96
+          }
+        },
+        {
+          "name": "boundary",
+          "stats": {
+            "backend": "wasm",
+            "nodes": 5,
+            "triangles": 9,
+            "source": 11,
+            "bytes": 752
+          },
+          "setupMs": 0.039999961853027344,
+          "log": {
+            "wasm": {
+              "transfer": 2,
+              "trace_mesh_batch": 1,
+              "trace_mesh_release": 1
+            },
+            "dispatch": [],
+            "submits": 0,
+            "readMaps": 0,
+            "copies": 0,
+            "pipelines": []
+          },
+          "ms": [
+            3.9649996757507324,
+            3.864999771118164,
+            3.8550000190734863,
+            4.559999942779541,
+            3.8899998664855957,
+            3.7849998474121094,
+            4.230000019073486,
+            5.539999961853027,
+            4.019999980926514,
+            4.46999979019165,
+            4.039999961853027,
+            4.105000019073486,
+            4.045000076293945,
+            4.164999961853027,
+            4.329999923706055,
+            6.690000057220459,
+            7.175000190734863,
+            7.045000076293945,
+            6.974999904632568,
+            6.9150004386901855,
+            7.194999694824219,
+            7.329999923706055,
+            7.375,
+            7.539999961853027
+          ],
+          "hitsSha256": "debe4b6e3b80e5293d7270f4fb5c563a3b2d57014982b401b4b7f30c2b0019af",
+          "sampleMs": {
+            "n": 24,
+            "min": 3.7849998,
+            "mean": 5.2960416,
+            "median": 4.3299999,
+            "p95": 7.375,
+            "max": 7.54
+          }
+        },
+        {
+          "name": "model",
+          "stats": {
+            "backend": "wasm",
+            "nodes": 28205,
+            "triangles": 59232,
+            "source": 59744,
+            "bytes": 4693424
+          },
+          "setupMs": 100.25499963760376,
+          "log": {
+            "wasm": {
+              "transfer": 2,
+              "trace_mesh_batch": 1,
+              "trace_mesh_release": 1
+            },
+            "dispatch": [],
+            "submits": 0,
+            "readMaps": 0,
+            "copies": 0,
+            "pipelines": []
+          },
+          "ms": [
+            22.670000076293945,
+            23.460000038146973,
+            22.705000400543213,
+            22.545000076293945,
+            23.119999885559082,
+            22.614999771118164,
+            23.035000324249268,
+            22.410000324249268,
+            23.414999961853027,
+            22.71999979019165,
+            24.90000009536743,
+            22.789999961853027,
+            22.56500005722046,
+            22.615000247955322,
+            22.420000076293945,
+            22.97499990463257,
+            22.90999984741211,
+            24.420000076293945,
+            24.480000019073486,
+            25.0649995803833,
+            21.800000190734863,
+            21.699999809265137,
+            23.989999771118164,
+            22.19000005722046
+          ],
+          "hitsSha256": "7b0e240bafd567ac5a06f9c770136c95073fd30a0912f52781f2b1b4b55390f3",
+          "sampleMs": {
+            "n": 24,
+            "min": 21.7,
+            "mean": 23.063125,
+            "median": 22.72,
+            "p95": 24.9,
+            "max": 25.065
+          }
+        }
+      ],
+      "checked": [
+        "geometry length",
+        "coordinate",
+        "vertex NaN",
+        "infinite Z",
+        "owner",
+        "fractional face",
+        "material",
+        "base underflow",
+        "base overflow",
+        "emission underflow",
+        "emission overflow",
+        "too many rays",
+        "ray length",
+        "ray NaN",
+        "unbounded maxT",
+        "negative minT",
+        "empty interval",
+        "reversed interval",
+        "zero direction",
+        "tiny direction",
+        "null",
+        "degenerate"
+      ],
+      "errors": []
+    }
+  ],
+  "summary": {
+    "webgpu-corridor": {
+      "launches": 3,
+      "setupMs": {
+        "n": 3,
+        "min": 0.85500002,
+        "mean": 0.94499985,
+        "median": 0.94499969,
+        "p95": 1.0349998,
+        "max": 1.0349998
+      },
+      "sampleMs": {
+        "n": 72,
+        "min": 3.2550001,
+        "mean": 3.6448611,
+        "median": 3.6349998,
+        "p95": 4.1149998,
+        "max": 4.2450004
+      },
+      "launchMedianMs": {
+        "n": 3,
+        "min": 3.5699997,
+        "mean": 3.6399999,
+        "median": 3.625,
+        "p95": 3.7249999,
+        "max": 3.7249999
+      }
+    },
+    "webgpu-boundary": {
+      "launches": 3,
+      "setupMs": {
+        "n": 3,
+        "min": 0.11000013,
+        "mean": 0.13333337,
+        "median": 0.125,
+        "p95": 0.16499996,
+        "max": 0.16499996
+      },
+      "sampleMs": {
+        "n": 72,
+        "min": 3.2650003,
+        "mean": 3.6033333,
+        "median": 3.5650001,
+        "p95": 3.9550004,
+        "max": 5.29
+      },
+      "launchMedianMs": {
+        "n": 3,
+        "min": 3.5450001,
+        "mean": 3.57,
+        "median": 3.5650001,
+        "p95": 3.5999999,
+        "max": 3.5999999
+      }
+    },
+    "webgpu-model": {
+      "launches": 3,
+      "setupMs": {
+        "n": 3,
+        "min": 88.085,
+        "mean": 89.673333,
+        "median": 90.175,
+        "p95": 90.76,
+        "max": 90.76
+      },
+      "sampleMs": {
+        "n": 72,
+        "min": 3.3150001,
+        "mean": 3.8824305,
+        "median": 3.5900002,
+        "p95": 5.8150001,
+        "max": 9.0500002
+      },
+      "launchMedianMs": {
+        "n": 3,
+        "min": 3.5549998,
+        "mean": 3.605,
+        "median": 3.5900002,
+        "p95": 3.6700001,
+        "max": 3.6700001
+      }
+    },
+    "webgl2-corridor": {
+      "launches": 3,
+      "setupMs": {
+        "n": 3,
+        "min": 0.9000001,
+        "mean": 1.0583336,
+        "median": 0.90500021,
+        "p95": 1.3700004,
+        "max": 1.3700004
+      },
+      "sampleMs": {
+        "n": 72,
+        "min": 11.08,
+        "mean": 11.618264,
+        "median": 11.415,
+        "p95": 12.785,
+        "max": 13.96
+      },
+      "launchMedianMs": {
+        "n": 3,
+        "min": 11.205,
+        "mean": 11.458333,
+        "median": 11.32,
+        "p95": 11.85,
+        "max": 11.85
+      }
+    },
+    "webgl2-boundary": {
+      "launches": 3,
+      "setupMs": {
+        "n": 3,
+        "min": 0.039999962,
+        "mean": 0.043333371,
+        "median": 0.045000076,
+        "p95": 0.045000076,
+        "max": 0.045000076
+      },
+      "sampleMs": {
+        "n": 72,
+        "min": 3.7049999,
+        "mean": 4.2990278,
+        "median": 3.8249998,
+        "p95": 7.1949997,
+        "max": 7.54
+      },
+      "launchMedianMs": {
+        "n": 3,
+        "min": 3.7549996,
+        "mean": 3.9666665,
+        "median": 3.8150001,
+        "p95": 4.3299999,
+        "max": 4.3299999
+      }
+    },
+    "webgl2-model": {
+      "launches": 3,
+      "setupMs": {
+        "n": 3,
+        "min": 86.46,
+        "mean": 91.505,
+        "median": 87.8,
+        "p95": 100.255,
+        "max": 100.255
+      },
+      "sampleMs": {
+        "n": 72,
+        "min": 19.465,
+        "mean": 21.482708,
+        "median": 21.085,
+        "p95": 24.42,
+        "max": 25.065
+      },
+      "launchMedianMs": {
+        "n": 3,
+        "min": 20.04,
+        "mean": 21.223333,
+        "median": 20.91,
+        "p95": 22.72,
+        "max": 22.72
+      }
+    }
+  },
+  "comparisons": {
+    "webgpu-corridor": {
+      "rays": 6042,
+      "observedHits": 5757,
+      "uniqueFaces": 54,
+      "failedRays": 0,
+      "errors": {
+        "missed": 0,
+        "falseHits": 0,
+        "nonfinite": 0,
+        "invalidIndex": 0,
+        "wrongFace": 0,
+        "wrongMetadata": 0,
+        "outOfInterval": 0,
+        "distance": 0,
+        "normal": 0,
+        "barycentric": 0,
+        "traversal": 0
+      },
+      "byGroup": {
+        "doorway": {
+          "rays": 1052,
+          "hits": 1052,
+          "failed": 0
+        },
+        "wall": {
+          "rays": 3943,
+          "hits": 3943,
+          "failed": 0
+        },
+        "rail": {
+          "rays": 145,
+          "hits": 145,
+          "failed": 0
+        },
+        "gap": {
+          "rays": 145,
+          "hits": 145,
+          "failed": 0
+        },
+        "overlap": {
+          "rays": 252,
+          "hits": 252,
+          "failed": 0
+        },
+        "offscreen": {
+          "rays": 253,
+          "hits": 220,
+          "failed": 0
+        },
+        "miss": {
+          "rays": 252,
+          "hits": 0,
+          "failed": 0
+        }
+      },
+      "absoluteT": {
+        "n": 5757,
+        "min": 0,
+        "mean": 2.5420408e-7,
+        "median": 2.0765098e-7,
+        "p95": 6.53061e-7,
+        "max": 0.0000017469106
+      },
+      "absoluteMetres": {
+        "n": 5757,
+        "min": 0,
+        "mean": 2.5428691e-7,
+        "median": 2.0765098e-7,
+        "p95": 6.5431629e-7,
+        "max": 0.0000017469106
+      },
+      "absoluteMetresByDistance": {
+        "[3,10)": {
+          "n": 5360,
+          "min": 0,
+          "mean": 2.7168671e-7,
+          "median": 2.2746446e-7,
+          "p95": 6.6269645e-7,
+          "max": 0.0000017469106
+        },
+        "[0,1)": {
+          "n": 252,
+          "min": 0,
+          "mean": 2.672748e-8,
+          "median": 0,
+          "p95": 5.9604645e-8,
+          "max": 1.1920929e-7
+        },
+        "[10,+inf)": {
+          "n": 1,
+          "min": 9.5367432e-7,
+          "mean": 9.5367432e-7,
+          "median": 9.5367432e-7,
+          "p95": 9.5367432e-7,
+          "max": 9.5367432e-7
+        },
+        "[1,3)": {
+          "n": 144,
+          "min": 0,
+          "mean": 0,
+          "median": 0,
+          "p95": 0,
+          "max": 0
+        }
+      },
+      "normalDegrees": {
+        "n": 5757,
+        "min": 0,
+        "mean": 0,
+        "median": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "maxCoefficientError": {
+        "n": 5757,
+        "min": 0,
+        "mean": 5.2601355e-8,
+        "median": 3.2289224e-8,
+        "p95": 9.2392722e-8,
+        "max": 0.0000058319497
+      },
+      "reconstructedMetres": {
+        "n": 5757,
+        "min": 0,
+        "mean": 2.2782273e-7,
+        "median": 1.6260031e-7,
+        "p95": 6.6825935e-7,
+        "max": 0.0000018633648
+      },
+      "visits": {
+        "n": 6042,
+        "min": 9,
+        "mean": 24.14002,
+        "median": 23,
+        "p95": 37,
+        "max": 43
+      },
+      "triangleTests": {
+        "n": 6042,
+        "min": 0,
+        "mean": 11.541708,
+        "median": 12,
+        "p95": 28,
+        "max": 42
+      },
+      "tested": 69735,
+      "brute": 1377576,
+      "testedFraction": 0.050621527,
+      "worst": {
+        "errorMetres": 0.0000017469105878839034,
+        "i": 3019,
+        "group": "doorway",
+        "label": null,
+        "ray": [
+          0,
+          1.600000023841858,
+          0,
+          0.0010000000474974513,
+          -0.2646740674972534,
+          0.12957856059074402,
+          -0.9555925130844116,
+          25
+        ],
+        "expected": [
+          {
+            "t": 9.418240386742116,
+            "b": 0.3615131115652255,
+            "c": 0.27522056451036014,
+            "face": 39,
+            "owner": 4,
+            "material": 0,
+            "normal": [
+              0,
+              0,
+              1
+            ]
+          }
+        ],
+        "actual": [
+          9.418238639831543,
+          0.3615131080150604,
+          0.27522051334381104,
+          11,
+          0,
+          0,
+          1,
+          4,
+          39,
+          0,
+          23,
+          6
+        ]
+      },
+      "diagnostics": []
+    },
+    "webgpu-boundary": {
+      "rays": 17,
+      "observedHits": 14,
+      "uniqueFaces": 7,
+      "failedRays": 0,
+      "errors": {
+        "missed": 0,
+        "falseHits": 0,
+        "nonfinite": 0,
+        "invalidIndex": 0,
+        "wrongFace": 0,
+        "wrongMetadata": 0,
+        "outOfInterval": 0,
+        "distance": 0,
+        "normal": 0,
+        "barycentric": 0,
+        "traversal": 0
+      },
+      "byGroup": {
+        "edge": {
+          "rays": 3,
+          "hits": 3,
+          "failed": 0
+        },
+        "overlap": {
+          "rays": 2,
+          "hits": 2,
+          "failed": 0
+        },
+        "clip": {
+          "rays": 5,
+          "hits": 4,
+          "failed": 0
+        },
+        "parallel": {
+          "rays": 4,
+          "hits": 2,
+          "failed": 0
+        },
+        "winding": {
+          "rays": 1,
+          "hits": 1,
+          "failed": 0
+        },
+        "sliver": {
+          "rays": 1,
+          "hits": 1,
+          "failed": 0
+        },
+        "distant": {
+          "rays": 1,
+          "hits": 1,
+          "failed": 0
+        }
+      },
+      "absoluteT": {
+        "n": 14,
+        "min": 0,
+        "mean": 0,
+        "median": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "absoluteMetres": {
+        "n": 14,
+        "min": 0,
+        "mean": 0,
+        "median": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "absoluteMetresByDistance": {
+        "[3,10)": {
+          "n": 8,
+          "min": 0,
+          "mean": 0,
+          "median": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "[1,3)": {
+          "n": 2,
+          "min": 0,
+          "mean": 0,
+          "median": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "[0,1)": {
+          "n": 3,
+          "min": 0,
+          "mean": 0,
+          "median": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "[10,+inf)": {
+          "n": 1,
+          "min": 0,
+          "mean": 0,
+          "median": 0,
+          "p95": 0,
+          "max": 0
+        }
+      },
+      "normalDegrees": {
+        "n": 14,
+        "min": 0,
+        "mean": 0,
+        "median": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "maxCoefficientError": {
+        "n": 14,
+        "min": 0,
+        "mean": 0,
+        "median": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "reconstructedMetres": {
+        "n": 14,
+        "min": 0,
+        "mean": 0,
+        "median": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "visits": {
+        "n": 17,
+        "min": 1,
+        "mean": 4.6470588,
+        "median": 5,
+        "p95": 5,
+        "max": 5
+      },
+      "triangleTests": {
+        "n": 17,
+        "min": 0,
+        "mean": 5.1176471,
+        "median": 6,
+        "p95": 6,
+        "max": 6
+      },
+      "tested": 87,
+      "brute": 153,
+      "testedFraction": 0.56862745,
+      "worst": {
+        "errorMetres": 0,
+        "i": 0,
+        "group": "edge",
+        "label": "shared diagonal",
+        "ray": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          -1,
+          12
+        ],
+        "expected": [
+          {
+            "t": 4,
+            "b": 0,
+            "c": 0.5,
+            "face": 0,
+            "owner": 10,
+            "material": 7,
+            "normal": [
+              0,
+              0,
+              1
+            ]
+          },
+          {
+            "t": 4,
+            "b": 0.5,
+            "c": 0,
+            "face": 1,
+            "owner": 11,
+            "material": 8,
+            "normal": [
+              0,
+              0,
+              1
+            ]
+          }
+        ],
+        "actual": [
+          4,
+          0.5,
+          0,
+          1,
+          0,
+          0,
+          1,
+          11,
+          1,
+          8,
+          5,
+          6
+        ]
+      },
+      "diagnostics": []
+    },
+    "webgpu-model": {
+      "rays": 1280,
+      "observedHits": 321,
+      "uniqueFaces": 314,
+      "failedRays": 0,
+      "errors": {
+        "missed": 0,
+        "falseHits": 0,
+        "nonfinite": 0,
+        "invalidIndex": 0,
+        "wrongFace": 0,
+        "wrongMetadata": 0,
+        "outOfInterval": 0,
+        "distance": 0,
+        "normal": 0,
+        "barycentric": 0,
+        "traversal": 0
+      },
+      "byGroup": {
+        "view-0": {
+          "rays": 256,
+          "hits": 63,
+          "failed": 0
+        },
+        "view-1": {
+          "rays": 256,
+          "hits": 57,
+          "failed": 0
+        },
+        "view-2": {
+          "rays": 256,
+          "hits": 65,
+          "failed": 0
+        },
+        "view-3": {
+          "rays": 256,
+          "hits": 69,
+          "failed": 0
+        },
+        "view-4": {
+          "rays": 256,
+          "hits": 67,
+          "failed": 0
+        }
+      },
+      "absoluteT": {
+        "n": 321,
+        "min": 8.6596508e-11,
+        "mean": 2.1617436e-7,
+        "median": 1.5735389e-7,
+        "p95": 5.4345539e-7,
+        "max": 0.000003846846
+      },
+      "absoluteMetres": {
+        "n": 321,
+        "min": 8.6596505e-11,
+        "mean": 2.1617436e-7,
+        "median": 1.5735388e-7,
+        "p95": 5.4345539e-7,
+        "max": 0.0000038468459
+      },
+      "absoluteMetresByDistance": {
+        "[3,10)": {
+          "n": 318,
+          "min": 8.6596505e-11,
+          "mean": 2.1611571e-7,
+          "median": 1.5401224e-7,
+          "p95": 5.5134296e-7,
+          "max": 0.0000038468459
+        },
+        "[1,3)": {
+          "n": 3,
+          "min": 1.7678679e-7,
+          "mean": 2.2239093e-7,
+          "median": 2.0534604e-7,
+          "p95": 2.8503995e-7,
+          "max": 2.8503995e-7
+        }
+      },
+      "normalDegrees": {
+        "n": 321,
+        "min": 0,
+        "mean": 9.0533089e-7,
+        "median": 8.5377365e-7,
+        "p95": 0.0000025613209,
+        "max": 0.0000055330856
+      },
+      "maxCoefficientError": {
+        "n": 321,
+        "min": 2.2739008e-9,
+        "mean": 0.0000017869061,
+        "median": 2.9562174e-7,
+        "p95": 0.0000051921673,
+        "max": 0.00019919152
+      },
+      "reconstructedMetres": {
+        "n": 321,
+        "min": 7.277305e-11,
+        "mean": 7.3711654e-8,
+        "median": 3.9981172e-8,
+        "p95": 1.998765e-7,
+        "max": 0.0000038697868
+      },
+      "visits": {
+        "n": 1280,
+        "min": 1,
+        "mean": 42.190625,
+        "median": 5,
+        "p95": 201,
+        "max": 693
+      },
+      "triangleTests": {
+        "n": 1280,
+        "min": 0,
+        "mean": 16.888281,
+        "median": 0,
+        "p95": 96,
+        "max": 439
+      },
+      "tested": 21617,
+      "brute": 75816960,
+      "testedFraction": 0.0002851209,
+      "worst": {
+        "errorMetres": 0.000003846845855316288,
+        "i": 1067,
+        "group": "view-4",
+        "label": null,
+        "ray": [
+          1.1918981075286865,
+          -2.8539631366729736,
+          -1.3116971254348755,
+          0,
+          -0.5524852275848389,
+          0.8011035919189453,
+          0.23020218312740326,
+          9.011350631713867
+        ],
+        "expected": [
+          {
+            "t": 4.990507158003203,
+            "b": 0.7722280693554462,
+            "c": 0.016064966590427828,
+            "face": 17908,
+            "owner": 4,
+            "material": 3,
+            "normal": [
+              -0.45196774509128096,
+              -0.5443993981991638,
+              0.7066501628369523
+            ]
+          }
+        ],
+        "actual": [
+          4.990503311157227,
+          0.7724272608757019,
+          0.015947038307785988,
+          178,
+          -0.4519677758216858,
+          -0.5443994402885437,
+          0.7066500782966614,
+          4,
+          17908,
+          3,
+          89,
+          47
+        ]
+      },
+      "diagnostics": []
+    },
+    "webgl2-corridor": {
+      "rays": 6042,
+      "observedHits": 5757,
+      "uniqueFaces": 54,
+      "failedRays": 0,
+      "errors": {
+        "missed": 0,
+        "falseHits": 0,
+        "nonfinite": 0,
+        "invalidIndex": 0,
+        "wrongFace": 0,
+        "wrongMetadata": 0,
+        "outOfInterval": 0,
+        "distance": 0,
+        "normal": 0,
+        "barycentric": 0,
+        "traversal": 0
+      },
+      "byGroup": {
+        "doorway": {
+          "rays": 1052,
+          "hits": 1052,
+          "failed": 0
+        },
+        "wall": {
+          "rays": 3943,
+          "hits": 3943,
+          "failed": 0
+        },
+        "rail": {
+          "rays": 145,
+          "hits": 145,
+          "failed": 0
+        },
+        "gap": {
+          "rays": 145,
+          "hits": 145,
+          "failed": 0
+        },
+        "overlap": {
+          "rays": 252,
+          "hits": 252,
+          "failed": 0
+        },
+        "offscreen": {
+          "rays": 253,
+          "hits": 220,
+          "failed": 0
+        },
+        "miss": {
+          "rays": 252,
+          "hits": 0,
+          "failed": 0
+        }
+      },
+      "absoluteT": {
+        "n": 5757,
+        "min": 0,
+        "mean": 8.0567996e-8,
+        "median": 6.4980778e-8,
+        "p95": 2.2742594e-7,
+        "max": 4.7464817e-7
+      },
+      "absoluteMetres": {
+        "n": 5757,
+        "min": 0,
+        "mean": 8.0567996e-8,
+        "median": 6.4980777e-8,
+        "p95": 2.2742593e-7,
+        "max": 4.7464816e-7
+      },
+      "absoluteMetresByDistance": {
+        "[3,10)": {
+          "n": 5360,
+          "min": 0,
+          "mean": 8.6535439e-8,
+          "median": 7.0297706e-8,
+          "p95": 2.2981263e-7,
+          "max": 4.7464816e-7
+        },
+        "[0,1)": {
+          "n": 252,
+          "min": 0,
+          "mean": 0,
+          "median": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "[10,+inf)": {
+          "n": 1,
+          "min": 0,
+          "mean": 0,
+          "median": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "[1,3)": {
+          "n": 144,
+          "min": 0,
+          "mean": 0,
+          "median": 0,
+          "p95": 0,
+          "max": 0
+        }
+      },
+      "normalDegrees": {
+        "n": 5757,
+        "min": 0,
+        "mean": 0,
+        "median": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "maxCoefficientError": {
+        "n": 5757,
+        "min": 0,
+        "mean": 1.0591452e-8,
+        "median": 9.345624e-9,
+        "p95": 2.587565e-8,
+        "max": 2.9801685e-8
+      },
+      "reconstructedMetres": {
+        "n": 5757,
+        "min": 0,
+        "mean": 7.3804821e-8,
+        "median": 4.577821e-8,
+        "p95": 2.5366429e-7,
+        "max": 7.2813868e-7
+      },
+      "visits": {
+        "n": 6042,
+        "min": 9,
+        "mean": 24.14002,
+        "median": 23,
+        "p95": 37,
+        "max": 43
+      },
+      "triangleTests": {
+        "n": 6042,
+        "min": 0,
+        "mean": 11.541708,
+        "median": 12,
+        "p95": 28,
+        "max": 42
+      },
+      "tested": 69735,
+      "brute": 1377576,
+      "testedFraction": 0.050621527,
+      "worst": {
+        "errorMetres": 4.7464816478322446e-7,
+        "i": 2940,
+        "group": "doorway",
+        "label": null,
+        "ray": [
+          0,
+          1.600000023841858,
+          0,
+          0.0010000000474974513,
+          0.07602427899837494,
+          0.10331382602453232,
+          -0.9917391538619995,
+          25
+        ],
+        "expected": [
+          {
+            "t": 9.07496690531223,
+            "b": 0.538328767550582,
+            "c": 0.051266161762030374,
+            "face": 39,
+            "owner": 4,
+            "material": 0,
+            "normal": [
+              0,
+              0,
+              1
+            ]
+          }
+        ],
+        "actual": [
+          9.074966430664062,
+          0.5383287668228149,
+          0.05126616358757019,
+          11,
+          0,
+          0,
+          1,
+          4,
+          39,
+          0,
+          23,
+          6
+        ]
+      },
+      "diagnostics": []
+    },
+    "webgl2-boundary": {
+      "rays": 17,
+      "observedHits": 14,
+      "uniqueFaces": 7,
+      "failedRays": 0,
+      "errors": {
+        "missed": 0,
+        "falseHits": 0,
+        "nonfinite": 0,
+        "invalidIndex": 0,
+        "wrongFace": 0,
+        "wrongMetadata": 0,
+        "outOfInterval": 0,
+        "distance": 0,
+        "normal": 0,
+        "barycentric": 0,
+        "traversal": 0
+      },
+      "byGroup": {
+        "edge": {
+          "rays": 3,
+          "hits": 3,
+          "failed": 0
+        },
+        "overlap": {
+          "rays": 2,
+          "hits": 2,
+          "failed": 0
+        },
+        "clip": {
+          "rays": 5,
+          "hits": 4,
+          "failed": 0
+        },
+        "parallel": {
+          "rays": 4,
+          "hits": 2,
+          "failed": 0
+        },
+        "winding": {
+          "rays": 1,
+          "hits": 1,
+          "failed": 0
+        },
+        "sliver": {
+          "rays": 1,
+          "hits": 1,
+          "failed": 0
+        },
+        "distant": {
+          "rays": 1,
+          "hits": 1,
+          "failed": 0
+        }
+      },
+      "absoluteT": {
+        "n": 14,
+        "min": 0,
+        "mean": 0,
+        "median": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "absoluteMetres": {
+        "n": 14,
+        "min": 0,
+        "mean": 0,
+        "median": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "absoluteMetresByDistance": {
+        "[3,10)": {
+          "n": 8,
+          "min": 0,
+          "mean": 0,
+          "median": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "[1,3)": {
+          "n": 2,
+          "min": 0,
+          "mean": 0,
+          "median": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "[0,1)": {
+          "n": 3,
+          "min": 0,
+          "mean": 0,
+          "median": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "[10,+inf)": {
+          "n": 1,
+          "min": 0,
+          "mean": 0,
+          "median": 0,
+          "p95": 0,
+          "max": 0
+        }
+      },
+      "normalDegrees": {
+        "n": 14,
+        "min": 0,
+        "mean": 0,
+        "median": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "maxCoefficientError": {
+        "n": 14,
+        "min": 0,
+        "mean": 0,
+        "median": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "reconstructedMetres": {
+        "n": 14,
+        "min": 0,
+        "mean": 0,
+        "median": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "visits": {
+        "n": 17,
+        "min": 1,
+        "mean": 4.6470588,
+        "median": 5,
+        "p95": 5,
+        "max": 5
+      },
+      "triangleTests": {
+        "n": 17,
+        "min": 0,
+        "mean": 5.1176471,
+        "median": 6,
+        "p95": 6,
+        "max": 6
+      },
+      "tested": 87,
+      "brute": 153,
+      "testedFraction": 0.56862745,
+      "worst": {
+        "errorMetres": 0,
+        "i": 0,
+        "group": "edge",
+        "label": "shared diagonal",
+        "ray": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          -1,
+          12
+        ],
+        "expected": [
+          {
+            "t": 4,
+            "b": 0,
+            "c": 0.5,
+            "face": 0,
+            "owner": 10,
+            "material": 7,
+            "normal": [
+              0,
+              0,
+              1
+            ]
+          },
+          {
+            "t": 4,
+            "b": 0.5,
+            "c": 0,
+            "face": 1,
+            "owner": 11,
+            "material": 8,
+            "normal": [
+              0,
+              0,
+              1
+            ]
+          }
+        ],
+        "actual": [
+          4,
+          0.5,
+          0,
+          1,
+          0,
+          0,
+          1,
+          11,
+          1,
+          8,
+          5,
+          6
+        ]
+      },
+      "diagnostics": []
+    },
+    "webgl2-model": {
+      "rays": 1280,
+      "observedHits": 321,
+      "uniqueFaces": 314,
+      "failedRays": 0,
+      "errors": {
+        "missed": 0,
+        "falseHits": 0,
+        "nonfinite": 0,
+        "invalidIndex": 0,
+        "wrongFace": 0,
+        "wrongMetadata": 0,
+        "outOfInterval": 0,
+        "distance": 0,
+        "normal": 0,
+        "barycentric": 0,
+        "traversal": 0
+      },
+      "byGroup": {
+        "view-0": {
+          "rays": 256,
+          "hits": 63,
+          "failed": 0
+        },
+        "view-1": {
+          "rays": 256,
+          "hits": 57,
+          "failed": 0
+        },
+        "view-2": {
+          "rays": 256,
+          "hits": 65,
+          "failed": 0
+        },
+        "view-3": {
+          "rays": 256,
+          "hits": 69,
+          "failed": 0
+        },
+        "view-4": {
+          "rays": 256,
+          "hits": 67,
+          "failed": 0
+        }
+      },
+      "absoluteT": {
+        "n": 321,
+        "min": 4.4408921e-16,
+        "mean": 8.3517969e-8,
+        "median": 6.9949872e-8,
+        "p95": 2.0861626e-7,
+        "max": 2.3793215e-7
+      },
+      "absoluteMetres": {
+        "n": 321,
+        "min": 4.4408921e-16,
+        "mean": 8.3517969e-8,
+        "median": 6.9949874e-8,
+        "p95": 2.0861626e-7,
+        "max": 2.3793215e-7
+      },
+      "absoluteMetresByDistance": {
+        "[3,10)": {
+          "n": 318,
+          "min": 4.4408921e-16,
+          "mean": 8.3861454e-8,
+          "median": 7.0140853e-8,
+          "p95": 2.0970355e-7,
+          "max": 2.3793215e-7
+        },
+        "[1,3)": {
+          "n": 3,
+          "min": 3.3072544e-8,
+          "mean": 4.710857e-8,
+          "median": 4.6621367e-8,
+          "p95": 6.1631799e-8,
+          "max": 6.1631799e-8
+        }
+      },
+      "normalDegrees": {
+        "n": 321,
+        "min": 0,
+        "mean": 4.5886573e-7,
+        "median": 0,
+        "p95": 0.0000017075473,
+        "max": 0.0000024148365
+      },
+      "maxCoefficientError": {
+        "n": 321,
+        "min": 3.3020245e-10,
+        "mean": 1.2333117e-8,
+        "median": 1.0719042e-8,
+        "p95": 2.7474047e-8,
+        "max": 2.9755987e-8
+      },
+      "reconstructedMetres": {
+        "n": 321,
+        "min": 8.3556241e-12,
+        "mean": 2.4248086e-9,
+        "median": 1.2416402e-9,
+        "p95": 9.7896362e-9,
+        "max": 2.2649523e-8
+      },
+      "visits": {
+        "n": 1280,
+        "min": 1,
+        "mean": 42.190625,
+        "median": 5,
+        "p95": 201,
+        "max": 693
+      },
+      "triangleTests": {
+        "n": 1280,
+        "min": 0,
+        "mean": 16.888281,
+        "median": 0,
+        "p95": 96,
+        "max": 439
+      },
+      "tested": 21617,
+      "brute": 75816960,
+      "testedFraction": 0.0002851209,
+      "worst": {
+        "errorMetres": 2.3793214687373165e-7,
+        "i": 610,
+        "group": "view-2",
+        "label": null,
+        "ray": [
+          1.2986133098602295,
+          6.050400257110596,
+          -0.30290356278419495,
+          0,
+          0,
+          -1,
+          0,
+          9.011350631713867
+        ],
+        "expected": [
+          {
+            "t": 4.174505949506818,
+            "b": 0.4671788346734498,
+            "c": 0.5010482642092279,
+            "face": 19510,
+            "owner": 4,
+            "material": 3,
+            "normal": [
+              0.0654034521462175,
+              0.9978589020735134,
+              0
+            ]
+          }
+        ],
+        "actual": [
+          4.174506187438965,
+          0.4671788215637207,
+          0.5010482668876648,
+          57441,
+          0.06540345400571823,
+          0.9978588819503784,
+          0,
+          4,
+          19510,
+          3,
+          105,
+          52
+        ]
+      },
+      "diagnostics": []
+    }
+  },
+  "passed": true
+}

@@ -55,6 +55,8 @@ jobs = []
 delivery = ["jobs", "renderer"]
 profiling = ["renderer"]
 webgpu = ["renderer"]
+ray_mesh = []
+triangle_trace = ["webgpu", "ray_mesh"]
 render_graph = ["webgpu"]
 gpu_geometry = ["webgpu", "virtual_geometry"]
 geometry_residency = ["gpu_geometry"]
@@ -141,6 +143,10 @@ lto = true
 [[example]]
 name = "gpu_bench"
 required-features = ["desktop"]
+
+[[example]]
+name = "eclipse"
+required-features = ["radiance", "surfaces", "levels"]
 
 [[example]]
 name = "coverage_room"

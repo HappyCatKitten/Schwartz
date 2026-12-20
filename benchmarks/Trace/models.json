@@ -1,0 +1,2443 @@
+{
+  "sdk": {
+    "file": "query.mjs",
+    "bytes": 147002,
+    "sha256": "ef59d0487fcbd34a57ade82fba461b899b859a807f1865dc98510419c236478e"
+  },
+  "timing": {
+    "batch": 8192,
+    "warmup": 5,
+    "samples": 24,
+    "runs": 3,
+    "batchInputBytes": 262144,
+    "batchOutputBytes": 393216,
+    "method": "Repeated ray prefix, serial awaited traceRays including transfer, traversal and host readback. No rendering, geometry build, instrumentation, comparison or explicit queue drain in samples.",
+    "setup": "Synchronous setTraceGeometry, excluding queue drain. Bytes refer to the packed BVH only.",
+    "units": "milliseconds",
+    "quantiles": "nearest rank",
+    "launchOrder": "alternate backend order each run"
+  },
+  "scenes": {
+    "Truck": {
+      "passed": true,
+      "reference": {
+        "provenance": {
+          "type": "static-indexed-glb",
+          "asset": "PowerCar-71554b76b682df3e.glb",
+          "sha256": "c5c671c8377f2f3f28b6d10d5aba5626f07afbb920d1e3909e7eacc3d319bc34",
+          "bytes": 632316,
+          "meshes": [
+            {
+              "node": 0,
+              "material": 0,
+              "triangles": 11578
+            }
+          ],
+          "lo": [
+            -1.5606975555419922,
+            0.01039189100265503,
+            -3.115117311477661
+          ],
+          "hi": [
+            1.5606974363327026,
+            3,
+            3.3285398483276367
+          ],
+          "directions": [
+            [
+              1,
+              0.45,
+              0.65
+            ],
+            [
+              -1,
+              0.24,
+              -0.56
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              -1
+            ],
+            [
+              0.6,
+              -0.87,
+              -0.25
+            ]
+          ],
+          "grid": 16,
+          "seed": 6072195
+        },
+        "source": 11578,
+        "triangles": 11578,
+        "skipped": 0,
+        "rays": 1280,
+        "intersections": 14819840,
+        "hits": 491,
+        "misses": 789,
+        "ties": 0,
+        "analytic": 0,
+        "queryMs": 279.58358,
+        "groups": {
+          "view-0": {
+            "rays": 256,
+            "hits": 103,
+            "misses": 153,
+            "ties": 0
+          },
+          "view-1": {
+            "rays": 256,
+            "hits": 103,
+            "misses": 153,
+            "ties": 0
+          },
+          "view-2": {
+            "rays": 256,
+            "hits": 117,
+            "misses": 139,
+            "ties": 0
+          },
+          "view-3": {
+            "rays": 256,
+            "hits": 44,
+            "misses": 212,
+            "ties": 0
+          },
+          "view-4": {
+            "rays": 256,
+            "hits": 124,
+            "misses": 132,
+            "ties": 0
+          }
+        },
+        "recordsBytes": 740992,
+        "raysBytes": 40960,
+        "recordsSha256": "e143490c27fcd28ba2ab10f6501ee7fe3ad154ea2c6ac4d4be51e5f858e3c7c4",
+        "raysSha256": "b05f7d97a75eb55d6db4ee96b5ecb567f899d8d63648d26e3f9ad2b2937f86ae"
+      },
+      "browsers": [
+        "155.0.8059.40"
+      ],
+      "adapters": [
+        "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+        "WebGPU amd rdna-2"
+      ],
+      "summary": {
+        "webgpu-model": {
+          "launches": 3,
+          "setupMs": {
+            "n": 3,
+            "min": 17.44,
+            "mean": 17.988333,
+            "median": 18.26,
+            "p95": 18.265,
+            "max": 18.265
+          },
+          "sampleMs": {
+            "n": 72,
+            "min": 3.27,
+            "mean": 4.2813889,
+            "median": 3.6399999,
+            "p95": 6.1800003,
+            "max": 7.3150001
+          },
+          "launchMedianMs": {
+            "n": 3,
+            "min": 3.5549998,
+            "mean": 4.3516667,
+            "median": 3.6350002,
+            "p95": 5.8650002,
+            "max": 5.8650002
+          }
+        },
+        "webgl2-model": {
+          "launches": 3,
+          "setupMs": {
+            "n": 3,
+            "min": 16.55,
+            "mean": 16.731667,
+            "median": 16.82,
+            "p95": 16.825,
+            "max": 16.825
+          },
+          "sampleMs": {
+            "n": 72,
+            "min": 8.5699997,
+            "mean": 9.0861805,
+            "median": 8.8449998,
+            "p95": 9.8000002,
+            "max": 10.345
+          },
+          "launchMedianMs": {
+            "n": 3,
+            "min": 8.73,
+            "mean": 9.0633332,
+            "median": 8.8099999,
+            "p95": 9.6499996,
+            "max": 9.6499996
+          }
+        }
+      },
+      "comparisons": {
+        "webgpu-model": {
+          "rays": 1280,
+          "observedHits": 491,
+          "uniqueFaces": 356,
+          "failedRays": 0,
+          "errors": {
+            "missed": 0,
+            "falseHits": 0,
+            "nonfinite": 0,
+            "invalidIndex": 0,
+            "wrongFace": 0,
+            "wrongMetadata": 0,
+            "outOfInterval": 0,
+            "distance": 0,
+            "normal": 0,
+            "barycentric": 0,
+            "traversal": 0
+          },
+          "byGroup": {
+            "view-0": {
+              "rays": 256,
+              "hits": 103,
+              "failed": 0
+            },
+            "view-1": {
+              "rays": 256,
+              "hits": 103,
+              "failed": 0
+            },
+            "view-2": {
+              "rays": 256,
+              "hits": 117,
+              "failed": 0
+            },
+            "view-3": {
+              "rays": 256,
+              "hits": 44,
+              "failed": 0
+            },
+            "view-4": {
+              "rays": 256,
+              "hits": 124,
+              "failed": 0
+            }
+          },
+          "absoluteT": {
+            "n": 491,
+            "min": 0,
+            "mean": 3.4903723e-07,
+            "median": 3.0780797e-07,
+            "p95": 8.4271423e-07,
+            "max": 1.510678e-06
+          },
+          "absoluteMetres": {
+            "n": 491,
+            "min": 0,
+            "mean": 3.4903723e-07,
+            "median": 3.0780798e-07,
+            "p95": 8.427142e-07,
+            "max": 1.510678e-06
+          },
+          "absoluteMetresByDistance": {
+            "[3,10)": {
+              "n": 491,
+              "min": 0,
+              "mean": 3.4903723e-07,
+              "median": 3.0780798e-07,
+              "p95": 8.427142e-07,
+              "max": 1.510678e-06
+            }
+          },
+          "normalDegrees": {
+            "n": 491,
+            "min": 0,
+            "mean": 4.6514996e-07,
+            "median": 0,
+            "p95": 2.0913098e-06,
+            "max": 4.9045562e-06
+          },
+          "maxCoefficientError": {
+            "n": 491,
+            "min": 1.2361817e-09,
+            "mean": 8.5177546e-07,
+            "median": 2.1074839e-07,
+            "p95": 2.8034822e-06,
+            "max": 5.1838139e-05
+          },
+          "reconstructedMetres": {
+            "n": 491,
+            "min": 4.3939988e-11,
+            "mean": 1.2740518e-07,
+            "median": 9.8991252e-08,
+            "p95": 3.371419e-07,
+            "max": 7.6578786e-07
+          },
+          "visits": {
+            "n": 1280,
+            "min": 1,
+            "mean": 23.9875,
+            "median": 5,
+            "p95": 95,
+            "max": 185
+          },
+          "triangleTests": {
+            "n": 1280,
+            "min": 0,
+            "mean": 6.6875,
+            "median": 0,
+            "p95": 31,
+            "max": 90
+          },
+          "tested": 8560,
+          "brute": 14819840,
+          "testedFraction": 0.00057760408,
+          "worst": {
+            "errorMetres": 1.5106779678342063e-06,
+            "i": 1174,
+            "group": "view-4",
+            "label": null,
+            "ray": [
+              4.935786724090576,
+              -4.369201183319092,
+              -1.3095117807388306,
+              0,
+              -0.5524852275848389,
+              0.8011035919189453,
+              0.23020218312740326,
+              15.517935752868652
+            ],
+            "expected": [
+              {
+                "t": 6.382291397152625,
+                "b": 0.4650735210228304,
+                "c": 0.08600079630326524,
+                "face": 4713,
+                "owner": 1,
+                "material": 0,
+                "normal": [
+                  0.9999999999999563,
+                  0,
+                  2.955983338895379e-07
+                ]
+              }
+            ],
+            "actual": [
+              6.382289886474609,
+              0.46507373452186584,
+              0.08600093424320221,
+              3308,
+              0.9999999403953552,
+              0,
+              2.955983120500605e-07,
+              1,
+              4713,
+              0,
+              51,
+              16
+            ]
+          },
+          "diagnostics": []
+        },
+        "webgl2-model": {
+          "rays": 1280,
+          "observedHits": 491,
+          "uniqueFaces": 356,
+          "failedRays": 0,
+          "errors": {
+            "missed": 0,
+            "falseHits": 0,
+            "nonfinite": 0,
+            "invalidIndex": 0,
+            "wrongFace": 0,
+            "wrongMetadata": 0,
+            "outOfInterval": 0,
+            "distance": 0,
+            "normal": 0,
+            "barycentric": 0,
+            "traversal": 0
+          },
+          "byGroup": {
+            "view-0": {
+              "rays": 256,
+              "hits": 103,
+              "failed": 0
+            },
+            "view-1": {
+              "rays": 256,
+              "hits": 103,
+              "failed": 0
+            },
+            "view-2": {
+              "rays": 256,
+              "hits": 117,
+              "failed": 0
+            },
+            "view-3": {
+              "rays": 256,
+              "hits": 44,
+              "failed": 0
+            },
+            "view-4": {
+              "rays": 256,
+              "hits": 124,
+              "failed": 0
+            }
+          },
+          "absoluteT": {
+            "n": 491,
+            "min": 0,
+            "mean": 1.2425404e-07,
+            "median": 1.1473681e-07,
+            "p95": 2.3841858e-07,
+            "max": 4.7324688e-07
+          },
+          "absoluteMetres": {
+            "n": 491,
+            "min": 0,
+            "mean": 1.2425403e-07,
+            "median": 1.147368e-07,
+            "p95": 2.3841858e-07,
+            "max": 4.7324688e-07
+          },
+          "absoluteMetresByDistance": {
+            "[3,10)": {
+              "n": 491,
+              "min": 0,
+              "mean": 1.2425403e-07,
+              "median": 1.147368e-07,
+              "p95": 2.3841858e-07,
+              "max": 4.7324688e-07
+            }
+          },
+          "normalDegrees": {
+            "n": 491,
+            "min": 0,
+            "mean": 3.3498944e-07,
+            "median": 0,
+            "p95": 1.4787793e-06,
+            "max": 2.2588727e-06
+          },
+          "maxCoefficientError": {
+            "n": 491,
+            "min": 1.3616555e-10,
+            "mean": 1.1178643e-08,
+            "median": 9.6311829e-09,
+            "p95": 2.6749584e-08,
+            "max": 2.9423487e-08
+          },
+          "reconstructedMetres": {
+            "n": 491,
+            "min": 3.4738935e-11,
+            "mean": 1.1515435e-08,
+            "median": 5.6622934e-09,
+            "p95": 4.5004464e-08,
+            "max": 8.4852787e-08
+          },
+          "visits": {
+            "n": 1280,
+            "min": 1,
+            "mean": 23.9875,
+            "median": 5,
+            "p95": 95,
+            "max": 185
+          },
+          "triangleTests": {
+            "n": 1280,
+            "min": 0,
+            "mean": 6.6875,
+            "median": 0,
+            "p95": 31,
+            "max": 90
+          },
+          "tested": 8560,
+          "brute": 14819840,
+          "testedFraction": 0.00057760408,
+          "worst": {
+            "errorMetres": 4.7324688168259854e-07,
+            "i": 692,
+            "group": "view-2",
+            "label": null,
+            "ray": [
+              1.3694517612457275,
+              9.264163970947266,
+              1.6134032011032104,
+              0,
+              0,
+              -1,
+              0,
+              15.517935752868652
+            ],
+            "expected": [
+              {
+                "t": 8.184556480632136,
+                "b": 0.30738560695021294,
+                "c": 0.5525262076498265,
+                "face": 5261,
+                "owner": 1,
+                "material": 0,
+                "normal": [
+                  0,
+                  0.4936248433136226,
+                  0.8696749473588401
+                ]
+              }
+            ],
+            "actual": [
+              8.184556007385254,
+              0.3073855936527252,
+              0.5525262355804443,
+              10752,
+              0,
+              0.49362483620643616,
+              0.8696749210357666,
+              1,
+              5261,
+              0,
+              51,
+              8
+            ]
+          },
+          "diagnostics": []
+        }
+      }
+    },
+    "Robot": {
+      "passed": true,
+      "reference": {
+        "provenance": {
+          "type": "static-indexed-glb",
+          "asset": "Bottington-150f98c326110c74.glb",
+          "sha256": "1a392539bed2d11330791aa2186b1fe5e9827fb64777b584be1475b4a414e794",
+          "bytes": 332892,
+          "meshes": [
+            {
+              "node": 0,
+              "material": 0,
+              "triangles": 5674
+            }
+          ],
+          "lo": [
+            -1.3738404512405396,
+            -0.0005960464477539062,
+            -1.3244303464889526
+          ],
+          "hi": [
+            1.3738404512405396,
+            2.999999523162842,
+            1.3244303464889526
+          ],
+          "directions": [
+            [
+              1,
+              0.45,
+              0.65
+            ],
+            [
+              -1,
+              0.24,
+              -0.56
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              -1
+            ],
+            [
+              0.6,
+              -0.87,
+              -0.25
+            ]
+          ],
+          "grid": 16,
+          "seed": 6072195
+        },
+        "source": 5674,
+        "triangles": 5674,
+        "skipped": 0,
+        "rays": 1280,
+        "intersections": 7262720,
+        "hits": 487,
+        "misses": 793,
+        "ties": 0,
+        "analytic": 0,
+        "queryMs": 159.02112,
+        "groups": {
+          "view-0": {
+            "rays": 256,
+            "hits": 121,
+            "misses": 135,
+            "ties": 0
+          },
+          "view-1": {
+            "rays": 256,
+            "hits": 112,
+            "misses": 144,
+            "ties": 0
+          },
+          "view-2": {
+            "rays": 256,
+            "hits": 69,
+            "misses": 187,
+            "ties": 0
+          },
+          "view-3": {
+            "rays": 256,
+            "hits": 80,
+            "misses": 176,
+            "ties": 0
+          },
+          "view-4": {
+            "rays": 256,
+            "hits": 105,
+            "misses": 151,
+            "ties": 0
+          }
+        },
+        "recordsBytes": 363136,
+        "raysBytes": 40960,
+        "recordsSha256": "abe3d16e998b0fd544b0d32251f4b771557f9e35d49c66110c8ac1dba3c59da8",
+        "raysSha256": "f6d39d69ec0a6a27cb436aa41841f323c60cdbe83ec334c0fd43bb86b3e65c27"
+      },
+      "browsers": [
+        "155.0.8059.40"
+      ],
+      "adapters": [
+        "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+        "WebGPU amd rdna-2"
+      ],
+      "summary": {
+        "webgpu-model": {
+          "launches": 3,
+          "setupMs": {
+            "n": 3,
+            "min": 8.5050001,
+            "mean": 8.8316666,
+            "median": 8.7999997,
+            "p95": 9.1900001,
+            "max": 9.1900001
+          },
+          "sampleMs": {
+            "n": 72,
+            "min": 3.2600002,
+            "mean": 4.4740973,
+            "median": 4.4899998,
+            "p95": 6.0250001,
+            "max": 16.055
+          },
+          "launchMedianMs": {
+            "n": 3,
+            "min": 3.54,
+            "mean": 4.1016668,
+            "median": 3.8400002,
+            "p95": 4.9250002,
+            "max": 4.9250002
+          }
+        },
+        "webgl2-model": {
+          "launches": 3,
+          "setupMs": {
+            "n": 3,
+            "min": 7.6500001,
+            "mean": 7.7199999,
+            "median": 7.7449999,
+            "p95": 7.7649999,
+            "max": 7.7649999
+          },
+          "sampleMs": {
+            "n": 72,
+            "min": 7.48,
+            "mean": 7.7394444,
+            "median": 7.6750002,
+            "p95": 8.0300002,
+            "max": 8.7400002
+          },
+          "launchMedianMs": {
+            "n": 3,
+            "min": 7.5799999,
+            "mean": 7.695,
+            "median": 7.6750002,
+            "p95": 7.8299999,
+            "max": 7.8299999
+          }
+        }
+      },
+      "comparisons": {
+        "webgpu-model": {
+          "rays": 1280,
+          "observedHits": 487,
+          "uniqueFaces": 258,
+          "failedRays": 0,
+          "errors": {
+            "missed": 0,
+            "falseHits": 0,
+            "nonfinite": 0,
+            "invalidIndex": 0,
+            "wrongFace": 0,
+            "wrongMetadata": 0,
+            "outOfInterval": 0,
+            "distance": 0,
+            "normal": 0,
+            "barycentric": 0,
+            "traversal": 0
+          },
+          "byGroup": {
+            "view-0": {
+              "rays": 256,
+              "hits": 121,
+              "failed": 0
+            },
+            "view-1": {
+              "rays": 256,
+              "hits": 112,
+              "failed": 0
+            },
+            "view-2": {
+              "rays": 256,
+              "hits": 69,
+              "failed": 0
+            },
+            "view-3": {
+              "rays": 256,
+              "hits": 80,
+              "failed": 0
+            },
+            "view-4": {
+              "rays": 256,
+              "hits": 105,
+              "failed": 0
+            }
+          },
+          "absoluteT": {
+            "n": 487,
+            "min": 4.8944848e-11,
+            "mean": 1.9188611e-07,
+            "median": 1.5831115e-07,
+            "p95": 4.7299517e-07,
+            "max": 8.9781183e-07
+          },
+          "absoluteMetres": {
+            "n": 487,
+            "min": 4.8944848e-11,
+            "mean": 1.9188611e-07,
+            "median": 1.5831115e-07,
+            "p95": 4.7299517e-07,
+            "max": 8.978118e-07
+          },
+          "absoluteMetresByDistance": {
+            "[3,10)": {
+              "n": 484,
+              "min": 4.8944848e-11,
+              "mean": 1.9182501e-07,
+              "median": 1.582987e-07,
+              "p95": 4.7299517e-07,
+              "max": 8.978118e-07
+            },
+            "[1,3)": {
+              "n": 3,
+              "min": 1.4255801e-07,
+              "mean": 2.0174331e-07,
+              "median": 1.870809e-07,
+              "p95": 2.75591e-07,
+              "max": 2.75591e-07
+            }
+          },
+          "normalDegrees": {
+            "n": 487,
+            "min": 0,
+            "mean": 6.8143832e-07,
+            "median": 0,
+            "p95": 2.4148365e-06,
+            "max": 1.4738418e-05
+          },
+          "maxCoefficientError": {
+            "n": 487,
+            "min": 2.2295801e-10,
+            "mean": 4.8561114e-07,
+            "median": 1.2561257e-07,
+            "p95": 2.2017834e-06,
+            "max": 1.2873969e-05
+          },
+          "reconstructedMetres": {
+            "n": 487,
+            "min": 3.2554247e-10,
+            "mean": 8.4813159e-08,
+            "median": 7.0702695e-08,
+            "p95": 2.3837368e-07,
+            "max": 4.8249226e-07
+          },
+          "visits": {
+            "n": 1280,
+            "min": 1,
+            "mean": 19.957812,
+            "median": 7,
+            "p95": 75,
+            "max": 235
+          },
+          "triangleTests": {
+            "n": 1280,
+            "min": 0,
+            "mean": 6.78125,
+            "median": 0,
+            "p95": 34,
+            "max": 142
+          },
+          "tested": 8680,
+          "brute": 7262720,
+          "testedFraction": 0.0011951445,
+          "worst": {
+            "errorMetres": 8.978118040641467e-07,
+            "i": 1191,
+            "group": "view-4",
+            "label": null,
+            "ray": [
+              3.1735587120056152,
+              -2.0343315601348877,
+              -1.1746253967285156,
+              0,
+              -0.5524852275848389,
+              0.8011035919189453,
+              0.23020218312740326,
+              9.709745407104492
+            ],
+            "expected": [
+              {
+                "t": 3.947756823135433,
+                "b": 0.07955783701515307,
+                "c": 0.7262134268644416,
+                "face": 918,
+                "owner": 1,
+                "material": 0,
+                "normal": [
+                  0.7074213275397184,
+                  -0.7067920948496362,
+                  -7.253872685287317e-08
+                ]
+              }
+            ],
+            "actual": [
+              3.9477577209472656,
+              0.07955813407897949,
+              0.7262132167816162,
+              4997,
+              0.7074213027954102,
+              -0.7067920565605164,
+              -7.253775180515731e-08,
+              1,
+              918,
+              0,
+              33,
+              4
+            ]
+          },
+          "diagnostics": []
+        },
+        "webgl2-model": {
+          "rays": 1280,
+          "observedHits": 487,
+          "uniqueFaces": 258,
+          "failedRays": 0,
+          "errors": {
+            "missed": 0,
+            "falseHits": 0,
+            "nonfinite": 0,
+            "invalidIndex": 0,
+            "wrongFace": 0,
+            "wrongMetadata": 0,
+            "outOfInterval": 0,
+            "distance": 0,
+            "normal": 0,
+            "barycentric": 0,
+            "traversal": 0
+          },
+          "byGroup": {
+            "view-0": {
+              "rays": 256,
+              "hits": 121,
+              "failed": 0
+            },
+            "view-1": {
+              "rays": 256,
+              "hits": 112,
+              "failed": 0
+            },
+            "view-2": {
+              "rays": 256,
+              "hits": 69,
+              "failed": 0
+            },
+            "view-3": {
+              "rays": 256,
+              "hits": 80,
+              "failed": 0
+            },
+            "view-4": {
+              "rays": 256,
+              "hits": 105,
+              "failed": 0
+            }
+          },
+          "absoluteT": {
+            "n": 487,
+            "min": 4.8944848e-11,
+            "mean": 8.957097e-08,
+            "median": 7.6942549e-08,
+            "p95": 2.0907986e-07,
+            "max": 2.3651875e-07
+          },
+          "absoluteMetres": {
+            "n": 487,
+            "min": 4.8944848e-11,
+            "mean": 8.957097e-08,
+            "median": 7.6942547e-08,
+            "p95": 2.0907986e-07,
+            "max": 2.3651875e-07
+          },
+          "absoluteMetresByDistance": {
+            "[3,10)": {
+              "n": 484,
+              "min": 4.8944848e-11,
+              "mean": 8.974523e-08,
+              "median": 7.6942547e-08,
+              "p95": 2.0907986e-07,
+              "max": 2.3651875e-07
+            },
+            "[1,3)": {
+              "n": 3,
+              "min": 3.717243e-08,
+              "mean": 6.1456886e-08,
+              "median": 5.1337667e-08,
+              "p95": 9.5860561e-08,
+              "max": 9.5860561e-08
+            }
+          },
+          "normalDegrees": {
+            "n": 487,
+            "min": 0,
+            "mean": 3.7929361e-07,
+            "median": 0,
+            "p95": 1.4787793e-06,
+            "max": 2.0913098e-06
+          },
+          "maxCoefficientError": {
+            "n": 487,
+            "min": 2.2295801e-10,
+            "mean": 1.0947479e-08,
+            "median": 9.5672119e-09,
+            "p95": 2.6733581e-08,
+            "max": 2.9703339e-08
+          },
+          "reconstructedMetres": {
+            "n": 487,
+            "min": 3.7444742e-11,
+            "mean": 8.5866721e-09,
+            "median": 5.4298057e-09,
+            "p95": 2.8516987e-08,
+            "max": 4.9760456e-08
+          },
+          "visits": {
+            "n": 1280,
+            "min": 1,
+            "mean": 19.957812,
+            "median": 7,
+            "p95": 75,
+            "max": 235
+          },
+          "triangleTests": {
+            "n": 1280,
+            "min": 0,
+            "mean": 6.78125,
+            "median": 0,
+            "p95": 34,
+            "max": 142
+          },
+          "tested": 8680,
+          "brute": 7262720,
+          "testedFraction": 0.0011951445,
+          "worst": {
+            "errorMetres": 2.3651874858643396e-07,
+            "i": 839,
+            "group": "view-3",
+            "label": null,
+            "ray": [
+              0.1685168445110321,
+              0.5976089239120483,
+              -4.854872703552246,
+              0,
+              0,
+              0,
+              1,
+              9.709745407104492
+            ],
+            "expected": [
+              {
+                "t": 4.193653823845021,
+                "b": 0.6752660771893036,
+                "c": 0.31410929654043906,
+                "face": 2313,
+                "owner": 1,
+                "material": 0,
+                "normal": [
+                  6.163353748055166e-07,
+                  -1.2871259330424976e-06,
+                  -0.9999999999989817
+                ]
+              }
+            ],
+            "actual": [
+              4.1936540603637695,
+              0.6752660870552063,
+              0.31410929560661316,
+              2215,
+              6.163353987176379e-07,
+              -1.287125883209228e-06,
+              -1,
+              1,
+              2313,
+              0,
+              27,
+              9
+            ]
+          },
+          "diagnostics": []
+        }
+      }
+    },
+    "Boat": {
+      "passed": true,
+      "reference": {
+        "provenance": {
+          "type": "static-indexed-glb",
+          "asset": "SM_Boat-88bd88dc828cd558.glb",
+          "sha256": "d7b94e1fd145d29794661995043a600038f4220ba0820201d09ad723a15a2b29",
+          "bytes": 337140,
+          "meshes": [
+            {
+              "node": 0,
+              "material": 0,
+              "triangles": 114
+            },
+            {
+              "node": 0,
+              "material": 1,
+              "triangles": 106
+            },
+            {
+              "node": 0,
+              "material": 2,
+              "triangles": 2884
+            }
+          ],
+          "lo": [
+            -7.849804401397705,
+            -0.34207141399383545,
+            -6.626158237457275
+          ],
+          "hi": [
+            7.849122047424316,
+            10.069784164428711,
+            5.474108695983887
+          ],
+          "directions": [
+            [
+              1,
+              0.45,
+              0.65
+            ],
+            [
+              -1,
+              0.24,
+              -0.56
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              -1
+            ],
+            [
+              0.6,
+              -0.87,
+              -0.25
+            ]
+          ],
+          "grid": 16,
+          "seed": 6072195
+        },
+        "source": 3104,
+        "triangles": 3104,
+        "skipped": 0,
+        "rays": 1280,
+        "intersections": 3973120,
+        "hits": 168,
+        "misses": 1112,
+        "ties": 0,
+        "analytic": 0,
+        "queryMs": 97.544839,
+        "groups": {
+          "view-0": {
+            "rays": 256,
+            "hits": 36,
+            "misses": 220,
+            "ties": 0
+          },
+          "view-1": {
+            "rays": 256,
+            "hits": 37,
+            "misses": 219,
+            "ties": 0
+          },
+          "view-2": {
+            "rays": 256,
+            "hits": 30,
+            "misses": 226,
+            "ties": 0
+          },
+          "view-3": {
+            "rays": 256,
+            "hits": 23,
+            "misses": 233,
+            "ties": 0
+          },
+          "view-4": {
+            "rays": 256,
+            "hits": 42,
+            "misses": 214,
+            "ties": 0
+          }
+        },
+        "recordsBytes": 198656,
+        "raysBytes": 40960,
+        "recordsSha256": "1627bb61bb0d5f3d135c73a9337ec420908d19cbfa722fa979c723e2f6ca987c",
+        "raysSha256": "4770ba4eb10d4d3ba3ab4e77ee898ebdcfeeb21ebc1a4bed53fd66e6990ba5e7"
+      },
+      "browsers": [
+        "155.0.8059.40"
+      ],
+      "adapters": [
+        "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+        "WebGPU amd rdna-2"
+      ],
+      "summary": {
+        "webgpu-model": {
+          "launches": 3,
+          "setupMs": {
+            "n": 3,
+            "min": 4.4849997,
+            "mean": 4.6049999,
+            "median": 4.6399999,
+            "p95": 4.6900001,
+            "max": 4.6900001
+          },
+          "sampleMs": {
+            "n": 72,
+            "min": 3.2249999,
+            "mean": 3.5645833,
+            "median": 3.5450001,
+            "p95": 3.8150001,
+            "max": 4.9300003
+          },
+          "launchMedianMs": {
+            "n": 3,
+            "min": 3.5099998,
+            "mean": 3.5766665,
+            "median": 3.5499997,
+            "p95": 3.6700001,
+            "max": 3.6700001
+          }
+        },
+        "webgl2-model": {
+          "launches": 3,
+          "setupMs": {
+            "n": 3,
+            "min": 4.5450001,
+            "mean": 4.68,
+            "median": 4.5500002,
+            "p95": 4.9449997,
+            "max": 4.9449997
+          },
+          "sampleMs": {
+            "n": 72,
+            "min": 5.0699997,
+            "mean": 5.44,
+            "median": 5.3449998,
+            "p95": 6.5050001,
+            "max": 6.9700003
+          },
+          "launchMedianMs": {
+            "n": 3,
+            "min": 5.1199999,
+            "mean": 5.335,
+            "median": 5.3800001,
+            "p95": 5.5050001,
+            "max": 5.5050001
+          }
+        }
+      },
+      "comparisons": {
+        "webgpu-model": {
+          "rays": 1280,
+          "observedHits": 168,
+          "uniqueFaces": 154,
+          "failedRays": 0,
+          "errors": {
+            "missed": 0,
+            "falseHits": 0,
+            "nonfinite": 0,
+            "invalidIndex": 0,
+            "wrongFace": 0,
+            "wrongMetadata": 0,
+            "outOfInterval": 0,
+            "distance": 0,
+            "normal": 0,
+            "barycentric": 0,
+            "traversal": 0
+          },
+          "byGroup": {
+            "view-0": {
+              "rays": 256,
+              "hits": 36,
+              "failed": 0
+            },
+            "view-1": {
+              "rays": 256,
+              "hits": 37,
+              "failed": 0
+            },
+            "view-2": {
+              "rays": 256,
+              "hits": 30,
+              "failed": 0
+            },
+            "view-3": {
+              "rays": 256,
+              "hits": 23,
+              "failed": 0
+            },
+            "view-4": {
+              "rays": 256,
+              "hits": 42,
+              "failed": 0
+            }
+          },
+          "absoluteT": {
+            "n": 168,
+            "min": 2.6868282e-08,
+            "mean": 1.210961e-06,
+            "median": 1.0591414e-06,
+            "p95": 2.7497234e-06,
+            "max": 3.6106305e-06
+          },
+          "absoluteMetres": {
+            "n": 168,
+            "min": 2.6868281e-08,
+            "mean": 1.210961e-06,
+            "median": 1.0591414e-06,
+            "p95": 2.7497233e-06,
+            "max": 3.6106305e-06
+          },
+          "absoluteMetresByDistance": {
+            "[10,+inf)": {
+              "n": 168,
+              "min": 2.6868281e-08,
+              "mean": 1.210961e-06,
+              "median": 1.0591414e-06,
+              "p95": 2.7497233e-06,
+              "max": 3.6106305e-06
+            }
+          },
+          "normalDegrees": {
+            "n": 168,
+            "min": 0,
+            "mean": 2.769506e-06,
+            "median": 8.5377365e-07,
+            "p95": 4.436338e-06,
+            "max": 0.00012485546
+          },
+          "maxCoefficientError": {
+            "n": 168,
+            "min": 4.308419e-09,
+            "mean": 1.7745662e-06,
+            "median": 4.4503812e-07,
+            "p95": 9.9419722e-06,
+            "max": 4.7534439e-05
+          },
+          "reconstructedMetres": {
+            "n": 168,
+            "min": 2.857048e-09,
+            "mean": 4.4380491e-07,
+            "median": 3.4387863e-07,
+            "p95": 1.291052e-06,
+            "max": 3.6147482e-06
+          },
+          "visits": {
+            "n": 1280,
+            "min": 1,
+            "mean": 14.359375,
+            "median": 3,
+            "p95": 73,
+            "max": 151
+          },
+          "triangleTests": {
+            "n": 1280,
+            "min": 0,
+            "mean": 5.5804687,
+            "median": 0,
+            "p95": 36,
+            "max": 99
+          },
+          "tested": 7143,
+          "brute": 3973120,
+          "testedFraction": 0.0017978314,
+          "worst": {
+            "errorMetres": 3.6106304941618846e-06,
+            "i": 123,
+            "group": "view-0",
+            "label": null,
+            "ray": [
+              19.991857528686523,
+              12.109219551086426,
+              7.559699058532715,
+              0,
+              -0.7844645380973816,
+              -0.35300904512405396,
+              -0.5099019408226013,
+              44.778541564941406
+            ],
+            "expected": [
+              {
+                "t": 26.35884455301333,
+                "b": 0.14371549563298097,
+                "c": 0.6878837620746135,
+                "face": 1091,
+                "owner": 1,
+                "material": 2,
+                "normal": [
+                  0.2920005833352727,
+                  0.6127925137364448,
+                  0.7343166853888241
+                ]
+              }
+            ],
+            "actual": [
+              26.358840942382812,
+              0.14371946454048157,
+              0.6878830790519714,
+              315,
+              0.29200059175491333,
+              0.6127925515174866,
+              0.7343166470527649,
+              1,
+              1091,
+              2,
+              103,
+              62
+            ]
+          },
+          "diagnostics": []
+        },
+        "webgl2-model": {
+          "rays": 1280,
+          "observedHits": 168,
+          "uniqueFaces": 154,
+          "failedRays": 0,
+          "errors": {
+            "missed": 0,
+            "falseHits": 0,
+            "nonfinite": 0,
+            "invalidIndex": 0,
+            "wrongFace": 0,
+            "wrongMetadata": 0,
+            "outOfInterval": 0,
+            "distance": 0,
+            "normal": 0,
+            "barycentric": 0,
+            "traversal": 0
+          },
+          "byGroup": {
+            "view-0": {
+              "rays": 256,
+              "hits": 36,
+              "failed": 0
+            },
+            "view-1": {
+              "rays": 256,
+              "hits": 37,
+              "failed": 0
+            },
+            "view-2": {
+              "rays": 256,
+              "hits": 30,
+              "failed": 0
+            },
+            "view-3": {
+              "rays": 256,
+              "hits": 23,
+              "failed": 0
+            },
+            "view-4": {
+              "rays": 256,
+              "hits": 42,
+              "failed": 0
+            }
+          },
+          "absoluteT": {
+            "n": 168,
+            "min": 1.7306863e-08,
+            "mean": 4.5224753e-07,
+            "median": 4.5389908e-07,
+            "p95": 8.8175002e-07,
+            "max": 9.5154187e-07
+          },
+          "absoluteMetres": {
+            "n": 168,
+            "min": 1.7306863e-08,
+            "mean": 4.5224753e-07,
+            "median": 4.5389908e-07,
+            "p95": 8.8175002e-07,
+            "max": 9.5154186e-07
+          },
+          "absoluteMetresByDistance": {
+            "[10,+inf)": {
+              "n": 168,
+              "min": 1.7306863e-08,
+              "mean": 4.5224753e-07,
+              "median": 4.5389908e-07,
+              "p95": 8.8175002e-07,
+              "max": 9.5154186e-07
+            }
+          },
+          "normalDegrees": {
+            "n": 168,
+            "min": 0,
+            "mean": 4.5193946e-07,
+            "median": 0,
+            "p95": 1.4787793e-06,
+            "max": 1.9090959e-06
+          },
+          "maxCoefficientError": {
+            "n": 168,
+            "min": 5.5891794e-10,
+            "mean": 1.1282039e-08,
+            "median": 9.5252235e-09,
+            "p95": 2.7580356e-08,
+            "max": 2.9539785e-08
+          },
+          "reconstructedMetres": {
+            "n": 168,
+            "min": 7.7856584e-10,
+            "mean": 2.2315036e-08,
+            "median": 1.14267e-08,
+            "p95": 8.2318408e-08,
+            "max": 1.7473754e-07
+          },
+          "visits": {
+            "n": 1280,
+            "min": 1,
+            "mean": 14.359375,
+            "median": 3,
+            "p95": 73,
+            "max": 151
+          },
+          "triangleTests": {
+            "n": 1280,
+            "min": 0,
+            "mean": 5.5804687,
+            "median": 0,
+            "p95": 36,
+            "max": 99
+          },
+          "tested": 7143,
+          "brute": 3973120,
+          "testedFraction": 0.0017978314,
+          "worst": {
+            "errorMetres": 9.515418612069121e-07,
+            "i": 72,
+            "group": "view-0",
+            "label": null,
+            "ray": [
+              19.05135154724121,
+              9.05868911743164,
+              11.118538856506348,
+              0,
+              -0.7844645380973816,
+              -0.35300904512405396,
+              -0.5099019408226013,
+              44.778541564941406
+            ],
+            "expected": [
+              {
+                "t": 21.9876794793739,
+                "b": 0.660837636171719,
+                "c": 0.20664768212247422,
+                "face": 582,
+                "owner": 1,
+                "material": 2,
+                "normal": [
+                  0.9851694635367744,
+                  -0.14183845609172832,
+                  0.09655558237708996
+                ]
+              }
+            ],
+            "actual": [
+              21.98767852783203,
+              0.6608376502990723,
+              0.20664767920970917,
+              971,
+              0.9851694703102112,
+              -0.1418384611606598,
+              0.09655558317899704,
+              1,
+              582,
+              2,
+              49,
+              30
+            ]
+          },
+          "diagnostics": []
+        }
+      }
+    },
+    "Orbiter": {
+      "passed": true,
+      "reference": {
+        "provenance": {
+          "type": "static-indexed-glb",
+          "asset": "orbiter.glb",
+          "sha256": "8b81b39049b4b0d52ea309b40d9414679caa135ef84817071fd21d5650c3c8dd",
+          "bytes": 2782648,
+          "meshes": [
+            {
+              "node": 0,
+              "name": "Beacon",
+              "material": 0,
+              "triangles": 696
+            },
+            {
+              "node": 1,
+              "name": "Brushed aluminium",
+              "material": 1,
+              "triangles": 8444
+            },
+            {
+              "node": 2,
+              "name": "Cold white",
+              "material": 2,
+              "triangles": 540
+            },
+            {
+              "node": 3,
+              "name": "Graphite coating",
+              "material": 3,
+              "triangles": 11980
+            },
+            {
+              "node": 4,
+              "name": "Ion blue",
+              "material": 4,
+              "triangles": 3252
+            },
+            {
+              "node": 5,
+              "name": "Porcelain enamel",
+              "material": 5,
+              "triangles": 4624
+            },
+            {
+              "node": 6,
+              "name": "Rescue orange",
+              "material": 6,
+              "triangles": 5184
+            },
+            {
+              "node": 7,
+              "name": "Rubber bellows",
+              "material": 7,
+              "triangles": 15100
+            },
+            {
+              "node": 8,
+              "name": "Sapphire optic",
+              "material": 8,
+              "triangles": 1632
+            },
+            {
+              "node": 9,
+              "name": "Titanium rotor",
+              "material": 9,
+              "triangles": 8292
+            }
+          ],
+          "lo": [
+            -1.7510000467300415,
+            0.4945000112056732,
+            -0.859000027179718
+          ],
+          "hi": [
+            1.7510000467300415,
+            2.594949960708618,
+            1.0449999570846558
+          ],
+          "directions": [
+            [
+              1,
+              0.45,
+              0.65
+            ],
+            [
+              -1,
+              0.24,
+              -0.56
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              -1
+            ],
+            [
+              0.6,
+              -0.87,
+              -0.25
+            ]
+          ],
+          "grid": 16,
+          "seed": 6072195
+        },
+        "source": 59744,
+        "triangles": 59232,
+        "skipped": 512,
+        "rays": 1280,
+        "intersections": 75816960,
+        "hits": 321,
+        "misses": 959,
+        "ties": 0,
+        "analytic": 0,
+        "queryMs": 966.05657,
+        "groups": {
+          "view-0": {
+            "rays": 256,
+            "hits": 63,
+            "misses": 193,
+            "ties": 0
+          },
+          "view-1": {
+            "rays": 256,
+            "hits": 57,
+            "misses": 199,
+            "ties": 0
+          },
+          "view-2": {
+            "rays": 256,
+            "hits": 65,
+            "misses": 191,
+            "ties": 0
+          },
+          "view-3": {
+            "rays": 256,
+            "hits": 69,
+            "misses": 187,
+            "ties": 0
+          },
+          "view-4": {
+            "rays": 256,
+            "hits": 67,
+            "misses": 189,
+            "ties": 0
+          }
+        },
+        "recordsBytes": 3823616,
+        "raysBytes": 40960,
+        "recordsSha256": "8f3dcb8be89a77e02ad1bf94dc98751d4f0d1c72f6b3270d98e6ef1540e1ea85",
+        "raysSha256": "66725c4a59f7cb22f73c8f6e0b22df23b2368754808e2130d93dc6be8e05c5c0"
+      },
+      "browsers": [
+        "155.0.8059.40"
+      ],
+      "adapters": [
+        "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+        "WebGPU amd rdna-2"
+      ],
+      "summary": {
+        "webgpu-model": {
+          "launches": 3,
+          "setupMs": {
+            "n": 3,
+            "min": 88.085,
+            "mean": 89.673333,
+            "median": 90.175,
+            "p95": 90.76,
+            "max": 90.76
+          },
+          "sampleMs": {
+            "n": 72,
+            "min": 3.3150001,
+            "mean": 3.8824305,
+            "median": 3.5900002,
+            "p95": 5.8150001,
+            "max": 9.0500002
+          },
+          "launchMedianMs": {
+            "n": 3,
+            "min": 3.5549998,
+            "mean": 3.605,
+            "median": 3.5900002,
+            "p95": 3.6700001,
+            "max": 3.6700001
+          }
+        },
+        "webgl2-model": {
+          "launches": 3,
+          "setupMs": {
+            "n": 3,
+            "min": 86.46,
+            "mean": 91.505,
+            "median": 87.8,
+            "p95": 100.255,
+            "max": 100.255
+          },
+          "sampleMs": {
+            "n": 72,
+            "min": 19.465,
+            "mean": 21.482708,
+            "median": 21.085,
+            "p95": 24.42,
+            "max": 25.065
+          },
+          "launchMedianMs": {
+            "n": 3,
+            "min": 20.04,
+            "mean": 21.223333,
+            "median": 20.91,
+            "p95": 22.72,
+            "max": 22.72
+          }
+        }
+      },
+      "comparisons": {
+        "webgpu-model": {
+          "rays": 1280,
+          "observedHits": 321,
+          "uniqueFaces": 314,
+          "failedRays": 0,
+          "errors": {
+            "missed": 0,
+            "falseHits": 0,
+            "nonfinite": 0,
+            "invalidIndex": 0,
+            "wrongFace": 0,
+            "wrongMetadata": 0,
+            "outOfInterval": 0,
+            "distance": 0,
+            "normal": 0,
+            "barycentric": 0,
+            "traversal": 0
+          },
+          "byGroup": {
+            "view-0": {
+              "rays": 256,
+              "hits": 63,
+              "failed": 0
+            },
+            "view-1": {
+              "rays": 256,
+              "hits": 57,
+              "failed": 0
+            },
+            "view-2": {
+              "rays": 256,
+              "hits": 65,
+              "failed": 0
+            },
+            "view-3": {
+              "rays": 256,
+              "hits": 69,
+              "failed": 0
+            },
+            "view-4": {
+              "rays": 256,
+              "hits": 67,
+              "failed": 0
+            }
+          },
+          "absoluteT": {
+            "n": 321,
+            "min": 8.6596508e-11,
+            "mean": 2.1617436e-07,
+            "median": 1.5735389e-07,
+            "p95": 5.4345539e-07,
+            "max": 3.846846e-06
+          },
+          "absoluteMetres": {
+            "n": 321,
+            "min": 8.6596505e-11,
+            "mean": 2.1617436e-07,
+            "median": 1.5735388e-07,
+            "p95": 5.4345539e-07,
+            "max": 3.8468459e-06
+          },
+          "absoluteMetresByDistance": {
+            "[3,10)": {
+              "n": 318,
+              "min": 8.6596505e-11,
+              "mean": 2.1611571e-07,
+              "median": 1.5401224e-07,
+              "p95": 5.5134296e-07,
+              "max": 3.8468459e-06
+            },
+            "[1,3)": {
+              "n": 3,
+              "min": 1.7678679e-07,
+              "mean": 2.2239093e-07,
+              "median": 2.0534604e-07,
+              "p95": 2.8503995e-07,
+              "max": 2.8503995e-07
+            }
+          },
+          "normalDegrees": {
+            "n": 321,
+            "min": 0,
+            "mean": 9.0533089e-07,
+            "median": 8.5377365e-07,
+            "p95": 2.5613209e-06,
+            "max": 5.5330856e-06
+          },
+          "maxCoefficientError": {
+            "n": 321,
+            "min": 2.2739008e-09,
+            "mean": 1.7869061e-06,
+            "median": 2.9562174e-07,
+            "p95": 5.1921673e-06,
+            "max": 0.00019919152
+          },
+          "reconstructedMetres": {
+            "n": 321,
+            "min": 7.277305e-11,
+            "mean": 7.3711654e-08,
+            "median": 3.9981172e-08,
+            "p95": 1.998765e-07,
+            "max": 3.8697868e-06
+          },
+          "visits": {
+            "n": 1280,
+            "min": 1,
+            "mean": 42.190625,
+            "median": 5,
+            "p95": 201,
+            "max": 693
+          },
+          "triangleTests": {
+            "n": 1280,
+            "min": 0,
+            "mean": 16.888281,
+            "median": 0,
+            "p95": 96,
+            "max": 439
+          },
+          "tested": 21617,
+          "brute": 75816960,
+          "testedFraction": 0.0002851209,
+          "worst": {
+            "errorMetres": 3.846845855316288e-06,
+            "i": 1067,
+            "group": "view-4",
+            "label": null,
+            "ray": [
+              1.1918981075286865,
+              -2.8539631366729736,
+              -1.3116971254348755,
+              0,
+              -0.5524852275848389,
+              0.8011035919189453,
+              0.23020218312740326,
+              9.011350631713867
+            ],
+            "expected": [
+              {
+                "t": 4.990507158003203,
+                "b": 0.7722280693554462,
+                "c": 0.016064966590427828,
+                "face": 17908,
+                "owner": 4,
+                "material": 3,
+                "normal": [
+                  -0.45196774509128096,
+                  -0.5443993981991638,
+                  0.7066501628369523
+                ]
+              }
+            ],
+            "actual": [
+              4.990503311157227,
+              0.7724272608757019,
+              0.015947038307785988,
+              178,
+              -0.4519677758216858,
+              -0.5443994402885437,
+              0.7066500782966614,
+              4,
+              17908,
+              3,
+              89,
+              47
+            ]
+          },
+          "diagnostics": []
+        },
+        "webgl2-model": {
+          "rays": 1280,
+          "observedHits": 321,
+          "uniqueFaces": 314,
+          "failedRays": 0,
+          "errors": {
+            "missed": 0,
+            "falseHits": 0,
+            "nonfinite": 0,
+            "invalidIndex": 0,
+            "wrongFace": 0,
+            "wrongMetadata": 0,
+            "outOfInterval": 0,
+            "distance": 0,
+            "normal": 0,
+            "barycentric": 0,
+            "traversal": 0
+          },
+          "byGroup": {
+            "view-0": {
+              "rays": 256,
+              "hits": 63,
+              "failed": 0
+            },
+            "view-1": {
+              "rays": 256,
+              "hits": 57,
+              "failed": 0
+            },
+            "view-2": {
+              "rays": 256,
+              "hits": 65,
+              "failed": 0
+            },
+            "view-3": {
+              "rays": 256,
+              "hits": 69,
+              "failed": 0
+            },
+            "view-4": {
+              "rays": 256,
+              "hits": 67,
+              "failed": 0
+            }
+          },
+          "absoluteT": {
+            "n": 321,
+            "min": 4.4408921e-16,
+            "mean": 8.3517969e-08,
+            "median": 6.9949872e-08,
+            "p95": 2.0861626e-07,
+            "max": 2.3793215e-07
+          },
+          "absoluteMetres": {
+            "n": 321,
+            "min": 4.4408921e-16,
+            "mean": 8.3517969e-08,
+            "median": 6.9949874e-08,
+            "p95": 2.0861626e-07,
+            "max": 2.3793215e-07
+          },
+          "absoluteMetresByDistance": {
+            "[3,10)": {
+              "n": 318,
+              "min": 4.4408921e-16,
+              "mean": 8.3861454e-08,
+              "median": 7.0140853e-08,
+              "p95": 2.0970355e-07,
+              "max": 2.3793215e-07
+            },
+            "[1,3)": {
+              "n": 3,
+              "min": 3.3072544e-08,
+              "mean": 4.710857e-08,
+              "median": 4.6621367e-08,
+              "p95": 6.1631799e-08,
+              "max": 6.1631799e-08
+            }
+          },
+          "normalDegrees": {
+            "n": 321,
+            "min": 0,
+            "mean": 4.5886573e-07,
+            "median": 0,
+            "p95": 1.7075473e-06,
+            "max": 2.4148365e-06
+          },
+          "maxCoefficientError": {
+            "n": 321,
+            "min": 3.3020245e-10,
+            "mean": 1.2333117e-08,
+            "median": 1.0719042e-08,
+            "p95": 2.7474047e-08,
+            "max": 2.9755987e-08
+          },
+          "reconstructedMetres": {
+            "n": 321,
+            "min": 8.3556241e-12,
+            "mean": 2.4248086e-09,
+            "median": 1.2416402e-09,
+            "p95": 9.7896362e-09,
+            "max": 2.2649523e-08
+          },
+          "visits": {
+            "n": 1280,
+            "min": 1,
+            "mean": 42.190625,
+            "median": 5,
+            "p95": 201,
+            "max": 693
+          },
+          "triangleTests": {
+            "n": 1280,
+            "min": 0,
+            "mean": 16.888281,
+            "median": 0,
+            "p95": 96,
+            "max": 439
+          },
+          "tested": 21617,
+          "brute": 75816960,
+          "testedFraction": 0.0002851209,
+          "worst": {
+            "errorMetres": 2.3793214687373165e-07,
+            "i": 610,
+            "group": "view-2",
+            "label": null,
+            "ray": [
+              1.2986133098602295,
+              6.050400257110596,
+              -0.30290356278419495,
+              0,
+              0,
+              -1,
+              0,
+              9.011350631713867
+            ],
+            "expected": [
+              {
+                "t": 4.174505949506818,
+                "b": 0.4671788346734498,
+                "c": 0.5010482642092279,
+                "face": 19510,
+                "owner": 4,
+                "material": 3,
+                "normal": [
+                  0.0654034521462175,
+                  0.9978589020735134,
+                  0
+                ]
+              }
+            ],
+            "actual": [
+              4.174506187438965,
+              0.4671788215637207,
+              0.5010482668876648,
+              57441,
+              0.06540345400571823,
+              0.9978588819503784,
+              0,
+              4,
+              19510,
+              3,
+              105,
+              52
+            ]
+          },
+          "diagnostics": []
+        }
+      }
+    },
+    "Finer Orbiter grid": {
+      "passed": true,
+      "reference": {
+        "provenance": {
+          "type": "static-indexed-glb",
+          "asset": "orbiter.glb",
+          "sha256": "8b81b39049b4b0d52ea309b40d9414679caa135ef84817071fd21d5650c3c8dd",
+          "bytes": 2782648,
+          "meshes": [
+            {
+              "node": 0,
+              "name": "Beacon",
+              "material": 0,
+              "triangles": 696
+            },
+            {
+              "node": 1,
+              "name": "Brushed aluminium",
+              "material": 1,
+              "triangles": 8444
+            },
+            {
+              "node": 2,
+              "name": "Cold white",
+              "material": 2,
+              "triangles": 540
+            },
+            {
+              "node": 3,
+              "name": "Graphite coating",
+              "material": 3,
+              "triangles": 11980
+            },
+            {
+              "node": 4,
+              "name": "Ion blue",
+              "material": 4,
+              "triangles": 3252
+            },
+            {
+              "node": 5,
+              "name": "Porcelain enamel",
+              "material": 5,
+              "triangles": 4624
+            },
+            {
+              "node": 6,
+              "name": "Rescue orange",
+              "material": 6,
+              "triangles": 5184
+            },
+            {
+              "node": 7,
+              "name": "Rubber bellows",
+              "material": 7,
+              "triangles": 15100
+            },
+            {
+              "node": 8,
+              "name": "Sapphire optic",
+              "material": 8,
+              "triangles": 1632
+            },
+            {
+              "node": 9,
+              "name": "Titanium rotor",
+              "material": 9,
+              "triangles": 8292
+            }
+          ],
+          "lo": [
+            -1.7510000467300415,
+            0.4945000112056732,
+            -0.859000027179718
+          ],
+          "hi": [
+            1.7510000467300415,
+            2.594949960708618,
+            1.0449999570846558
+          ],
+          "directions": [
+            [
+              1,
+              0.45,
+              0.65
+            ],
+            [
+              -1,
+              0.24,
+              -0.56
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              -1
+            ],
+            [
+              0.6,
+              -0.87,
+              -0.25
+            ]
+          ],
+          "grid": 40,
+          "seed": 6072195
+        },
+        "source": 59744,
+        "triangles": 59232,
+        "skipped": 512,
+        "rays": 8000,
+        "intersections": 473856000,
+        "hits": 1981,
+        "misses": 6019,
+        "ties": 0,
+        "analytic": 0,
+        "queryMs": 6541.3515,
+        "groups": {
+          "view-0": {
+            "rays": 1600,
+            "hits": 390,
+            "misses": 1210,
+            "ties": 0
+          },
+          "view-1": {
+            "rays": 1600,
+            "hits": 349,
+            "misses": 1251,
+            "ties": 0
+          },
+          "view-2": {
+            "rays": 1600,
+            "hits": 414,
+            "misses": 1186,
+            "ties": 0
+          },
+          "view-3": {
+            "rays": 1600,
+            "hits": 423,
+            "misses": 1177,
+            "ties": 0
+          },
+          "view-4": {
+            "rays": 1600,
+            "hits": 405,
+            "misses": 1195,
+            "ties": 0
+          }
+        },
+        "recordsBytes": 3823616,
+        "raysBytes": 256000,
+        "recordsSha256": "8f3dcb8be89a77e02ad1bf94dc98751d4f0d1c72f6b3270d98e6ef1540e1ea85",
+        "raysSha256": "bcc4fbc42b0789e08feee1e94114bde32b1a85e567a57ac71202910f831703b7"
+      },
+      "browsers": [
+        "155.0.8059.40"
+      ],
+      "adapters": [
+        "WebGPU amd rdna-2"
+      ],
+      "summary": {
+        "webgpu-model": {
+          "launches": 1,
+          "setupMs": {
+            "n": 1,
+            "min": 90.685,
+            "mean": 90.685,
+            "median": 90.685,
+            "p95": 90.685,
+            "max": 90.685
+          },
+          "sampleMs": {
+            "n": 24,
+            "min": 3.1849999,
+            "mean": 3.744375,
+            "median": 3.54,
+            "p95": 4.8049998,
+            "max": 5.5250001
+          },
+          "launchMedianMs": {
+            "n": 1,
+            "min": 3.54,
+            "mean": 3.54,
+            "median": 3.54,
+            "p95": 3.54,
+            "max": 3.54
+          }
+        }
+      },
+      "comparisons": {
+        "webgpu-model": {
+          "rays": 8000,
+          "observedHits": 1981,
+          "uniqueFaces": 1665,
+          "failedRays": 0,
+          "errors": {
+            "missed": 0,
+            "falseHits": 0,
+            "nonfinite": 0,
+            "invalidIndex": 0,
+            "wrongFace": 0,
+            "wrongMetadata": 0,
+            "outOfInterval": 0,
+            "distance": 0,
+            "normal": 0,
+            "barycentric": 0,
+            "traversal": 0
+          },
+          "byGroup": {
+            "view-0": {
+              "rays": 1600,
+              "hits": 390,
+              "failed": 0
+            },
+            "view-1": {
+              "rays": 1600,
+              "hits": 349,
+              "failed": 0
+            },
+            "view-2": {
+              "rays": 1600,
+              "hits": 414,
+              "failed": 0
+            },
+            "view-3": {
+              "rays": 1600,
+              "hits": 423,
+              "failed": 0
+            },
+            "view-4": {
+              "rays": 1600,
+              "hits": 405,
+              "failed": 0
+            }
+          },
+          "absoluteT": {
+            "n": 1981,
+            "min": 0,
+            "mean": 2.0793978e-07,
+            "median": 1.7485614e-07,
+            "p95": 5.2603188e-07,
+            "max": 1.8214482e-06
+          },
+          "absoluteMetres": {
+            "n": 1981,
+            "min": 0,
+            "mean": 2.0793978e-07,
+            "median": 1.7485613e-07,
+            "p95": 5.2603186e-07,
+            "max": 1.8214481e-06
+          },
+          "absoluteMetresByDistance": {
+            "[3,10)": {
+              "n": 1955,
+              "min": 0,
+              "mean": 2.0836011e-07,
+              "median": 1.7540703e-07,
+              "p95": 5.2634955e-07,
+              "max": 1.8214481e-06
+            },
+            "[1,3)": {
+              "n": 26,
+              "min": 7.5960551e-09,
+              "mean": 1.7633373e-07,
+              "median": 1.4738914e-07,
+              "p95": 4.4161739e-07,
+              "max": 4.9853823e-07
+            }
+          },
+          "normalDegrees": {
+            "n": 1981,
+            "min": 0,
+            "mean": 1.033355e-06,
+            "median": 8.5377365e-07,
+            "p95": 3.0783247e-06,
+            "max": 9.6593462e-06
+          },
+          "maxCoefficientError": {
+            "n": 1981,
+            "min": 4.0038207e-10,
+            "mean": 1.2633025e-06,
+            "median": 3.1754215e-07,
+            "p95": 5.4028234e-06,
+            "max": 3.1674456e-05
+          },
+          "reconstructedMetres": {
+            "n": 1981,
+            "min": 3.7198356e-11,
+            "mean": 6.2473262e-08,
+            "median": 4.0303019e-08,
+            "p95": 2.0842487e-07,
+            "max": 1.1180183e-06
+          },
+          "visits": {
+            "n": 8000,
+            "min": 1,
+            "mean": 41.974,
+            "median": 5,
+            "p95": 203,
+            "max": 679
+          },
+          "triangleTests": {
+            "n": 8000,
+            "min": 0,
+            "mean": 16.7465,
+            "median": 0,
+            "p95": 97,
+            "max": 454
+          },
+          "tested": 133972,
+          "brute": 473856000,
+          "testedFraction": 0.00028272724,
+          "worst": {
+            "errorMetres": 1.8214481427112684e-06,
+            "i": 6947,
+            "group": "view-4",
+            "label": null,
+            "ray": [
+              1.752622127532959,
+              -2.4414243698120117,
+              -1.4015941619873047,
+              0,
+              -0.5524852275848389,
+              0.8011035919189453,
+              0.23020218312740326,
+              9.011350631713867
+            ],
+            "expected": [
+              {
+                "t": 4.21806868560136,
+                "b": 0.2708885525625924,
+                "c": 0.46739061055875175,
+                "face": 27045,
+                "owner": 6,
+                "material": 5,
+                "normal": [
+                  -0.6740788682001678,
+                  -0.5172386404854966,
+                  -0.5273346833223624
+                ]
+              }
+            ],
+            "actual": [
+              4.2180705070495605,
+              0.27088624238967896,
+              0.46737632155418396,
+              13187,
+              -0.6740788221359253,
+              -0.5172386169433594,
+              -0.5273346304893494,
+              6,
+              27045,
+              5,
+              191,
+              116
+            ]
+          },
+          "diagnostics": []
+        }
+      }
+    }
+  }
+}

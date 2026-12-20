@@ -27,6 +27,7 @@ ORIGINALS=[
     ("ocean-research","Ocean Research"),
 ]
 EXTRAS=[
+    ("eclipse","Eclipse","Off-screen reflections","Eclipse"),
     ("dynamo","Dynamo","Procedural finishes","Dynamo"),
     ("lightwell","Lightwell","Off-camera lighting","Lightwell"),
     ("afterimage","Afterimage","Fine reflections","Afterimage"),
