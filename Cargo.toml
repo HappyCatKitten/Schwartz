@@ -142,6 +142,10 @@ name = "gpu_bench"
 required-features = ["desktop"]
 
 [[example]]
+name = "coverage_room"
+required-features = ["radiance", "surfaces", "levels"]
+
+[[example]]
 name = "surface_cards"
 required-features = ["radiance", "surfaces", "levels"]
 

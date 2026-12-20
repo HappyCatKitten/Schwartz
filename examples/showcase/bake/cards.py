@@ -27,7 +27,13 @@ def table(materials, raw):
     return source
 
 
-def cook(folder, precise=False, secondary=0):
+def coverage_views(cameras):
+    if not cameras or any(len(camera) != 6 for camera in cameras):
+        raise ValueError("Expected authored [X, Y, Z, yaw, pitch, FOV] cameras")
+    return [arg for camera in cameras for arg in ("--view", *map(str, camera), "640", "360")]
+
+
+def cook(folder, precise=False, secondary=0, coverage=False):
     folder = folder.resolve()
     meta_path = folder / "meta.json"
     meta = json.loads(meta_path.read_text())
@@ -42,7 +48,8 @@ def cook(folder, precise=False, secondary=0):
                         "--example", "surface_cards", "--features", "levels,radiance,surfaces",
                         "--", str(folder / "stage.scw"), str(source), str(path / name),
                         *(["--precise-emission"] if precise else []),
-                        *(["--secondary-cards", str(secondary)] if secondary else [])],
+                        *(["--secondary-cards", str(secondary)] if secondary else []),
+                        *(coverage_views(meta["cameras"]) if coverage else [])],
                        cwd=ROOT, check=True)
         with (path / name).open("rb") as capture:
             count, = struct.unpack_from("<I", capture.read(64), 40)
@@ -61,7 +68,10 @@ if __name__ == "__main__":
     cli.add_argument("cooked", type=Path)
     cli.add_argument("--precise-emission", action="store_true")
     cli.add_argument("--secondary-cards", type=int, default=0)
+    cli.add_argument("--card-coverage", action="store_true", help="Prioritize material views visible to authored cameras")
     args = cli.parse_args()
     if not 0 <= args.secondary_cards <= 131072:
         cli.error("--secondary-cards must be between 0 and 131072")
-    cook(args.cooked, args.precise_emission, args.secondary_cards)
+    if args.card_coverage and not args.secondary_cards:
+        cli.error("--card-coverage needs --secondary-cards")
+    cook(args.cooked, args.precise_emission, args.secondary_cards, args.card_coverage)

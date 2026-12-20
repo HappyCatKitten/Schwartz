@@ -3,6 +3,8 @@
 //! Each occupied cell owns one or optionally two projected 2×2 material tiles.
 use super::{atlas, grid::Finish};
 use crate::{level::Level, math::*};
+mod coverage;
+pub use coverage::{cook_coverage, CaptureView, CoverageStats};
 mod distance;
 mod layers;
 mod raster;
@@ -69,6 +71,16 @@ pub fn cook_layered(
     precise_emission: bool,
     secondary_cards: usize,
 ) -> Result<Vec<u8>, &'static str> {
+    Ok(capture(level, maps, config, secondary_cards, None)?.encode(precise_emission))
+}
+
+fn capture(
+    level: &Level,
+    maps: &[u8],
+    config: Config,
+    secondary_cards: usize,
+    projection: Option<coverage::Plan>,
+) -> Result<Capture, &'static str> {
     if secondary_cards > 131_072 {
         return Err("Secondary surface card budget exceeds 131072");
     }
@@ -82,6 +94,7 @@ pub fn cook_layered(
     let materials = atlas::Maps::parse(maps)?;
     let mut capture = Capture {
         config,
+        projection,
         secondary_cards,
         ids: vec![0; config.dims.iter().product()],
         cells: Vec::new(),
@@ -91,12 +104,13 @@ pub fn cook_layered(
     if capture.cells.is_empty() {
         return Err("No static surfaces in this volume, check the centre and pitch");
     }
-    Ok(capture.encode(precise_emission))
+    Ok(capture)
 }
 
 // Dense 1-based cell IDs, sparse candidate tiles. At a corner, keep
 // separate projections until all contributing triangles are known.
 struct Capture {
+    projection: Option<coverage::Plan>,
     config: Config,
     secondary_cards: usize,
     ids: Vec<u32>,
@@ -107,6 +121,7 @@ struct Capture {
 #[derive(Default)]
 struct Tile {
     samples: [Sample; 4],
+    parallel: Option<Box<[Sample; 4]>>,
     // Created only when opposite faces actually share a projection.
     sides: Option<Box<[Tile; 2]>>,
     // Thin luminous strips often miss all four centres of a card on a
@@ -117,6 +132,7 @@ struct Tile {
 #[derive(Default, Clone, Copy)]
 struct Sample {
     material: Finish,
+    surface: u32,
     normal: V3,
     area: f32,
     depth: f32,
@@ -169,8 +185,16 @@ impl Capture {
     }
 
     fn encode(self, precise_emission: bool) -> Vec<u8> {
-        let [nx, ny, nz] = self.config.dims;
         let (choices, extras) = self.choose_layers();
+        self.write(precise_emission, choices, extras)
+    }
+    fn write(
+        self,
+        precise_emission: bool,
+        choices: Vec<Option<layers::Layer>>,
+        extras: usize,
+    ) -> Vec<u8> {
+        let [nx, ny, nz] = self.config.dims;
         let count = self.cells.len() + extras;
         let field_size = self.ids.len().next_multiple_of(FIELD_WIDTH) * 4;
         let meta_size = count.next_multiple_of(COLUMNS) * 4;

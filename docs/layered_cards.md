@@ -13,6 +13,8 @@ cargo run --release --example surface_cards --features radiance,surfaces,levels 
 
 The native API is `schwartz::radiance::cards::cook_layered(&level, &maps, config, precise_emission, secondary_cards)`. The budget is 0–131,072. Each extra card also counts towards the 524,288 total. Without the option, and when no candidates qualify, the cooker writes the original SCCARDS1 layout. A renderer without `layered_cards` rejects SCCARDS2 and keeps the previous capture installed. Both formats use `engine.setSurfaceCache(bytes)`.
 
+To assign the same budget using authored cameras, see [Projected surface coverage](card_coverage.md). This adds a visible-surface score and can retain distinct parallel materials at different depths.
+
 ## How the second projection works
 
 The cooker keeps the normal dominant projection as a candidate. For each cell it scores the remaining axes and, when opposite faces occupy the dominant projection, the two signed sides of that projection. Projected coverage, orientation difference, coverage of the sample centre and a bounded emission weight determine priority. The most useful candidates get the available slots. Unselected cells keep their original samples.

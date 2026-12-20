@@ -141,6 +141,9 @@ impl Capture {
         }
         // Cofactor columns are proportional to inverse-transpose for the
         // positive scales of .scw instances, including nonuniform scales.
+        if let Some(plan) = &mut self.projection {
+            plan.begin_object();
+        }
         let normals = M4::basis(y.cross(z), z.cross(x), x.cross(y), ZERO);
         for tri in mesh.indices.as_chunks::<3>().0 {
             let [Some(a), Some(b), Some(c)] = tri.map(|i| mesh.verts.get(i as usize)) else {

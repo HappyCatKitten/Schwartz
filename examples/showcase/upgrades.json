@@ -1099,5 +1099,43 @@
         "note": "The live car uses the same contact code. The comparison changes 20,785 pixels by more than one code. The frame includes glossy asphalt, wet paint and direct light."
       }
     ]
+  },
+  {
+    "id": 48,
+    "title": "Capture both sides of a surface",
+    "scene": "Lower Sector & light lab",
+    "caption": "A limited lighting cache can miss the back of a sign or the wall behind it. The cooker now chooses extra views using material, thickness and how much of a surface the camera sees.",
+    "views": [
+      {
+        "key": "street-layers",
+        "title": "Street coverage",
+        "captureWidth": 1280,
+        "note": "Pink marks missing matches. Both sides use 15,000 extra surface patches and the same 19,240,960 GPU bytes. The view and visible surfaces match pixel for pixel."
+      },
+      {
+        "key": "street-lit",
+        "title": "Street lighting",
+        "captureWidth": 1280,
+        "note": "The numbers measure average RGB error against a denser 68,459-layer control. It is an approximation. The two shots were also used to choose the layers."
+      },
+      {
+        "key": "bridge-layers",
+        "title": "Bridge coverage",
+        "captureWidth": 1280,
+        "note": "Pink marks missing matches. Both sides use 15,000 extra surface patches and the same 19,240,960 GPU bytes. The view and visible surfaces match pixel for pixel."
+      },
+      {
+        "key": "bridge-lit",
+        "title": "Bridge lighting",
+        "captureWidth": 1280,
+        "note": "The numbers measure average RGB error against a denser 68,459-layer control. It is an approximation. The two shots were also used to choose the layers."
+      },
+      {
+        "key": "red-blue",
+        "title": "Two-sided light",
+        "captureWidth": 512,
+        "note": "A single projection left the rear wall without its blue bounce. The paired view recovers 99.84% of its expected energy. A separate blocker check found zero cross-colour signal in 19,200 interior samples."
+      }
+    ]
   }
 ]

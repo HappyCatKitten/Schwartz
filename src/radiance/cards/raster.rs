@@ -136,7 +136,24 @@ impl Tile {
                 sides[side].insert(sub, k, sample);
             }
         }
+        let prior = self.samples[sub];
         self.insert(sub, k, sample);
+        // Keep the rear patch of distinct parallel material surfaces. Never
+        // split adjacent fragments of the same plane or opposed normals.
+        if sample.surface != 0
+            && prior.area > 0.
+            && prior.surface != sample.surface
+            && (prior.layer - sample.layer).abs() > 0.025
+            && prior.normal.dot(sample.normal) > 0.90
+        {
+            let other = if self.samples[sub].surface == prior.surface {
+                sample
+            } else {
+                prior
+            };
+            let pair = self.parallel.get_or_insert_with(Default::default);
+            pair[sub].add(other, k);
+        }
     }
 
     fn insert(&mut self, sub: usize, k: usize, sample: Sample) {
@@ -244,6 +261,11 @@ impl Capture {
         } else {
             None
         };
+        let surface = if let Some(plan) = &mut self.projection {
+            plan.project(vertices, style, layer.as_ref(), face)
+        } else {
+            0
+        };
         let range = |poly: &Polygon, axis: usize, size: usize| {
             let (lo, hi) = poly.bounds(axis);
             (lo * 2.).floor() as usize..((hi * 2.).ceil() as usize).min(size * 2)
@@ -301,12 +323,16 @@ impl Capture {
                             scene::basic(mat, style as i32, blend(vertices.map(|v| v.tint)), normal)
                         }
                     };
+                    if let Some(plan) = &mut self.projection {
+                        plan.mark(surface, k, normal, material.emission);
+                    }
                     let split = self.secondary_cards != 0;
                     self.tile(xyz, k)?.record(
                         i % 2 + 2 * (j % 2),
                         k,
                         Sample {
                             material,
+                            surface,
                             normal,
                             area,
                             depth: z as f32,

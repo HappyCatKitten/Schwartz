@@ -298,7 +298,8 @@ def rebuild(args):
         if scene == "lower":
             run(python, HERE / "bake/cards.py", cooked,
                 *(["--precise-emission"] if args.precise_emission else []),
-                *(["--secondary-cards", str(args.secondary_cards)] if args.secondary_cards else []))
+                *(["--secondary-cards", str(args.secondary_cards)] if args.secondary_cards else []),
+                *(["--card-coverage"] if args.card_coverage else []))
             modules += ",horizon_ao"
             if args.secondary_cards:
                 modules += ",layered_cards"
@@ -343,6 +344,7 @@ def main():
     cli.add_argument("--sand", action="store_true", help="Stream both Cove sand scans, implies --graph --page-codec")
     cli.add_argument("--webgpu", action="store_true", help="Include WebGPU, WebGL 2 and optional GPU page drawing")
     cli.add_argument("--precise-emission", action="store_true", help="Preserve dim emissive colour in Lower Sector")
+    cli.add_argument("--card-coverage", action="store_true", help="Prioritize card coverage for authored cameras")
     cli.add_argument("--secondary-cards", type=int, default=0,
                      help="Budget a second surface per cell in Lower Sector (0 to 131072)")
     cli.add_argument("--output", type=Path, help="Destination HTML file")
@@ -390,6 +392,8 @@ def main():
         cli.error("--secondary-cards must be between 0 and 131072")
     if args.secondary_cards and (args.scene != "lower" or "sdk" not in args.stages):
         cli.error("--secondary-cards needs Lower Sector and the sdk stage.")
+    if args.card_coverage and not args.secondary_cards:
+        cli.error("--card-coverage needs --secondary-cards")
     if args.geometry and (args.scene != "cove" or not args.stages & {"sdk", "pack"}):
         cli.error("--geometry needs Cove and an sdk or pack stage")
     if {"cook", "pack"} <= args.stages and "sdk" not in args.stages:

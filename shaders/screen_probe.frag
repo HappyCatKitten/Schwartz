@@ -35,7 +35,8 @@ vec3 screenBounce(vec3 position,vec3 n) {
 }
 // @end
 
-vec4 screenLight(vec3 p,vec3 n,vec3 ray,float viewDepth) {
+vec4 screenLight(vec3 p,vec3 n,vec3 ray,float viewDepth,out float reach) {
+    reach=0.;
     vec3 origin=p+n*max(.028,.0015*viewDepth);
     float t=clamp(.004*viewDepth,.03,.19);
     vec4 projected=uClip*vec4(origin,1.);
@@ -51,6 +52,12 @@ vec4 screenLight(vec3 p,vec3 n,vec3 ray,float viewDepth) {
             vec3 normal=unpackNormal(textureLod(t7,st,0.).xy);
             if(dot(normal,ray)>-.04)break;
             vec3 lit=textureLod(t11,st,0.).rgb;
+// @if layered_cards
+            // Long screen steps can skip a complete plate. Stop just
+            // before the visible surface to avoid replacing its detail.
+            if(t*uCardOrigin.w>2.2)
+                reach=max(0.,dot(reconstruct(st,z)-p,ray)-.6/uCardOrigin.w);
+// @end
 // @if radiosity
             if(uCardBounce.x>.5){
                 vec2 pixel=(floor(st*uSize.xy)+.5)*uSize.zw;
@@ -174,10 +181,12 @@ void main() {
             float phi=TAU*fract(float(i)*.381966+phase);
             ray=n*sqrt(1.-radius)+(tangent*cos(phi)+bitangent*sin(phi))*sqrt(radius);
         }
-        vec4 sampleLight=screenLight(p,n,ray,z);
-        if(sampleLight.a==0.) {
+        float reach;
+        vec4 sampleLight=screenLight(p,n,ray,z,reach);
+        if(sampleLight.a==0. || reach>0.) {
             float travel;
-            sampleLight=traceSurface(p,n,ray,26.,.18,false,travel);
+            vec4 field=traceSurface(p,n,ray,reach>0.?reach:26.,.18,false,travel);
+            if(sampleLight.a==0. || field.a>=.5)sampleLight=field;
         }
         // Keep saturated signs from turning a single stratum into a firefly.
         float energy=max(.0001,max(sampleLight.r,max(sampleLight.g,sampleLight.b)));

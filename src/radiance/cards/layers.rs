@@ -3,17 +3,18 @@
 use super::{Capture, Sample, MAX_CARDS};
 use crate::math::{V3, ZERO};
 
-type Patch = (usize, [Sample; 4]);
+pub(super) type Patch = (usize, [Sample; 4]);
 
 #[derive(Clone, Copy)]
 pub(super) enum Layer {
     Corner(u8),
+    Parallel,
     Reverse(bool),
 }
 
 // Dominant-axis coverage is already projected. Suppress off-centre slivers
 // and co-located patches of gently curved surfaces split over projection axes.
-fn measure(samples: &[Sample; 4]) -> (f32, V3) {
+pub(super) fn measure(samples: &[Sample; 4]) -> (f32, V3) {
     let mut weight = 0.;
     let mut normal = ZERO;
     for s in samples {
@@ -96,6 +97,14 @@ impl Capture {
         let primary = self.dominant(cell);
         match choice {
             None => (primary, None),
+            Some(Layer::Parallel) => {
+                let axis = primary.0;
+                let other = self.tiles[cell[axis] as usize - 1]
+                    .parallel
+                    .as_ref()
+                    .unwrap();
+                (primary, Some((axis, **other)))
+            }
             Some(Layer::Corner(axis)) => {
                 let k = axis as usize;
                 (

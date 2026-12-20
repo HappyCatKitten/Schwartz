@@ -1,7 +1,5 @@
 // Browser-side check loaded only by card_precision.py --layers.
-window.compareLayers=async({e,d,gpu,film,check,file,read,stats,emission})=>{
-    const result={adapter:d.name};
-
+window.inspectCardSamples=({d,gpu})=>{
     // Reconstruct opaque positions directly from depth with the inverse
     // jittered view-projection matrix. No lookup of the captured field here.
     async function visible(){
@@ -45,7 +43,7 @@ struct Frame { clip:mat4x4f, world:mat4x4f }
         const length=Math.hypot(a,b,z);
         return [a/length,b/length,z/length];
     }
-    function agreement(data,points){
+    function agreement(data,points,mask){
         const [nx,ny,nz,count]=new Uint32Array(data.buffer,8,4);
         const [x0,y0,z0,pitch]=new Float32Array(data.buffer,24,4);
         const cells=nx*ny*nz,padded=Math.ceil(count/512)*512;
@@ -78,11 +76,19 @@ struct Frame { clip:mat4x4f, world:mat4x4f }
                 const rank=(data[index+4*card+3]>>2)*2048+((word>>20)&7)*256+(word>>>24);
                 best=Math.max(best,score(count-1-rank,q,n));
             }
+            if(mask)mask[i/8]=best;
             matched+=best>=1;strict+=best===2;
         }
         return {inside,matched,strict};
     }
 
+    return {visible,agreement};
+};
+
+window.compareLayers=async({e,d,gpu,film,check,file,read,stats,emission})=>{
+    const result={adapter:d.name};
+
+    const {visible,agreement}=window.inspectCardSamples({d,gpu});
     e.setRadiosity(0,4194304);
     e.api.rewind_effects();e.reset=true;
     for(let i=0;i<8;i++)film.draw(0);

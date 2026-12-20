@@ -37,7 +37,11 @@ fn screenBounce(p: vec3f, n: vec3f) -> vec3f {
     return cardIndirect(card)*surface.b;
 }
 // @end
-fn probeScreenHit(p: vec3f, n: vec3f, ray: vec3f, viewDepth: f32) -> vec4f {
+struct ProbeSample {
+    light: vec4f,
+    travel: f32,
+}
+fn probeScreenHit(p: vec3f, n: vec3f, ray: vec3f, viewDepth: f32) -> ProbeSample {
     let origin = p + n * max(0.028, 0.0015 * viewDepth);
     var t = clamp(0.004 * viewDepth, 0.03, 0.19);
     let projected = g.clip * vec4f(origin, 1);
@@ -54,17 +58,26 @@ fn probeScreenHit(p: vec3f, n: vec3f, ray: vec3f, viewDepth: f32) -> vec4f {
             let normal = unpackNormal(textureLoad(normalTex, pixel, 0).xy);
             if dot(normal, ray) > -0.04 { break; }
             var lit = textureSampleLevel(source, linearFilter, uv, 0).rgb;
+            var travel = 0.0;
+// @if layered_cards
+            // A step longer than one capture cell can skip a whole wall.
+            // Test only the interval before the visible tangent plane.
+            if t * g.cardOrigin.w > 2.2 {
+                let surface = reconstruct(uv, depth);
+                travel = max(0.0, dot(surface - p, ray) - 0.6 / g.cardOrigin.w);
+            }
+// @end
 // @if radiosity
             if g.cardBounce.x > 0.5 {
                 let center = (vec2f(pixel) + 0.5) * g.size.zw;
                 lit += screenBounce(reconstruct(center, depth), normal);
             }
 // @end
-            return vec4f(min(vec3f(16), lit), 1);
+            return ProbeSample(vec4f(min(vec3f(16), lit), 1), travel);
         }
         t = 1.79 * t + 0.035;
     }
-    return vec4f(0);
+    return ProbeSample();
 }
 
 @fragment fn screenProbe(s: Screen) -> @location(0) vec4f {
@@ -129,8 +142,15 @@ fn probeScreenHit(p: vec3f, n: vec3f, ray: vec3f, viewDepth: f32) -> vec4f {
             let phi = 2.0 * PI * fract(f32(i) * 0.381966 + phase);
             ray = n * sqrt(1.0 - radius) + (tangent * cos(phi) + bitangent * sin(phi)) * sqrt(radius);
         }
-        var hit = probeScreenHit(p, n, ray, z);
-        if hit.a == 0.0 { hit = traceCards(p, n, ray, 26.0, 0.18, false).light; }
+        let visible = probeScreenHit(p, n, ray, z);
+        var hit = visible.light;
+        if hit.a == 0.0 || visible.travel > 0.0 {
+            let limit = select(26.0, visible.travel, visible.travel > 0.0);
+            let world = traceCards(p, n, ray, limit, 0.18, false).light;
+            // Keep the high-resolution hit unless an intervening patch
+            // has substantial coverage. Trace no more than once per ray.
+            if hit.a == 0.0 || world.a >= 0.5 { hit = world; }
+        }
         let peak = max(0.0001, max(hit.r, max(hit.g, hit.b)));
         var weight = hit.a;
 // @if card_guides

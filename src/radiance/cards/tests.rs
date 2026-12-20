@@ -147,6 +147,14 @@ fn imported_cutout_metal_emission_and_uvs_follow_all_three_card_axes() {
             assert_eq!(pixel(&data, img, 0, 2), [0; 4]);
         }
         assert!(cook(&level, &[], config([1; 3])).is_err());
+        let target = ONE * 0.5 - n * 0.25;
+        let view = card_view(target + n * 1.8, target);
+        let (masked, stats) =
+            cook_coverage(&level, &maps, config([1; 3]), false, 1, &[view]).unwrap();
+        assert_eq!(masked, data);
+        assert!(stats.visible_samples > 640 && stats.visible_samples < 900);
+        assert_eq!(stats.material_views, 1);
+        assert_eq!(stats.emissive_views, 1);
     }
 }
 
@@ -380,4 +388,135 @@ fn secondary_projections_recover_corners_and_opposing_faces_with_a_cap() {
         sides.sort_unstable();
         assert_eq!(sides, [(65, 128), (192, 255)]);
     }
+}
+
+fn card_view(eye: V3, target: V3) -> CaptureView {
+    CaptureView {
+        camera: crate::scene::Camera::new(eye, target, 30.),
+        size: [32, 32],
+    }
+}
+
+#[test]
+fn rejects_empty_nonfinite_and_excessive_views_before_rasterisation() {
+    let level = Level::new(VOID, 0);
+    let valid = card_view(Z, ZERO);
+    let mut invalid = valid;
+    invalid.camera.yaw = f32::NAN;
+    let check = |views: &[CaptureView], msg| {
+        assert_eq!(
+            cook_coverage(&level, &[], config([1; 3]), false, 1, views).unwrap_err(),
+            msg
+        );
+    };
+    check(&[], "Provide one to sixteen coverage cameras");
+    check(&[valid; 17], "Provide one to sixteen coverage cameras");
+    check(&[invalid], "Invalid surface coverage camera");
+    check(
+        &[CaptureView {
+            size: [0, 1],
+            ..valid
+        }],
+        "Invalid surface coverage camera",
+    );
+    check(
+        &[CaptureView {
+            size: [1024, 1024],
+            ..valid
+        }; 3],
+        "Too many projected coverage samples",
+    );
+}
+
+#[test]
+fn a_single_extra_follows_projected_importance_not_instance_order() {
+    let mut level = Level::new(VOID, 0);
+    for x in [0., 4.] {
+        for a in [
+            panel(&mut level, X * x + Z * 0.75, X, Y, 0.),
+            panel(&mut level, X * x + Z * 0.25, Y, X, 0.),
+        ] {
+            level.scene.spawn(a).unwrap();
+        }
+    }
+    let views = [0.5, 4.5].map(|x| card_view(v(x, 0.5, -1.), v(x, 0.5, 0.25)));
+    let cfg = config([5, 1, 1]);
+    let cook = |views: &[CaptureView], n| cook_coverage(&level, &[], cfg, true, n, views).unwrap();
+    let baseline = cook_layered(&level, &[], cfg, true, 0).unwrap();
+    assert_eq!(cook(&views, 0).0, baseline);
+    for i in [0, 1] {
+        let (data, stats) = cook(&[views[i]], 1);
+        assert_eq!(stats.objects, 4);
+        assert_eq!(stats.material_views, 4);
+        assert_eq!(stats.candidates, 2);
+        assert_eq!(stats.thin, 1);
+        assert_eq!(stats.projected, 1);
+        assert!(stats.improved > 800);
+        assert_eq!(word(&data, 40), 1);
+        assert_eq!(pixel(&data, 1, 2, 0), [4 * i as u8, 0, 0, 2]);
+        assert_eq!(cook(&[views[i]], 1).0, data);
+    }
+    let (data, stats) = cook(&views, 2);
+    assert_eq!(stats.projected, 2);
+    assert_eq!(word(&data, 40), 2);
+}
+
+#[test]
+fn parallel_light_requires_visibility_and_does_not_bleed_through_the_substrate() {
+    let mut level = Level::new(VOID, 0);
+    let mut light = panel(&mut level, Z * 0.25, X, Y, 0.);
+    light.mat.glow = 16.;
+    let wall = panel(&mut level, Z * 0.75, X, Y, 0.);
+    level.scene.spawn(light).unwrap();
+    level.scene.spawn(wall).unwrap();
+    let target = v(0.5, 0.5, 0.25);
+    let cook = |eye| {
+        cook_coverage(
+            &level,
+            &[],
+            config([1; 3]),
+            false,
+            1,
+            &[card_view(eye, target)],
+        )
+        .unwrap()
+    };
+    let (front, hidden) = cook(v(0.5, 0.5, 1.5));
+    assert_eq!(hidden.visible_samples, 1024);
+    assert_eq!(hidden.parallel, 0);
+    assert_eq!(hidden.emissive_views, 1);
+    assert_eq!(word(&front, 40), 0);
+    for q in 0..4 {
+        assert_eq!(pixel(&front, 4, 0, q), [0; 4]);
+    }
+    let (side, exposed) = cook(v(2.5, 0.5, 1.5));
+    assert_eq!(exposed.parallel, 1);
+    assert_eq!(exposed.emissive, 1);
+    assert_eq!(word(&side, 40), 1);
+    for q in 0..4 {
+        assert_eq!(pixel(&side, 4, 0, q), [0; 4]);
+        assert!(pixel(&side, 4, 1, q)[0] > 0);
+    }
+}
+
+#[test]
+fn one_mesh_preserves_distinct_material_views_and_clips_at_the_eye() {
+    let mut level = Level::new(VOID, 0);
+    let mut mesh = Mesh::default();
+    let p = Z * 0.5;
+    mesh.panel([p, p + X, p + X + Y, p + Y], Paint(ONE, 0.));
+    mesh.panel(
+        [p + X, p + X * 2., p + X * 2. + Y, p + X + Y],
+        Paint(ONE, 1.),
+    );
+    let p = X * 0.52;
+    mesh.panel([p, p + Y, p + Y + Z, p + Z], Paint(ONE, 1.));
+    let actor = Actor::new(level.register(mesh).unwrap(), ZERO);
+    level.scene.spawn(actor).unwrap();
+    let views = [card_view(v(0.7, 0.5, 0.86), v(0.5, 0.5, 0.25))];
+    let (_, stats) = cook_coverage(&level, &[], config([2, 1, 1]), false, 1, &views).unwrap();
+    assert_eq!(stats.material_views, 3);
+    assert_eq!(stats.objects, 1);
+    assert_eq!(stats.multi_view_objects, 1);
+    assert!(stats.visible_samples > 0 && stats.visible_samples <= 1024);
 }

@@ -1,0 +1,497 @@
+{
+  "method": "docs/card_coverage.md",
+  "stage": "08.1 Full Lower Sector with projected layers, packaged SDK and the probe blocker test",
+  "cook": {
+    "site": "6c36b42c5f5293de748698517c86cac70699c145a74d767986b59e575cfcf06a",
+    "hosted": "a372c858f1c640fdda795f71514836c3931d9e29a1f7fba93f51103e0e83c460",
+    "viewSize": [
+      640,
+      360
+    ],
+    "before": {
+      "sha256": "bc8ede6c364b9d66907e8c7d61ef838126317d259c2e5e907390ef7fce1055f2",
+      "seconds": 0.608,
+      "cards": 212171,
+      "secondary": 15000,
+      "staticBytes": 19240960
+    },
+    "after": {
+      "sha256": "a372c858f1c640fdda795f71514836c3931d9e29a1f7fba93f51103e0e83c460",
+      "seconds": 0.8026,
+      "cards": 212171,
+      "secondary": 15000,
+      "staticBytes": 19240960,
+      "coverage": {
+        "objects": 1009,
+        "material_views": 5905,
+        "multi_view_objects": 1007,
+        "emissive_views": 628,
+        "visible_samples": 385513,
+        "candidates": 70087,
+        "thin": 9174,
+        "emissive": 360,
+        "parallel": 106,
+        "projected": 7708,
+        "improved": 72794
+      }
+    },
+    "full": {
+      "sha256": "40ab5cb1ef891f1e32942393f50e6b974852890048e0f88d219cbc49338c0bb8",
+      "seconds": 0.6054,
+      "cards": 265630,
+      "secondary": 68459,
+      "staticBytes": 22009856
+    }
+  },
+  "city": {
+    "browser": "155.0.8059.40",
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    },
+    "inputs": {
+      "before.bin": "bc8ede6c364b9d66907e8c7d61ef838126317d259c2e5e907390ef7fce1055f2",
+      "after.bin": "a372c858f1c640fdda795f71514836c3931d9e29a1f7fba93f51103e0e83c460",
+      "full.bin": "40ab5cb1ef891f1e32942393f50e6b974852890048e0f88d219cbc49338c0bb8"
+    },
+    "site": "6c36b42c5f5293de748698517c86cac70699c145a74d767986b59e575cfcf06a",
+    "shader": "12296491654db64ad861c8d71fa200ef5387592423faae9249e8db5f1f964605",
+    "street": {
+      "device": "WebGPU amd rdna-2",
+      "camera": [
+        -17.48269899789823,
+        0.7001847675241559,
+        -21.144617456032005,
+        2.6005406727027016,
+        0.26529004432567355,
+        56.57575641747414
+      ],
+      "emission": 32.57501284952349,
+      "geometry": "d8fdd23c8f8ad59fcf1ba3685fcd7d6a720392e136c2007f0d095cafb323c36f",
+      "before": {
+        "inside": 691026,
+        "matched": 504782,
+        "strict": 467365,
+        "cards": 212171,
+        "extras": 15000,
+        "bytes": 19240960,
+        "bounces": 4,
+        "missing": 156989,
+        "whole": {
+          "n": 921600,
+          "rgbMAE": 0.2466948784722222,
+          "linearMAE": 0.00027585656209676355,
+          "peak": 92,
+          "changed": 325702,
+          "outliers": 164,
+          "bright": 0
+        },
+        "targeted": {
+          "n": 56699,
+          "rgbMAE": 0.22533613173659736,
+          "linearMAE": 0.000300170444612836,
+          "peak": 28,
+          "changed": 18838,
+          "outliers": 10,
+          "bright": 0
+        }
+      },
+      "after": {
+        "inside": 691026,
+        "matched": 577087,
+        "strict": 523594,
+        "cards": 212171,
+        "extras": 15000,
+        "bytes": 19240960,
+        "bounces": 4,
+        "missing": 97517,
+        "whole": {
+          "n": 921600,
+          "rgbMAE": 0.2300148292824074,
+          "linearMAE": 0.00024913786462059726,
+          "peak": 72,
+          "changed": 310331,
+          "outliers": 159,
+          "bright": 0
+        },
+        "targeted": {
+          "n": 56699,
+          "rgbMAE": 0.18263108696802413,
+          "linearMAE": 0.0002063104841257339,
+          "peak": 28,
+          "changed": 16676,
+          "outliers": 8,
+          "bright": 0
+        }
+      },
+      "full": {
+        "inside": 691026,
+        "matched": 561418,
+        "strict": 517021,
+        "cards": 265630,
+        "extras": 68459,
+        "bytes": 22009856,
+        "bounces": 4,
+        "missing": 102643
+      },
+      "repeat": {
+        "inside": 691026,
+        "matched": 561418,
+        "strict": 517021,
+        "cards": 265630,
+        "extras": 68459,
+        "bytes": 22009856,
+        "bounces": 4,
+        "missing": 102643,
+        "whole": {
+          "n": 921600,
+          "rgbMAE": 0,
+          "linearMAE": 0,
+          "peak": 0,
+          "changed": 0,
+          "outliers": 0,
+          "bright": 0
+        },
+        "targeted": {
+          "n": 56699,
+          "rgbMAE": 0,
+          "linearMAE": 0,
+          "peak": 0,
+          "changed": 0,
+          "outliers": 0,
+          "bright": 0
+        }
+      }
+    },
+    "bridge": {
+      "device": "WebGPU amd rdna-2",
+      "camera": [
+        -14.233926743494065,
+        14.064498788998051,
+        30.653196710699348,
+        0.4468050041320635,
+        -0.22689281024884367,
+        56.57575641747414
+      ],
+      "emission": 32.57501284952349,
+      "geometry": "a5f08f538f736850881a6ed85d50be71fb4dc8b3b6703b67f1bdc52b41c61ce1",
+      "before": {
+        "inside": 853884,
+        "matched": 643230,
+        "strict": 597332,
+        "cards": 212171,
+        "extras": 15000,
+        "bytes": 19240960,
+        "bounces": 4,
+        "missing": 170076,
+        "whole": {
+          "n": 921600,
+          "rgbMAE": 0.2740089699074074,
+          "linearMAE": 0.0002930362081086194,
+          "peak": 79,
+          "changed": 352940,
+          "outliers": 551,
+          "bright": 0
+        },
+        "targeted": {
+          "n": 102542,
+          "rgbMAE": 0.23515567604818838,
+          "linearMAE": 0.0002470797087089956,
+          "peak": 32,
+          "changed": 36236,
+          "outliers": 70,
+          "bright": 0
+        }
+      },
+      "after": {
+        "inside": 853884,
+        "matched": 759906,
+        "strict": 697705,
+        "cards": 212171,
+        "extras": 15000,
+        "bytes": 19240960,
+        "bounces": 4,
+        "missing": 73830,
+        "whole": {
+          "n": 921600,
+          "rgbMAE": 0.18458803530092593,
+          "linearMAE": 0.00021082033920619223,
+          "peak": 79,
+          "changed": 275213,
+          "outliers": 254,
+          "bright": 0
+        },
+        "targeted": {
+          "n": 102542,
+          "rgbMAE": 0.18271862586387366,
+          "linearMAE": 0.00019675526992799736,
+          "peak": 22,
+          "changed": 29102,
+          "outliers": 69,
+          "bright": 0
+        }
+      },
+      "full": {
+        "inside": 853884,
+        "matched": 745611,
+        "strict": 686624,
+        "cards": 265630,
+        "extras": 68459,
+        "bytes": 22009856,
+        "bounces": 4,
+        "missing": 81138
+      },
+      "repeat": {
+        "inside": 853884,
+        "matched": 745611,
+        "strict": 686624,
+        "cards": 265630,
+        "extras": 68459,
+        "bytes": 22009856,
+        "bounces": 4,
+        "missing": 81138,
+        "whole": {
+          "n": 921600,
+          "rgbMAE": 0,
+          "linearMAE": 0,
+          "peak": 0,
+          "changed": 0,
+          "outliers": 0,
+          "bright": 0
+        },
+        "targeted": {
+          "n": 102542,
+          "rgbMAE": 0,
+          "linearMAE": 0,
+          "peak": 0,
+          "changed": 0,
+          "outliers": 0,
+          "bright": 0
+        }
+      }
+    }
+  },
+  "fixture": {
+    "browser": "155.0.8059.40",
+    "viewport": {
+      "width": 512,
+      "height": 288
+    },
+    "inputs": {
+      "room.mjs": "b06bdd5990b0d5c2129c93b7c584e5126d64b1f4daedf79bc688b76308df2483",
+      "room.scw": "a3d66f0367f5aee41a37c220c83e29a56c3d50e857721fab01db41214b5aed4f",
+      "legacy.bin": "9e96d6009569643ae7f81c10eb37734a6c32629cab87af37ce02637a332fdf35",
+      "pair.bin": "ed9efd17083d9c49c7fcbb6a329dd52231b49d4ef4f75d203d9b795d8e882c03",
+      "coincident.bin": "c216c57a053c9458942f19a7bd6510e37d86cc8ccc427519afde4ebf373a6505",
+      "swapped.bin": "d1936166ee8d66e7087ecedf7b9e44bfda3709f16d1d8ccc0e5c5ca7bed82eeb",
+      "dark.bin": "327f8a4c67a5246d363d2310df67c1e1433687c5285bad3ddf81ab47fde56578"
+    },
+    "receiver": {
+      "device": "WebGPU amd rdna-2",
+      "legacy": {
+        "relativeL1": 0.5270809832071189,
+        "front": 0.9981158760982118,
+        "back": 0,
+        "peakLeak": 0,
+        "cards": 11520,
+        "staticBytes": 940032,
+        "rgb": [
+          [
+            173.06883409288196,
+            0,
+            0
+          ],
+          [
+            171.82535129123264,
+            0,
+            0
+          ]
+        ],
+        "profile": {
+          "pixels": 19200,
+          "peakLeak": 174,
+          "minSignal": 0
+        }
+      },
+      "pair": {
+        "relativeL1": 0.05403877579450181,
+        "front": 0.9981158760982118,
+        "back": 0.9983808584300109,
+        "peakLeak": 0,
+        "cards": 11520,
+        "staticBytes": 940032,
+        "rgb": [
+          [
+            173.06883409288196,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            166.13318549262152
+          ]
+        ],
+        "profile": {
+          "pixels": 19200,
+          "peakLeak": 0,
+          "minSignal": 139
+        }
+      },
+      "swapped": {
+        "relativeL1": 0.05403877579450181,
+        "front": 0.9981158760982118,
+        "back": 0.9983808584300109,
+        "peakLeak": 0,
+        "cards": 11520,
+        "staticBytes": 940032,
+        "rgb": [
+          [
+            173.06883409288196,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            166.13318549262152
+          ]
+        ]
+      },
+      "coincident": {
+        "relativeL1": 0.05440735378729713,
+        "front": 0.9977885081087152,
+        "back": 0.9971328550960438,
+        "peakLeak": 0,
+        "cards": 11520,
+        "staticBytes": 940032,
+        "rgb": [
+          [
+            172.40963406032986,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            165.50762939453125
+          ]
+        ]
+      },
+      "dark": {
+        "relativeL1": 0.054161966414238635,
+        "front": 0.9981158760982118,
+        "back": 0,
+        "peakLeak": 0,
+        "cards": 11520,
+        "staticBytes": 940032,
+        "rgb": [
+          [
+            173.06883409288196,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "layeredRegression": [
+    {
+      "backend": "webgpu",
+      "device": "WebGPU amd rdna-2",
+      "legacy": {
+        "relativeL1": 0.5268071615440674,
+        "front": 0.9959826742422557,
+        "back": 0
+      },
+      "pair": {
+        "relativeL1": 0.05445870803142401,
+        "front": 0.9959826742422557,
+        "back": 0.9974758271307911
+      },
+      "linkedBytes": 36864,
+      "swapped": {
+        "relativeL1": 0.05445870803142401,
+        "front": 0.9959826742422557,
+        "back": 0.9974758271307911
+      },
+      "coplanar": {
+        "relativeL1": 0.05434311382735342,
+        "front": 0.9958668042196321,
+        "back": 0.9968674459635114
+      },
+      "corner": [
+        0.9766089965397741,
+        0,
+        0
+      ]
+    },
+    {
+      "backend": "webgl2",
+      "device": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+      "legacy": {
+        "relativeL1": 0.5268071615440674,
+        "front": 0.9959826742422557,
+        "back": 0
+      },
+      "pair": {
+        "relativeL1": 0.05445870803142401,
+        "front": 0.9959826742422557,
+        "back": 0.9974758271307911
+      },
+      "swapped": {
+        "relativeL1": 0.05445870803142401,
+        "front": 0.9959826742422557,
+        "back": 0.9974758271307911
+      },
+      "coplanar": {
+        "relativeL1": 0.05434311382735342,
+        "front": 0.9958668042196321,
+        "back": 0.9968674459635114
+      },
+      "corner": [
+        0.9766089965397741,
+        0,
+        0
+      ]
+    }
+  ],
+  "priorProbe": {
+    "sdk": "6aacc045c8a6848879d3215f3618f7ca3f69ad846a38499a30fbe15033d5238e",
+    "cache": "ed9efd17083d9c49c7fcbb6a329dd52231b49d4ef4f75d203d9b795d8e882c03",
+    "profileWrongChannel": 74
+  },
+  "pngSha256": {
+    "bridge-after-coverage.png": "b6d25bd9ec6ce652066a5d3297a837189369aeea07b8f54902267a6011cb031d",
+    "bridge-after-lit.png": "9e22c1186c9dc861d2152a6547062dd4959e5d268b2dc360f7e085a066f42ce1",
+    "bridge-before-coverage.png": "e28f83a2bdc5e5e4bfa0a171c7325078eb1518f85bc573df1d0c24691df7bd53",
+    "bridge-before-lit.png": "02b0e257299cc8c448a69c2e79c952c0c19e509d61e92d1a650235107d861ec2",
+    "bridge-full-lit.png": "5b2960bf448514b65d1c2091718de8827c375b9ee805df763dfc35e586440d6d",
+    "bridge-repeat-lit.png": "5b2960bf448514b65d1c2091718de8827c375b9ee805df763dfc35e586440d6d",
+    "street-after-coverage.png": "e33a2b925c25a2ad5b6fb3fb4ea89ad8616db82c04b0d1674e3aa7a636362a5b",
+    "street-after-lit.png": "d040a56a2193801b0c7456988bad107577c1508d8235365ae03a928b9e452953",
+    "street-before-coverage.png": "817c3e4e3476b2c5c0fcae7c9306e2c164756d3a0a65c26c964c827791d1630c",
+    "street-before-lit.png": "3c61ebe435cd8585fedeb31226c9bf9b8d0cb6a8f05f38fb5ef0d55c25080da9",
+    "street-full-lit.png": "22da938db49cdd551b0183418d08edcb837d4c3823f0b2f69750f54ff6ac34e3",
+    "street-repeat-lit.png": "22da938db49cdd551b0183418d08edcb837d4c3823f0b2f69750f54ff6ac34e3",
+    "coincident-0.png": "3892f28c0e52f75a1ab7b05614b9692f272746c10eba6c41afc6c5744ed8982e",
+    "coincident-1.png": "d2f36e63e95d2b60fbcbff6708fd620ac46d95397e053c851e31337b30e1d70a",
+    "dark-0.png": "6426e575584524dbdd9bfb0e4d7985657b6bfafc9f67c429bdda84a7a8832904",
+    "dark-1.png": "630559bd00e7b3187f1497d5c56ccc623d699a1d8306482734dea97f91a60173",
+    "legacy-0.png": "6426e575584524dbdd9bfb0e4d7985657b6bfafc9f67c429bdda84a7a8832904",
+    "legacy-1.png": "41c0d0a446f337ba5aa45b081d87a3ec9736085e1bfdf2749e7235d88bc3e837",
+    "legacy-oblique.png": "29a7f46ddeafccf6ff2f1f96dd72188c41ba8c6d0915047057e2fbbc42ef5c28",
+    "legacy-profile.png": "492ca8d0eb167fd13430b1f5bb94178e404cfe3bed6b3ba2b49006247191fa06",
+    "pair-0.png": "6426e575584524dbdd9bfb0e4d7985657b6bfafc9f67c429bdda84a7a8832904",
+    "pair-1.png": "5d56fb7a068d471980b80bd4c5be991059ba60c3aa909a93347998fccdc8c7c5",
+    "pair-oblique.png": "161b35b791f9ed8973a434070f562d61704dd39bf9124fe1ea67706732458753",
+    "pair-profile.png": "7dd367f60ead3a942429ce8960c8380301d6c90165fbca0487dd58d33fd343ba",
+    "swapped-0.png": "6426e575584524dbdd9bfb0e4d7985657b6bfafc9f67c429bdda84a7a8832904",
+    "swapped-1.png": "5d56fb7a068d471980b80bd4c5be991059ba60c3aa909a93347998fccdc8c7c5"
+  }
+}
