@@ -1,0 +1,92 @@
+/* Report navigation and frame timings */
+@media(max-width:700px){nav{gap:12px;justify-content:space-between}nav a{font-size:12px}nav span{display:none}}
+@media(max-width:480px){nav{display:grid;grid-template-columns:repeat(3,1fr);gap:0 12px}nav a{font-size:12px;justify-content:center;padding:11px 0}}
+#performance{font-variant-numeric:tabular-nums;--trace:var(--green)}
+#performance[data-mode=ue]{--trace:var(--amber)}
+#performance .intro{max-width:890px;margin-bottom:22px}
+#performance .head,.perf-routes,.perf-top,.perf-key,.perf-readout,.perf-counters{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.perf-routes{gap:4px}
+.perf-routes a{font-size:13px;font-weight:700;color:#c1c7d0;background:#1d2128;border-radius:5px;padding:8px 18px}
+.perf-routes a:hover{color:var(--amber)}
+.perf-routes a[aria-current]{background:var(--amber);color:#150b07}
+.perf-clocks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:1px solid var(--line)}
+.perf-clocks button{display:grid;text-align:left;align-items:baseline;grid-template-columns:auto 1fr;gap:2px 10px;padding:15px 20px 17px;color:var(--off);border-bottom:3px solid transparent}
+.perf-clocks button+button{border-left:1px solid var(--line)}
+.perf-clocks button span{font-size:13px;font-weight:700;grid-column:1/-1;color:var(--faint)}
+.perf-clocks button strong{font:700 40px/1 Head,Impact,sans-serif}
+.perf-clocks button small{color:#c6cdd6;font-size:14px}
+.perf-clocks button:hover{background:#171a1f}
+.perf-clocks button[aria-pressed=true]{background:var(--dim);border-bottom-color:var(--trace)}
+.perf-clocks button[aria-pressed=true] strong{color:var(--trace)}
+.perf-trace{padding:24px 0;border-bottom:1px solid var(--line)}
+.perf-top,.perf-readout{justify-content:space-between}
+.perf-counters,.perf-readout,.perf-key,.perf-desc,.perf-columns p,.perf-host p,#trace-comment{font-size:13px;color:var(--faint)}
+.perf-counters{gap:5px}
+.perf-counters b{font:500 13px var(--mono);color:var(--off)}
+.perf-counters b:not(:last-child){margin-right:11px}
+.perf-graph{position:relative;margin:28px 18px 34px 46px;height:clamp(128px,15vw,184px);isolation:isolate}
+.perf-grid div{position:absolute;width:100%;height:1px;background:var(--line)}
+.perf-grid span,.perf-x span{color:var(--faint);font:11px/1 var(--mono);position:absolute}
+.perf-grid span{right:calc(100% + 10px);transform:translateY(-50%);white-space:nowrap}
+.perf-x{display:flex;justify-content:space-between;align-items:center;position:absolute;inset:auto 0 -19px;height:10px}
+.perf-x span{position:static;width:0;display:flex;justify-content:center}
+.perf-graph svg{width:100%;height:100%;display:block;position:relative;color:var(--trace)}
+.perf-cursor{position:absolute;top:0;bottom:0;border-left:1px solid var(--off)}
+.perf-cursor::before{content:"";position:absolute;top:var(--dot);transform:translate(-55%,-50%);width:7px;height:7px;border-radius:50%;background:var(--off);box-shadow:0 0 0 2px var(--bg)}
+.perf-graph input{appearance:none;position:absolute;inset:0 auto 0 -1px;width:calc(100% + 2px);height:100%;cursor:crosshair;touch-action:pan-y;opacity:0;padding:0;border:0;margin:0}
+.perf-graph input::-webkit-slider-thumb{appearance:none;width:2px;height:100%}
+.perf-graph input::-moz-range-thumb{width:2px;height:100%}
+.perf-graph:focus-within{outline:2px solid var(--amber);outline-offset:4px}
+#trace-point{font:500 13px var(--mono);color:var(--trace)}
+#trace-comment,.perf-desc,.perf-host p{color:#c1c7d0;font-size:14px;max-width:920px;margin-top:10px}
+.perf-subhead{margin-top:24px}
+.perf-key span::before{content:"";display:inline-block;width:16px;height:6px;vertical-align:2px;background:currentColor;margin-right:6px}
+.perf-key span+span::before{opacity:.42}
+.perf-columns{display:grid;grid-template-columns:1fr 1fr;gap:36px;margin-top:24px}
+.perf-columns article{min-width:0;--ink:var(--green)}
+.perf-columns article+article{--ink:var(--amber)}
+.perf-columns h4{color:var(--ink)}
+.perf-columns p{line-height:1.55}
+.perf-columns table{width:100%;border-collapse:collapse;table-layout:fixed;margin:14px 0;font-size:13px}
+.perf-columns th,.perf-columns td{padding:7px 0;text-align:left;border-bottom:1px solid var(--line)}
+.perf-columns thead th{color:var(--faint);font-weight:600}
+.perf-columns tbody th{font-weight:650;overflow-wrap:anywhere}
+.perf-columns tr>:first-child{width:36%}
+.perf-columns tr>:nth-last-child(-n+2){width:60px;text-align:right}
+.perf-columns tbody td{font:13px var(--mono)}
+.perf-columns .perf-bar{padding-inline:10px}
+.perf-bar span,.perf-bar b{display:block;background:var(--ink);height:7px;width:var(--width)}
+.perf-bar span{background:color-mix(in srgb,var(--ink) 42%,transparent)}
+.perf-host{margin-top:26px;padding-top:22px;border-top:1px solid var(--line)}
+@media(max-width:900px){
+.perf-columns{grid-template-columns:1fr;gap:26px}
+.perf-clocks button{grid-template-columns:1fr;padding:12px 14px}
+.perf-clocks button strong{font-size:35px}}
+@media(max-width:550px){
+#performance .head{gap:6px}
+#perf-title{font-size:25px}
+.perf-routes a{font-size:12px;padding:8px 10px}
+.perf-clocks button{padding:11px 7px}
+.perf-clocks button strong{font-size:30px}
+.perf-clocks button small,.perf-clocks button span{font-size:11.5px}
+.perf-top,.perf-readout,.perf-key{gap:7px}
+.perf-counters,.perf-counters b,.perf-readout,.perf-key,.perf-columns table,.perf-columns tbody td{font-size:12px}
+.perf-counters b:not(:last-child){margin-right:4px}
+.perf-graph{margin-left:40px}
+.perf-readout{flex-direction:column-reverse;align-items:start}
+.perf-columns tr>:first-child{width:34%}
+.perf-columns tr>:nth-last-child(-n+2){width:49px}
+.perf-columns .perf-bar{padding-inline:5px}}
+@media(max-width:370px){
+#perf-title{font-size:22px}
+.perf-routes a{padding:7px 9px}
+.perf-clocks button{padding-inline:5px}
+.perf-clocks button small,.perf-clocks button span{font-size:10.5px}
+.perf-counters,.perf-counters b{font-size:11px}
+.perf-counters{gap:4px}}
+@media print{
+.perf-routes a:not([aria-current]),#trace-help{display:none}
+#performance p,#performance small,.perf-routes a[aria-current]{color:#222;background:none}
+.perf-columns{grid-template-columns:1fr}
+.perf-columns article,.perf-trace{break-inside:avoid}
+.perf-graph{height:135px}}

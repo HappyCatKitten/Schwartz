@@ -1,8 +1,10 @@
 """Generate the live quality tracker from recorded evidence and the existing gallery."""
 import argparse
 import base64
+import hashlib
 import html
 import json
+import math
 from pathlib import Path
 import re
 import subprocess
@@ -122,6 +124,71 @@ def stages(plan, progress):
     return "".join(content), "\n".join(checklist)
 
 
+def performance():
+    """Package verified timing series only. Keep the standalone page offline-capable."""
+    source = REPO / "benchmarks/Parity"
+
+    def data(name):
+        return json.loads((source / name).read_bytes())
+
+    def require(ok, label):
+        if not ok:
+            raise ValueError(f"Inconsistent benchmark data in {label}")
+
+    def trace(samples, stats, unit):
+        require(len(samples) == 1200 // unit and all(math.isfinite(x) and x >= 0 for x in samples),
+                "timing series")
+        return dict(median=stats["median"], p95=stats["p95"], worst=max(samples),
+                    samples=samples)
+
+    def top(rows):
+        ranked = sorted(rows, key=lambda row: row[1]["median"], reverse=True)[:6]
+        return [[name, row["median"], row["p95"]] for name, row in ranked]
+
+    host = data("browser-host.json")
+    samples = {row["file"]: row for row in host["samples"]}
+    results = {}
+    for route in VIEWS:
+        ue = data(f"{route}-ue-timing.json")
+        gpu = data(f"{route}-passes.json")
+        require(ue["interval"]["rows"] == ue["frameMs"]["reported"] == 1200 and
+                ue["frameMs"]["hzTarget"] == 60 and not ue["warnings"], route)
+        require(gpu["route"] == route and gpu["controlMatched"] and gpu["timestamps"]["active"]
+                and gpu["start"] == 0 and gpu["stop"] == 1200, route)
+        counts, groups = gpu["passData"]["count"], gpu["passData"]["groups"]
+        require(counts["frames"] == 1200 and all(g["missingTimestamps"] == 0 for g in groups), route)
+        runs, memory = {}, []
+        for mode in ("queued", "raf"):
+            name = f"{route}-{mode}.json"
+            run = runs[mode] = data(name)
+            meta, observation = run["meta"], samples[name]
+            require(hashlib.sha256((source / name).read_bytes()).hexdigest() == observation["rawSHA256"], name)
+            require(run["verifiedFrames"] == meta["frames"] == 1200 and meta["fps"] == 60 and
+                    meta["name"] == route and meta["size"] == [1920, 1080] and meta["quality"] == 3 and
+                    meta["backend"] == "webgpu" and run["mode"] == mode and not run["headed"] and
+                    run["canvasAttached"] == (mode == "raf") and all(meta[key] == gpu[key]
+                    for key in ("indexSha256", "routeSha256", "adapter", "browser", "quality", "taa")), name)
+            memory.append(observation["minimumAvailableGiB"])
+        queued, raf = runs["queued"], runs["raf"]
+        require(queued["batchSize"] == 8 and
+                all(first == i*8 and n == 8 for i, (first, n, *_) in enumerate(queued["batches"])), route)
+        avg = [(done-start)/n for _, n, start, _, done in queued["batches"]]
+        q, r, frame = queued["summary"], raf["summary"], ue["frameMs"]
+        results[route] = {
+            "queued": dict(trace(avg, q["batchMeanMsPerFrame"], 8),
+                           rate=q["queuedFramesPerSecond"], mean=q["queuedMsPerFrame"]),
+            "raf": dict(trace(raf["callbackIntervalsMs"], r["callbackIntervalMs"], 1),
+                        rate=r["callbackHz"], stalls=r["callbackIntervalsAbove50Ms"]),
+            "ue": dict(trace(ue["traceMs"]["FrameTime"], frame, 1),
+                       rate=frame["throughputFps"], over=frame["overBudget"]),
+            "webPasses": top((g["label"], g["activeFrameMs"]) for g in groups),
+            "ueScopes": top((k.removeprefix("GPU/"), v) for k, v in ue["gpuMs"].items()),
+            "webCounts": counts, "gpuMedian": ue["timersMs"]["GPUTime"]["median"],
+            "memory": memory,
+        }
+    return json.dumps(results, allow_nan=False, separators=(",", ":")).replace("<", "\\u003c")
+
+
 def build(site, verify_media=True):
     plan, progress, upgrades = read("plan.json"), read("progress.json"), read("../upgrades.json")
     validate(plan, progress)
@@ -151,6 +218,9 @@ def build(site, verify_media=True):
         HEAD="../fonts/barlow-condensed-latin-700-normal.woff2",
         BODY="../fonts/manrope-latin-wght-normal.woff2", COVER="../media/lower-sector-hero.webp",
         LOGO=(HERE.parent / "gallery/mark.svg").read_text(), STYLE=(HERE / "compare.css").read_text(),
+        PERF=(HERE / "performance.html").read_text().replace("@@PARITY@@", SRC + "benchmarks/Parity/"),
+        PERFSTYLE=(HERE / "performance.css").read_text(),
+        PERFJS=(HERE / "performance.js").read_text().replace("@@TIMINGS@@", performance()),
         COMPARE=pair, JS=js, TOTAL=str(len(upgrades)), PAIRCOUNT=str(sum(len(x["views"]) for x in upgrades)),
         MD="data:text/markdown;base64,"+base64.b64encode(md.encode()).decode(),
         PROGRESS=f"{count} of 65 verified", LEDE=html.escape(progress["lede"]), LATEST=html.escape(progress["latest"]),

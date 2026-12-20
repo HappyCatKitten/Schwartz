@@ -1,0 +1,59 @@
+<section class="panel" id="performance" aria-labelledby="perf-title" hidden>
+<div class="head"><h2 id="perf-title">Frame timings</h2>
+  <div class="perf-routes" role="group" aria-label="Timing route">
+    <a href="#performance/street" data-route="street">Street</a>
+    <a href="#performance/bridge" data-route="bridge">Bridge</a>
+  </div>
+</div>
+<p class="intro">Lower Sector · 1920 × 1080 · 1,200 frames per route. The camera advances at a fixed 60 Hz. Select a clock to inspect the run. Browser callbacks, queued draws and game frames measure different work. None tracks physical display refreshes.</p>
+<div class="perf-clocks" role="group" aria-label="Choose a timing trace">
+  <button data-clock="raf"><span>Schwartz</span><strong></strong><small>callbacks/s</small></button>
+  <button data-clock="queued"><span>Schwartz</span><strong></strong><small>queued draws/s</small></button>
+  <button data-clock="ue"><span>UnrealGame</span><strong></strong><small>engine frames/s</small></button>
+</div>
+<div class="perf-trace">
+  <div class="perf-top">
+    <h3 id="trace-title" aria-live="polite"></h3>
+    <div class="perf-counters">Median <b id="trace-med"></b> P95 <b id="trace-p95"></b> Peak <b id="trace-max"></b></div>
+  </div>
+  <div class="perf-graph">
+    <div class="perf-grid" aria-hidden="true"></div>
+    <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
+      <polyline vector-effect="non-scaling-stroke" fill="none" stroke="currentColor" stroke-width="1.25"/>
+    </svg>
+    <div class="perf-cursor" aria-hidden="true"></div>
+    <div class="perf-x" aria-hidden="true"><span>0</span><span>300</span><span>600</span><span>900</span><span>1,199</span></div>
+    <input type="range" min="0" max="1199" step="1" aria-labelledby="trace-title" aria-describedby="trace-help">
+  </div>
+  <div class="perf-readout"><span id="trace-help">Drag or use arrow keys to inspect a sample</span><span id="trace-point" aria-hidden="true"></span></div>
+  <p id="trace-comment"></p>
+</div>
+<div class="perf-top perf-subhead"><h3>Where the GPU spends time</h3>
+  <span class="perf-key"><span>Median</span><span>95th percentile</span></span>
+</div>
+<p class="perf-desc">Mesh rendering had the highest median in Schwartz. Deferred lighting led the Unreal profile. These are the six largest median timings per engine. Scopes overlap and cover different work, so their totals would be misleading.</p>
+<div class="perf-columns">
+  <article><h4>Schwartz · WebGPU Full</h4>
+    <p id="web-counts"></p><table id="web-scopes" aria-label="WebGPU times in milliseconds per active frame"></table>
+    <p>Separate timestamp queries measure each pass on frames where it ran. Repeated passes with the same label are grouped within a frame.</p>
+  </article>
+  <article><h4>UnrealGame 5.9 · Vulkan High</h4>
+    <p id="ue-clock"></p><table id="ue-scopes" aria-label="Unreal GPU scope times in milliseconds per reported frame"></table>
+    <p>Profiler scopes cover the primary graphics queue. Their statistics include reported zeros and can omit work on other queues.</p>
+  </article>
+</div>
+<div class="perf-host">
+  <h3>Test conditions</h3>
+  <p>AMD Ryzen 7 PRO 6850U · Radeon RDNA 2 · Linux. Each trace comes from one run on a shared machine. The archived browser build predates the material fixes. The packaged game used offscreen rendering and streamed textures.</p>
+  <p id="perf-memory"></p>
+  <div class="links">
+    <a href="@@PARITY@@browser-timing.md" target="_blank" rel="noopener">Browser measurements</a>
+    <a href="@@PARITY@@profiles.md" target="_blank" rel="noopener">GPU profiles</a>
+    <a href="@@PARITY@@browser-host.json" target="_blank" rel="noopener">Host samples</a>
+    <a data-raw="raf" href="@@PARITY@@street-raf.json" target="_blank" rel="noopener">Callback trace</a>
+    <a data-raw="queued" href="@@PARITY@@street-queued.json" target="_blank" rel="noopener">Queue trace</a>
+    <a data-raw="passes" href="@@PARITY@@street-passes.json" target="_blank" rel="noopener">Browser passes</a>
+    <a data-raw="ue-timing" href="@@PARITY@@street-ue-timing.json" target="_blank" rel="noopener">Game trace</a>
+  </div>
+</div>
+</section>

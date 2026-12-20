@@ -2,7 +2,7 @@
 
 [Move the comparison slider](https://happycatkitten.github.io/Schwartz/extras/quality.html#pair) · [See the 65 checks](https://happycatkitten.github.io/Schwartz/extras/quality.html#plan) · [Run the current daylight scene](https://happycatkitten.github.io/Schwartz/#run/lower-sector/full/1/day)
 
-[Pass timing](profiles.md) · [Colour controls](colour-check.md) · [Separating paint and glow](emission.md) · [Compare before and after](https://happycatkitten.github.io/Schwartz/#upgrades/21)
+[Interactive frame timings](https://happycatkitten.github.io/Schwartz/extras/quality.html#performance/street) · [Browser cadence](browser-timing.md) · [GPU passes](profiles.md) · [Colour controls](colour-check.md) · [Separating paint and glow](emission.md) · [Compare before and after](https://happycatkitten.github.io/Schwartz/#upgrades/21)
 
 The original browser measurements use the [archived player](https://github.com/HappyCatKitten/Schwartz/tree/afa49f926445b4e8b550c7c414b8a9e2d0195804/scenes/lower-sector). The live player includes the newer material fixes. Use the archive to reproduce the baseline.
 

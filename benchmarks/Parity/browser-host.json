@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "scope": "Same shared host. Separate fresh headless launches. Linux gauges include player startup and unrelated processes. Pressure values are maximum sampled 10-second averages. Not process-specific memory allocation or presentation.",
+  "samples": [
+    {
+      "route": "street",
+      "mode": "queued",
+      "file": "street-queued.json",
+      "rawSHA256": "4014b6b801a97faee749930dd2424804393581bf19315dc7db457533b45a01ef",
+      "started": "2026-12-20 15:35:15 UTC",
+      "lastMonitor": "2026-12-20 15:35:55 UTC",
+      "minimumAvailableGiB": 8.84,
+      "initialAvailableGiB": 9.66,
+      "memorySamplePeriodSeconds": 0.25,
+      "cpuPeakAvg10Pct": 2.77,
+      "ioPeakAvg10Pct": 15.09,
+      "memoryPeakAvg10Pct": 1.15,
+      "pswpinPages": 136,
+      "pswpoutPages": 0
+    },
+    {
+      "route": "street",
+      "mode": "raf",
+      "file": "street-raf.json",
+      "rawSHA256": "19ec297506d47d05a788d4dc2b85f104d664a5cd89cc8089b862b1d347530eaa",
+      "started": "2026-12-20 15:33:38 UTC",
+      "lastMonitor": "2026-12-20 15:34:21 UTC",
+      "minimumAvailableGiB": 6.54,
+      "initialAvailableGiB": 7.1,
+      "memorySamplePeriodSeconds": 0.25,
+      "cpuPeakAvg10Pct": 1.18,
+      "ioPeakAvg10Pct": 2.24,
+      "memoryPeakAvg10Pct": 0.16,
+      "pswpinPages": 14096,
+      "pswpoutPages": 0
+    },
+    {
+      "route": "bridge",
+      "mode": "queued",
+      "file": "bridge-queued.json",
+      "rawSHA256": "1b269062fe4e211ef0ea4e2dea4e56810dd9701eaea494acf00fabb097cbd7f1",
+      "started": "2026-12-20 15:32:54 UTC",
+      "lastMonitor": "2026-12-20 15:33:35 UTC",
+      "minimumAvailableGiB": 6.19,
+      "initialAvailableGiB": 7.39,
+      "memorySamplePeriodSeconds": 0.25,
+      "cpuPeakAvg10Pct": 1.67,
+      "ioPeakAvg10Pct": 2.09,
+      "memoryPeakAvg10Pct": 1.05,
+      "pswpinPages": 4157,
+      "pswpoutPages": 25406
+    },
+    {
+      "route": "bridge",
+      "mode": "raf",
+      "file": "bridge-raf.json",
+      "rawSHA256": "8cec2fe08a58c98193d02de8600f9935fb80c00d4dae223fcd9fe59ca0273c96",
+      "started": "2026-12-20 15:32:07 UTC",
+      "lastMonitor": "2026-12-20 15:32:50 UTC",
+      "minimumAvailableGiB": 6.6,
+      "initialAvailableGiB": 8.31,
+      "memorySamplePeriodSeconds": 0.25,
+      "cpuPeakAvg10Pct": 0.6,
+      "ioPeakAvg10Pct": 1.3,
+      "memoryPeakAvg10Pct": 0.07,
+      "pswpinPages": 24210,
+      "pswpoutPages": 0
+    }
+  ]
+}

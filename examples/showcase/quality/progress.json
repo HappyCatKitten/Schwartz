@@ -1,6 +1,6 @@
 {
   "lede": "Two cameras, two real-time renderers. Inspect the first 1080p reference frames and track 65 tests for lighting, geometry, materials and frame delivery.",
-  "latest": "Comparison 21 covers two imported camera views and an independent moving-panel test. The original measurements remain pinned to the earlier player.",
+  "latest": "Inspect the two 1,200-frame routes under Performance. Comparison 21 separates paint colour from glow on imported signs and two independent panels.",
   "items": {
     "01.1": {
       "state": "Verified",
@@ -52,8 +52,8 @@
     },
     "01.5": {
       "state": "Testing",
-      "note": "Mean RGB errors for Street and Bridge are 23.16 and 23.13 codes out of 255. Per-pass timings, colour drift and masks are available. Sustained frame and repeat checks are in progress.",
-      "path": "benchmarks/Parity/colour-check.md",
+      "note": "Mean RGB errors for Street and Bridge are 23.16 and 23.13 codes out of 255. The browser averaged 31.59 and 31.51 animation callbacks per second. Inspect the timing traces under Performance. Motion capture repeats are in progress.",
+      "path": "benchmarks/Parity/README.md",
       "pair": "bridge"
     },
     "02.3": {
