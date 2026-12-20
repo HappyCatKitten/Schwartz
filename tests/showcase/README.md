@@ -16,6 +16,10 @@ to use another Chromium executable or `SCHWARTZ_PLAYWRIGHT` to an external
 Playwright `index.mjs` file. Hardware runs select ANGLE Vulkan. Use
 `--software` to opt in to SwiftShader for a slower functional check.
 
+## Physics Lab
+
+Run `node tests/showcase/physics.cjs https://happycatkitten.github.io/Schwartz/` or supply a local HTTP root. The test checks the six covers, controls, navigation, restart, direct links and three-map launcher. Set `SCHWARTZ_GPU=software` to use SwiftShader. Use the [agent playtests](../../docs/chaos.md) for precise assertions about solver state.
+
 ## Surface comparisons
 
 Build two local Lower Sector sites with `--precise-emission --webgpu` in the SDK. Add `--secondary-cards 15000` only to the second build. Run the fixed-clock comparison from the repository root.

@@ -15,6 +15,8 @@ schwartz unreal scan "/projects/City/City.uproject" --json
 
 ### Launch a project
 
+On Linux, after toolkit setup, run `./import-unreal.sh /path/to/Trusted.uproject --open` from the engine directory. This [shortcut](../import-unreal.sh) enables the native readers, Landscape conversion, and previews. It creates a sibling folder called `Trusted-Web`, adding a number if needed. Pass `--map` to convert a single level. Use `--out` to choose another destination.
+
 On Linux, this command builds the optional editor readers, converts the maps and opens the generated launcher. Use a fresh destination outside the source project.
 
 ```sh
