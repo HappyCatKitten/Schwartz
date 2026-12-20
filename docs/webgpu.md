@@ -30,6 +30,8 @@ In a `webgpu` SDK, the default is `auto`. This prefers an available hardware ada
 
 A lost device after startup is a different failure. The standalone player offers a restart in WebGL 2. In an SDK host, create a fresh engine and canvas and restore a [checkpoint](checkpoint.md) if the game supports one. Shader startup fallback cannot preserve in-flight GPU work. A browser without an available WebGL 2 context or suitable WebGPU device cannot draw this build.
 
+The [optional SDK renderer guard](../benchmarks/Surface/recovery.md) handles canvas replacement, bounded recovery and pressure signals. Enable it with `--renderer-guard --sdk game.mjs` and use `createGuardedEngine`. The host supplies callbacks to save game state and remount resources.
+
 ## How a frame is submitted
 
 * Rust emits the [frame layout and numeric GPU commands](../src/gpu.rs). The browser [host](../web/webgpu.js) reuses the 48-byte vertex and 80-byte instance streams. Each indexed draw can specify a first instance and index offset, including a subrange of a resident virtual mesh. The optional [GPU geometry path](gpu_geometry.md) also uses compute shaders and indexed indirect draws.

@@ -1,0 +1,256 @@
+{
+  "log": [
+    {
+      "status": "starting",
+      "reason": "Initial frame",
+      "generation": 0,
+      "attempts": 0,
+      "backend": "webgpu"
+    },
+    {
+      "status": "ready",
+      "reason": "Initial frame",
+      "generation": 1,
+      "attempts": 0,
+      "backend": "webgpu",
+      "width": 960,
+      "height": 540,
+      "fallback": null,
+      "notes": []
+    },
+    {
+      "status": "recovering",
+      "reason": "WebGPU device lost (destroyed). Device was destroyed.",
+      "generation": 1,
+      "attempts": 1,
+      "backend": "webgpu"
+    },
+    {
+      "status": "ready",
+      "reason": "WebGPU device lost (destroyed). Device was destroyed.",
+      "generation": 2,
+      "attempts": 1,
+      "backend": "webgpu",
+      "width": 960,
+      "height": 540,
+      "fallback": null,
+      "notes": []
+    },
+    {
+      "status": "recovering",
+      "reason": "Warm restart",
+      "generation": 2,
+      "attempts": 0,
+      "backend": "webgpu"
+    },
+    {
+      "status": "ready",
+      "reason": "Warm restart",
+      "generation": 3,
+      "attempts": 0,
+      "backend": "webgpu",
+      "width": 960,
+      "height": 540,
+      "fallback": null,
+      "notes": []
+    },
+    {
+      "status": "recovering",
+      "reason": "Memory pressure",
+      "generation": 3,
+      "attempts": 0,
+      "backend": "webgpu"
+    },
+    {
+      "status": "ready",
+      "reason": "Memory pressure",
+      "generation": 4,
+      "attempts": 0,
+      "backend": "webgpu",
+      "width": 480,
+      "height": 270,
+      "fallback": null,
+      "notes": []
+    },
+    {
+      "status": "disposed",
+      "reason": "Session closed",
+      "generation": 4,
+      "attempts": 0
+    },
+    {
+      "status": "starting",
+      "reason": "Initial frame",
+      "generation": 0,
+      "attempts": 0,
+      "backend": "auto"
+    },
+    {
+      "status": "ready",
+      "reason": "Initial frame",
+      "generation": 1,
+      "attempts": 0,
+      "backend": "webgpu",
+      "width": 960,
+      "height": 540,
+      "fallback": null,
+      "notes": []
+    },
+    {
+      "status": "recovering",
+      "reason": "WebGPU device lost (destroyed). Device was destroyed.",
+      "generation": 1,
+      "attempts": 1,
+      "backend": "webgl2"
+    },
+    {
+      "status": "ready",
+      "reason": "WebGPU device lost (destroyed). Device was destroyed.",
+      "generation": 2,
+      "attempts": 1,
+      "backend": "webgl2",
+      "width": 960,
+      "height": 540,
+      "fallback": "WebGPU device lost (destroyed). Device was destroyed.",
+      "notes": []
+    },
+    {
+      "status": "recovering",
+      "reason": "WebGL 2 context lost.",
+      "generation": 2,
+      "attempts": 2,
+      "backend": "webgl2"
+    },
+    {
+      "status": "ready",
+      "reason": "WebGL 2 context lost.",
+      "generation": 3,
+      "attempts": 2,
+      "backend": "webgl2",
+      "width": 960,
+      "height": 540,
+      "fallback": "WebGPU device lost (destroyed). Device was destroyed.",
+      "notes": []
+    },
+    {
+      "status": "disposed",
+      "reason": "Session closed",
+      "generation": 3,
+      "attempts": 2
+    },
+    {
+      "status": "starting",
+      "reason": "Initial frame",
+      "generation": 0,
+      "attempts": 0,
+      "backend": "auto"
+    },
+    {
+      "status": "ready",
+      "reason": "Initial frame",
+      "generation": 1,
+      "attempts": 0,
+      "backend": "webgl2",
+      "width": 960,
+      "height": 540,
+      "fallback": "WebGPU is not available in this browser context.",
+      "notes": [
+        "EXT_color_buffer_float unavailable. Using RGBA8 colour targets.",
+        "GPU timestamps unavailable. Use CPU timing."
+      ]
+    },
+    {
+      "status": "disposed",
+      "reason": "Session closed",
+      "generation": 1,
+      "attempts": 0
+    }
+  ],
+  "proof": {
+    "adapter": "WebGPU amd rdna-2",
+    "deviceLoss": {
+      "meanByteError": 0,
+      "fractionOver12": 0,
+      "max": 0
+    },
+    "warmRestart": {
+      "meanByteError": 0,
+      "fractionOver12": 0,
+      "max": 0
+    },
+    "resize": true,
+    "pressure": {
+      "width": 480,
+      "height": 270,
+      "quality": 1
+    },
+    "automaticFallback": "WebGPU device lost (destroyed). Device was destroyed.",
+    "contextLoss": {
+      "meanByteError": 0,
+      "fractionOver12": 0,
+      "max": 0
+    },
+    "missingFeatures": {
+      "fallback": "WebGPU is not available in this browser context.",
+      "notes": [
+        "EXT_color_buffer_float unavailable. Using RGBA8 colour targets.",
+        "GPU timestamps unavailable. Use CPU timing."
+      ]
+    }
+  },
+  "modules": [
+    "bloom",
+    "cinematic",
+    "culling",
+    "exposure",
+    "geometry",
+    "indirect",
+    "levels",
+    "profiling",
+    "radiance",
+    "reflections",
+    "render_graph",
+    "renderer",
+    "scene",
+    "shadows",
+    "surface_cache",
+    "taa",
+    "upscale",
+    "webgpu"
+  ],
+  "inlineGuard": true,
+  "requests": {
+    "/": 1,
+    "/sdk.mjs": 1,
+    "/frame.mjs": 1,
+    "/open.bin": 1
+  },
+  "hardwareRequired": true,
+  "extent": [
+    960,
+    540
+  ],
+  "sdkSha256": "e185c0f62503e949415bafb2c00c4eef36c87b6be26a204ca14d23e552cde50e",
+  "frames": {
+    "before": {
+      "path": "before.png",
+      "sha256": "3fcb1a89b4671842b9f69d894ac4a00aa045c2fe8baab539f6806bc6319e0cab"
+    },
+    "after": {
+      "path": "after.png",
+      "sha256": "3fcb1a89b4671842b9f69d894ac4a00aa045c2fe8baab539f6806bc6319e0cab"
+    },
+    "pressure": {
+      "path": "pressure.png",
+      "sha256": "be9e7fce540dd6681a5a95584834686930174a197dab6a10388391d1cce80da2"
+    },
+    "fallback": {
+      "path": "fallback.png",
+      "sha256": "53c292ef715c105f6f1df5772bbe6f759c01ddd4ad6c1b587ee44b8817082df4"
+    },
+    "restored-gl": {
+      "path": "restored-gl.png",
+      "sha256": "53c292ef715c105f6f1df5772bbe6f759c01ddd4ad6c1b587ee44b8817082df4"
+    }
+  }
+}

@@ -743,5 +743,25 @@
         "note": "The longest gap fell from 236.6 to 36.5 ms. The run lasted 191 ms longer overall because large textures were uploaded in smaller pieces."
       }
     ]
+  },
+  {
+    "id": 32,
+    "title": "Restore the same frame",
+    "scene": "Lightwell",
+    "caption": "A controlled device loss, a fresh canvas and a restored room. Each pair compares one backend before and after the interruption.",
+    "views": [
+      {
+        "key": "gpu",
+        "title": "WebGPU loss",
+        "captureWidth": 960,
+        "note": "Destroying the device triggers a fresh WebGPU renderer. The room remounts, temporal history resets and all 518,400 pixels match the first frame."
+      },
+      {
+        "key": "gl",
+        "title": "WebGL 2 loss",
+        "captureWidth": 960,
+        "note": "After fallback to WebGL 2, the test loses the graphics context. The recovered WebGL 2 frame matches the earlier one. The room data was requested only once."
+      }
+    ]
   }
 ]

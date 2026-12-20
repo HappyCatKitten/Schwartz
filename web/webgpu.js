@@ -5,14 +5,25 @@ class WebGpuDevice {
     static async create(canvas,cancelled,allowSoftware=false){
         const api=globalThis.navigator?.gpu;
         if(!api)throw new Error("WebGPU is not available in this browser context.");
-        const adapter=await api.requestAdapter({powerPreference:"high-performance"});
+        let adapter=await api.requestAdapter({powerPreference:"high-performance"});
         if(!adapter)throw new Error("No suitable WebGPU adapter.");
         if(cancelled())throw new Error("WebGPU startup cancelled.");
         if(!allowSoftware&&(adapter.info?.isFallbackAdapter??adapter.isFallbackAdapter))
             throw new Error("No hardware WebGPU adapter.");
 // @if profiling
         const requiredFeatures=adapter.features.has("timestamp-query")?["timestamp-query"]:[];
-        const gpu=await adapter.requestDevice({label:"Schwartz",requiredFeatures});
+        let gpu;
+        try{
+            gpu=await adapter.requestDevice({label:"Schwartz",requiredFeatures});
+        }catch(error){
+            // Some browsers advertise timestamps but deny the optional feature
+            // during device creation. A consumed adapter cannot be requested twice.
+            if(!requiredFeatures.length||cancelled())throw error;
+            adapter=await api.requestAdapter({powerPreference:"high-performance"});
+            if(!adapter||cancelled()||(!allowSoftware&&(adapter.info?.isFallbackAdapter??adapter.isFallbackAdapter)))
+                throw error;
+            gpu=await adapter.requestDevice({label:"Schwartz"});
+        }
 // @else
         const gpu=await adapter.requestDevice({label:"Schwartz"});
 // @end
@@ -544,13 +555,13 @@ class WebGpuDevice {
     target(id,width,height,format){
         const old=this.targets[id];
         if(old&&old.width===width&&old.height===height&&old.format===format)return;
+        const limit=this.gpu.limits.maxTextureDimension2D;
+        if(width>limit||height>limit)throw Object.assign(
+            new Error("Render target "+id+" exceeds the WebGPU texture limit of "+limit+"."),{code:"limit"});
 // @if render_graph
         if(this.renderGraph.target(id,width,height,format))return;
 // @end
-// @if transmission
-        old?.glassDepth?.destroy();
-// @end
-        if(old)for(const slot of old.slots)this.textures[slot].tex.destroy();
+        const pending=[];
         const t={width,height,format,colors:[],slots:[]};
         const storage=(slot,fmt)=>{
             const tex=this.gpu.createTexture({label:"target "+slot,size:[width,height],format:fmt,
@@ -587,33 +598,44 @@ class WebGpuDevice {
                     (slot===62?GPUTextureUsage.COPY_SRC:0)|
 // @end
                     ([8,10,11,17,18,19].includes(slot)?GPUTextureUsage.COPY_SRC:0)});
-            const view=tex.createView();
-            this.textures[slot]={tex,view};
+            const record={tex};
+            pending.push(record);
+            record.view=tex.createView();
             t.slots.push(slot);
-            return view;
+            return record.view;
         };
-        if(format===3){
-            // Primary and mirrored attachments live in separate contiguous runs.
-            for(let i=0;i<3;i++)t.colors.push(storage(id+i,"rgba8unorm"));
+        try {
+            if(format===3){
+                // Primary and mirrored attachments live in separate contiguous runs.
+                for(let i=0;i<3;i++)t.colors.push(storage(id+i,"rgba8unorm"));
 // @if layer_target
-            t.colors.push(storage(id===6?39:40,"rgba8unorm"));
+                t.colors.push(storage(id===6?39:40,"rgba8unorm"));
 // @end
-            t.depth=storage(id+3,"depth24plus");
-        }else if(format===2)t.depth=storage(id,"depth24plus");
+                t.depth=storage(id+3,"depth24plus");
+            }else if(format===2)t.depth=storage(id,"depth24plus");
 // @if probes
-        else if(format===5){
-            t.colors.push(storage(id,"rgba8unorm"));
-            t.depth=storage(id+1,"depth24plus");
-        }
+            else if(format===5){
+                t.colors.push(storage(id,"rgba8unorm"));
+                t.depth=storage(id+1,"depth24plus");
+            }
 // @end
 // @if rect_lights
-        else if(format===6)t.depth=storage(id,"depth24plus");
+            else if(format===6)t.depth=storage(id,"depth24plus");
 // @end
 // @if color_byte
-        else if(format===4)t.colors.push(storage(id,"rgba8unorm"));
+            else if(format===4)t.colors.push(storage(id,"rgba8unorm"));
 // @end
-        else t.colors.push(storage(id,"rgba16float"));
+            else t.colors.push(storage(id,"rgba16float"));
+        }catch(error){
+            for(const item of pending)item.tex.destroy();
+            throw error;
+        }
+// @if transmission
+        old?.glassDepth?.destroy();
+// @end
+        if(old)for(const slot of old.slots)this.textures[slot].tex.destroy();
         this.targets[id]=t;
+        t.slots.forEach((slot,i)=>this.textures[slot]=pending[i]);
         this.bindings=Object.create(null);
     }
 

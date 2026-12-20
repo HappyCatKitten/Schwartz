@@ -298,19 +298,20 @@ class WebDevice {
         const gl=this.gl;
         const last=this.targets[id];
         if (last && last.width===width && last.height===height && last.format===format) return;
-        if (last) {
-            gl.deleteFramebuffer(last.fbo);
-// @if transmission
-            if(last.glassDepth)gl.deleteRenderbuffer(last.glassDepth);
-// @end
-            for (const slot of last.slots) gl.deleteTexture(this.textures[slot]);
-        }
+        const limit=gl.getParameter(gl.MAX_TEXTURE_SIZE);
+        if(width>limit||height>limit)throw Object.assign(
+            new Error("Render target "+id+" exceeds the WebGL 2 texture limit of "+limit+"."),{code:"limit"});
+        const allocation=()=>Object.assign(new Error("Cannot allocate WebGL 2 target "+id+"."),{code:"memory"});
         const fbo=gl.createFramebuffer();
+        if(!fbo)throw allocation();
         const target={width,height,format,fbo,slots:[]};
-        this.targets[id]=target;
+        const pending=[];
         gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
         const attach = (slot,place,internal,filter) => {
             const t=gl.createTexture();
+            if(!t)throw allocation();
+            pending.push(t);
+            target.slots.push(slot);
             gl.bindTexture(gl.TEXTURE_2D,t);
             gl.texStorage2D(gl.TEXTURE_2D,1,internal,width,height);
             gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,filter);
@@ -318,42 +319,57 @@ class WebDevice {
             gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
             gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
             gl.framebufferTexture2D(gl.FRAMEBUFFER,place,gl.TEXTURE_2D,t,0);
-            this.textures[slot]=t;
-            target.slots.push(slot);
         };
-        if (format===3) {
-            const channels=[gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1,gl.COLOR_ATTACHMENT2];
-            channels.forEach((place,i)=>attach(id+i,place,gl.RGBA8,gl.NEAREST));
-            attach(id+3,gl.DEPTH_ATTACHMENT,gl.DEPTH_COMPONENT24,gl.NEAREST);
+        try {
+            if (format===3) {
+                const channels=[gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1,gl.COLOR_ATTACHMENT2];
+                channels.forEach((place,i)=>attach(id+i,place,gl.RGBA8,gl.NEAREST));
+                attach(id+3,gl.DEPTH_ATTACHMENT,gl.DEPTH_COMPONENT24,gl.NEAREST);
 // @if layer_target
-            channels.push(gl.COLOR_ATTACHMENT3);
-            attach(id===6?39:40,gl.COLOR_ATTACHMENT3,gl.RGBA8,gl.NEAREST);
+                channels.push(gl.COLOR_ATTACHMENT3);
+                attach(id===6?39:40,gl.COLOR_ATTACHMENT3,gl.RGBA8,gl.NEAREST);
 // @end
-            gl.drawBuffers(channels);
+                gl.drawBuffers(channels);
 // @if probes
-        } else if(format===5){
-            attach(id,gl.COLOR_ATTACHMENT0,gl.RGBA8,gl.LINEAR);
-            attach(id+1,gl.DEPTH_ATTACHMENT,gl.DEPTH_COMPONENT24,gl.NEAREST);
+            } else if(format===5){
+                attach(id,gl.COLOR_ATTACHMENT0,gl.RGBA8,gl.LINEAR);
+                attach(id+1,gl.DEPTH_ATTACHMENT,gl.DEPTH_COMPONENT24,gl.NEAREST);
 // @end
 // @if rect_lights
-        } else if(format===6){
-            // Blocker search samples raw depths, unlike the sun's shadow sampler.
-            attach(id,gl.DEPTH_ATTACHMENT,gl.DEPTH_COMPONENT24,gl.NEAREST);
-            gl.drawBuffers([gl.NONE]);
-            gl.readBuffer(gl.NONE);
+            } else if(format===6){
+                // Blocker search samples raw depths, unlike the sun's shadow sampler.
+                attach(id,gl.DEPTH_ATTACHMENT,gl.DEPTH_COMPONENT24,gl.NEAREST);
+                gl.drawBuffers([gl.NONE]);
+                gl.readBuffer(gl.NONE);
 // @end
-        } else if (format===2) {
-            attach(id,gl.DEPTH_ATTACHMENT,gl.DEPTH_COMPONENT24,gl.LINEAR);
-            gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);
-            gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL);
-            gl.drawBuffers([gl.NONE]);
-            gl.readBuffer(gl.NONE);
-        } else {
-            attach(id,gl.COLOR_ATTACHMENT0,this.hdr && format!==4 ? gl.RGBA16F : gl.RGBA8,gl.LINEAR);
+            } else if (format===2) {
+                attach(id,gl.DEPTH_ATTACHMENT,gl.DEPTH_COMPONENT24,gl.LINEAR);
+                gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);
+                gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL);
+                gl.drawBuffers([gl.NONE]);
+                gl.readBuffer(gl.NONE);
+            } else {
+                attach(id,gl.COLOR_ATTACHMENT0,this.hdr && format!==4 ? gl.RGBA16F : gl.RGBA8,gl.LINEAR);
+            }
+            const status=gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+            if(status!==gl.FRAMEBUFFER_COMPLETE){
+                if(gl.getError()===gl.OUT_OF_MEMORY)throw allocation();
+                throw Object.assign(new Error("Incomplete render target "+id+" ("+status+")"),{code:"limit"});
+            }
+        }catch(error){
+            gl.deleteFramebuffer(fbo);
+            for(const texture of pending)gl.deleteTexture(texture);
+            throw error;
+        }finally{gl.bindFramebuffer(gl.FRAMEBUFFER,null);}
+        if(last){
+            gl.deleteFramebuffer(last.fbo);
+// @if transmission
+            if(last.glassDepth)gl.deleteRenderbuffer(last.glassDepth);
+// @end
+            for(const slot of last.slots)gl.deleteTexture(this.textures[slot]);
         }
-        const status=gl.checkFramebufferStatus(gl.FRAMEBUFFER);
-        if (status!==gl.FRAMEBUFFER_COMPLETE) throw new Error("Incomplete render target "+id+" ("+status+")");
-        gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+        this.targets[id]=target;
+        target.slots.forEach((slot,i)=>this.textures[slot]=pending[i]);
     }
 
     pollTimers() {

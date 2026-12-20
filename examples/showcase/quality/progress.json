@@ -1,6 +1,6 @@
 {
   "lede": "Two cameras, two real-time renderers. Inspect the first 1080p reference frames and track 65 tests for lighting, geometry, materials and frame delivery.",
-  "latest": "Inspect the time between draws during a delayed transfer, then compare shadow passes and geometry uploads on the same GPU.",
+  "latest": "Inspect loading delays on both browser renderers and see whether the same Lightwell frame returned after device loss.",
   "items": {
     "01.1": {
       "state": "Verified",
@@ -120,6 +120,12 @@
       "note": "With the first transfer held for 16 draws, the two workers completed 14 other files on WebGPU and 12 on WebGL 2. Batches stayed within 4 MiB. The longest WebGL 2 gap shrank from 236.6 to 36.5 ms, though total capture time increased.",
       "path": "benchmarks/Surface/async.md",
       "pair": "load-gpu"
+    },
+    "04.5": {
+      "state": "Verified",
+      "note": "Restart, WebGPU device destruction and WebGL 2 context loss gave byte-identical Lightwell frames within each API. Automatic fallback selected WebGL 2. Simulated capability limits and a requested pressure mode reduced quality with diagnostics.",
+      "path": "benchmarks/Surface/recovery.md",
+      "pair": "guard-gpu"
     }
   },
   "pairs": [
@@ -976,6 +982,42 @@
           "digits": 1
         }
       ]
+    },
+    {
+      "id": "guard-gpu",
+      "title": "WebGPU loss",
+      "group": "Recovery",
+      "scene": "Lightwell · WebGPU loss",
+      "description": "The opt-in recovery handler recreates the renderer and asks the game to restore its scene. The test uses a real browser loss event at 960 × 540 and checks the first recovered frame.",
+      "left": "Before loss",
+      "right": "Restored",
+      "a": "upgrade-32-gpu-before",
+      "b": "upgrade-32-gpu-after",
+      "note": "Destroying the device triggers a fresh WebGPU renderer. The room remounts, temporal history resets and all 518,400 pixels match the first frame.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Surface/recovery.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Surface/recovery.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Surface/recovery.mjs",
+      "author": "Test harness ↗",
+      "help": "Compare the skylight edges, floor and wall shading. Each pair should look identical throughout the frame."
+    },
+    {
+      "id": "guard-gl",
+      "title": "WebGL 2 loss",
+      "group": "Recovery",
+      "scene": "Lightwell · WebGL 2 loss",
+      "description": "The opt-in recovery handler recreates the renderer and asks the game to restore its scene. The test uses a real browser loss event at 960 × 540 and checks the first recovered frame.",
+      "left": "Before loss",
+      "right": "Restored",
+      "a": "upgrade-32-gl-before",
+      "b": "upgrade-32-gl-after",
+      "note": "After fallback to WebGL 2, the test loses the graphics context. The recovered WebGL 2 frame matches the earlier one. The room data was requested only once.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Surface/recovery.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Surface/recovery.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Surface/recovery.mjs",
+      "author": "Test harness ↗",
+      "help": "Compare the skylight edges, floor and wall shading. Each pair should look identical throughout the frame."
     }
   ]
 }

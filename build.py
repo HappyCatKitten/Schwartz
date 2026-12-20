@@ -724,6 +724,14 @@ def package(args, project, enabled, catalog, assets, wasm, report):
                                 ("multiplayer", "multiplayer.js")):
             if feature in enabled:
                 module += specialize(WEB / source, flags)
+        if getattr(args, "renderer_guard", False):
+            if "renderer" not in enabled:
+                raise ValueError("--renderer-guard needs a rendering SDK")
+            module += "\n" + (WEB / "recovery.mjs").read_text() + """
+export function createGuardedEngine(canvas, options) {
+    return guardRenderer({modules, createEngine}, canvas, options);
+}
+"""
         report["sdk_host_js_bytes"] = len(module.encode())
         if args.sdk_only:
             report["host_js_bytes"] = report["sdk_host_js_bytes"]
@@ -786,6 +794,8 @@ def main():
     parser.add_argument("--native-only", action="store_true", help="Skip Wasm and browser packaging")
     parser.add_argument("--sdk", type=Path, help="Emit a self-contained JavaScript module for integration")
     parser.add_argument("--sdk-only", action="store_true", help="Skip the standalone HTML game")
+    parser.add_argument("--renderer-guard", action="store_true",
+                        help="Include opt-in bounded renderer recovery in the browser SDK")
     parser.add_argument("--report", type=Path, help="Write the resolved configuration and file sizes as JSON")
     planning = parser.add_mutually_exclusive_group()
     planning.add_argument("--plan", action="store_true", help="Show the module plan as JSON without compiling")
@@ -824,6 +834,8 @@ def main():
         parser.error("--native-only needs --native and cannot emit an SDK")
     if args.sdk_only and not args.sdk:
         parser.error("--sdk-only needs --sdk")
+    if args.renderer_guard and not args.sdk:
+        parser.error("--renderer-guard needs --sdk")
     try:
         project, requested, required, enabled, catalog, reasons = configuration(args)
         args.budget = project.pop("_budget", {})

@@ -662,7 +662,9 @@ impl Renderer {
         if self.size == [w, h, quality] {
             return;
         }
-        self.size = [w, h, quality];
+        // A host can fail in the middle of allocating a target set. Never mark
+        // either the old or the requested configuration as complete in that case.
+        self.size = [0; 3];
         self.invalidate();
         if cfg!(feature = "shadows") {
             gpu::target(4, shadow, shadow, gpu::SHADOW);
@@ -705,6 +707,7 @@ impl Renderer {
             gpu::target(21, w / div, h / div, gpu::COLOR);
             gpu::target(22, w / div, h / div, gpu::G_BUFFER);
         }
+        self.size = [w, h, quality];
     }
     fn draw(&mut self, program: u32, target: u32, flags: u32, param: f32, list: &List) {
         gpu::pass(program, target, flags | gpu::GEOMETRY, [param, 0., 0., 0.]);
