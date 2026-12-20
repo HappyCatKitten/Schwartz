@@ -4,7 +4,7 @@
 
 The CLI and the local MCP server each exported **L_Dev_Ocean** into a new directory and cooked it as a new Schwartz project. Both preserved the same scene inventory, settings and cooked geometry. The source directory retained its original contents and modification times across 538 entries. A separate probe of the Unreal editor checked the converted geometry against native values. Agreement between two runs alone cannot catch an error present in both.
 
-[Material sheets](materials.md) · [Shot settings](../Parity/shot.md) · [Ocean data and behaviour](ocean-data.md)
+[Material sheets](materials.md) · [Material reimport](reimport.md) · [Shot settings](../Parity/shot.md) · [Ocean data and behaviour](ocean-data.md)
 
 The repeat check also identified two stray bytes in the original boat GLB. The first index buffer stopped at byte 342 and the next stream began at byte 344. The editor filled the gap differently on two runs. The [section writer](../../tools/agent/unreal_sections.py) now clears 1–3 alignment bytes between packed views or at the end of the chunk. It preserves referenced data, overlaps, larger gaps and extra chunks, and skips independently compressed streams. The comparison still checks the exact file bytes. See the [regression cases](../../tests/toolkit_glb_padding.py).
 

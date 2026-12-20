@@ -558,5 +558,19 @@
         "view": "4"
       }
     ]
+  },
+  {
+    "id": 24,
+    "title": "Bake a static material expression",
+    "caption": "CPU diagnostic · constant fallback versus a translated surface",
+    "scene": "Material test",
+    "views": [
+      {
+        "key": "paint",
+        "title": "Steel and paint",
+        "captureWidth": 512,
+        "note": "The old fallback was grey. The same source now mixes steel with paint using one mask channel, adjusts the surface with a second channel and adds a constant. All 147,456 pixels match an independent calculation."
+      }
+    ]
   }
 ]

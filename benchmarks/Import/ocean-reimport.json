@@ -1,0 +1,36 @@
+{
+  "map": "/Game/Maps/L_Dev_Ocean",
+  "actorLinks": 3,
+  "slots": 5,
+  "ambiguous": 0,
+  "propertyStatus": {
+    "approximate": 1,
+    "dynamic": 2,
+    "unsupported": 1,
+    "constant": 3,
+    "direct": 9
+  },
+  "verifiedReview": {
+    "previews": 5,
+    "decisions": {
+      "approximate": 6,
+      "dynamic": 2,
+      "unsupported": 1,
+      "mapped": 3
+    },
+    "approximations": 9,
+    "thumbnails": "7d5137b48b080f6761fc3615baf92c2c7b6c579a94e07c1a2d20453e60507dfe"
+  },
+  "actor": "BP_Boat",
+  "edits": {
+    "roughness": 0.22,
+    "color": [
+      0.7,
+      0.1,
+      0.4
+    ]
+  },
+  "otherActorFieldsChanged": false,
+  "previousProjectJSONChanged": false,
+  "textureSize": 128
+}

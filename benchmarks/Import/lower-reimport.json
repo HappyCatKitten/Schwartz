@@ -1,0 +1,31 @@
+{
+  "map": "/Game/LS_Mod/MA_Mod03",
+  "actorLinks": 1348,
+  "slots": 101,
+  "ambiguous": 0,
+  "propertyStatus": {
+    "constant": 17,
+    "runtime": 2,
+    "direct": 201
+  },
+  "verifiedReview": {
+    "previews": 51,
+    "decisions": {
+      "mapped": 51
+    },
+    "approximations": 0,
+    "thumbnails": "583610c74e8c2c21faa43f785781f7709ef17529c04477ebf951b192e9c44c11"
+  },
+  "actor": "Floor",
+  "edits": {
+    "roughness": 0.22,
+    "color": [
+      0.7,
+      0.1,
+      0.4
+    ]
+  },
+  "otherActorFieldsChanged": false,
+  "previousProjectJSONChanged": false,
+  "textureSize": 128
+}

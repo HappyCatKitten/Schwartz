@@ -1,0 +1,41 @@
+{
+  "engine": "5.9.0",
+  "mode": "Transient editor expressions and CPU evaluation",
+  "properties": [
+    "Gain",
+    "Paint",
+    "PaintMap"
+  ],
+  "uv": {
+    "texCoord": 1,
+    "scale": [
+      2,
+      0.5
+    ],
+    "offset": [
+      0.125,
+      -0.25
+    ]
+  },
+  "cases": [
+    {
+      "instance": "SWAmber",
+      "texture": "SWFirst",
+      "sha256": "e00aa6aaf6bf87e91513c8ae6fde31110b9c17925f63b39a2c53a8a127a29c2c",
+      "checkedPixels": 256,
+      "maximumError": 0,
+      "differentPixels": 0
+    },
+    {
+      "instance": "SWTeal",
+      "texture": "SWSecond",
+      "sha256": "453fde4adcaf327b95aff59d3215f9a7ff7f91c1b6ab54a72780bed99b5a5bc2",
+      "checkedPixels": 256,
+      "maximumError": 0,
+      "differentPixels": 0
+    }
+  ],
+  "deterministic": true,
+  "savedAssets": 0,
+  "materialWarnings": 0
+}

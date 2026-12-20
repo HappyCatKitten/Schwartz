@@ -216,6 +216,10 @@ def command_tree():
         if action == "convert":
             p.add_argument("--all-maps", action="store_true", help="Convert all project maps and start the default level in a browser launcher.")
             p.add_argument("--camera", help="Camera label or name from the source map")
+            p.add_argument(
+                "--preserve-materials", metavar="PREVIOUS",
+                help="Carry local material edits from a prior conversion of this map into a new output directory.",
+            )
             p.add_argument("--size", type=int, default=256, help="Square texture edge in pixels")
             p.add_argument(
                 "--build",

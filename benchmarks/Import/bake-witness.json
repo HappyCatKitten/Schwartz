@@ -1,0 +1,73 @@
+{
+  "kind": "Synthetic CPU base-colour diagnostic. No scene lighting or UE reference capture.",
+  "source": "Static Add(Multiply(Lerp(steel, paint, ComponentMask(R)), ComponentMask(G)), ambient)",
+  "dimensions": [
+    512,
+    288
+  ],
+  "before": {
+    "baseline": "57766ff36ea474a8a5c3922ca90ef07db2334319",
+    "material": {
+      "baseColorFactor": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "metallicFactor": 0.0,
+      "roughnessFactor": 0.5
+    },
+    "warnings": [
+      "/Game/Fixture/StripePanel omitted BASE_COLOR: MaterialExpressionAdd"
+    ]
+  },
+  "after": {
+    "material": {
+      "baseColorFactor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "metallicFactor": 0.0,
+      "roughnessFactor": 0.5,
+      "baseColorTexture": {
+        "uri": "textures/bake-9d330f6392566429-base.png"
+      }
+    },
+    "source": {
+      "asset": "/Game/Fixture/StripePanel",
+      "parent": null,
+      "root": "/Game/Fixture/StripePanel",
+      "overrides": {
+        "scalar": {},
+        "vector": {},
+        "texture": {}
+      },
+      "properties": {
+        "BASE_COLOR": {
+          "node": "Add",
+          "status": "baked",
+          "reason": "Static base evaluated at 512 \u00d7 288, RGBA8, bilinear repeat",
+          "images": [
+            "textures/bake-9d330f6392566429-base.png"
+          ],
+          "textures": [
+            "/Game/Fixture/PaintMask"
+          ]
+        }
+      }
+    },
+    "warnings": []
+  },
+  "validation": {
+    "checkedPixels": 147456,
+    "changedPixels": 147456,
+    "maxAbsoluteChannelError8bit": 0,
+    "nonExactPixels": 0
+  },
+  "sha256": {
+    "before.png": "60ee789637020d659fbf3b6483f6061a1a43ebb5c013b883da68756aa2eebf44",
+    "after.png": "4c0d3bde7efe97abbbc567781a04d7d71775e056c75e7308c42945962ab5cd05"
+  }
+}

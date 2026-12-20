@@ -92,12 +92,14 @@ def vehicle_camera(doc):
     )
 
 
-def convert_scene(source, root, size=256, selected=None, extra_warnings=()):
+def convert_scene(source, root, size=256, selected=None, extra_warnings=(), previous=None):
     from tools.surface_cook import direction, point, normalize
     from .asset_maps import check_size
     from .assets import import_asset
     from .scene import assemble
     from . import unreal_shot
+    from .unreal_reimport import baseline, migrate
+    from .unreal_material_review import review
 
     check_size(size)
     data = read(source)
@@ -366,6 +368,10 @@ def convert_scene(source, root, size=256, selected=None, extra_warnings=()):
         issues.append("No mapped textures were exported. The scene uses material factors only.")
     if skipped:
         issues.extend(f"{reason} ({count})" for reason, count in skipped.items() if count)
+    state = baseline(data, doc, root, mapped, meshes)
+    reimport = migrate(previous, root, doc, state, meshes) if previous else None
+    if reimport and any(r["status"] != "preserved" for r in reimport["entries"]):
+        issues.append("Material reimport has conflicts or skipped edits. See the Reimport tab for details.")
     write(root / NAME, doc)
     # Verify the same scene and surface budgets even for an offline, no-build conversion.
     with tempfile.TemporaryDirectory(dir=root) as work:
@@ -404,6 +410,8 @@ def convert_scene(source, root, size=256, selected=None, extra_warnings=()):
         preview=False,
         stats=stats,
         source_audit=origin.get("audit"),
+        materialReview=review(data, doc, state, root, meshes, issues),
+        **({"materialReimport": reimport} if reimport else {}),
         unsupported=dict(unsupported),
         skipped=dict(skipped),
         warnings=list(dict.fromkeys(issues)),
@@ -442,6 +450,15 @@ def unreal(root, opt, sandbox=None, *, project_scan=None):
         raise ValueError("Create the new project outside the Unreal source directory.")
     if dest.exists():
         raise ValueError(f"Choose a new destination. {dest} already exists.")
+    previous = getattr(opt, "preserve_materials", None)
+    if previous:
+        previous = source_path(root, previous, sandbox)
+        project_file = inside(previous, NAME).is_file()
+        collection = inside(previous, "levels").is_dir() and inside(previous, "conversion", "report.json").is_file()
+        if not previous.is_dir() or not (project_file or collection) or dest.is_relative_to(previous):
+            raise ValueError("Choose a previous Schwartz project and a separate, new output directory.")
+        if getattr(opt, "all_maps", False) and not collection:
+            raise ValueError("For --all-maps, pass a previous multi-map conversion to --preserve-materials.")
     dest.parent.mkdir(parents=True, exist_ok=True)
     if getattr(opt, "all_maps", False):
         from .unreal_batch import convert_maps
@@ -463,15 +480,19 @@ def unreal(root, opt, sandbox=None, *, project_scan=None):
         from .asset_maps import shared_images
 
         with shared_images():
-            report = convert_scene(src, stage, opt.size, opt.camera, warnings)
+            report = convert_scene(src, stage, opt.size, opt.camera, warnings, previous)
         info = stage / "conversion"
-        info.mkdir()
+        info.mkdir(exist_ok=True)
         summary = dict(
             directory=str(dest),
             report=str(dest / "conversion" / "report.json"),
             gallery=str(dest / "conversion" / "index.html"),
         )
         from .packager import build
+
+        summary["materialReview"] = {k: report["materialReview"][k] for k in ("sourceCount", "reviewCount")}
+        if "materialReimport" in report:
+            summary["materialReimport"] = report["materialReimport"]["counts"]
 
         if opt.build:
             product = build(stage)

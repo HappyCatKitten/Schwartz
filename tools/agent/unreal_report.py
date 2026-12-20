@@ -84,7 +84,25 @@ def report_page(directory: Path, report: dict):
 Peak sampled contacts {int(physics["peakContacts"])}</p></div>"""
     # Use arrays for class counts to preserve names such as "__proto__". Escape
     # every '<' in the embedded data and create DOM text nodes in the viewer.
-    data = dict(actors=report["actors"], classes=classes, warnings=warnings)
+    review = report.get("materialReview", {})
+    migration = report.get("materialReimport", {})
+    data = dict(actors=report["actors"], classes=classes, warnings=warnings,
+                materials=review.get("records", []), reimport=migration.get("entries", []))
+    audit_tabs = []
+    summary = []
+    if data["materials"]:
+        audit_tabs.append(f'<button data-key="materials" aria-pressed="false">Materials '
+                          f'<b>{int(review["sourceCount"]):,}</b></button>')
+        summary.append(f'<strong>{int(review["reviewCount"]):,} material findings</strong> · '
+                       'Compare the source properties and cooked swatches in Materials.')
+    if migration:
+        audit_tabs.append(f'<button data-key="reimport" aria-pressed="false">Reimport '
+                          f'<b>{len(data["reimport"]):,}</b></button>')
+        transferred = migration.get("counts", {})
+        summary.append(f'<strong>Reimport</strong> · {int(transferred.get("preserved", 0)):,} preserved · '
+                       f'{int(transferred.get("conflict", 0)):,} conflicts · '
+                       f'{int(transferred.get("skipped", 0)):,} skipped')
+    migration_notes = " ".join(escape(note) for note in migration.get("notes", []))
     embedded = json.dumps(data, ensure_ascii=True, allow_nan=False, separators=(",", ":")).replace(
         "<", r"\u003c"
     )
@@ -101,6 +119,7 @@ Peak sampled contacts {int(physics["peakContacts"])}</p></div>"""
 <dl>{metrics}</dl>
 <section class="notes">
 <h2>What to review</h2>
+{"".join("<p>" + note + "</p>" for note in summary)}
 <p>Supported GLB textures and PBR values carry over. Missing or unsupported material graphs can leave plain surfaces. Check lighting and collision in the converted scene. Both are approximate.</p>
 <p>{scope}</p>
 {"<p>Press Play to drive. Use W/S for throttle and reverse, A/D to steer, Space to brake and R to reset.</p>" if stats.get("vehicles") else ""}
@@ -113,14 +132,18 @@ Peak sampled contacts {int(physics["peakContacts"])}</p></div>"""
 <div class="row tools">
 <nav aria-label="Report sections">
 <button data-key="actors" aria-pressed="true">Actors <b>{len(report["actors"]):,}</b></button>
+{"".join(audit_tabs)}
 <button data-key="classes" aria-pressed="false">Skipped classes <b>{len(classes):,}</b></button>
 <button data-key="warnings" aria-pressed="false">Warnings <b>{len(warnings):,}</b></button>
 </nav>
 <div class="filters">
 <select id="kind" aria-label="Filter by actor class"><option value="">All classes</option></select>
+<select id="state" aria-label="Filter by review status" hidden></select>
 <input type="search" id="search" aria-label="Search current section" placeholder="Search actors or assets">
 </div>
 </div>
+<p id="swatch-note" hidden>Studio swatches show the translated surface under fixed lighting. A factor swatch uses source values or neutral grey when no cooked material is available.</p>
+<p id="migration-note" hidden>{migration_notes}</p>
 <div class="list">
 <table aria-label="Conversion details"><thead></thead><tbody></tbody></table>
 <p id="empty" hidden></p>
@@ -178,6 +201,8 @@ nav button[aria-pressed=true] b { color:#ffa37f; background:#3e241d }
 nav button:hover:not(:disabled) { background:none; color:white }
 #search { width:240px }
 #kind { max-width:min(100%,240px) }
+#swatch-note,#migration-note { margin:0 0 15px; color:#b8bec7; line-height:1.55; font-size:13px }
+.notes strong { color:#f8bc99; font-weight:550 }
 .list { border:1px solid var(--edge); border-radius:9px; overflow:auto; background:#141518 }
 table { margin:0 }
 th,td { text-align:left; white-space:normal; overflow-wrap:anywhere; vertical-align:top }
@@ -190,6 +215,20 @@ td:first-child { color:#eff1f4; font-weight:500; line-height:1.4 }
 td small { display:block; font-size:12px; margin-top:2px }
 td:last-child:not(:only-child),th:last-child:not(:only-child) { text-align:right; white-space:nowrap }
 td:last-child:not(:only-child) { font:13px/1.5 ui-monospace,Menlo,Consolas,monospace }
+table.review { min-width:750px; table-layout:fixed }
+.review th:last-child { width:128px }
+.review th:first-child { width:25% }
+.review.swatches th:first-child { width:116px }
+.review td { vertical-align:middle }
+.review td small { color:#959eab; line-height:1.4; margin-top:5px }
+.review td strong { display:block; font-size:13px; font-weight:550; color:#eff1f4 }
+.review td img { width:78px; height:78px; display:block; border:1px solid #383b41; border-radius:10px }
+.review td code { display:block; font:12px/1.55 ui-monospace,Menlo,monospace; color:#abb3be; margin-top:5px }
+.review td [data-status] { background:#272a2e; color:#c7cdd4; padding:4px 8px; border-radius:5px;
+                          font:500 12px system-ui,sans-serif; text-transform:capitalize }
+.review td :is([data-status=mapped],[data-status=preserved]) { color:#9adcc1; background:#17322d }
+.review td :is([data-status=baked],[data-status=approximate],[data-status=conflict]) { color:#ffc998; background:#3c2b21 }
+.review td :is([data-status=unsupported],[data-status=dynamic],[data-status=skipped]) { color:#ffada2; background:#412828 }
 #empty { padding:20px; text-align:center; margin:0 }
 footer { margin:14px 0 35px }
 [hidden] { display:none!important }
@@ -217,12 +256,13 @@ footer { margin:14px 0 35px }
 """
 
 
-SCRIPT = """
+SCRIPT = r"""
 'use strict';
 const data=JSON.parse(document.getElementById('data').textContent);
 const query=document.querySelector.bind(document);
 const head=query('thead'),body=query('tbody'),search=query('#search'),kind=query('#kind');
 const tabs=document.querySelectorAll('nav button');
+const state=query('#state');
 const pageSize=20;
 const formats={
   actors:{titles:['Actor','Unreal class','Schwartz asset','X, Y, Z (m)'],prompt:'Search actors or assets',
@@ -230,6 +270,10 @@ const formats={
               a.at?.map(x=>Number(x).toFixed(2)).join(', ')]},
   classes:{titles:['Skipped Unreal class','Count'],prompt:'Search skipped classes',
            empty:'No skipped classes reported.',row:c=>c},
+  materials:{titles:['Swatch','Source material','Property and translation','Status'],
+             prompt:'Search materials or properties', empty:'No material records.'},
+  reimport:{titles:['Source','Target','Local edits','Status'],prompt:'Search transferred fields',
+            empty:'No local material edits to transfer.'},
   warnings:{titles:['Conversion warning'],prompt:'Search warnings',
             empty:'No conversion warnings reported.',row:w=>[w]}
 };
@@ -251,13 +295,45 @@ const text=(tag,value)=>{
 const types=new Set(data.actors.map(x=>x.cls).filter(Boolean));
 for(const cls of Array.from(types).sort())kind.add(new Option(cls,cls));
 
+function reviewRow(tr,item){
+    const source=text('td',null), note=text('td',null), flag=text('td',null);
+    if(section==='materials'){
+        const preview=document.createElement('td');
+        if(/^materials\/[a-f0-9]{20}\.webp$/.test(item.thumbnail)){
+            const image=document.createElement('img');
+            image.alt=item.preview+' · '+item.source;
+            image.src=item.thumbnail;
+            image.loading='lazy';
+            preview.append(image);
+        }
+        source.replaceChildren(text('strong',item.source.split('/').pop()),text('code',item.source));
+        if(item.parent&&item.parent!==item.source)source.append(text('small','Parent · '+item.parent));
+        source.append(text('small',item.preview));
+        const property=item.property.toLowerCase().replaceAll('_',' ');
+        note.replaceChildren(text('strong',property[0].toUpperCase()+property.slice(1)),
+                             document.createTextNode(item.reason));
+        if(item.node)note.append(text('code',item.node));
+        for(const texture of item.textures||[])note.append(text('small',texture));
+        tr.append(preview,source);
+    }else{
+        source.textContent=item.source;
+        tr.append(source,text('td',item.target));
+        note.replaceChildren(text('strong',item.fields.join(' · ')||'Material'),document.createTextNode(item.reason));
+    }
+    const badge=text('span',item.status);
+    badge.dataset.status=item.status;
+    flag.replaceChildren(badge);
+    tr.append(note,flag);
+}
+
 function render(){
     const first=page*pageSize, end=Math.min(matched.length,first+pageSize);
     const format=formats[section];
     body.replaceChildren();
     for(const entry of matched.slice(first,end)){
         const tr=document.createElement('tr');
-        for(const value of format.row(entry))tr.append(text('td',value));
+        if(format.row)for(const value of format.row(entry))tr.append(text('td',value));
+        else reviewRow(tr,entry);
         if(section==='actors' && entry.label && entry.name && entry.name!==entry.label)
             tr.firstChild.append(text('small',entry.name));
         body.append(tr);
@@ -273,7 +349,9 @@ function filter(){
     const phrase=search.value.toLowerCase().trim();
     matched=data[section].filter(entry=>{
         if(section==='actors'&&kind.value&&entry.cls!==kind.value)return false;
+        if(!state.hidden&&state.value&&entry.status!==state.value)return false;
         if(!phrase)return true;
+        if(!state.hidden)return Object.values(entry).join(' ').toLowerCase().includes(phrase);
         const fields=section==='actors'?[entry.name,entry.label,entry.asset,entry.cls]:[entry];
         return fields.join(' ').toLowerCase().includes(phrase);
     });
@@ -286,6 +364,15 @@ function select(key){
     for(const title of format.titles)row.append(text('th',title));
     head.replaceChildren(row);
     kind.hidden=section!=='actors';
+    const audit=section==='materials'||section==='reimport';
+    query('table').classList.toggle('review',audit);
+    query('table').classList.toggle('swatches',section==='materials');
+    query('#swatch-note').hidden=section!=='materials';
+    query('#migration-note').hidden=section!=='reimport';
+    state.hidden=!audit;
+    state.replaceChildren(new Option('All statuses',''));
+    if(audit)for(const value of Array.from(new Set(data[section].map(r=>r.status))).sort())
+        state.add(new Option(value[0].toUpperCase()+value.slice(1),value));
     kind.value=search.value='';
     search.placeholder=format.prompt;
     filter();
@@ -296,7 +383,7 @@ function advance(delta){
     if(query('.tools').getBoundingClientRect().top<0)query('.tools').scrollIntoView();
 }
 for(const tab of tabs)tab.onclick=()=>select(tab.dataset.key);
-search.oninput=kind.onchange=filter;
+search.oninput=kind.onchange=state.onchange=filter;
 query('#prev').onclick=()=>advance(-1);
 query('#next').onclick=()=>advance(1);
 select('actors');

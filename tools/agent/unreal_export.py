@@ -18,6 +18,8 @@ import zlib
 
 import unreal as u
 
+MATERIALS = runpy.run_path(str(Path(__file__).with_name("unreal_materials.py")))
+
 
 def get(obj, key, default=None):
     try:
@@ -50,10 +52,25 @@ def filename(obj, key):
     return stem + "-" + digest(key)
 
 
-def is_sky(material):
+def material_chain(material):
+    seen = set()
     while isinstance(material, u.MaterialInstance):
+        key = asset(material)
+        if key in seen or len(seen) >= 64:
+            raise ValueError(f"Invalid material instance chain at {key}")
+        seen.add(key)
+        yield material
         material = get(material, "parent")
-    return get(material, "is_sky", False)
+    yield material
+
+
+def is_sky(material):
+    try:
+        for root in material_chain(material):
+            pass
+    except ValueError:
+        return False  # The converter will record the broken chain.
+    return get(root, "is_sky", False)
 
 
 def settings(obj, fields):
@@ -117,6 +134,52 @@ class Materials:
         self.images = {}
         self.sources = {}
         self.decals = {}
+        self.records = {}
+        self.decal_records = {}
+        self.baked_bytes = 0
+
+    def grayscale(self, texture):
+        # The sampler enum can be colour even when the source has one plane.
+        # A red-channel sample of a grey PNG is already an RGB broadcast.
+        path = self.folder / self.image(texture, False)
+        with path.open("rb") as f:
+            header = f.read(26)
+        return len(header) == 26 and header[12:16] == b"IHDR" and header[25] in (0, 4)
+
+    def read_source(self, texture, remaining):
+        """Read a source image without a viewport or a runtime texture resource."""
+        if not MATERIALS["repeats"](texture, get):
+            raise ValueError(f"{asset(texture)} uses non-repeating addressing")
+        key = asset(texture)
+        path = self.folder / "textures" / ("source-" + digest(key) + ".tga")
+        task = u.AssetExportTask()
+        task.object = texture
+        task.automated = True
+        task.prompt = False
+        task.replace_identical = True
+        task.filename = str(path)
+        task.exporter = u.TextureExporterTGA()
+        try:
+            if not u.Exporter.run_asset_export_task(task) or not path.is_file():
+                raise ValueError(f"Could not export source pixels for {key}")
+            if path.stat().st_size > remaining:
+                raise ValueError("Material exceeds its source image budget")
+            return MATERIALS["Source"](path.read_bytes(), bool(get(texture, "srgb", True)),
+                                       bool(get(texture, "flip_green_channel", False)))
+        finally:
+            path.unlink(missing_ok=True)
+
+    def store_bake(self, key, kind, data, sources):
+        if self.baked_bytes + len(data) > 64 * 1024**2:
+            raise ValueError("Material bakes exceed 64 MiB per export")
+        uri = "textures/bake-" + digest(key) + "-" + kind + ".png"
+        (self.folder / uri).write_bytes(data)
+        self.baked_bytes += len(data)
+        self.sources[uri] = dict(asset=key, srgb=kind in ("base", "emission"),
+                                 flipGreenChannel=False, invertedGreenOnExport=kind == "normal",
+                                 bake=kind, sourceAssets=sources,
+                                 sha256=hashlib.sha256(data).hexdigest())
+        return uri
 
     def image(self, texture, normal):
         if not isinstance(texture, u.Texture2D):
@@ -186,42 +249,72 @@ class Materials:
     @staticmethod
     def resolve(obj):
         overrides = {}
-        root = obj
         interchange = False
-        while isinstance(root, u.MaterialInstance):
+        for root in material_chain(obj):
+            if not isinstance(root, u.MaterialInstance):
+                break
             interchange |= asset(root).startswith("/InterchangeAssets/gltf/MaterialInstances/MI_Default_")
             for kind in ("scalar", "vector", "texture"):
                 for param in get(root, kind + "_parameter_values", []):
                     overrides.setdefault(
                         (kind, str(param.parameter_info.name)), param.parameter_value
                     )
-            root = get(root, "parent")
         return root, overrides, interchange
+
+    def inspect(self, obj, records):
+        key = asset(obj)
+        error = None
+        try:
+            root, overrides, interchange = self.resolve(obj)
+        except (ValueError, AttributeError, TypeError) as exc:
+            root, overrides, interchange, error = None, {}, False, str(exc)
+        record = MATERIALS["source_record"](asset, get, obj, root, overrides)
+        if key:
+            records[key] = record
+        for invalid in record.get("invalidOverrides", ()):
+            # Discard unsafe values before passing overrides into legacy paths.
+            name, kind = invalid["name"], invalid["kind"]
+            overrides.pop((kind, name))
+            self.warnings.add(f"{key} ignored {kind} override {name}: {invalid['reason']}")
+        if error:
+            record["properties"]["BASE_COLOR"] = MATERIALS["result"](status="unsupported", reason=error)
+            self.warnings.add(f"{key} {error}")
+        return root, overrides, interchange, record
 
     def decal(self, obj):
         """Keep projector inputs separate from glTF mesh materials and their UVs."""
         key = asset(obj)
         if key in self.decals:
             return key
-        root, overrides, _ = self.resolve(obj)
+        root, overrides, _, record = self.inspect(obj, self.decal_records)
         if not isinstance(root, u.Material):
+            record["properties"].setdefault("BASE_COLOR", MATERIALS["result"](
+                status="unsupported", reason="No readable projector graph"))
             raise ValueError(f"{key} has no decal graph")
         params = dict(name=obj.get_name(), parent=asset(root))
         for prop in ("BASE_COLOR", "EMISSIVE_COLOR", "OPACITY", "ROUGHNESS", "NORMAL", "METALLIC"):
+            note = MATERIALS["result"]()
             try:
-                sample = self.channel(root, overrides, prop)
+                sample = self.channel(root, overrides, prop, decision=note)
                 if not sample:
                     continue
                 image, channel, factor = sample
+                MATERIALS["finite"](factor)
+                if not image and note["status"] == "direct":
+                    note["status"] = "constant"
                 if prop in ("NORMAL", "METALLIC"):
                     if image or any(factor):
                         raise ValueError("unsupported projector channel")
-                    continue
-                if image and (image.get("texCoord") or image.get("extensions")):
-                    raise ValueError("transformed projector UV")
-                params[prop] = dict(image=image, channel=channel or "RGB", factor=factor)
+                    note["reason"] = "Zero input. No projector contribution"
+                else:
+                    if image and (image.get("texCoord") or image.get("extensions")):
+                        raise ValueError("transformed projector UV")
+                    params[prop] = dict(image=image, channel=channel or "RGB", factor=factor)
+                    note["images"] = list(MATERIALS["image_refs"](image))
             except Exception as exc:
+                note.update(status=getattr(exc, "status", "unsupported"), reason=str(exc))
                 self.warnings.add(f"{key} omitted decal {prop}: {exc}")
+            record["properties"][prop] = note
         self.decals[key] = params
         return key
 
@@ -261,12 +354,20 @@ class Materials:
             ("scalar", str(get(param, "parameter_name"))), get(param, "default_value")
         ) == 1.0
 
-    def channel(self, root, overrides, prop, normal=False, extras=None):
+    def channel(self, root, overrides, prop, normal=False, extras=None, decision=None):
         api = u.MaterialEditingLibrary
         pin = getattr(u.MaterialProperty, "MP_" + prop)
         expr = api.get_material_property_input_node(root, pin)
         if not expr:
             return None
+        if decision is not None:
+            decision["node"] = MATERIALS["code"](expr)
+
+        def approximate(reason):
+            self.warnings.add(f"{asset(root)} {reason}")
+            if decision is not None:
+                MATERIALS["note_approximation"](decision, reason)
+
         channel = str(api.get_material_property_input_node_output_name(root, pin))
         samples = []
         factor = [1.0, 1.0, 1.0]
@@ -281,6 +382,10 @@ class Materials:
             param = str(get(node, "parameter_name", ""))
             if isinstance(node, u.MaterialExpressionTextureSample):
                 texture = overrides.get(("texture", param), get(node, "texture"))
+                if decision is not None and texture:
+                    key = asset(texture)
+                    if key not in decision["textures"]:
+                        decision["textures"].append(key)
                 samples.append((texture, node, output))
                 continue
             if isinstance(node, u.MaterialExpressionMultiply):
@@ -309,6 +414,9 @@ class Materials:
             ):
                 value = rgba(get(node, "constant"))[:3]
             else:
+                kind = MATERIALS["code"](node)
+                if MATERIALS["dynamic"](kind) or get(node, "use_custom_primitive_data", False):
+                    raise MATERIALS["Gap"](f"{kind} depends on runtime inputs", "dynamic")
                 function = get(node, "material_function")
                 suffix = " " + str(asset(function)) if function else ""
                 raise ValueError(node.get_class().get_name() + suffix)
@@ -316,6 +424,8 @@ class Materials:
         def reference(sample):
             texture, node, _ = sample
             image = dict(uri=self.image(texture, normal))
+            if decision is not None and not MATERIALS["repeats"](texture, get):
+                approximate(f"converted {prop} texture addressing to repeat.")
             uv = get(node, "const_coordinate", 0)
             inputs = api.get_inputs_for_material_expression(root, node)
             coords = inputs[0] if inputs else None
@@ -325,7 +435,7 @@ class Materials:
                 if scale != [1.0, 1.0]:
                     image["extensions"] = {"KHR_texture_transform": {"scale": scale}}
             elif coords:
-                self.warnings.add(f"{asset(root)} omitted a computed UV transform.")
+                approximate(f"omitted a computed UV transform for {prop}.")
             if uv:
                 image["texCoord"] = uv
             return image
@@ -343,7 +453,7 @@ class Materials:
                     srgb=bool(get(samples[1][0], "srgb", True)),
                 )
             elif len(samples) > 1:
-                self.warnings.add(f"{asset(root)} simplified {prop} to one texture sample.")
+                approximate(f"simplified {prop} to one texture sample.")
         return image, channel, factor
 
     def interchange(self, key, overrides, mat):
@@ -394,18 +504,20 @@ class Materials:
         key = asset(obj)
         if key in self.cache:
             return self.cache[key]
-        root, overrides, interchange = self.resolve(obj)
+        root, overrides, interchange, record = self.inspect(obj, self.records)
+        notes = record["properties"]
+        note = MATERIALS["result"]
         pbr = dict(baseColorFactor=[0.5, 0.5, 0.5, 1.0], metallicFactor=0.0, roughnessFactor=0.5)
         mat = dict(name=obj.get_name() if obj else "Default", pbrMetallicRoughness=pbr)
         self.cache[key] = mat
         if not isinstance(root, u.Material):
             self.warnings.add(f"Used neutral fallback for {key}.")
+            notes.setdefault("BASE_COLOR", note(status="unsupported", reason="No material graph. Used neutral grey."))
             return mat
         mat["doubleSided"] = get(root, "two_sided", False)
         blend = str(get(root, "blend_mode"))
         if "MASKED" in blend:
             mat.update(alphaMode="MASK", alphaCutoff=get(root, "opacity_mask_clip_value", 0.333))
-            self.warnings.add(f"{key} uses base image alpha as its cutout.")
         elif "TRANSLUCENT" in blend:
             try:
                 opacity = self.channel(root, overrides, "OPACITY")
@@ -413,74 +525,39 @@ class Materials:
                     raise ValueError("expected constant opacity")
                 mat["alphaMode"] = "BLEND"
                 pbr["baseColorFactor"][3] = min(1.0, max(0.0, opacity[2][0]))
+                notes["OPACITY"] = note(status="constant")
             except Exception as exc:
+                notes["OPACITY"] = note(status="approximate", reason=f"Exported as opaque. {exc}")
                 self.warnings.add(f"{key} uses {blend}. Exported as opaque: {exc}")
             if mat.get("alphaMode") == "BLEND":
                 try:
                     ior = self.glass_ior(root)
                     if ior is not None and 1 < ior <= 2.5:
                         mat.setdefault("extras", {})["schwartzGlassIOR"] = ior
+                        notes["REFRACTION"] = note(status="runtime", reason="Authored glass IOR")
+                    elif ior is not None:
+                        raise ValueError("Unsupported glass IOR")
                 except Exception as exc:
+                    notes["REFRACTION"] = note(status="unsupported", reason=str(exc))
                     self.warnings.add(f"{key} omitted REFRACTION: {exc}")
         elif "OPAQUE" not in blend:
+            notes["OPACITY"] = note(status="approximate", reason=f"{blend} exported as opaque")
             self.warnings.add(f"{key} uses {blend}. Exported as opaque.")
         if interchange:
             self.interchange(key, overrides, mat)
-            return mat
-        for prop in (
-            "BASE_COLOR",
-            "EMISSIVE_COLOR",
-            "NORMAL",
-            "AMBIENT_OCCLUSION",
-            "ROUGHNESS",
-            "METALLIC",
-        ):
-            try:
-                extras = {}
-                sample = self.channel(root, overrides, prop, prop == "NORMAL", extras)
-                if not sample and prop == "BASE_COLOR":
-                    literal = self.inline_base(root)
-                    if literal is not None:
-                        sample = (None, "RGB", literal)
-                        extras["schwartzInlineBase"] = True
-                    else:
-                        self.warnings.add(f"{key} has no readable BASE_COLOR. Used neutral grey.")
-                if not sample:
-                    continue
-                if extras:
-                    mat.setdefault("extras", {}).update(extras)
-                image, channel, factor = sample
-                if prop == "BASE_COLOR":
-                    pbr["baseColorFactor"][:3] = [min(1.0, max(0.0, f)) for f in factor]
-                    if image:
-                        pbr["baseColorTexture"] = image
-                elif prop == "EMISSIVE_COLOR":
-                    gain = max(1.0, *factor)
-                    mat["emissiveFactor"] = [max(0.0, v / gain) for v in factor]
-                    if gain > 1:
-                        mat["extensions"] = {
-                            "KHR_materials_emissive_strength": {"emissiveStrength": gain}
-                        }
-                    if image:
-                        mat["emissiveTexture"] = image
-                elif prop == "NORMAL" and image:
-                    mat["normalTexture"] = image
-                elif prop == "AMBIENT_OCCLUSION" and image:
-                    if channel not in ("R", "RGB", ""):
-                        raise ValueError("expected AO in red")
-                    mat["occlusionTexture"] = image
-                elif prop in ("ROUGHNESS", "METALLIC"):
-                    if image:
-                        expected = "G" if prop == "ROUGHNESS" else "B"
-                        if (
-                            channel != expected
-                            or pbr.get("metallicRoughnessTexture", image) != image
-                        ):
-                            raise ValueError("expected packed roughness G and metallic B")
-                        pbr["metallicRoughnessTexture"] = image
-                    pbr[prop.lower() + "Factor"] = min(1.0, max(0.0, factor[0]))
-            except Exception as exc:
-                self.warnings.add(f"{key} omitted {prop}: {exc}")
+            for prop, slot, name in (
+                ("BASE_COLOR", pbr, "baseColorTexture"), ("NORMAL", mat, "normalTexture"),
+                ("METALLIC", pbr, "metallicRoughnessTexture"), ("ROUGHNESS", pbr, "metallicRoughnessTexture"),
+                ("EMISSIVE_COLOR", mat, "emissiveTexture"), ("AMBIENT_OCCLUSION", mat, "occlusionTexture"),
+            ):
+                images = list(MATERIALS["image_refs"](slot.get(name)))
+                if images or prop in ("BASE_COLOR", "METALLIC", "ROUGHNESS"):
+                    notes[prop] = note("Interchange", "direct" if images else "constant", images=images,
+                                       textures=[self.sources[i]["asset"] for i in images])
+        else:
+            translator = MATERIALS["Translator"](u, get, asset, self, root, overrides, record, mat)
+            translator.translate()
+        MATERIALS["validate_mapping"](mat, record, self.warnings)
         return mat
 
 
@@ -773,6 +850,8 @@ def run():
         materials={k: v for k, v in scene.materials.cache.items() if k},
         decalMaterials=scene.materials.decals,
         textureSources=scene.materials.sources,
+        materialSources=scene.materials.records,
+        decalMaterialSources=scene.materials.decal_records,
         unsupported=scene.unsupported,
         skipped=scene.skipped,
         warnings=sorted(scene.warnings),
@@ -800,4 +879,5 @@ def run():
         )
 
 
-run()
+if __name__ == "__main__":
+    run()
