@@ -124,6 +124,18 @@ void main() {
     surface=params;
     colorId=tintId;
 #ifdef SHADOW_PASS
+// @if rect_lights
+    if(uPass.w< -1.5) {
+        int i=int(uPass.x);
+        vec3 rel=wp-lights[i].posRadius.xyz;
+        float z=dot(rel,lights[i].cone.xyz);
+        float f=lights[i].posRadius.w,n=.0125;
+        vec2 xy=vec2(dot(rel,normalize(lights[i].rectU.xyz)),
+                     dot(rel,normalize(lights[i].rectV.xyz)));
+        gl_Position=vec4(.25*xy,((f+n)*z-2.*n*f)/(f-n),z);
+        return;
+    }
+// @end
     gl_Position=(uPass.x<0.5 ? uShadow0 : uShadow1)*vec4(wp,1.);
 // @if shadow_pages
     if(uPass.x>=2.) {

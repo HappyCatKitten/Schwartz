@@ -18,6 +18,7 @@ def source_data(folder, name):
 
 
 LUMA = np.array([.2126,.7152,.0722])
+NO_SHADOW, SPOT_LIGHT, RECT_LIGHT = 4, 256, 512
 
 
 def linear_light(settings):
@@ -37,6 +38,35 @@ def light_tint(settings, normalize=False):
     if y <= 0.:
         return [1.,1.,1.]
     return (linear/y if normalize else linear).tolist()
+
+
+def local_light(identifier, a, key):
+    """Convert the oriented, candela-based fixtures in MA_Mod03."""
+    light = a["settings"]
+    if "CANDELAS" not in light["intensity_units"]:
+        raise ValueError(f"Expected candelas for {a['name']}")
+    # rotation() maps source +X, +Z, +Y into the columns of the basis.
+    # Reorder them as right, up and back. This preserves roll, including
+    # panels facing straight down where pitch and yaw alone lose an axis.
+    basis = rotation(a["q"])[:,[2,1,0]] * [1,1,-1]
+    flags = 0 if light["cast_shadows"] else NO_SHADOW
+    size = [1.,1.,1.]
+    if a["cls"] == "RectLight":
+        flags |= RECT_LIGHT
+        size = [.01*light["source_width"],.01*light["source_height"],1.]
+        if min(size) < .005 or max(size) > 1000.:
+            raise ValueError(f"Panel dimensions outside actor range for {a['name']}")
+    elif a["cls"] == "SpotLight":
+        flags |= SPOT_LIGHT
+        size[0] = light["outer_cone_angle"]
+    # The renderer squares actor RGB and multiplies by glow. Preserve the
+    # product when a bright light exceeds the actor's 250 glow limit.
+    power = light["intensity"]*key
+    rgb = linear_light(light)*max(1.,power/250.)
+    if power < 0. or rgb.max() > 4.:
+        raise ValueError(f"Light intensity outside actor range for {a['name']}")
+    return actor(identifier,15,point(a["p"]),degrees(basis),size,np.sqrt(rgb),
+                 flags,min(power,250.),light["attenuation_radius"]*.01)
 
 
 def ordered_layers(layers):
@@ -173,21 +203,9 @@ def cook(src, output, wetness, key, gain, power):
             instances.append(row)
         counts[model] += ix.size//3
         per_actor.append([a["name"],a["label"],model,material])
-    for a in objects:
-        if a["cls"] not in ("RectLight","PointLight","SpotLight"):
-            continue
-        light = a["settings"]
-        rgb = np.array(light["light_color"][:3])/255.
-        angle = light.get("outer_cone_angle",85.)
-        flags = 4
-        if a["cls"]!="PointLight":
-            flags |= 256
-        yaw,pitch = camera([0]*3,direction(a["forward"]),60.)[3:5]
-        energy = min(250.,light["intensity"]*key)
-        if a["cls"]=="RectLight":
-            energy *= .7
-        world.items.append(actor(len(world.items)+1,15,point(a["p"]),np.degrees([pitch,-yaw,0]),
-                           [angle,1,1],rgb,flags,energy,light["attenuation_radius"]*.01))
+    imported = [a for a in objects if a["cls"] in ("RectLight","PointLight","SpotLight")]
+    for a in imported:
+        world.items.append(local_light(len(world.items)+1,a,key))
 
     lamps = source_data(Path(__file__).parent, "lights.json")
     for lamp in lamps["lights"]:
@@ -205,6 +223,7 @@ def cook(src, output, wetness, key, gain, power):
     meta=dict(title="Lower Sector",cameras=world.cameras,source="Original scene by Michael Altuna · CC0",sun=sun.tolist(),
               sourceSunIlluminance=source_sun_illuminance(directional["settings"]),emissionGain=gain,
               skyTint=light_tint(sky),solarTint=light_tint(directional["settings"],normalize=True),
+              lightGain=key,importedLights=len(imported),rectLights=sum(a["cls"]=="RectLight" for a in imported),
               notes="MA_Mod03, rebuilt for Schwartz. The original city layout and artwork are shown here with new lighting, rain, a wet street and a camera tour.",
               meshes=len(counts),actors=len(per_actor),triangles=sum(counts.values()),slots=len(world.meshes),
               lights=len(world.items)-len(per_actor),decals=len(decals),baked=len(atlas),maxBoundsError=max_error)

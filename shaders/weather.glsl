@@ -240,7 +240,7 @@ vec3 weatherAir(vec3 color,vec2 uv,vec3 ray,float dist) {
         float falloff=sq(1.-r2/(radius*radius))/(1.+1.2*r2);
 // @if spotlights
         // Integrate three points within the unoccluded part of the mist.
-        if(lights[i].cone.w>0.) {
+        if(lights[i].cone.w!=0.) {
             vec3 mid=uEye.xyz-light+ray*(max(0.,along-halfChord)+path*.5);
             vec3 spread=ray*path*.38;
             falloff*=(coneGain(i,mid-spread)+2.*coneGain(i,mid)+coneGain(i,mid+spread))*.25;

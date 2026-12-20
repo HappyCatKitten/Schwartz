@@ -11,6 +11,8 @@ use crate::visibility::{List, View, Visibility};
 mod lights;
 #[cfg(feature = "probes")]
 pub mod probes;
+#[cfg(feature = "rect_lights")]
+mod rect;
 #[cfg(feature = "texture_stream")]
 pub(crate) mod tiles;
 
@@ -111,6 +113,10 @@ fn setup_programs() {
         &["#define SHADOW_PASS\n", common, mesh].concat(),
         &[common, shader!("shadow.frag")].concat(),
     );
+    #[cfg(feature = "rect_lights")]
+    let panel_source = [lighting, "\n", shader!("rect_lights.glsl"), "\n"].concat();
+    #[cfg(feature = "rect_lights")]
+    let lighting = panel_source.as_str();
     for (id, extra, src) in [
         (LIGHTING, lighting, shader!("lighting.frag")),
         #[cfg(feature = "indirect")]
@@ -186,6 +192,8 @@ pub struct Renderer {
     pub weather: crate::weather::Weather,
     #[cfg(feature = "probes")]
     pub probe: probes::Capture,
+    #[cfg(feature = "rect_lights")]
+    pub rect: rect::Atlas,
     #[cfg(feature = "contact_shadows")]
     pub contacts_enabled: bool,
     #[cfg(feature = "texture_stream")]
@@ -332,7 +340,15 @@ fn local_lights(
                 [0.; 4]
             },
             power: ((color * color) * (energy * pulse)).with(0.),
+            #[cfg(feature = "rect_lights")]
+            rect_u: [0.; 4],
+            #[cfg(feature = "rect_lights")]
+            rect_v: [0.; 4],
         };
+        #[cfg(feature = "rect_lights")]
+        if a.kind == POINT && a.flags & crate::scene::RECT_LIGHT != 0 {
+            rect::set_panel(&mut frame.lights[slot], a, q);
+        }
     }
     frame.options[2] = count as f32;
 }
@@ -368,6 +384,8 @@ impl Renderer {
             weather: crate::weather::Weather::from_settings(&scene.settings),
             #[cfg(feature = "probes")]
             probe: Default::default(),
+            #[cfg(feature = "rect_lights")]
+            rect: Default::default(),
             #[cfg(feature = "contact_shadows")]
             contacts_enabled: true,
             #[cfg(feature = "texture_stream")]
@@ -680,6 +698,8 @@ impl Renderer {
             frame.sunlight = (V3::from(&frame.sunlight) * solar).with(s[AMBIENT]);
         }
         local_lights(&mut frame, actors, transforms, hidden, time);
+        #[cfg(feature = "rect_lights")]
+        self.rect.configure(&mut frame);
         lights::bin(&mut frame);
         #[cfg(feature = "weather")]
         crate::weather::bin_mist(&mut frame);
@@ -800,6 +820,13 @@ impl Renderer {
         };
         #[cfg(feature = "probes")]
         let captures = self.probe.prepare(&mut self.visibility, &mut frame, eye, q);
+        #[cfg(feature = "rect_lights")]
+        let panels = self.rect.prepare(
+            &mut self.visibility,
+            &mut frame,
+            self.index,
+            self.invalidate_sun,
+        );
         self.stats = Stats {
             visible: primary.visible,
             objects: self.visibility.total,
@@ -809,6 +836,14 @@ impl Renderer {
             ..Stats::default()
         };
         gpu::submit(&frame, &self.visibility.instances);
+        #[cfg(feature = "rect_lights")]
+        for (param, list) in panels {
+            gpu::pass(SHADOW, rect::ATLAS, gpu::GEOMETRY | gpu::DEPTH_ONLY, param);
+            gpu::draws(&list.calls);
+            self.stats.triangles += list.triangles;
+            self.stats.draws += list.calls.len() as u32;
+            self.stats.passes += 1;
+        }
         #[cfg(feature = "probes")]
         for (face, list) in captures {
             self.draw(probes::PROGRAM, 31, 0, face as f32, &list);

@@ -64,6 +64,8 @@ pub const SHADOW: u32 = 2;
 pub const G_BUFFER: u32 = 3;
 pub const COLOR8: u32 = 4;
 pub const CAPTURE: u32 = 5;
+#[cfg(feature = "rect_lights")]
+pub const LOCAL_DEPTH: u32 = 6;
 pub const GEOMETRY: u32 = 1;
 pub const DEPTH_ONLY: u32 = 2;
 pub const MIRROR: u32 = 4;
@@ -78,6 +80,10 @@ pub struct Light {
     pub power: [f32; 4],
     #[cfg(feature = "spotlights")]
     pub cone: [f32; 4],
+    #[cfg(feature = "rect_lights")]
+    pub rect_u: [f32; 4],
+    #[cfg(feature = "rect_lights")]
+    pub rect_v: [f32; 4],
 }
 
 /// std140 layout, mirrored in shaders/frame.glsl.
@@ -126,6 +132,9 @@ pub struct Frame {
     #[cfg(feature = "surfaces")]
     pub sky_tint: [f32; 4],
 }
+
+// Keep even the combined feature set within the WebGL 2 uniform block floor.
+const _: () = assert!(std::mem::size_of::<Frame>() <= 16 * 1024);
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default)]

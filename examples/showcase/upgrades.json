@@ -36,5 +36,24 @@
         "note": "Look at the sign above the doorway, the truck lamps and the painted wall. The two builds share the same camera."
       }
     ]
+  },
+  {
+    "id": 3,
+    "title": "Area lights",
+    "caption": "Rectangular lights now cast shadows that soften as the gap between the object and the ground grows.",
+    "slug": "lower-sector",
+    "scene": "Lower Sector",
+    "views": [
+      {
+        "key": "robot",
+        "title": "Cargo bot",
+        "note": "The same test fixture was a wide spotlight in the earlier build. Follow the shadow past the robot’s feet."
+      },
+      {
+        "key": "bay",
+        "title": "Service bay",
+        "note": "An imported panel shines down over the yellow rails. Notice the shadows on the pipes and wall behind them."
+      }
+    ]
   }
 ]

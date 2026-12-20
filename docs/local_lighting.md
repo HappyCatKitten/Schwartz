@@ -8,6 +8,25 @@ The renderer ranks local lights by power, range and camera distance. Only the to
 
 With the optional `spotlights` feature, add `scene::SPOT_LIGHT` (256) to a `POINT` actor. The cone faces local −Z. Set `size.x` to the outer half angle in degrees (1–89) and `range` to its reach in metres. The cone softens towards its edge on solid surfaces and on rain, and mist integrates three samples of this falloff. The default point lights remain omnidirectional. Each light adds a four-float direction and cutoff to the frame uniforms in this build. The feature adds no shadow maps, so light can leak through an occluder.
 
+## Rectangular emitters
+
+Select `rect_lights` for one-sided light panels with contact-hardening shadows in WebGL 2 and desktop OpenGL. [Compare the light on the cargo bot](https://happycatkitten.github.io/Schwartz/#upgrades/3). In [daylight](https://happycatkitten.github.io/Schwartz/#run/lower-sector/full/2/day), press **R** to compare the nine original panels with the spotlight fallback or turn off just their shadows. The night tour keeps its baked diffuse light and uses live highlights on those surfaces.
+
+Use the [actor helper](actors.md) or set `scene::RECT_LIGHT` (512) on a `POINT` actor. The source emits along local −Z. Give the panel its full width and height in metres through `size.x` and `size.y`. Roll rotates the panel, highlight and shadow filter together. `NO_SHADOW` opts out of local depth rendering. `range` cuts off illumination around the centre of the panel.
+
+* The diffuse integral uses the solid angle of the clipped rectangle. A linearly transformed cosine approximates the GGX highlight. The radiance grid separately checks four points on each source for indirect light.
+* Up to 16 of the 32 visible light candidates get a tile in a 4 × 4 depth atlas. Tile widths are 128, 256, 384 and 512 texels at quality levels 0 through 3. Other panels still emit. Static tiles survive camera motion and changes in light power. Moving casters refresh their affected views.
+* Each shadowed panel estimates blocker distance, then filters the depth comparisons over a footprint determined by the two source dimensions. A single projection from the light centre covers about 152° horizontally and vertically. Shadows fade outside that projection. Occluders visible only from the corners of a panel can be missed.
+
+```js
+engine.setRectLights(true, true); // finite lights and local shadows
+engine.setRectLights(true, false); // same lights without shadow filtering
+engine.setRectLights(false); // broad cone fallback
+console.table(engine.lightingStats().panels);
+```
+
+Run `node tests/rect_lights_gpu.mjs` to validate the integrals and depth filtering. The [showcase checks](../tests/showcase/README.md) accept `--panels` for measurements of highlight shape, penumbra width and atlas reuse on an actual built SDK.
+
 ## Reflections
 
 Enable `probes` and mark the main actor with `scene::PROBE_ANCHOR` (flag 8). Mark other parts of the same assembly with `scene::PROBE_OMIT` (16). The nearest visible-in-scene anchor within 52 m of the camera wins, even outside the camera frustum. The centre comes from its transformed mesh bounds. This is one capture for local glossy surfaces. Contribution fades from 3 to 7 metres away from the anchor.

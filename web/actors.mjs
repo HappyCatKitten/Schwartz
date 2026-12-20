@@ -1,6 +1,7 @@
 // Optional names for Schwartz scene records. The SDK and Wasm stay independent
 // of this adapter. Layout and bounds follow Actor::decode in src/scene.rs.
 const kinds = "box sphere cylinder cone ring boulder slab cliff fir gate pylon crate platform charge lamp point spawn wind grass flowers beam stair barrel".split(" ");
+const pointKind = kinds.indexOf("point"), rectLightFlag = 512;
 const fields = {
     position: [3,-5000,5000,3], rotation: [6,-36000,36000,3], size: [9,0.005,1000,3],
     body: [19,["ghost","fixed","dynamic"]], mass: [20,0.01,10000], bounce: [21,0,1], friction: [22,0,2],
@@ -91,6 +92,10 @@ export function actors(engine) {
                     requireModule("gameplay");
             }
         }
+        // A rectangle occupies a point-light record. Its local XY plane
+        // has full dimensions in metres and emits along local -Z.
+        if (row[1] === pointKind && (row[2] & rectLightFlag) && row[11] !== 1)
+            throw new RangeError("rectLight size must be [width, height, 1].");
         return row;
     }
 
@@ -124,10 +129,14 @@ export function actors(engine) {
             ids() { return Array.from(table().keys()); },
             add(kind, props = {}) {
                 if (table().size >= 4096) throw new RangeError("Scene limit is 4096 actors.");
-                const code = typeof kind === "string" ? kinds.indexOf(kind) : kind;
+                const panel = kind === "rectLight";
+                if (panel) requireModule("rect_lights");
+                const code = panel ? pointKind : typeof kind === "string" ? kinds.indexOf(kind) : kind;
                 if (code === 16) requireModule("gameplay");
                 if (code >= 100) requireModule("levels");
-                const row = apply(engine.createActor(code),props);
+                const row = engine.createActor(code);
+                if (panel) row[2] |= rectLightFlag;
+                apply(row,props);
                 while (reserved.has(cursor) || rows.has(cursor)) cursor++;
                 if (cursor > 60000) throw new RangeError("Actor IDs exhausted.");
                 row[0] = cursor++;
@@ -137,7 +146,8 @@ export function actors(engine) {
             },
             get(id) {
                 const r = find(id);
-                return {id, kind:kinds[r[1]] ?? r[1], visible:!(r[2]&1), castShadow:!(r[2]&4),
+                const kind = r[1] === pointKind && (r[2] & rectLightFlag) ? "rectLight" : kinds[r[1]] ?? r[1];
+                return {id, kind, visible:!(r[2]&1), castShadow:!(r[2]&4),
                     ...read(r,fields), material:read(r,material)};
             },
             set(id, patch) {

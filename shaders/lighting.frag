@@ -154,6 +154,11 @@ void main() {
     if(baked.a>.5)localDiffuse=vec3(0.);
 #endif
 // @end
+// @if rect_lights
+    // Derivatives must be taken before entering the per-tile light list.
+    vec3 receiver=unit(cross(dFdx(p),dFdy(p)));
+    PanelLobe panel=panelLobe(n,view,nv,rough);
+// @end
     ivec2 tile=clamp(ivec2(uv*vec2(16,8)),ivec2(0),ivec2(15,7));
     int cell=tile.x+16*tile.y+(mirror ? 128 : 0);
     uint bits=uTileLights[cell/4][cell%4];
@@ -167,7 +172,14 @@ void main() {
         float range=lights[i].posRadius.w;
         float d2=dot(l,l);
         if(d2>=range*range)continue;
-        float falloff=sq(sat(1.-sq(d2/(range*range))))/(0.18+d2);
+        float cutoff=sq(sat(1.-sq(d2/(range*range))));
+// @if rect_lights
+        if(lights[i].cone.w<0.) {
+            lit+=panelLight(lights[i],l,receiver,panel,localDiffuse,energy.spec,cutoff);
+            continue;
+        }
+// @end
+        float falloff=cutoff/(0.18+d2);
 // @if spotlights
         falloff*=coneGain(i,-l);
 // @end

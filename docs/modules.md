@@ -102,6 +102,7 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `probes` | renderer | [Cached local scene reflections](local_lighting.md) centred on a moving actor |
 | `contact_shadows` | renderer | [Near-ground occlusion](local_lighting.md) for marked bodies and wheels |
 | `spotlights` | renderer | [Soft cone lights](local_lighting.md) for surfaces, rain and mist |
+| `rect_lights` | spotlights, shadows | [Rectangular emitters and soft local shadows](local_lighting.md#rectangular-emitters) |
 | `coatings` | renderer | [Paint and tinted glazing](local_lighting.md) with object-space detail and optional rain beads |
 | `shadows` | renderer | Cached static cascades and moving shadow map |
 | `indirect` | renderer | Screen-space ambient occlusion and secondary light approximation |

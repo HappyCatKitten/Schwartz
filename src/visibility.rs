@@ -577,6 +577,13 @@ impl Visibility {
         };
         Some(prefabs::shared_lod(item.kind, lod))
     }
+    #[cfg(feature = "rect_lights")]
+    pub(crate) fn moving_in(&self, clip: M4) -> bool {
+        let f = Frustum::new(clip);
+        self.dynamic_items
+            .iter()
+            .any(|a| a.moving && !a.no_shadow && f.visible(a.center, a.radius))
+    }
     pub fn collect(&mut self, clip: M4, view: View, eye: V3, quality: u32) -> List {
         let mut list = List::new();
         let f = Frustum::new(clip);

@@ -94,10 +94,14 @@ class WebDevice {
             if (block !== gl.INVALID_INDEX) gl.uniformBlockBinding(handle,block,0);
             p.param = gl.getUniformLocation(handle,"uPass");
             p.samplers = [];
+// @if rect_lights
+            const lastSlot=43;
+// @else
 // @if surfaces
             const lastSlot=42;
 // @else
             const lastSlot=31;
+// @end
 // @end
             for (let slot = 0; slot <= lastSlot; slot++) {
                 const loc = gl.getUniformLocation(handle,"t"+slot);
@@ -273,6 +277,13 @@ class WebDevice {
             attach(id,gl.COLOR_ATTACHMENT0,gl.RGBA8,gl.LINEAR);
             attach(id+1,gl.DEPTH_ATTACHMENT,gl.DEPTH_COMPONENT24,gl.NEAREST);
 // @end
+// @if rect_lights
+        } else if(format===6){
+            // Blocker search samples raw depths, unlike the sun's shadow sampler.
+            attach(id,gl.DEPTH_ATTACHMENT,gl.DEPTH_COMPONENT24,gl.NEAREST);
+            gl.drawBuffers([gl.NONE]);
+            gl.readBuffer(gl.NONE);
+// @end
         } else if (format===2) {
             attach(id,gl.DEPTH_ATTACHMENT,gl.DEPTH_COMPONENT24,gl.LINEAR);
             gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);
@@ -336,6 +347,12 @@ class WebDevice {
             if (slot===30) slot=x;
             if ((flags&4) && slot>=6 && slot<=9) slot+=16;
             gl.activeTexture(gl.TEXTURE0+unit);
+// @if rect_lights
+            if (out===43 && slot===43) {
+                gl.bindTexture(gl.TEXTURE_2D,null);
+                continue;
+            }
+// @end
 // @if surfaces
             if ((flags&4) && slot===39) slot=40;
             const array=slot<4 || slot===29 || (slot>=33 && slot<=37) || slot===41 || slot===42;
@@ -349,6 +366,16 @@ class WebDevice {
             gl.depthMask(true);
             gl.disable(gl.BLEND);
             gl.disable(gl.CULL_FACE);
+// @if rect_lights
+            if(out===43){
+                // x is the light, y is the tile. The tile viewport also applies
+                // to any subsequent geometry batch preserving this tile.
+                const left=(y%4)*z,bottom=(y>>2)*z;
+                gl.viewport(left,bottom,z,z);
+                gl.enable(gl.SCISSOR_TEST);
+                gl.scissor(left,bottom,z,z);
+            }
+// @end
             if(!(flags&16)){
 // @if probes
                 if(out===31){
@@ -375,6 +402,9 @@ class WebDevice {
                 if(out===31)gl.disable(gl.SCISSOR_TEST);
 // @end
             }
+// @if rect_lights
+            if(out===43)gl.disable(gl.SCISSOR_TEST);
+// @end
         } else {
             gl.disable(gl.DEPTH_TEST);
             gl.bindVertexArray(this.vertexless);

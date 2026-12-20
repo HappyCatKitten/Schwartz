@@ -64,6 +64,18 @@ Use the supplied draft inside a batch. Keep the callback synchronous and finish 
 
 The renderer includes `box`, `sphere`, `cylinder`, `cone`, `ring`, `gate`, `pylon`, `crate`, `platform`, `charge`, `lamp`, `point`, `wind`, `beam`, `stair` and `barrel`. Add `scans` for `boulder`, `slab` or `cliff`, and `flora` for `fir`, `grass` or `flowers`. To place imported geometry, pass the numeric kind returned by `engine.importModel()` with the `models` module enabled.
 
+Enable `rect_lights` to add a one-sided rectangular light. The panel emits along its local −Z axis. `size` takes the full width and height in metres followed by 1. This example points a ceiling panel down at the floor.
+
+```js
+const panel = scene.add("rectLight", {
+    position:[0,3,0], rotation:[-90,0,0], size:[1.2,0.3,1],
+    material:{color:[1,0.82,0.62], glow:24}, range:6, castShadow:true
+});
+scene.set(panel, {size:[1.2,0.1,1]});
+```
+
+Changing the dimensions spreads the light over a different area. The on-axis intensity per channel is `glow * color²`. Use the square root of each channel when starting from a linear RGB tint. Set `castShadow:false` to disable shadows from this panel.
+
 Enable `textures` to assign a texture layer. Enable `gameplay` for `spawn`, dynamic bodies and actor actions during play. Lights and geometry can appear in the renderer alone. The smoke test targets the exact renderer-only build above. Run it with Node 20 or newer after generating `game.mjs`.
 
 ```sh

@@ -224,6 +224,13 @@ class Schwartz {
         this.api.set_radiance(+on);
     }
 // @end
+// @if rect_lights
+    setRectLights(enabled,shadows=true){
+        this.assertActive();
+        if(typeof enabled!=="boolean"||typeof shadows!=="boolean")throw new TypeError("Expected boolean light and shadow settings.");
+        this.api.set_rect_lights(+enabled,+shadows);
+    }
+// @end
 // @if shadow_pages
     setShadowPages(on){
         this.assertActive();
@@ -238,6 +245,9 @@ class Schwartz {
         const b=this.buffer();
         return {width:b[0],height:b[1],outputWidth:b[2]||b[0],outputHeight:b[3]||b[1],scale:b[4]||100,
             shadowPages:{requested:b[5],resident:b[6],hits:b[7],drawn:b[8],evicted:b[9],refreshed:b[10]},
+// @if rect_lights
+            panels:{lights:b[24],resident:b[25],refreshed:b[26],tileSize:b[27]},
+// @end
             radiance:{active:b[11],occupied:b[12],updates:b[13],bytes:b[14],
                 rays:b[20],pending:b[21],rasterizations:b[22],updated:!!b[23]},
             motion:{tracked:b[15],moving:b[16],rejected:b[17],history:!!b[18],cut:!!b[19]}};

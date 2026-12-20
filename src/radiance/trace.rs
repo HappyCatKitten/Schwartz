@@ -19,6 +19,8 @@ struct Local {
     power: V3,
     #[cfg(feature = "spotlights")]
     cone: [f32; 4],
+    #[cfg(feature = "rect_lights")]
+    panel: [V3; 2],
 }
 #[derive(Clone, PartialEq)]
 pub(super) struct Lighting {
@@ -50,6 +52,10 @@ impl Lighting {
             #[cfg(feature = "spotlights")]
             {
                 dst.cone = src.cone;
+            }
+            #[cfg(feature = "rect_lights")]
+            if src.cone[3] < 0. {
+                dst.panel = [V3::from(&src.rect_u), V3::from(&src.rect_v)];
             }
         }
         // The renderer reorders its light heap according to the eye. A
@@ -416,6 +422,8 @@ impl Transport {
                 power: l.power,
                 #[cfg(feature = "spotlights")]
                 cone: l.cone,
+                #[cfg(feature = "rect_lights")]
+                panel: l.panel.map(|axis| axis * (basis.inv / 3_f32.sqrt())),
             };
             count += 1;
         }
@@ -436,6 +444,31 @@ impl Transport {
             for l in &lights[..count] {
                 let d = l.position - position;
                 let d2 = d.len2();
+                #[cfg(feature = "rect_lights")]
+                if l.cone[3] < 0. {
+                    if d2 >= l.range {
+                        continue;
+                    }
+                    let toward = -V3::from(&l.cone).dot(d);
+                    if toward <= 0. {
+                        continue;
+                    }
+                    // Integrate four equal-area quadrature samples. Unlike
+                    // point lights, a large panel can be partially visible.
+                    let [u, v] = l.panel;
+                    let cutoff = (1. - (d2 / l.range).powi(2)).powi(2);
+                    for ray in [d - u - v, d + u - v, d - u + v, d + u + v] {
+                        let r2 = ray.len2();
+                        if r2 < 1.0e-6 || occluded(grid, position, ray) {
+                            continue;
+                        }
+                        let nl = n.dot(ray);
+                        let gain = 0.25 * cutoff * toward * nl.abs()
+                            / (r2 * (0.18 + r2 / (basis.inv * basis.inv)));
+                        incident[(nl < 0.) as usize] += l.power * gain;
+                    }
+                    continue;
+                }
                 if d2 >= l.range || d2 < 1.0e-6 || occluded(grid, position, d) {
                     continue;
                 }

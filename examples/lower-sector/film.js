@@ -18,12 +18,28 @@ function prepareTour(engine,meta,pack){
     // Signs are projected directly onto lit metal. Keep the thin strokes
     // readable where the source image combines emission with coverage.
     for(const decal of pack.decals)for(let i=16;i<19;++i)decal[i]*=gain*.26;
-    engine.actors=engine.actors.slice(0,meta.actors+15);
+    engine.actors=engine.actors.slice(0,meta.actors+meta.importedLights);
+    const scale=meta.lightGain>0&&meta.sourceSunIlluminance>0?
+        sunY/(meta.lightGain*meta.sourceSunIlluminance):1;
+    for(const light of engine.actors.slice(meta.actors)){
+        const power=light[17]*scale;
+        // The serialized intensity field tops out at 250. Split the
+        // remainder into the squared colour term before uploading.
+        if(power>250)for(let k=12;k<=14;++k)light[k]*=Math.sqrt(power/250);
+        light[17]=Math.min(250,power);
+    }
     engine.updateActors();
     meta.notes="Original layout and camera positions. Schwartz renders new daylight using the map’s sun direction and baked sky visibility.";
 }
 function createTour(engine,meta,compact){
     function options(option){
+        let panels=true,shadows=true;
+        option("panels","Rectangular lights","Switch the nine panels to wide spotlights.",panels,on=>{
+            panels=on;engine.setRectLights(panels,shadows);
+        });
+        option("panel-shadows","Soft shadows","Cast shadows from the light panels.",shadows,on=>{
+            shadows=on;engine.setRectLights(panels,shadows);
+        });
         // Keep the 32-light budget even when trying a new source in the
         // night scene. Reuse its last distant accent until the test ends.
         const lights=engine.actors;

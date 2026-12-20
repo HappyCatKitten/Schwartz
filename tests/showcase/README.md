@@ -43,6 +43,7 @@ scene-linear light before screen-space effects, fog, bloom and colour grading.
 | `--width 960` | Choose the capture width. Still cameras use 16∶9, the tour uses 32∶15. |
 | `--isolated` or `--no-isolation` | Run only the hidden lamp check or skip it. |
 | `--materials` | After the day shots, load synthetic textures and verify linear colour filtering, normal variance, roughness and odd-size mip coverage. |
+| `--panels` | Load controlled emitters and occluders. Check direction, roll, shadow softness, camera motion and eviction of an atlas entry. Requires `rect_lights`. |
 | `--mode baseline` | Measure two unchanged frames and the direct lamp controls. |
 | `--mode toggle --method setRadiance` | Exercise any supported synchronous boolean engine setter without the lamp test. |
 | `--scene namaqualand` or `--scene smugglers-cove` | Use another gallery scene with baseline or toggle mode. Defaults to a tour shot. |

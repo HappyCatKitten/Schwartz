@@ -49,6 +49,9 @@ pub const ROLLER: u32 = 64;
 pub const PRIORITY_LIGHT: u32 = 128;
 /// A local -Z cone for a point emitter. size.x is the outer half-angle in degrees.
 pub const SPOT_LIGHT: u32 = 256;
+/// A rectangular emitter on a POINT actor. Local -Z emits light. The
+/// X and Y sizes are the full panel dimensions in world metres.
+pub const RECT_LIGHT: u32 = 512;
 pub const GHOST: u32 = 0;
 pub const FIXED: u32 = 1;
 pub const DYNAMIC: u32 = 2;
@@ -295,8 +298,10 @@ impl Actor {
         }
         let id = s[0] as u32;
         let kind = s[1] as u32;
+        let flags = s[2] as u32;
         if s[0] != id as f32
             || s[1] != kind as f32
+            || (flags & RECT_LIGHT != 0 && (kind != POINT || flags & SPOT_LIGHT != 0))
             || !(1..=60000).contains(&id)
             || !(kind <= BARREL || (CUSTOM..CUSTOM + 256).contains(&kind))
         {
@@ -305,7 +310,7 @@ impl Actor {
         Some(Self {
             id,
             kind,
-            flags: s[2] as u32,
+            flags,
             pos: V3::from(&s[3..]).min(ONE * 5000.).max(ONE * (-5000.)),
             rot: V3::from(&s[6..]).min(ONE * 36000.).max(ONE * (-36000.)),
             size: V3::from(&s[9..]).max(ONE * 0.005).min(ONE * 1000.),

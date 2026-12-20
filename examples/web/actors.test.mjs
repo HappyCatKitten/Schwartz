@@ -74,4 +74,26 @@ const pose = waveMachine(scene);
 pose(0.7,1.5);
 engine.readScene();
 assert.equal(scene.ids().filter(id => scene.get(id).kind === "sphere").length,38);
+if (modules.includes("rect_lights")) {
+    const panel = scene.add("rectLight", {
+        size:[.32,.01,1], rotation:[-60,90,180], range:4,
+        material:{glow:3.25, color:[.8,1,.95]}
+    });
+    engine.readScene();
+    const row = () => engine.actors.find(a => a[0] === panel);
+    assert.deepEqual(row().slice(1,3),[15,512]);
+    assert.equal(scene.get(panel).kind,"rectLight");
+    assert.deepEqual(scene.get(panel).size,[.32,.01,1].map(Math.fround));
+    assert.deepEqual(scene.get(panel).rotation,[-60,90,180]);
+    scene.set(panel,{castShadow:false,material:{glow:7}});
+    engine.readScene();
+    assert.equal(row()[2],516);
+    assert.equal(scene.get(panel).material.glow,7);
+    assert.throws(() => scene.set(panel,{size:[.3,.01,2]}),/size/);
+    assert.throws(() => scene.add("rectLight",{size:[1,0,1]}),/size/);
+    assert.equal(scene.get(panel).kind,"rectLight");
+    scene.remove(panel);
+} else {
+    assert.throws(() => scene.add("rectLight"),/rect_lights/);
+}
 console.log("Passed named actors, camera, stable IDs, rollback, SDK validation and wave poses.");

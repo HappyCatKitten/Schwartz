@@ -136,7 +136,7 @@ gl_api!(wgl {
     #[cfg(any(feature = "textures", feature = "skies", feature = "flora"))]
     fn glGenerateMipmap(ty: u32);
     fn glViewport(x: i32, y: i32, w: i32, h: i32);
-    #[cfg(any(feature = "shadow_pages", feature = "probes"))]
+    #[cfg(any(feature = "shadow_pages", feature = "probes", feature = "rect_lights"))]
     fn glScissor(x: i32, y: i32, w: i32, h: i32);
     #[cfg(any(feature = "texture_stream", feature = "radiance"))]
     fn glTexSubImage2D(
@@ -206,9 +206,21 @@ struct Target {
     count: usize,
     format: u32,
 }
+// The probe capture owns a second texture (depth) just past target 31.
+// Local shadow maps share one additional depth-only target at slot 43.
+const TARGET_COUNT: usize = if cfg!(feature = "rect_lights") {
+    44
+} else {
+    32
+};
+const TEXTURE_COUNT: usize = if cfg!(feature = "rect_lights") {
+    44
+} else {
+    33
+};
 struct Device {
-    textures: [Id; 33],
-    targets: [Target; 32],
+    textures: [Id; TEXTURE_COUNT],
+    targets: [Target; TARGET_COUNT],
     programs: [Program; 16],
     meshes: Vec<Geometry>,
     globals: Id,
@@ -218,8 +230,8 @@ struct Device {
 impl Device {
     fn new() -> Self {
         Self {
-            textures: [0; 33],
-            targets: [Target::default(); 32],
+            textures: [0; TEXTURE_COUNT],
+            targets: [Target::default(); TARGET_COUNT],
             programs: Default::default(),
             meshes: Vec::new(),
             globals: 0,
@@ -494,7 +506,7 @@ pub(crate) unsafe fn program(index: u32, vs: *const u8, vlen: usize, fs: *const 
         param: glGetUniformLocation(p, c"uPass".as_ptr()),
         inputs: vec![],
     };
-    for slot in 0..32 {
+    for slot in 0..TARGET_COUNT {
         let name = format!("t{slot}\0");
         let loc = glGetUniformLocation(p, name.as_ptr().cast());
         if loc >= 0 {
@@ -572,8 +584,13 @@ pub(crate) unsafe fn target(id: u32, width: u32, height: u32, format: u32) {
         glGenFramebuffers(1, &mut f.name);
         glBindFramebuffer(FRAMEBUFFER, f.name);
         glGenTextures(f.count as i32, d.textures[slot..].as_mut_ptr());
+        #[cfg(feature = "rect_lights")]
+        let local = format == super::LOCAL_DEPTH;
+        #[cfg(not(feature = "rect_lights"))]
+        let local = false;
+        let depth_only = format == super::SHADOW || local;
         for i in 0..f.count {
-            let depth = format == super::SHADOW || i == 3 || (format == super::CAPTURE && i == 1);
+            let depth = depth_only || i == 3 || (format == super::CAPTURE && i == 1);
             let name = d.textures[slot + i];
             glBindTexture(TEXTURE, name);
             let (internal, external, ty, place) = if depth {
@@ -594,7 +611,7 @@ pub(crate) unsafe fn target(id: u32, width: u32, height: u32, format: u32) {
                 ty,
                 ptr::null(),
             );
-            let filter = if format == super::G_BUFFER {
+            let filter = if format == super::G_BUFFER || local {
                 NEAREST
             } else {
                 LINEAR
@@ -609,7 +626,7 @@ pub(crate) unsafe fn target(id: u32, width: u32, height: u32, format: u32) {
         if format == super::G_BUFFER {
             glDrawBuffers(3, [COLOR0, COLOR0 + 1, COLOR0 + 2].as_ptr());
         }
-        if format == super::SHADOW {
+        if depth_only {
             glDrawBuffers(1, &0);
             glReadBuffer(0);
         }
@@ -735,6 +752,11 @@ pub(crate) unsafe fn pass(shader: u32, target: u32, flags: u32, x: f32, y: f32, 
                 slot += 16;
             }
             glActiveTexture(0x84c0 + i as u32);
+            #[cfg(feature = "rect_lights")]
+            if target == 43 && slot == 43 {
+                glBindTexture(TEXTURE, 0);
+                continue;
+            }
             glBindTexture(
                 if slot < 4 || slot == 29 {
                     LAYERS
@@ -746,6 +768,16 @@ pub(crate) unsafe fn pass(shader: u32, target: u32, flags: u32, x: f32, y: f32, 
         }
         if flags & super::GEOMETRY != 0 {
             glEnable(DEPTH_TEST);
+            #[cfg(feature = "rect_lights")]
+            if target == 43 {
+                // Light indices and shadow tile indices are independent.
+                let tile = y as i32;
+                let side = z as i32;
+                let (left, bottom) = (tile % 4 * side, tile / 4 * side);
+                glViewport(left, bottom, side, side);
+                glEnable(0x0C11);
+                glScissor(left, bottom, side, side);
+            }
             if flags & super::PRESERVE == 0 {
                 glClear(if flags & super::DEPTH_ONLY != 0 {
                     0x100
@@ -755,6 +787,10 @@ pub(crate) unsafe fn pass(shader: u32, target: u32, flags: u32, x: f32, y: f32, 
             }
             #[cfg(any(feature = "shadow_pages", feature = "probes"))]
             if target == 27 || target == 31 {
+                glDisable(0x0C11);
+            }
+            #[cfg(feature = "rect_lights")]
+            if target == 43 {
                 glDisable(0x0C11);
             }
         } else {

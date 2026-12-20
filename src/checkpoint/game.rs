@@ -5,7 +5,10 @@ use crate::{
     checkpoint::codec::*,
     math::{Quat, V3},
     physics::STEP,
-    scene::{Actor, Scatter, Scene, Surface, MAX_ACTORS, SPLASH_COUNT, SWITCH},
+    scene::{
+        kind::POINT, Actor, Scatter, Scene, Surface, MAX_ACTORS, RECT_LIGHT, SPLASH_COUNT,
+        SPOT_LIGHT, SWITCH,
+    },
 };
 
 const MAX_RUNTIME_ACTORS: usize = MAX_ACTORS + BALL_POOL + 15;
@@ -24,7 +27,8 @@ fn check_actor(a: &Actor) -> Result<()> {
             && (0.0..=65_536.).contains(&a.mat.glow)
             && (-6..=255).contains(&a.mat.texture)
             && (0.0..=65_536.).contains(&a.range)
-            && a.flags & !0x1ff == 0,
+            && a.flags & !(0x1ff | RECT_LIGHT) == 0
+            && (a.flags & RECT_LIGHT == 0 || (a.kind == POINT && a.flags & SPOT_LIGHT == 0)),
         "invalid runtime actor appearance",
     )
 }
@@ -65,6 +69,34 @@ fn read_actor(r: &mut Reader<'_>, a: &mut Actor) -> Result<()> {
 }
 fn check_pose((p, q): Pose) -> Result<()> {
     require(within(p, MAX_POSITION) && valid_q(q), "invalid actor pose")
+}
+
+#[test]
+fn checkpoint_preserves_rectangular_light_flags_and_thin_panels() {
+    use crate::{math::v, scene::kind::BOX};
+
+    let mut source = Actor::new(POINT, v(1., 2., 3.));
+    source.id = 1;
+    source.flags = RECT_LIGHT;
+    source.size = v(0.32, 0.01, 1.);
+    let mut out = Writer::default();
+    write_actor(&mut out, &source).unwrap();
+    let mut restored = Actor::new(POINT, source.pos);
+    restored.id = source.id;
+    let mut input = Reader(&out.0);
+    read_actor(&mut input, &mut restored).unwrap();
+    input.end().unwrap();
+    assert_eq!(restored.flags, RECT_LIGHT);
+    assert_eq!(restored.size, source.size);
+    for (kind, flags) in [
+        (POINT, RECT_LIGHT | SPOT_LIGHT),
+        (BOX, RECT_LIGHT),
+        (POINT, 1024),
+    ] {
+        restored.kind = kind;
+        restored.flags = flags;
+        assert!(check_actor(&restored).is_err());
+    }
 }
 
 impl Game {

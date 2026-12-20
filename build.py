@@ -427,7 +427,7 @@ def package(args, project, enabled, catalog, assets, wasm, report):
     flags = enabled.copy()
     if catalog:
         flags.add("catalog")
-    if {"radiance", "upscale", "shadow_pages"} & enabled:
+    if {"radiance", "upscale", "shadow_pages", "rect_lights"} & enabled:
         flags.add("advanced")
     if {"radiance", "texture_stream"} & enabled:
         flags.add("rgba_upload")

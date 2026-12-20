@@ -5,6 +5,9 @@ struct PointLight {
 // @if spotlights
     vec4 cone;
 // @end
+// @if rect_lights
+    vec4 rectU,rectV;
+// @end
 };
 layout(std140) uniform Globals {
     mat4 uClip, uWorld, uPrevious, uShadow0, uShadow1;
@@ -90,7 +93,12 @@ vec3 unit(vec3 v) { return v*inversesqrt(max(dot(v,v),1.e-14)); }
 float coneGain(int i,vec3 fromSource) {
     vec4 cone=lights[i].cone;
     if(cone.w==0.)return 1.;
-    return smoothstep(cone.w,mix(cone.w,1.,.72),dot(cone.xyz,unit(fromSource)));
+    float cosine=dot(cone.xyz,unit(fromSource));
+// @if rect_lights
+    // Mist uses the panel's far-field cosine, with no emission behind it.
+    if(cone.w<0.)return sat(cosine);
+// @end
+    return smoothstep(cone.w,mix(cone.w,1.,.72),cosine);
 }
 // @end
 float hash(vec2 p) {

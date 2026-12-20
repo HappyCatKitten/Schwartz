@@ -134,7 +134,7 @@ Each scene has its own `cook.py` and `film.js`. The driver selects only the foll
 
 | Scene | Requested module roots |
 | --- | --- |
-| Lower Sector | `surfaces,shadows,cinematic,reflections,indirect,spotlights,weather,volumetrics,skies,radiance` |
+| Lower Sector | `surfaces,shadows,cinematic,reflections,indirect,spotlights,weather,volumetrics,skies,radiance,rect_lights` |
 | Namaqualand | `landscapes,instancing,shadows,cinematic,indirect,volumetrics` |
 | Smugglers Cove | `landscapes,instancing,shadows,cinematic,indirect,volumetrics,ocean` |
 

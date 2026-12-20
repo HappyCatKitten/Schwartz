@@ -7,6 +7,7 @@ import unittest
 
 import numpy as np
 from PIL import Image
+from scipy.spatial.transform import Rotation
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 RECIPE = EXAMPLES / "showcase/materials/lower"
@@ -104,6 +105,38 @@ class LowerSectorMaterials(unittest.TestCase):
         for settings in ({}, {"light_color": [0, 0, 0, 255]}):
             self.assertEqual(tint(settings), [1, 1, 1])
             self.assertEqual(tint(settings, normalize=True), [1, 1, 1])
+
+    def test_rect_light_preserves_full_dimensions_roll_and_linear_power(self):
+        source = Rotation.from_euler("XYZ", [32, -40, 78], degrees=True)
+        settings = dict(light_color=[255, 158, 100, 255], intensity=.01, cast_shadows=True,
+                        intensity_units="<LightUnits.CANDELAS: 1>", source_width=32,
+                        source_height=1, attenuation_radius=400)
+        a = dict(name="Panel", cls="RectLight", q=source.as_quat(), p=[30, 50, 20], settings=settings)
+        r = stage["local_light"](5, a, 325)
+        np.testing.assert_array_equal(r[:3], [5, 15, 512])
+        np.testing.assert_allclose(r[3:6], [.3, .2, .5])
+        np.testing.assert_allclose(r[9:12], [.32, .01, 1])
+        self.assertAlmostEqual(r[27], 4)
+        self.assertAlmostEqual(r[17], 3.25)
+        np.testing.assert_allclose(r[12:15]**2, [1., .34191442, .12743768], atol=1e-6)
+        # Forward and up can be derived independently from the source axes.
+        pose = Rotation.from_euler("YXZ", r[[7, 6, 8]], degrees=True)
+        forward = source.apply([1., 0., 0.])[[0, 2, 1]]
+        up = source.apply([0., 0., 1.])[[0, 2, 1]]
+        np.testing.assert_allclose(pose.apply([0., 0., -1.]), forward, atol=1e-6)
+        np.testing.assert_allclose(pose.apply([0., 1., 0.]), up, atol=1e-6)
+        np.testing.assert_allclose(pose.apply([1., 0., 0.]), np.cross(forward, up), atol=1e-6)
+
+    def test_local_light_types_shadow_opt_out_and_overflow(self):
+        settings = dict(light_color=[255, 255, 255, 255], intensity=.3, cast_shadows=False,
+                        intensity_units="CANDELAS", source_width=64, source_height=64,
+                        outer_cone_angle=42, attenuation_radius=200)
+        for kind, flags in (("PointLight", 4), ("SpotLight", 260), ("RectLight", 516)):
+            a = dict(name=kind, cls=kind, q=[0, 0, 0, 1], p=[0, 0, 0], settings=settings)
+            row = stage["local_light"](42, a, 1200)
+            self.assertEqual(row[2], flags)
+            self.assertLessEqual(row[17], 250)
+            np.testing.assert_allclose(row[12:15]**2 * row[17], [360]*3, rtol=1e-6)
 
 
 if __name__ == "__main__":

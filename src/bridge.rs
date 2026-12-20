@@ -531,15 +531,40 @@ pub extern "C" fn set_shadow_pages(enabled: u32) {
         }
     })
 }
-#[cfg(any(feature = "shadow_pages", feature = "radiance", feature = "upscale"))]
+#[cfg(feature = "rect_lights")]
+#[no_mangle]
+pub extern "C" fn set_rect_lights(enabled: u32, shadows: u32) {
+    with(|ctx| {
+        let rect = &mut ctx.renderer.rect;
+        rect.enabled = enabled != 0;
+        rect.shadows = shadows != 0;
+        ctx.renderer.reset = true;
+    })
+}
+#[cfg(any(
+    feature = "shadow_pages",
+    feature = "radiance",
+    feature = "upscale",
+    feature = "rect_lights"
+))]
 #[no_mangle]
 pub extern "C" fn lighting_stats() {
     with(|ctx| {
         buffer(|b| {
             let r = &ctx.renderer;
-            b[..24].fill(0.);
+            b[..28].fill(0.);
             b[0] = r.size[0] as f32;
             b[1] = r.size[1] as f32;
+            #[cfg(feature = "rect_lights")]
+            {
+                let s = &r.rect.stats;
+                b[24..28].copy_from_slice(&[
+                    s.lights as f32,
+                    s.resident as f32,
+                    s.refreshed as f32,
+                    s.tile_size as f32,
+                ]);
+            }
             #[cfg(feature = "upscale")]
             {
                 b[2] = r.display[0] as f32;
