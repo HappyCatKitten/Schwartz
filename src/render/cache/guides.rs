@@ -138,3 +138,6 @@ pub(super) fn upload(input: &Input<'_>) {
         gpu::card_guides(table.as_ptr().cast(), std::mem::size_of_val(&table));
     }
 }
+
+#[cfg(test)]
+mod tests;
