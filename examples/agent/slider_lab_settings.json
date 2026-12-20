@@ -1,0 +1,140 @@
+{
+  "gravity_z": -980.0,
+  "constraints": [
+    {
+      "name": "PhysicsConstraintActor_0.MyConstraintComp",
+      "a": "StaticMeshActor_4",
+      "b": "StaticMeshActor_5",
+      "kind": "slider",
+      "travel": 72.0,
+      "p": [
+        0.0,
+        246.0,
+        202.0
+      ],
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "disable_collision": true
+    }
+  ],
+  "actors": [
+    {
+      "name": "StaticMeshActor_4",
+      "p": [
+        0.0,
+        168.0,
+        355.0
+      ],
+      "q": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "s": [
+        0.57,
+        0.57,
+        0.57
+      ],
+      "physics": {
+        "collision": true,
+        "gravity": true,
+        "shape": "box",
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "half": [
+          50.0,
+          50.0,
+          50.0
+        ],
+        "simulate": false,
+        "linear_damping": 0.009999999776482582,
+        "angular_damping": 0.0,
+        "friction": 0.699999988079071,
+        "restitution": 0.30000001192092896,
+        "channels": {
+          "profile": "BlockAll",
+          "object": 0,
+          "query": true,
+          "simulation": true,
+          "events": false,
+          "block": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "overlap": []
+        }
+      }
+    },
+    {
+      "name": "StaticMeshActor_5",
+      "p": [
+        0.0,
+        246.0,
+        202.0
+      ],
+      "q": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "s": [
+        0.76,
+        0.76,
+        0.76
+      ],
+      "physics": {
+        "collision": true,
+        "gravity": true,
+        "shape": "box",
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "half": [
+          50.0,
+          50.0,
+          50.0
+        ],
+        "simulate": true,
+        "linear_damping": 0.07999999821186066,
+        "angular_damping": 0.23000000417232513,
+        "friction": 0.699999988079071,
+        "restitution": 0.30000001192092896,
+        "mass_kg": 3.0,
+        "channels": {
+          "profile": "PhysicsActor",
+          "object": 5,
+          "query": true,
+          "simulation": true,
+          "events": false,
+          "block": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "overlap": []
+        }
+      }
+    }
+  ]
+}

@@ -277,7 +277,9 @@
             el.allowFullscreen=true;
             el.onload=()=>{
                 if(active!==item)return;
-                el.focus({preventScroll:true});
+                // The project launcher focuses its sandboxed game on load.
+                // Focusing the outer frame here steals keyboard input from it.
+                if(!scene.physics||!scene.project)el.focus({preventScroll:true});
                 if(extra||offline)clearTimeout(item.startup);
                 if(extra)try{
                     el.contentWindow.addEventListener("keydown",event=>{
@@ -652,7 +654,7 @@
     const moreLink=document.querySelector('[href="#demos"]');
     moreLink.hidden=!others.length;
     // Each player is standalone. The lab only loads its small manifest on startup.
-    if(!offline)fetch("physics/demos.json").then(res=>res.ok?res.json():[]).then(entries=>{
+    if(!offline)fetch("physics/demos.json",{cache:"no-cache"}).then(res=>res.ok?res.json():[]).then(entries=>{
         if(!entries.length)return;
         for(const entry of entries){
             const g={...entry,extra:true,physics:true,thumb:"physics/"+entry.thumb,url:"physics/"+entry.url};
@@ -661,6 +663,12 @@
             b.innerHTML='<img loading="lazy" alt=""><span class="lab-title"><b></b><small></small></span><span class="lab-hint"></span><span class="lab-play">'+icon("play")+'</span>';
             b.firstElementChild.src=g.thumb;
             b.querySelector("b").textContent=g.name;
+            if(g.new){
+                const tag=document.createElement("span");
+                tag.className="lab-new";
+                tag.textContent="New";
+                b.append(tag);
+            }
             b.title=g.stat+" · "+g.description;
             b.querySelector("small").textContent=g.bytes<1e6?mb(g.bytes):(g.bytes/1e6).toFixed(2)+" MB";
             b.querySelector(".lab-hint").textContent=g.description;
@@ -669,6 +677,7 @@
         }
         $("physics-link").hidden=false;
         $("lab-entry").querySelector("img").src=physics[0].thumb;
+        $("lab-entry").querySelector("span").textContent=physics.length+" interactive physics demos";
         $("lab-entry").hidden=false;
         const [view,id]=hash();
         if(view==="physics"||view==="demo"&&physics.some(g=>g.slug===id))route();

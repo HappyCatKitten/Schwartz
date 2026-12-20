@@ -1,0 +1,6 @@
+[
+  {"frames":75,"expect":{"body.Carriage.y":{"min":1.299,"max":1.301},"body.Carriage.speed":{"max":0.001},"joint.PhysicsConstraintActor_0.MyConstraintComp.broken":false}},
+  {"frames":13,"pressKey":"KeyE","expect":{"body.Carriage.y":{"min":2.69,"max":2.75},"body.Carriage.x":{"min":-0.01,"max":0.01},"body.Carriage.z":{"min":2.45,"max":2.47},"actionsFired":1}},
+  {"frames":80,"releaseKey":"KeyE","expect":{"body.Carriage.y":{"min":1.299,"max":1.301}}},
+  {"frames":9,"pressKey":"KeyE","expect":{"body.Carriage.y":{"min":2.2},"body.Carriage.speed":{"min":5},"actionsFired":2}}
+]

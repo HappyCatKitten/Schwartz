@@ -21,6 +21,7 @@ async function verify(folder){
     const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args});
     try{
         const page=await browser.newPage({viewport:{width:960,height:600}});
+        page.setDefaultTimeout(20000);
         const errors=[];
         page.on('pageerror',err=>errors.push(err.message));
         await page.route(/^https?:/,route=>route.abort());

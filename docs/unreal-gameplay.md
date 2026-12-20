@@ -4,6 +4,8 @@ When you import a trusted Unreal source project, Schwartz can run a set of event
 
 ![CollisionLab in the Schwartz browser player. A radial impulse has launched the blue sphere back into the trigger. The event messages appear at upper left.](media/unreal-gameplay.png)
 
+[Try the browser demo](https://happycatkitten.github.io/Schwartz/#demo/physics-blueprint). The public version uses the saved events, poses, physics and destinations with new Schwartz geometry and lighting. Press **E** to launch, hold **K** to freeze and press **N** to change levels.
+
 ## Import your project
 
 Follow the [toolkit setup](agent-toolkit.md#install). Set `UE_EDITOR` to a compatible UnrealEditor-Cmd executable. Opening an Unreal project can load project code and plugins. Only use sources you trust.

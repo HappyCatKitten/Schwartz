@@ -94,7 +94,7 @@ Agent steps can supply `drive` as `[vehicle, throttle, steer, brake]` or `fireFi
 
 ## Run the demos
 
-[Open Physics Lab](https://happycatkitten.github.io/Schwartz/#physics) for six live simulations. [DriveLab](https://happycatkitten.github.io/Schwartz/physics/drive/index.html) loads the project default and lets you switch between the three driving maps. The release players contain compiled Schwartz code and cooked scene data. Conversion reports and source packages stay local.
+[Open Physics Lab](https://happycatkitten.github.io/Schwartz/#physics) for nine live simulations. [Blueprint Lab](https://happycatkitten.github.io/Schwartz/#demo/physics-blueprint) uses the imported CollisionLab event graph with new geometry. [Rooftop run](https://happycatkitten.github.io/Schwartz/#demo/physics-walk) is an original walking course. [Linear actuator](https://happycatkitten.github.io/Schwartz/#demo/physics-slider) uses measured joint settings and a Schwartz key binding. See the [rebuild and test commands](../examples/showcase/PHYSICS.md). [DriveLab](https://happycatkitten.github.io/Schwartz/physics/drive/index.html) loads the project default and lets you switch between the three driving maps. The release players contain compiled Schwartz code and cooked scene data. Conversion reports and source packages stay local.
 
 ## Make one offline Physics Lab
 

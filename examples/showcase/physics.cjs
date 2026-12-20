@@ -21,9 +21,11 @@ async function capture(root) {
             const url=new URL(entry.url,pathToFileURL(join(root,'demos.json')));
             if(key==='vehicle'||key==='ragdoll'||key==='fracture')url.search='';
             await page.goto(url.href);
-            const panel=page.locator('#panel');
+            const player=entry.project?page.frameLocator('iframe'):page;
+            const panel=player.locator('#panel');
             await panel.waitFor();
             await page.waitForTimeout(320);
+            if(entry.project)await page.locator("iframe").focus();
             await page.keyboard.press('h');
             await panel.waitFor({state:'hidden'});
             if(key==='fracture'){
@@ -34,11 +36,19 @@ async function capture(root) {
                 await page.waitForTimeout(1000);
                 await page.keyboard.press('g');
             }
+            if(key==='blueprint'){
+                await page.waitForTimeout(1400);
+                await page.keyboard.press('e');
+                await page.waitForTimeout(312);
+                await page.keyboard.down("k");
+            }
+            if(key==='slider')await page.keyboard.press("e");
             if(key==='course')await page.keyboard.down('w');
-            await page.waitForTimeout(key==='cloth'?1150:530);
+            await page.waitForTimeout(key==='cloth'?1150:key==='slider'?215:530);
             if(key==='course')await page.keyboard.up('w');
-            if(errors.length||await page.locator('#state').isVisible())throw Error('Failed to render '+key+' '+errors.join(', '));
-            const input=await page.screenshot();
+            if(errors.length||await player.locator('#state').isVisible())throw Error('Failed to render '+key+' '+errors.join(', '));
+            const input=await player.locator("canvas").screenshot({style:"output{visibility:hidden!important}"});
+            if(key==='blueprint')await page.keyboard.up("k");
             execFileSync(process.env.FFMPEG_BIN||'ffmpeg',[
                 '-v','error','-y','-i','pipe:0','-frames:v','1','-c:v','libwebp','-q:v','91',join(root,entry.thumb)
             ],{input});
