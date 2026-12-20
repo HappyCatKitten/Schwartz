@@ -212,6 +212,7 @@
             else if(options.graph)suffix+="/graph";
             if(options.geometry){
                 suffix+="/"+options.geometry;
+                if(options.look)suffix+="/"+options.look;
                 if(options.shot)suffix+="/"+options.shot;
                 if(options.pose!=null)suffix+="/"+options.pose;
                 if(options.demand)suffix+="/"+options.demand;
@@ -589,6 +590,7 @@
             if(view.bounces)options.bounces=view.bounces;
             if(view.adaptive)options.adaptive=1;
             if(view.shot)Object.assign(options,{geometry:"stream",shot:view.shot,pose:view.pose});
+            if(view.look)Object.assign(options,{geometry:"stream",look:view.look});
             select(scenes.indexOf(scene));
             launch(scene,"run",options);
         }:null;
@@ -694,6 +696,10 @@
             }
             if(id==="smugglers-cove"&&["stream","roots","pages","resident"].includes(cam)){
                 opts.geometry=cam;
+                if(["rowboat","shore","lagoon","bay"].includes(lighting)){
+                    opts.look=lighting;
+                    if(["traversal","feedback"].includes(option))opts.demand=option;
+                }
                 if(/^[1-8]$/.test(lighting)){
                     opts.shot=lighting;
                     if(/^\d{1,2}(\.\d{1,3})?$/.test(option))opts.pose=option;
