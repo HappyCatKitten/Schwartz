@@ -11,15 +11,20 @@ const presets = {
     white:{color:[1,1,1],glow:4.4}, amber:{color:[1,.34,.045],glow:7},
     cyan:{color:[.02,.72,1],glow:7}, off:{color:[1,1,1],glow:0}
 };
-const defaults = {lamp:"white",mix:"both",closed:false,reverse:false,compare:false};
+const defaults = {lamp:"white",mix:"both",opening:100,reverse:false,compare:false};
+const query = new URLSearchParams(location.search);
+const opening = query.get("opening");
 let state = {...defaults};
+if (/^\d{1,3}$/.test(opening) && Number(opening)<=100) state.opening = Number(opening);
 let engine, rooms, animation, observer, testSignal;
+let shutter, slideFrame, lastOpening, lastLamp;
 let disposed = false, remaining = 0;
 const canvas = $("live");
 
 function dispose() {
     disposed = true;
     cancelAnimationFrame(animation);
+    cancelAnimationFrame(slideFrame);
     observer?.disconnect();
     testSignal?.abort();
     engine?.dispose();
@@ -39,19 +44,40 @@ function render() {
     engine.draw(0);
     if (--remaining > 0) animation = requestAnimationFrame(render);
 }
+function doorPosition(opening) {
+    // At 50% the edge crosses the optical axis. The near face is
+    // behind the eye and in front of both banks of emitters.
+    return [8.4*opening/100,1.8,2.46];
+}
+function addDoor(target, opening) {
+    const id = actors(target).add("box", {
+        position:doorPosition(opening), size:[8.4,3.8,.18],
+        material:{color:[0,0,0],texture:-1,glow:0,roughness:1}
+    });
+    target.setSurfaceOccluders([id]);
+    return id;
+}
 function refresh(install=false) {
     if (!engine || !rooms || disposed) return;
     try {
         cancelAnimationFrame(animation);
-        const {closed, reverse, compare, lamp, mix} = state;
-        const room = closed ? rooms.closed : rooms.open;
+        const {opening, reverse, compare, lamp, mix} = state;
+        const closed = opening===0;
         if (install) {
-            engine.loadLevel(room.level);
             engine.setRadiance(false);
-            engine.setSurfaceCache(room.cards);
+            engine.setSurfaceCache(rooms.open.cards);
+            shutter = addDoor(engine, opening);
+            lastOpening = opening;
         }
         const scene = actors(engine);
-        scene.set(42001, {material:presets[lamp]});
+        if (lastLamp!==lamp) {
+            scene.set(42001, {material:presets[lamp]});
+            lastLamp = lamp;
+        }
+        if (lastOpening!==opening) {
+            scene.set(shutter,{position:doorPosition(opening)});
+            lastOpening = opening;
+        }
         const aspect = canvas.width/canvas.height;
         // A wider vertical angle keeps the receivers in frame on phones.
         const fov = 2*Math.atan(Math.tan(29*Math.PI/180)*Math.max(1,16/9/aspect))*180/Math.PI;
@@ -73,8 +99,10 @@ function refresh(install=false) {
         remaining = closed ? 2 : 48;
         render();
         const stats = engine.lightingStats().surfaceCache;
-        $("stats").textContent = stats.cards.toLocaleString("en-US")+" cards · "+stats.pitch*100+" cm";
+        $("stats").textContent = (engine.backend==="webgpu"?"WebGPU":"WebGL 2")+" · "+
+            stats.cards.toLocaleString("en-US")+" cards";
         $("hint").textContent = closed ? "The shutter blocks all nine lights. No direct light reaches the walls." :
+            opening!==100 ? "Slide the shutter across the lights. Watch the coloured reflections and the spill on each wall." :
             reverse ? "The amber and cyan panels emit light. A small lamp lights the centre disk." :
             compare ? "Drag the divider. The left side uses screen-space lighting alone." :
             mix==="mirror" ? "Only reflections are active. Look for the off-camera panels in the mirror." :
@@ -84,8 +112,10 @@ function refresh(install=false) {
         $("closed").hidden = !closed;
         $("pair").hidden = !compare;
         $("controls").disabled = false;
-        $("shutter").setAttribute("aria-checked",String(!closed));
-        $("shutter").firstElementChild.textContent = closed ? "Closed" : "Open";
+        $("slide").value = opening;
+        $("aperture").value = opening+"%";
+        $("shutter").textContent = closed ? "Open" : "Close";
+        $("shutter").setAttribute("aria-label",closed ? "Open shutter" : "Close shutter");
         $("reverse").lastElementChild.textContent = reverse ? "See mirror" : "See lights";
         for (const id of ["reverse","compare"]) {
             $(id).disabled = closed;
@@ -112,10 +142,24 @@ function resize(install=false) {
     canvas.height = height;
     refresh(install);
 }
+function slide(opening) {
+    state.opening = opening;
+    gallery("opening",{opening});
+    if (opening===0) state.reverse = state.compare = false;
+    refresh();
+}
 function toggleShutter() {
-    state.closed = !state.closed;
-    state.reverse = state.compare = false;
-    refresh(true);
+    cancelAnimationFrame(slideFrame);
+    const from = state.opening, to = from===0 ? 100 : 0;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return slide(to);
+    const start = performance.now();
+    function advance(now) {
+        const t = Math.min(1,Math.max(0,(now-start)/650));
+        const x = Math.round(from+(to-from)*t*t*(3-2*t));
+        if (x!==state.opening) slide(x);
+        if (!disposed && t<1) slideFrame = requestAnimationFrame(advance);
+    }
+    slideFrame = requestAnimationFrame(advance);
 }
 function choose(event) {
     const button = event.target.closest("button");
@@ -130,14 +174,20 @@ function split() {
 $("split").oninput = split;
 $("mix").onclick = $("lamp").onclick = choose;
 $("shutter").onclick = $("reopen").onclick = toggleShutter;
+$("slide").oninput = event => {
+    cancelAnimationFrame(slideFrame);
+    const opening = event.target.valueAsNumber;
+    slideFrame = requestAnimationFrame(()=>slide(opening));
+};
 $("reverse").onclick = () => { state.reverse=!state.reverse;refresh(); };
 $("compare").onclick = () => { state.compare=!state.compare;refresh(); };
 $("reset").onclick = () => {
-    const install = state.closed;
+    cancelAnimationFrame(slideFrame);
     state = {...defaults};
+    gallery("opening",{opening:state.opening});
     $("split").value = 36;
     split();
-    refresh(install);
+    refresh();
 };
 $("full").onclick = async () => {
     if (embedded) return gallery("full");
@@ -197,19 +247,30 @@ window.addEventListener("pagehide",e => { if (!e.persisted) dispose(); });
 canvas.addEventListener("webglcontextlost",() => problem("Graphics context lost. Reload the page to try again."));
 
 async function start() {
-    const [main,open,openCards,closed,closedCards] = await Promise.all([
-        createEngine(canvas), decodePayload(payload.project.data), ...captureData.map(decodePayload)
+    const [main,level,cards] = await Promise.all([
+        createEngine(canvas), decodePayload(payload.project.data), decodePayload(captureData)
     ]);
     if (disposed) return main.dispose();
     engine = main;
     engine.quality = 3;
     engine.taa = false;
-    rooms = {open:{level:open,cards:openCards},closed:{level:closed,cards:closedCards}};
+    rooms = {open:{level,cards},closed:{level,cards,setup:target=>addDoor(target,0)}};
     resize(true);
     if (disposed) return;
     observer = new ResizeObserver(() => resize());
     observer.observe($("stage"));
     $("boot").hidden = true;
-    gallery("ready");
+    gallery("ready",{backend:engine.backend});
+    if (query.has("capture")) window.lightwell = {
+        engine, slide,
+        track(enabled) {engine.setSurfaceOccluders(enabled?[shutter]:[]);},
+        settle(count=48) {
+            cancelAnimationFrame(animation);
+            remaining = 0;
+            engine.api.rewind_effects();
+            engine.reset = true;
+            for(let i=0;i<count;i++)engine.draw(0);
+        }
+    };
 }
 start().catch(problem);

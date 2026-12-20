@@ -103,15 +103,36 @@ try{
         assert.deepEqual(errors,[]);
     }
     const room=await play("upgrades/9",arg.offline?"Lightwell.html":"lightwell.html");
+    const opening=room.locator("#slide");
+    await opening.fill("50");
+    await room.waitForFunction(()=>document.querySelector("#aperture")?.value==="50%");
+    assert.equal(await room.locator("#closed").isVisible(),false);
+    await room.locator("#reverse").click();
+    assert.equal(await room.locator("#reverse").getAttribute("aria-pressed"),"true");
+    await room.locator("#reset").click();
+    assert.equal(await opening.inputValue(),"100");
     await room.locator("#compare").click();
     assert.equal(await room.locator("#compare").getAttribute("aria-pressed"),"true");
     await room.locator("#shutter").click();
     await room.locator("#closed").waitFor();
     await room.locator("#reopen").click();
+    await room.waitForFunction(()=>document.querySelector("#aperture")?.value==="100%");
     await room.locator("#tests").click();
     await room.waitForFunction(()=>document.querySelector("#outcome")?.textContent.startsWith("Passed all"));
     console.log("Lightwell",await room.locator("#outcome").textContent());
     await back("upgrades/9");
+    const half=await play("upgrades/11","opening=50");
+    await half.waitForFunction(()=>document.querySelector("#aperture")?.value==="50%");
+    if(arg.renderers&&!arg.software){
+        const select=p.locator("#renderer");
+        await select.selectOption("webgl2");
+        const fallback=await screen("backend=webgl2");
+        await fallback.waitForFunction(()=>document.querySelector("#stats")?.textContent.startsWith("WebGL 2"));
+        assert.equal(await fallback.locator("#slide").inputValue(),"50");
+        await select.selectOption("auto");
+        await (await screen("opening=50")).waitForFunction(()=>document.querySelector("#stats")?.textContent.startsWith("WebGPU"));
+    }
+    await back("upgrades/11");
 
     const street=await play("upgrades/9/2","camera=1");
     await street.waitForFunction(()=>window.film?.e.lightingStats().surfaceCache?.history);

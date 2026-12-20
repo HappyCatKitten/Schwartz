@@ -45,6 +45,6 @@ Press **R** in Lower Sector. **Screen probes** and **World rays** switch the two
 
 ## Costs and limits
 
-Lower Sector has 197,171 captured cells in a 60 × 30 × 60 m region, with 18,468,864 bytes of static GPU inputs. See [measurements for both profiles](../benchmarks/Surface/README.md). Light edits cost more than steady frames. The capture has finite extent and one projection per cell. Thin geometry and occluders smaller than a sample can leak light. Moving geometry is visible to screen traces but does not update the off-camera capture. Lightwell uses two separately cooked shutter states.
+Lower Sector has 197,171 captured cells in a 60 × 30 × 60 m region, with 18,468,864 bytes of static GPU inputs. See [measurements for both profiles](../benchmarks/Surface/README.md). Light edits cost more than steady frames. The capture has finite extent and one projection per cell. Thin geometry and occluders smaller than a sample can leak light. Screen traces can see moving geometry. The optional [moving occluders](card_occluders.md) module adds up to eight opaque box actors to off-camera rays. Lightwell uses it for the sliding shutter. Arbitrary moving meshes still have no off-camera representation.
 
 The world pass stores diffuse light and emission. It cannot reproduce a chain of mirror reflections. The live scene may also have baked lighting and a CPU probe field. These estimates overlap and are tuned together. The test room isolates the GPU path so it can be checked without those other contributions.

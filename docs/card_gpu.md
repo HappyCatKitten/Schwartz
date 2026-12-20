@@ -14,7 +14,7 @@ From the checkout, build one of the following offline pages. The [builder](../ex
 
 Supply an output path to override the filename. Open the file directly in a compatible browser or run `python3 tools/serve.py dist/card-room --port 8000` and open [the automatic version](http://127.0.0.1:8000/auto.html). Use HTTPS for public WebGPU hosting. The auto profile chooses its backend during startup. The GPU test opens an independent context with the same backend.
 
-Turn **Shutter** off to block the emitters with a real wall. The two captures model the open and closed states. Switching the **Centre lamp** updates just the cards within its old and new bounds. **See lights** reverses the camera so the off-screen sources become visible. **Compare** shows both world contributions disabled on the left and the selected mix on the right.
+Drag **Shutter** across the emitters. A [moving box](card_occluders.md) blocks the rays while the open-room capture stays loaded. Switching the **Centre lamp** updates just the cards within its old and new bounds. **See lights** reverses the camera so the off-screen sources become visible. **Compare** shows both world contributions disabled on the left and the selected mix on the right.
 
 ## Use a capture
 

@@ -210,5 +210,20 @@
         "note": "Watch the silhouettes and crevices on the shore. Nearby rocks get more triangles than distant ones."
       }
     ]
+  },
+  {
+    "id": 11,
+    "title": "Moving shadows and reflections",
+    "caption": "A black shutter is halfway across the lamps behind the camera. Both frames use the same scene, materials and camera. Only the second tracks the moving shutter when tracing off-camera light.",
+    "slug": "lightwell",
+    "scene": "Lightwell",
+    "views": [
+      {
+        "key": "shutter",
+        "title": "Half open",
+        "opening": 50,
+        "note": "Watch the cyan reflection disappear and the right wall lose its blue light. Open the live scene to slide the shutter yourself."
+      }
+    ]
   }
 ]

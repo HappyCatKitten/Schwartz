@@ -94,6 +94,7 @@ export async function verifyCardGpu(sdk, {open,closed}, {signal,progress,geometr
         engine.setRadiance(false);
         engine.setRenderScale?.(100);
         engine.setSurfaceCache(room.cards);
+        room.setup?.(engine);
         const meta = stats();
         check(meta.cells.join(",")==="144,80,104" && meta.pitch===0.0625 &&
               meta.staticBytes===room.cards.length-64 && meta.cards > 100000 && meta.updates===0,

@@ -27,12 +27,11 @@ def encode(path, compress=False):
 
 def build(folder, *, backend="webgl2"):
     run("cargo", "run", "--release", "--features", "levels", "--example", "card_room", "--", folder)
-    for name in ("open", "closed"):
-        run("cargo", "run", "--release", "--example", "surface_cards",
-            "--features", "radiance,surfaces,levels", "--", folder / f"{name}.scw", "-",
-            folder / f"{name}.bin", "--center", "0", "1.875", ".875",
-            "--dims", "144", "80", "104", "--pitch", ".0625")
-    modules = "surface_cache,reflections" + (",webgpu" if backend != "webgl2" else "")
+    run("cargo", "run", "--release", "--example", "surface_cards",
+        "--features", "radiance,surfaces,levels", "--", folder / "open.scw", "-",
+        folder / "open.bin", "--center", "0", "1.875", ".875",
+        "--dims", "144", "80", "104", "--pitch", ".0625")
+    modules = "card_occluders,reflections" + (",webgpu" if backend != "webgl2" else "")
     run(sys.executable, "build.py", "--compact", "--modules", modules,
         "--level", folder / "open.scw", "--sdk-only", "--sdk", folder / "sdk.mjs")
 
@@ -46,8 +45,8 @@ def checks(name):
 
 
 def package(folder, output, *, backend="webgl2"):
-    # The SDK already embeds the starting level. The second level and both
-    # captures use its existing gzip decoder, including on file:// URLs.
+    # The startup level stays loaded. The moving door uses the same
+    # material capture throughout its travel, including on file:// URLs.
     style = (HERE / "lab.css").read_text()
     for font in sorted((GALLERY / "fonts").glob("*.woff2")):
         style = style.replace(f"url({font.name})", f"url(data:font/woff2;base64,{encode(font)})")
@@ -69,7 +68,9 @@ def package(folder, output, *, backend="webgl2"):
         # test then explicitly requests the same backend on its own canvas.
         lab = ("""let runChecks;
 async function openLab(canvas) {
-    const active = await createEngine(canvas);
+    const backend = new URLSearchParams(location.search).get("backend");
+    const active = await createEngine(canvas, 0,
+        {backend:["webgpu","webgl2"].includes(backend) ? backend : "auto"});
     runChecks = active.backend === "webgpu" ? verifyCardGpu : verifyCardRoom;
     return active;
 }
@@ -80,8 +81,7 @@ async function openLab(canvas) {
         (folder / "sdk.mjs").read_text(),
         (ROOT / "web" / "actors.mjs").read_text(),
         *tests,
-        'const captureData = ["' + '","'.join(encode(folder / name, True) for name in
-                                                 ("open.bin", "closed.scw", "closed.bin")) + '"];',
+        'const captureData = "' + encode(folder / "open.bin", True) + '";',
         lab,
     ]
     values = {

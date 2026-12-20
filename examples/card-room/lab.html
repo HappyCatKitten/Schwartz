@@ -59,9 +59,12 @@
                 <button data-value="mirror" aria-pressed="false">Reflection</button>
             </div>
         </div>
-        <div>
-            <span id="barrier">Shutter</span>
-            <button id="shutter" role="switch" aria-checked="true" aria-label="Shutter open"><span>Open</span><i></i></button>
+        <div id="door">
+            <span id="barrier">Shutter <output id="aperture" for="slide">100%</output></span>
+            <div class="slide">
+                <input type="range" min="0" max="100" step="1" value="100" id="slide" aria-label="Shutter opening">
+                <button id="shutter">Close</button>
+            </div>
         </div>
     </fieldset>
     <footer><p id="hint" aria-live="polite">Lights behind the camera reach the walls and the mirror. Drag the divider to compare.</p><span id="stats"></span></footer>

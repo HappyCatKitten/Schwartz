@@ -207,7 +207,8 @@
                 if(options.shot)suffix+="/"+options.shot;
                 if(options.pose!=null)suffix+="/"+options.pose;
             }
-            writeHash(mode+"/"+slug+(mode==="run"&&!scene.single?"/"+quality+suffix:""),replace);
+            if(mode==="demo"&&slug==="lightwell"&&options.opening!=null)suffix="/"+options.opening;
+            writeHash(mode+"/"+slug+(mode==="run"&&!scene.single?"/"+quality+suffix:suffix),replace);
         }
         $("problem").hidden=true;
         const destination=returnTo.startsWith("upgrades/")?"Upgrades":
@@ -245,7 +246,14 @@
                     });
                 }catch{}
             };
-            el.src=scene.url||(extra?(offline?"../"+name+".html":"extras/"+slug+".html"):livePath(scene,quality,options));
+            let path=scene.url||(extra?(offline?"../"+name+".html":"extras/"+slug+".html"):livePath(scene,quality,options));
+            if(extra&&slug==="lightwell"){
+                const params=new URLSearchParams();
+                if(renderer.value!=="auto")params.set("backend",renderer.value);
+                if(options.opening!=null)params.set("opening",options.opening);
+                if(params.size)path+="?"+params;
+            }
+            el.src=path;
             item.startup=setTimeout(()=>{if(active===item)problem("The scene took too long to start. Check the connection and try again.")},160000);
         }
         $("screen").replaceChildren(el);
@@ -267,7 +275,8 @@
     $("playerNext").onclick=()=>advance(1);
     $("playerPrev").onclick=()=>advance(-1);
     renderer.onchange=()=>{
-        if(active?.mode==="run")launch(active.scene,active.mode,active.options,true,false);
+        if(active?.mode==="run"||active?.scene.slug==="lightwell")
+            launch(active.scene,active.mode,active.options,true,false);
     };
     $("retry").onclick=()=>{
         if(!active)return;
@@ -293,14 +302,18 @@
             case "schwartz:ready":{
                 clearTimeout(item.startup);item.ready=true;
                 const backend=e.data.backend;
-                if(item.mode==="run"&&(backend==="webgpu"||backend==="webgl2")){
+                if((item.mode==="run"||item.scene.slug==="lightwell")&&(backend==="webgpu"||backend==="webgl2")){
                     renderer.options[0].textContent="Auto · "+(backend==="webgpu"?"WebGPU":"WebGL 2");
                     renderer.hidden=false;
                 }
                 break;
             }
+            case "schwartz:opening":
+                if(item.scene.slug==="lightwell"&&Number.isInteger(e.data.opening)&&e.data.opening>=0&&e.data.opening<=100)
+                    item.options.opening=e.data.opening;
+                break;
             case "schwartz:error":
-                if(item.mode==="run"&&renderer.value!=="auto")renderer.hidden=false;
+                if((item.mode==="run"||item.scene.slug==="lightwell")&&renderer.value!=="auto")renderer.hidden=false;
                 problem(e.data.message);break;
             case "schwartz:loop":if($("auto").checked)advance(1);break;
             case "schwartz:back":back();break;
@@ -511,7 +524,7 @@
         run.hidden=!scene;
         run.onclick=scene?()=>{
             returnTo="upgrades/"+step.id+(index?"/"+(index+1):"");
-            if(scene.extra)return launch(scene,"demo");
+            if(scene.extra)return launch(scene,"demo",view.opening!=null?{opening:view.opening}:{});
             const options={};
             if(view.camera)Object.assign(options,{camera:view.camera,light:view.light||"day"});
             if(view.shot)Object.assign(options,{geometry:"stream",shot:view.shot,pose:view.pose});
@@ -571,7 +584,9 @@
         }else if(view==="demos"&&others.length){
             stop();showDialog($("library"));document.title="More demos · Schwartz Engine";
         }else if(view==="demo"&&others.some(s=>s.slug===id)){
-            returnTo="demos";launch(others.find(s=>s.slug===id),view,{},false,false);
+            const options={};
+            if(id==="lightwell"&&/^\d{1,3}$/.test(detail)&&Number(detail)<=100)options.opening=Number(detail);
+            returnTo="demos";launch(others.find(s=>s.slug===id),view,options,false,false);
         }else if(["run","watch","demo"].includes(view)&&scenes.some(s=>s.slug===id)){
             const at=scenes.findIndex(s=>s.slug===id);
             select(at);if(view==="run"&&!scenes[at].single)setQuality(detail);

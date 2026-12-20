@@ -64,21 +64,29 @@ The distance image uses linear index `x + X × (z + Z × y)`. For nonzero IDs, `
 Build the [test room](../examples/card_room.rs) and its [interactive page](../examples/card-room/pack.py) from a checkout with the Rust `wasm32-unknown-unknown` target and Python 3 installed.
 
 ```sh
-python3 examples/card-room/pack.py dist/card-room/index.html
+python3 examples/card-room/pack.py dist/card-room/index.html --auto
 ```
 
-Open the resulting file directly or copy it to a static host. It includes the engine, fonts, two levels, two captures and the GPU checks. The build requests `surface_cache,reflections` and disables the CPU radiance grid. Both levels use a 144 × 80 × 104 grid with 6.25 cm cells centred at `(0, 1.875, 0.875)` metres. The room uses built-in materials, so both cooks use `-` for the table.
+Open the resulting file directly or copy it to a static host. It includes the engine, fonts, one level, one capture and the GPU checks. The build requests `card_occluders,reflections,webgpu` and disables the CPU radiance grid. Omit `--auto` to package WebGL 2 alone. The room uses a 144 × 80 × 104 grid with 6.25 cm cells centred at `(0, 1.875, 0.875)` metres and built-in materials (`-` for the table).
 
 All eight emissive panels and the lamp sit behind the starting camera. The lamp illuminates the white disk behind you. The two matte walls and the mirror in front lie beyond its range.
 
 - Select **Compare** and drag the divider. The left side shows the same camera with both cache contributions disabled. It should be black in the starting view.
 - **See lights** turns towards the sources. Changing the centre lamp relights the existing cards. The amber and cyan panels stay on.
 - **Diffuse** and **Reflection** isolate the two paths. Look for indirect colour on the matte walls and the off-camera source shapes in the circular mirror.
-- Closing **Shutter** loads a second static capture with a black barrier. Neither path should reach the receivers. This checks occlusion using real geometry. The cooker does not update moving occluders at runtime.
+- Drag **Shutter** from 100% to 50%. The [moving partition](card_occluders.md) hides one bank of panels in the mirror and reduces the spill on the wall. Drag it to 0% to block all the light. The material atlas stays resident.
 
-**GPU test** runs [11 render cases](../tests/card_room.mjs) in a separate 640 × 360 WebGL 2 context with floating-point colour targets. It measures scene-linear RGB before tone mapping, checks that visible surfaces receive zero direct light, isolates the two paths, switches the lamp from red to blue with the panels disabled and verifies that the barrier blocks both. A colour change should relight once. Unchanged frames and mix changes should reuse the lighting. The interactive view does no HDR readback.
+**GPU test** runs [11 render cases](../tests/card_room.mjs) in a separate 640 × 360 context on the active renderer with floating-point colour targets. It measures scene-linear RGB before tone mapping, checks that visible surfaces receive zero direct light, isolates the two paths, switches the lamp from red to blue with the panels disabled and verifies that the barrier blocks both. A colour change should relight once. Unchanged frames and mix changes should reuse the lighting. The interactive view does no HDR readback.
 
-For browser automation, import `verifyCardRoom` from `tests/card_room.mjs` and call `await verifyCardRoom(sdk, {open, closed})`. Each room is an object containing `level` and `cards` as uncompressed `Uint8Array` values. The test returns the device name, dimensions and per-case measurements, or throws on a failed check.
+For browser automation, import `verifyCardRoom` from `tests/card_room.mjs` and call `await verifyCardRoom(sdk, {open, closed})`. Each room is an object containing `level` and `cards` as uncompressed `Uint8Array` values. The optional `setup(engine)` callback runs after the room is loaded. The page uses this hook to add the shutter to the closed test case. The test returns the device name, dimensions and per-case measurements, or throws on a failed check.
+
+The [shutter comparison](https://happycatkitten.github.io/Schwartz/#upgrades/11) holds the opening at 50% in both frames. The first traces the open capture alone. The second intersects the moving box on the way to each captured light. Open [the same view](https://happycatkitten.github.io/Schwartz/#demo/lightwell/50) and drag the slider to experiment. With Playwright and a hardware Vulkan adapter, reproduce the two 1920 × 1080 frames using
+
+```sh
+node examples/card-room/capture.mjs dist/card-room/index.html dist/Upgrades webgpu
+```
+
+Replace `webgpu` with `webgl2` for the other renderer. The automatic build accepts `?opening=50&backend=webgl2` when opened directly.
 
 ## Validate
 

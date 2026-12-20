@@ -67,6 +67,7 @@ export async function verifyCardRoom(sdk, {open, closed}, {signal, progress} = {
         engine.loadLevel(room.level);
         engine.setRadiance(false);
         engine.setSurfaceCache(room.cards);
+        room.setup?.(engine);
         check(engine.lightingStats().surfaceCache.staticBytes === room.cards.length - 64,
             "The GPU upload does not match the capture.");
     }
