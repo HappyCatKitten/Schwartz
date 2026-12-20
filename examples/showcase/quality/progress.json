@@ -1,26 +1,30 @@
 {
   "lede": "Two cameras, two real-time renderers. Inspect the first 1080p reference frames and track 65 tests for lighting, geometry, materials and frame delivery.",
-  "latest": "Lower Sector now runs in standalone UnrealGame and in Schwartz. The original Street and Bridge cameras align. Lighting, roughness and texture differences remain visible.",
+  "latest": "Street and Bridge match at all 96 camera samples. Inspect the moving light and camera cuts, then see which differences remain in the still images.",
   "items": {
     "01.1": {
       "state": "Verified",
-      "note": "UE 5.9.0 High and the browser build were identified on the same AMD host. The game used software Lumen settings, TSR at 100% and virtual shadows. All 90 authored map meshes have Nanite disabled. Both views used resident textures.",
-      "path": "benchmarks/Parity/packaged.json"
+      "note": "Verified the UE 5.9.0 High runtime, browser builds and AMD adapter. Reports distinguish configured features from measured passes. All 90 map meshes have Nanite disabled.",
+      "path": "benchmarks/Parity/packaged.json",
+      "pair": "street"
     },
     "01.2": {
-      "state": "Testing",
-      "note": "The camera projection check covers 1,328 placements and 312,326 triangles. Both original cameras agree within 0.001 pixel in the vertex test. In two unjittered frames, 99.84% and 99.98% of visible pixels agree within 2 cm or 0.25% of depth, whichever is larger. Most residuals are near the player spawn. Materials and lighting still differ.",
-      "path": "benchmarks/Parity/lower-comparison-static.json"
+      "state": "Verified",
+      "note": "The camera and scale checks passed on 1,328 placements and 312,326 triangles. Projection differs by less than 0.001 pixel. Depth agrees on 99.84% and 99.98% of visible pixels within 2 cm or 0.25% of depth. Lighting, material and environment mismatches are logged.",
+      "path": "benchmarks/Parity/buffers.md",
+      "pair": "base"
     },
     "01.3": {
-      "state": "Testing",
-      "note": "Both 20-second routes replay in the browser with a cut, 1,200 frames and 48 camera samples. The lamp control reproduces the view exactly before the light turns on. The packaged game motion check is pending.",
-      "path": "benchmarks/Parity/route.md",
-      "pair": "lamp"
+      "state": "Verified",
+      "note": "Matched all 96 sampled poses and 26 lamp states on two 20-second routes. Worst reprojection error was 0.019 pixel. Unreal’s projection is reconstructed from its camera cache. Both use a fixed script. Random-stream state is unobserved.",
+      "path": "benchmarks/Parity/motion.md",
+      "pair": "street-cut"
     },
     "01.4": {
-      "state": "Local",
-      "note": "Both cameras rendered at 1920 × 1080. The game cook processed 798 packages. Pass-level verification and motion checks remain open."
+      "state": "Testing",
+      "note": "The cook includes both independent maps. GPU counters confirmed Lumen updates, screen probes, reflections and temporal reconstruction. The profiler did not isolate virtual shadow work. Unreal reported three Vulkan buffer warnings on shutdown in each motion test.",
+      "path": "benchmarks/Parity/sequences.md",
+      "pair": "truck"
     },
     "02.2": {
       "state": "Local",
@@ -48,8 +52,9 @@
     },
     "01.5": {
       "state": "Testing",
-      "note": "Preliminary Schwartz medians were 40.49 ms on Street and 42.82 ms on Bridge. These runs wait for each frame to finish and exclude presentation. The host was shared. They do not measure throughput against UE.",
-      "path": "benchmarks/Parity/street-timing.json"
+      "note": "Full-frame mean absolute error is 23.16 of 255 on Street and 23.13 on Bridge. The worst windows are too dark in one view and too bright in the other. Timings and repeatability checks are in progress.",
+      "path": "benchmarks/Parity/still-errors.md",
+      "pair": "bridge"
     }
   },
   "pairs": [
@@ -122,6 +127,54 @@
       "a": "quality-01-radialm-ue",
       "b": "quality-01-radialm-sc",
       "note": "Both cameras look down the same street. The tiny differences around the player start prompted a follow-up camera test. Unjittered, 1080p. UE diagnostics use the editor in game mode. The Reference tab uses the packaged game."
+    },
+    {
+      "title": "Truck",
+      "left": "UnrealGame",
+      "right": "Schwartz",
+      "id": "truck",
+      "group": "Motion",
+      "a": "quality-01-truck-ue",
+      "b": "quality-01-truck-sc",
+      "note": "The cyan light is on in both views. Look under the bumper and at the yellow panel above it. The two renderers differ in indirect light, bloom and how the light falls off near the truck.",
+      "description": "Street · frame 510 / 1,200 · 8.50 s. Both 1080p cameras follow the same recorded path. The game uses streamed textures and a spectator camera.",
+      "run": "https://happycatkitten.github.io/Schwartz/#run/lower-sector/full/1/day"
+    },
+    {
+      "title": "Before cut",
+      "left": "UnrealGame",
+      "right": "Schwartz",
+      "id": "street-end",
+      "group": "Motion",
+      "a": "quality-01-street-end-ue",
+      "b": "quality-01-street-end-sc",
+      "note": "The last Street frame before a camera cut. Compare the dark tyres, sky reflections and glowing strips above the cabin.",
+      "description": "Street · frame 719 / 1,200 · 11.98 s. Both 1080p cameras follow the same recorded path. The game uses streamed textures and a spectator camera.",
+      "run": "https://happycatkitten.github.io/Schwartz/#run/lower-sector/full/1/day"
+    },
+    {
+      "title": "After cut",
+      "left": "UnrealGame",
+      "right": "Schwartz",
+      "id": "street-cut",
+      "group": "Motion",
+      "a": "quality-01-street-cut-ue",
+      "b": "quality-01-street-cut-sc",
+      "note": "One frame later the camera has moved 17.11 m. The window grid and pole align. The brightness of the pavement and blue wall remains different.",
+      "description": "Street · frame 720 / 1,200 · 12.00 s. Both 1080p cameras follow the same recorded path. The game uses streamed textures and a spectator camera.",
+      "run": "https://happycatkitten.github.io/Schwartz/#run/lower-sector/full/1/day"
+    },
+    {
+      "title": "Bridge cut",
+      "left": "UnrealGame",
+      "right": "Schwartz",
+      "id": "bridge-cut",
+      "group": "Motion",
+      "a": "quality-01-bridge-cut-ue",
+      "b": "quality-01-bridge-cut-sc",
+      "note": "The validation route jumps 13.12 m. Both players switch views on the same frame. Look for differences in shadows, reflections and the first frame after the cut.",
+      "description": "Bridge · frame 600 / 1,200 · 10.00 s. Both 1080p cameras follow the same recorded path. The game uses streamed textures and a spectator camera.",
+      "run": "https://happycatkitten.github.io/Schwartz/#run/lower-sector/full/2/day"
     }
   ]
 }

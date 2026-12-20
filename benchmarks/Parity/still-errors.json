@@ -1,0 +1,1051 @@
+{
+  "schema": 1,
+  "size": [
+    1920,
+    1080
+  ],
+  "units": "8-bit RGB codes, signed Schwartz minus UE",
+  "scope": "Original game frames before presentation. Geometry masks use separate stable diagnostics. Missing independent repeat measurements are null.",
+  "tileSize": 120,
+  "blockSize": 8,
+  "ramps": {
+    "rgb": [
+      [
+        0,
+        "080c16"
+      ],
+      [
+        8,
+        "213765"
+      ],
+      [
+        24,
+        "0498b0"
+      ],
+      [
+        48,
+        "f3c943"
+      ],
+      [
+        96,
+        "f24a33"
+      ],
+      [
+        255,
+        "ffffff"
+      ]
+    ],
+    "luma": [
+      [
+        -255,
+        "c4ffff"
+      ],
+      [
+        -96,
+        "12b4fb"
+      ],
+      [
+        -24,
+        "20528f"
+      ],
+      [
+        0,
+        "0a0c11"
+      ],
+      [
+        24,
+        "843b21"
+      ],
+      [
+        96,
+        "ff8a24"
+      ],
+      [
+        255,
+        "fff4d7"
+      ]
+    ]
+  },
+  "views": {
+    "street": {
+      "UE": {
+        "file": "UE Street.png",
+        "pngHash": "2ff0713e7a846f0159554fd15c0d49d3601dafc597caf715e21120da4dfd358a",
+        "rgbaHash": "66d0d0b717b60529c583f5ac651af22458f301b889eb9e60f99f084ae9bb98ee",
+        "meanRGB": [
+          72.98734519675925,
+          98.31341869212962,
+          129.47835407021606
+        ],
+        "blackCodesRGB": [
+          108138,
+          1993,
+          4173
+        ],
+        "whiteCodesRGB": [
+          2854,
+          840,
+          860
+        ],
+        "yCodeP01P50P99": [
+          9.522600173950195,
+          75.0359992980957,
+          217.79141235351562
+        ],
+        "meanDisplayYIfSRGB": 0.18632514017024907
+      },
+      "Schwartz": {
+        "file": "Schwartz Street.png",
+        "pngHash": "4f320edf950542546a6c5f5e8f379c7c56d8ca3c97f46a2d7d776eb914fff159",
+        "rgbaHash": "8cb05645a6d7fbb12457b9ddefb778e004abfffc1d63af510a24b2fda208c0ed",
+        "meanRGB": [
+          86.1875424382716,
+          102.0121590470679,
+          129.2485363618827
+        ],
+        "blackCodesRGB": [
+          0,
+          0,
+          0
+        ],
+        "whiteCodesRGB": [
+          2547,
+          445,
+          146
+        ],
+        "yCodeP01P50P99": [
+          19.164400100708008,
+          80.35519409179688,
+          219.35940551757812
+        ],
+        "meanDisplayYIfSRGB": 0.19355907325392954
+      },
+      "repeats": {
+        "UE": null,
+        "Schwartz": null
+      },
+      "full": {
+        "pixels": 2073600,
+        "maeRGB": 23.157263856738684,
+        "median": 17.666666666666668,
+        "p95": 59.0,
+        "signedRGB": [
+          13.200197241512345,
+          3.6987403549382716,
+          -0.22981770833333334
+        ],
+        "signedYCode": 5.43510819685571,
+        "changedPixels": 2073560,
+        "rmse": 32.217997285974874,
+        "psnrDb": 17.968832796811732,
+        "blockMeanEnergyFraction": 0.8175237810541276
+      },
+      "schwartzResetRepeat": {
+        "sha256": "8cb05645a6d7fbb12457b9ddefb778e004abfffc1d63af510a24b2fda208c0ed",
+        "identical": true
+      },
+      "materialsByTotalError": [
+        {
+          "material": "M_SkyTower",
+          "pixels": 267698,
+          "maeRGB": 32.11361310133061,
+          "fractionOfError": 0.17902845717554824
+        },
+        {
+          "material": "ground_Street01_BaseColor_Mat",
+          "pixels": 318185,
+          "maeRGB": 21.37605271566332,
+          "fractionOfError": 0.14164295731124826
+        },
+        {
+          "material": "M_B01_Corner01",
+          "pixels": 261922,
+          "maeRGB": 21.97679207295811,
+          "fractionOfError": 0.1198737383327803
+        },
+        {
+          "material": "M_Skybridge",
+          "pixels": 118153,
+          "maeRGB": 22.984562389444196,
+          "fractionOfError": 0.056554708001204
+        },
+        {
+          "material": "M_SideWalk",
+          "pixels": 119157,
+          "maeRGB": 21.00478919968333,
+          "fractionOfError": 0.0521225506008547
+        },
+        {
+          "material": "M_BG_Building01",
+          "pixels": 48000,
+          "maeRGB": 49.789319444444445,
+          "fractionOfError": 0.04976972019775518
+        },
+        {
+          "material": "M_Apartment01",
+          "pixels": 79156,
+          "maeRGB": 29.84927653410144,
+          "fractionOfError": 0.049204567754002594
+        },
+        {
+          "material": "M_CablePower",
+          "pixels": 84768,
+          "maeRGB": 22.100953976343273,
+          "fractionOfError": 0.0390149207006377
+        }
+      ],
+      "coverageHash": "5075c4cccb3e71bf7ccbce7c9baa4c390c71a19f57dafecf281a69df0ea4fc2f",
+      "geometry": {
+        "skyBoth": {
+          "pixels": 211834,
+          "maeRGB": 10.273851223127544,
+          "median": 9.333333333333334,
+          "p95": 18.0,
+          "signedRGB": [
+            15.235000047206775,
+            -7.151821709451741,
+            -3.7070489156603754
+          ],
+          "signedYCode": -2.143670808274403,
+          "fractionOfError": 0.045322797778516485
+        },
+        "coincident": {
+          "pixels": 1858852,
+          "maeRGB": 24.58198052704931,
+          "median": 19.666666666666668,
+          "p95": 61.0,
+          "signedRGB": [
+            13.04445001538584,
+            5.01480537449996,
+            0.2327468781807266
+          ],
+          "signedYCode": 6.376643201718049,
+          "fractionOfError": 0.9515890919261399
+        },
+        "depthMiss": {
+          "pixels": 2912,
+          "maeRGB": 50.91334706959707,
+          "median": 16.5,
+          "p95": 157.48333333333326,
+          "signedRGB": [
+            -35.38942307692308,
+            -47.07245879120879,
+            -42.551510989010985
+          ],
+          "signedYCode": -44.262232967032965,
+          "fractionOfError": 0.0030875271916357217
+        },
+        "schwartzOnly": {
+          "pixels": 2,
+          "maeRGB": 14.0,
+          "median": 14.0,
+          "p95": 15.799999999999999,
+          "signedRGB": [
+            -5.0,
+            0.5,
+            -1.5
+          ],
+          "signedYCode": -0.8137000000000003,
+          "fractionOfError": 5.831037079030274e-07
+        },
+        "unrealOnly": {
+          "pixels": 0,
+          "fractionOfError": 0.0
+        }
+      },
+      "worstTiles": [
+        {
+          "pixels": 14400,
+          "maeRGB": 71.5457175925926,
+          "median": 78.33333333333333,
+          "p95": 104.33333333333333,
+          "signedRGB": [
+            -18.348263888888887,
+            -85.91888888888889,
+            -91.86944444444444
+          ],
+          "signedYCode": -71.983004125,
+          "xyxy": [
+            360,
+            360,
+            480,
+            480
+          ],
+          "dominantActor": 122,
+          "dominantPixels": 6840,
+          "label": "Building01_102",
+          "material": "M_SkyTower"
+        },
+        {
+          "pixels": 14400,
+          "maeRGB": 67.34648148148149,
+          "median": 73.33333333333333,
+          "p95": 102.33333333333333,
+          "signedRGB": [
+            -14.629513888888889,
+            -80.03222222222222,
+            -88.12743055555555
+          ],
+          "signedYCode": -66.71208047222221,
+          "xyxy": [
+            360,
+            240,
+            480,
+            360
+          ],
+          "dominantActor": 123,
+          "dominantPixels": 5048,
+          "label": "Building01_103",
+          "material": "M_SkyTower"
+        },
+        {
+          "pixels": 14400,
+          "maeRGB": 46.991388888888885,
+          "median": 50.0,
+          "p95": 86.0,
+          "signedRGB": [
+            -10.151597222222222,
+            -53.76986111111111,
+            -55.64756944444444
+          ],
+          "signedYCode": -44.63218875,
+          "xyxy": [
+            960,
+            120,
+            1080,
+            240
+          ],
+          "dominantActor": 964,
+          "dominantPixels": 8660,
+          "label": "BG_Building13",
+          "material": "M_BG_Building01"
+        },
+        {
+          "pixels": 14400,
+          "maeRGB": 46.47821759259259,
+          "median": 49.0,
+          "p95": 98.66666666666667,
+          "signedRGB": [
+            25.343611111111112,
+            -32.32083333333333,
+            -73.1992361111111
+          ],
+          "signedYCode": -23.012793124999998,
+          "xyxy": [
+            1800,
+            0,
+            1920,
+            120
+          ],
+          "dominantActor": 1020,
+          "dominantPixels": 8900,
+          "label": "ConcreteWall42",
+          "material": "MI_Wall6x_Inst1"
+        },
+        {
+          "pixels": 14400,
+          "maeRGB": 44.84599537037037,
+          "median": 43.0,
+          "p95": 84.66666666666667,
+          "signedRGB": [
+            41.64263888888889,
+            -26.423333333333332,
+            -59.71576388888889
+          ],
+          "signedYCode": -14.356221124999998,
+          "xyxy": [
+            480,
+            480,
+            600,
+            600
+          ],
+          "dominantActor": 2,
+          "dominantPixels": 5529,
+          "label": "Building01_001",
+          "material": "M_B01_Corner01"
+        },
+        {
+          "pixels": 14400,
+          "maeRGB": 43.42319444444445,
+          "median": 35.666666666666664,
+          "p95": 91.66666666666667,
+          "signedRGB": [
+            23.910138888888888,
+            36.05770833333333,
+            45.70784722222222
+          ],
+          "signedYCode": 34.17187509722222,
+          "xyxy": [
+            1200,
+            240,
+            1320,
+            360
+          ],
+          "dominantActor": 872,
+          "dominantPixels": 5854,
+          "label": "Tower8x6",
+          "material": "MI_Tower8x_Inst2"
+        },
+        {
+          "pixels": 14400,
+          "maeRGB": 43.061898148148146,
+          "median": 43.666666666666664,
+          "p95": 92.33333333333333,
+          "signedRGB": [
+            10.027083333333334,
+            -39.31194444444444,
+            -61.74375
+          ],
+          "signedYCode": -30.442043499999997,
+          "xyxy": [
+            360,
+            480,
+            480,
+            600
+          ],
+          "dominantActor": 124,
+          "dominantPixels": 7135,
+          "label": "Building01_104",
+          "material": "M_SkyTower"
+        },
+        {
+          "pixels": 14400,
+          "maeRGB": 41.321296296296296,
+          "median": 47.5,
+          "p95": 69.66666666666667,
+          "signedRGB": [
+            9.52375,
+            -39.98048611111111,
+            -56.59534722222222
+          ],
+          "signedYCode": -30.655478486111107,
+          "xyxy": [
+            600,
+            120,
+            720,
+            240
+          ],
+          "dominantActor": 68,
+          "dominantPixels": 5096,
+          "label": "Building01_75",
+          "material": "M_SkyTower"
+        }
+      ],
+      "regions": {
+        "leftBlueWindows": {
+          "pixels": 17325,
+          "maeRGB": 77.06391534391534,
+          "median": 87.0,
+          "p95": 104.33333333333333,
+          "signedRGB": [
+            -24.32011544011544,
+            -95.3355266955267,
+            -97.58285714285714
+          ],
+          "signedYCode": -80.39990752092352,
+          "xyxy": [
+            365,
+            285,
+            470,
+            450
+          ],
+          "dominantActor": 122,
+          "dominantPixels": 5247,
+          "label": "Building01_102",
+          "material": "M_SkyTower"
+        },
+        "leftGreenPanels": {
+          "pixels": 9890,
+          "maeRGB": 57.74617458712504,
+          "median": 58.666666666666664,
+          "p95": 87.84999999999975,
+          "signedRGB": [
+            48.561779575328615,
+            -39.65045500505561,
+            -73.68634984833164
+          ],
+          "signedYCode": -23.353925540950453,
+          "xyxy": [
+            490,
+            444,
+            605,
+            530
+          ],
+          "dominantActor": 30,
+          "dominantPixels": 4931,
+          "label": "Building2",
+          "material": "M_RoofTop"
+        },
+        "rightLightBars": {
+          "pixels": 51275,
+          "maeRGB": 33.8537493905412,
+          "median": 26.666666666666668,
+          "p95": 84.33333333333333,
+          "signedRGB": [
+            23.16990736226231,
+            25.371194539249146,
+            30.069429546562652
+          ],
+          "signedYCode": 25.242413452949776,
+          "xyxy": [
+            1200,
+            245,
+            1375,
+            538
+          ],
+          "dominantActor": 870,
+          "dominantPixels": 7988,
+          "label": "Tower8x4",
+          "material": "MI_Tower8x_Inst1"
+        },
+        "distantTower": {
+          "pixels": 6975,
+          "maeRGB": 56.21988052568698,
+          "median": 70.0,
+          "p95": 85.66666666666667,
+          "signedRGB": [
+            -24.263082437275987,
+            -70.50810035842294,
+            -70.39168458781361
+          ],
+          "signedYCode": -60.668004329749095,
+          "xyxy": [
+            952,
+            118,
+            1045,
+            193
+          ],
+          "dominantActor": 964,
+          "dominantPixels": 6255,
+          "label": "BG_Building13",
+          "material": "M_BG_Building01"
+        },
+        "frontPaving": {
+          "pixels": 22000,
+          "maeRGB": 30.830575757575758,
+          "median": 29.666666666666668,
+          "p95": 44.666666666666664,
+          "signedRGB": [
+            34.82427272727273,
+            37.67045454545455,
+            19.977
+          ],
+          "signedYCode": 35.78788887272727,
+          "xyxy": [
+            50,
+            1000,
+            325,
+            1080
+          ],
+          "dominantActor": 436,
+          "dominantPixels": 22000,
+          "label": "Building01_235",
+          "material": "M_SideWalk"
+        },
+        "road": {
+          "pixels": 9435,
+          "maeRGB": 16.274615792262853,
+          "median": 14.666666666666666,
+          "p95": 24.0,
+          "signedRGB": [
+            -2.4227874933757287,
+            16.054901960784314,
+            23.707896131425542
+          ],
+          "signedYCode": 12.679091361950185,
+          "xyxy": [
+            550,
+            895,
+            735,
+            946
+          ],
+          "dominantActor": 1,
+          "dominantPixels": 9435,
+          "label": "Floor",
+          "material": "ground_Street01_BaseColor_Mat"
+        }
+      }
+    },
+    "bridge": {
+      "UE": {
+        "file": "UE Bridge.png",
+        "pngHash": "20f98eb2073a386ad33b00d67167bdf6dbe4e2b9c1064fb104a86dad2e8b9186",
+        "rgbaHash": "0ca9ce9a54486e12627f448acfa255584a9e6f24db9885414d222553fb509211",
+        "meanRGB": [
+          52.46247347608025,
+          76.41069926697531,
+          108.7893571566358
+        ],
+        "blackCodesRGB": [
+          109763,
+          1388,
+          2630
+        ],
+        "whiteCodesRGB": [
+          1321,
+          139,
+          141
+        ],
+        "yCodeP01P50P99": [
+          3.0802001953125,
+          50.731698989868164,
+          216.7902069091797
+        ],
+        "meanDisplayYIfSRGB": 0.12676382126093494
+      },
+      "Schwartz": {
+        "file": "Schwartz Bridge.png",
+        "pngHash": "914380d54837b9b7a488d8d3d510bea11c350337026be45754ab6f95c945f23d",
+        "rgbaHash": "ae01e0bd3e7b32cfa41b8515eda054930c55af4dfc9be2b27bede69c7819db76",
+        "meanRGB": [
+          69.69723234953703,
+          88.00953125,
+          114.0106712962963
+        ],
+        "blackCodesRGB": [
+          0,
+          0,
+          0
+        ],
+        "whiteCodesRGB": [
+          888,
+          62,
+          0
+        ],
+        "yCodeP01P50P99": [
+          16.15639877319336,
+          70.1885986328125,
+          220.53301666259767
+        ],
+        "meanDisplayYIfSRGB": 0.14673379731205738
+      },
+      "repeats": {
+        "UE": null,
+        "Schwartz": null
+      },
+      "full": {
+        "pixels": 2073600,
+        "maeRGB": 23.13347945601852,
+        "median": 18.666666666666668,
+        "p95": 56.333333333333336,
+        "signedRGB": [
+          17.23475887345679,
+          11.598831983024692,
+          5.221314139660493
+        ],
+        "signedYCode": 12.33657325163966,
+        "changedPixels": 2073591,
+        "rmse": 31.158425715810896,
+        "psnrDb": 18.25929347347478,
+        "blockMeanEnergyFraction": 0.8059365505928303
+      },
+      "schwartzResetRepeat": {
+        "sha256": "ae01e0bd3e7b32cfa41b8515eda054930c55af4dfc9be2b27bede69c7819db76",
+        "identical": true
+      },
+      "materialsByTotalError": [
+        {
+          "material": "M_Apartment01",
+          "pixels": 778920,
+          "maeRGB": 28.662731731114878,
+          "fractionOfError": 0.46541940962880585
+        },
+        {
+          "material": "M_SkyTower",
+          "pixels": 187876,
+          "maeRGB": 19.16678376517845,
+          "fractionOfError": 0.07506795851585091
+        },
+        {
+          "material": "ground_Street01_BaseColor_Mat",
+          "pixels": 212698,
+          "maeRGB": 16.373305500443507,
+          "fractionOfError": 0.07259953319446895
+        },
+        {
+          "material": "M_SideWalk",
+          "pixels": 123368,
+          "maeRGB": 21.174904891598036,
+          "fractionOfError": 0.054457543787000746
+        },
+        {
+          "material": "M_CablePower",
+          "pixels": 104187,
+          "maeRGB": 22.958763249413714,
+          "fractionOfError": 0.04986502940137434
+        },
+        {
+          "material": "MI_Tower8x_Inst1",
+          "pixels": 118752,
+          "maeRGB": 19.066575720829967,
+          "fractionOfError": 0.0472006187754436
+        },
+        {
+          "material": "M_Pipes1",
+          "pixels": 75211,
+          "maeRGB": 24.10707653579042,
+          "fractionOfError": 0.03779722940958927
+        },
+        {
+          "material": "M_Wall01",
+          "pixels": 83506,
+          "maeRGB": 19.073874931142672,
+          "fractionOfError": 0.033204020139178614
+        }
+      ],
+      "coverageHash": "60ad63fcc13a0a10dc3a7ffaa90f3267c12584553772d962b7b9a3c89f426cbc",
+      "geometry": {
+        "skyBoth": {
+          "pixels": 0,
+          "fractionOfError": 0.0
+        },
+        "coincident": {
+          "pixels": 2073284,
+          "maeRGB": 23.127541941512433,
+          "median": 18.666666666666668,
+          "p95": 56.333333333333336,
+          "signedRGB": [
+            17.229541635395826,
+            11.595763050310522,
+            5.221453983149439
+          ],
+          "signedYCode": 12.333279262850628,
+          "fractionOfError": 0.9995909838671448
+        },
+        "depthMiss": {
+          "pixels": 316,
+          "maeRGB": 62.08966244725738,
+          "median": 54.333333333333336,
+          "p95": 125.58333333333333,
+          "signedRGB": [
+            51.46518987341772,
+            31.734177215189874,
+            4.30379746835443
+          ],
+          "signedYCode": 33.948517088607595,
+          "fractionOfError": 0.0004090161328551331
+        },
+        "schwartzOnly": {
+          "pixels": 0,
+          "fractionOfError": 0.0
+        },
+        "unrealOnly": {
+          "pixels": 0,
+          "fractionOfError": 0.0
+        }
+      },
+      "worstTiles": [
+        {
+          "pixels": 14400,
+          "maeRGB": 58.018541666666664,
+          "median": 70.33333333333333,
+          "p95": 73.0,
+          "signedRGB": [
+            21.41513888888889,
+            57.016041666666666,
+            91.68125
+          ],
+          "signedYCode": 51.95011777777778,
+          "xyxy": [
+            1680,
+            120,
+            1800,
+            240
+          ],
+          "dominantActor": 39,
+          "dominantPixels": 13612,
+          "label": "Building01_42",
+          "material": "M_Apartment01"
+        },
+        {
+          "pixels": 14400,
+          "maeRGB": 50.45791666666667,
+          "median": 33.333333333333336,
+          "p95": 127.66666666666667,
+          "signedRGB": [
+            53.04375,
+            48.506875,
+            35.97340277777778
+          ],
+          "signedYCode": 48.566497930555556,
+          "xyxy": [
+            1320,
+            960,
+            1440,
+            1080
+          ],
+          "dominantActor": 24,
+          "dominantPixels": 6801,
+          "label": "Building01_12",
+          "material": "M_SideWalk"
+        },
+        {
+          "pixels": 14400,
+          "maeRGB": 49.29328703703703,
+          "median": 50.333333333333336,
+          "p95": 63.0,
+          "signedRGB": [
+            40.1,
+            51.63465277777778,
+            56.145208333333336
+          ],
+          "signedYCode": 49.508047708333336,
+          "xyxy": [
+            120,
+            720,
+            240,
+            840
+          ],
+          "dominantActor": 405,
+          "dominantPixels": 14400,
+          "label": "SkyTower14",
+          "material": "M_Apartment01"
+        },
+        {
+          "pixels": 14400,
+          "maeRGB": 43.443263888888886,
+          "median": 32.0,
+          "p95": 98.33333333333333,
+          "signedRGB": [
+            60.93194444444445,
+            34.82020833333333,
+            17.9725
+          ],
+          "signedYCode": 39.155158888888884,
+          "xyxy": [
+            1200,
+            960,
+            1320,
+            1080
+          ],
+          "dominantActor": 1,
+          "dominantPixels": 5852,
+          "label": "Floor",
+          "material": "ground_Street01_BaseColor_Mat"
+        },
+        {
+          "pixels": 14400,
+          "maeRGB": 42.767407407407404,
+          "median": 43.666666666666664,
+          "p95": 79.33333333333333,
+          "signedRGB": [
+            11.211875,
+            -38.44027777777778,
+            -64.08506944444444
+          ],
+          "signedYCode": -29.735784055555555,
+          "xyxy": [
+            720,
+            0,
+            840,
+            120
+          ],
+          "dominantActor": 801,
+          "dominantPixels": 4052,
+          "label": "BuildingPaneling8",
+          "material": "M_BuildingPaneling01"
+        },
+        {
+          "pixels": 14400,
+          "maeRGB": 42.7387962962963,
+          "median": 27.666666666666668,
+          "p95": 108.33333333333333,
+          "signedRGB": [
+            23.131180555555556,
+            38.80576388888889,
+            56.47625
+          ],
+          "signedYCode": 36.749156569444445,
+          "xyxy": [
+            1800,
+            120,
+            1920,
+            240
+          ],
+          "dominantActor": 1177,
+          "dominantPixels": 8065,
+          "label": "Building01_43",
+          "material": "M_Apartment01"
+        },
+        {
+          "pixels": 14400,
+          "maeRGB": 40.152199074074076,
+          "median": 30.666666666666668,
+          "p95": 100.0,
+          "signedRGB": [
+            32.148472222222225,
+            40.44423611111111,
+            39.284305555555555
+          ],
+          "signedYCode": 38.59680972222222,
+          "xyxy": [
+            1800,
+            600,
+            1920,
+            720
+          ],
+          "dominantActor": 1176,
+          "dominantPixels": 9894,
+          "label": "Building01_41",
+          "material": "M_Apartment01"
+        },
+        {
+          "pixels": 14400,
+          "maeRGB": 40.048101851851854,
+          "median": 40.666666666666664,
+          "p95": 57.333333333333336,
+          "signedRGB": [
+            38.42326388888889,
+            42.956319444444446,
+            38.153333333333336
+          ],
+          "signedYCode": 41.645816236111116,
+          "xyxy": [
+            120,
+            840,
+            240,
+            960
+          ],
+          "dominantActor": 405,
+          "dominantPixels": 14400,
+          "label": "SkyTower14",
+          "material": "M_Apartment01"
+        }
+      ],
+      "regions": {
+        "upperRightWindows": {
+          "pixels": 17672,
+          "maeRGB": 62.354609929078016,
+          "median": 71.33333333333333,
+          "p95": 73.33333333333333,
+          "signedRGB": [
+            23.652897238569487,
+            62.562867813490264,
+            99.18735853327297
+          ],
+          "signedYCode": 56.93489629923042,
+          "xyxy": [
+            1612,
+            128,
+            1800,
+            222
+          ],
+          "dominantActor": 39,
+          "dominantPixels": 17538,
+          "label": "Building01_42",
+          "material": "M_Apartment01"
+        },
+        "leftPanel": {
+          "pixels": 22910,
+          "maeRGB": 45.34741743052524,
+          "median": 47.333333333333336,
+          "p95": 61.666666666666664,
+          "signedRGB": [
+            39.60209515495417,
+            48.19406372762985,
+            48.033085988651244
+          ],
+          "signedYCode": 46.35578861632474,
+          "xyxy": [
+            110,
+            742,
+            255,
+            900
+          ],
+          "dominantActor": 405,
+          "dominantPixels": 22910,
+          "label": "SkyTower14",
+          "material": "M_Apartment01"
+        },
+        "centrePanels": {
+          "pixels": 43070,
+          "maeRGB": 22.949090627660397,
+          "median": 16.0,
+          "p95": 61.333333333333336,
+          "signedRGB": [
+            -2.5818435105641977,
+            -17.93747387973067,
+            -18.147457627118644
+          ],
+          "signedYCode": -14.68802768980729,
+          "xyxy": [
+            749,
+            274,
+            1044,
+            420
+          ],
+          "dominantActor": 657,
+          "dominantPixels": 7467,
+          "label": "ConcreteWall28",
+          "material": "MI_Wall6x_Inst"
+        },
+        "roadInShade": {
+          "pixels": 25228,
+          "maeRGB": 12.770730933882987,
+          "median": 12.333333333333334,
+          "p95": 19.333333333333332,
+          "signedRGB": [
+            17.125455842714445,
+            13.824361820199778,
+            6.898604724908831
+          ],
+          "signedYCode": 14.02613474710639,
+          "xyxy": [
+            654,
+            858,
+            866,
+            977
+          ],
+          "dominantActor": 1,
+          "dominantPixels": 25228,
+          "label": "Floor",
+          "material": "ground_Street01_BaseColor_Mat"
+        },
+        "lowerRightShadow": {
+          "pixels": 12320,
+          "maeRGB": 49.309036796536795,
+          "median": 36.666666666666664,
+          "p95": 106.66666666666667,
+          "signedRGB": [
+            64.81469155844155,
+            41.84642857142857,
+            22.634334415584416
+          ],
+          "signedYCode": 45.342368084415575,
+          "xyxy": [
+            1210,
+            976,
+            1350,
+            1064
+          ],
+          "dominantActor": 24,
+          "dominantPixels": 5609,
+          "label": "Building01_12",
+          "material": "M_SideWalk"
+        },
+        "rightCanopy": {
+          "pixels": 9030,
+          "maeRGB": 19.82639350313769,
+          "median": 17.666666666666668,
+          "p95": 39.333333333333336,
+          "signedRGB": [
+            13.049612403100776,
+            10.62392026578073,
+            -1.6900332225913621
+          ],
+          "signedYCode": 10.250554972314506,
+          "xyxy": [
+            1545,
+            542,
+            1760,
+            584
+          ],
+          "dominantActor": 38,
+          "dominantPixels": 6213,
+          "label": "Building01_40",
+          "material": "M_Apartment01"
+        }
+      }
+    }
+  }
+}

@@ -66,6 +66,19 @@ def validate(plan, progress):
                 raise ValueError(f"Invalid comparison filename {side}")
 
 
+def task_scope(group, key):
+    """Distinguish reusable code from evidence for a particular scene."""
+    if group == "01" or key in {"03.3", "05.5", "06.5", "09.5", "11.5", "12.4"}:
+        return "Benchmark"
+    if group == "13":
+        return "Release"
+    if group == "02" or key == "03.2":
+        return "Importer"
+    if key in {"05.1", "11.4"}:
+        return "Scene"
+    return "Engine"
+
+
 def stages(plan, progress):
     content, checklist = [], ["# Schwartz rendering quality", "", progress["latest"], "",
                               f"[Live comparisons]({LIVE}extras/quality.html#pair)", ""]
@@ -89,8 +102,9 @@ def stages(plan, progress):
                     more += f' <a href="#pair/{rec["pair"]}">Compare</a>'
                 observation = f'<p class="proofnote {state.lower()}"><b>{state}</b> {html.escape(note)} {more}</p>'
                 checklist.append(f'  - {note}' + (f' [Evidence]({proof})' if proof else ''))
+            scope = task_scope(num, t["id"])
             rows.append(f"""<div class="task" id="task-{t['id']}"><a href="#task-{t['id']}" class="code">{t['id']}</a>
-<div><h4>{html.escape(t['name'])}</h4><p>{html.escape(t['action'])}</p>
+<div><h4>{html.escape(t['name'])} <small class="scope">{scope}</small></h4><p>{html.escape(t['action'])}</p>
 <p class="pass"><b>Pass</b> {html.escape(t['test'])}</p>{observation}</div></div>""")
         status = "Verified" if all(s == "Verified" for s in states) else (
             "Testing" if "Testing" in states or "Verified" in states else (

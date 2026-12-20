@@ -1,3 +1,4 @@
+.task .scope{display:inline-block;margin-left:4px;padding:2px 6px;font-size:10px;font-weight:600;letter-spacing:.025em;vertical-align:2px;color:#c6ced5;border:1px solid #39414b;border-radius:4px}
 .state.Verified,.proofnote b,.verified{color:var(--green)}
 .state.Testing,.checking b{color:var(--amber)}
 .proofnote{border-left:2px solid #6b747e;padding:4px 0 4px 12px;margin:9px 0}

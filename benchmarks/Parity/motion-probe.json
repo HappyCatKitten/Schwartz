@@ -1,0 +1,64 @@
+{
+  "route": "street",
+  "events": [
+    87,
+    88,
+    89,
+    90,
+    91,
+    92,
+    100,
+    116,
+    135
+  ],
+  "shift": 1,
+  "candidates": [
+    {
+      "shift": 1,
+      "rmsMm": 0.000155
+    },
+    {
+      "shift": 2,
+      "rmsMm": 32.074889
+    },
+    {
+      "shift": 0,
+      "rmsMm": 35.860872
+    },
+    {
+      "shift": 3,
+      "rmsMm": 57.826266
+    },
+    {
+      "shift": -1,
+      "rmsMm": 73.496025
+    },
+    {
+      "shift": 4,
+      "rmsMm": 84.855207
+    },
+    {
+      "shift": 5,
+      "rmsMm": 112.236861
+    },
+    {
+      "shift": -2,
+      "rmsMm": 113.410317
+    },
+    {
+      "shift": -3,
+      "rmsMm": 155.504889
+    },
+    {
+      "shift": -4,
+      "rmsMm": 199.691253
+    },
+    {
+      "shift": -5,
+      "rmsMm": 245.367749
+    }
+  ],
+  "logSha256": "d58efb5569f78daaf7cc69dabc3a843817d283c2dbfb15f35a60cf770faca72b",
+  "generatedSha256": "3aee3c9b220a4c0459f63d275e83f408292b4ed6fbc58cf6cdfea6543e988020",
+  "unfreedBufferWarnings": 3
+}

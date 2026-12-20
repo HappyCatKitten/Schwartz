@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "engine": "5.9.0-61469031+++UE5+Release-5.9",
+  "routes": [
+    {
+      "map": "/Game/Parity/Street",
+      "cameras": [
+        "CameraActor_0",
+        "CameraActor_1"
+      ],
+      "lead": 90,
+      "tail": 30,
+      "lamp": "PointLight_5",
+      "component": "LightComponent0",
+      "fps": 60,
+      "cutFrames": [
+        0,
+        810,
+        1320
+      ],
+      "samples": 1200,
+      "player": "LevelSequenceActor_0",
+      "channels": 9
+    },
+    {
+      "map": "/Game/Parity/Bridge",
+      "cameras": [
+        "CameraActor_0",
+        "CameraActor_1"
+      ],
+      "lead": 90,
+      "tail": 30,
+      "lamp": "PointLight_5",
+      "component": "LightComponent0",
+      "fps": 60,
+      "cutFrames": [
+        0,
+        690,
+        1320
+      ],
+      "samples": 1200,
+      "player": "LevelSequenceActor_0",
+      "channels": 9
+    }
+  ],
+  "inputSha256": "04d8845a8e46ac90973dc0ecfbc0a7ec1045cf09f30358baf097000ab013153b"
+}

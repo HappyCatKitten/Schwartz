@@ -203,23 +203,36 @@ def run(root, label, args, timeout):
 
 def cook(engine, root, opt):
     desc = root / NAME / DESCRIPTOR
+    levels = [LEVEL]
+    if opt.routes:
+        for title in ("Street", "Bridge"):
+            for suffix in (".umap", "Run.uasset"):
+                src = desc.parent / "Content/Parity" / (title + suffix)
+                require(src.is_file() and not src.is_symlink(),
+                        "Run make_sequences.py into the prepared Content/Parity first")
+            levels.append("/Game/Parity/" + title)
     args = [engine / "Binaries/Linux/UnrealEditor-Cmd", desc, "-run=Cook",
-            "-targetplatform=Linux", f"-map={LEVEL}", "-CookCultures=en",
+            "-targetplatform=Linux", "-map=" + "+".join(levels), "-CookCultures=en",
             "-NoZenStore", "-NoAssetRegistryCache", "-nullrhi",
             "-SkipCookingEditorContent", "-CookProcessCount=1", "-DDC=LocalParity",
             f"-CoreLimit={opt.cores}", f"-CoreLimitPhysical={opt.cores}"]
     if opt.iterate:
         args.append("-iterate")
-    run(root, "cook", args, opt.timeout)
+    run(root, "cook-routes" if opt.routes else "cook", args, opt.timeout)
     require((root / NAME / "Saved/Cooked/Linux" / NAME / MAP_FILE).is_file(),
             "Expected loose cooked map is absent. Inspect cook.log and Zen settings")
 
 
-def stage(engine, root):
+def stage(engine, root, routes=False):
     cooked = root / NAME / "Saved/Cooked/Linux"
     require((cooked / NAME / MAP_FILE).is_file()
             and (cooked / NAME / "AssetRegistry.bin").is_file(), "No successful Linux cook")
-    game = root / "stage"
+    game = root / ("stage-routes" if routes else "stage")
+    if routes:
+        for title in ("Street", "Bridge"):
+            for suffix in (".umap", "Run.uasset"):
+                require((cooked / NAME / "Content/Parity" / (title + suffix)).is_file(),
+                        "The cook is missing sequence packages. Use cook --routes")
     require(not game.exists(), "Use a fresh stage directory or keep using the existing links")
     stage_ue = game / "Engine"
     stage_project = game / NAME
@@ -275,7 +288,7 @@ def stage(engine, root):
 
 def smoke(root, opt):
     require(re.fullmatch(r"[A-Za-z0-9_]+", opt.camera), "Use a map actor name")
-    game = root / "stage"
+    game = root / ("stage-routes" if opt.routes else "stage")
     binary = game / "Engine/Binaries/Linux/UnrealGame"
     require(binary.is_file(), "Run stage first")
     settings = [f"sg.{name}Quality 2" for name in QUALITY]
@@ -290,7 +303,8 @@ def smoke(root, opt):
     require(re.fullmatch(r"[a-z0-9_-]+", opt.label), "Use a simple log label")
     require(re.fullmatch(r"/Game/(?:[A-Za-z0-9_]+/)*[A-Za-z0-9_]+", opt.level),
             "Use a simple game map package name")
-    args = [binary, game / NAME / DESCRIPTOR, opt.level,
+    level = opt.level + ("?SpectatorOnly=1" if opt.spectator else "")
+    args = [binary, game / NAME / DESCRIPTOR, level,
             "-RenderOffscreen", "-vulkan", "-sm6", "-NoScreenMessages",
             "-NoVSync", "-Windowed", "-ForceRes", "-NoSteam",
             "-NoLoadingScreen", f"-ResX={opt.width}", f"-ResY={opt.height}",
@@ -318,6 +332,8 @@ def main():
     parser.add_argument("--cores", type=int, default=4, choices=range(3, 9))
     parser.add_argument("--timeout", type=int, default=1800)
     parser.add_argument("--iterate", action="store_true")
+    parser.add_argument("--routes", action="store_true", help="Include both sequenced maps and use a separate stage")
+    parser.add_argument("--spectator", action="store_true", help="Start without a visible default player")
     parser.add_argument("--camera", default="CineCameraActor_1")
     parser.add_argument("--stream", action="store_true", help="Enable runtime texture streaming")
     parser.add_argument("--level", default=LEVEL, help="Override the cooked map for playback")
@@ -343,7 +359,7 @@ def main():
     if args.action == "cook":
         cook(engine, root, args)
     elif args.action == "stage":
-        stage(engine, root)
+        stage(engine, root, args.routes)
     else:
         smoke(root, args)
 
