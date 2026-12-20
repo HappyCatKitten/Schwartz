@@ -1,0 +1,40 @@
+{
+  "label": "towers",
+  "reference": "big_high_block_4_test/0001.png",
+  "input_folder": "big_high_block_4_test",
+  "input_frames": [
+    0,
+    2
+  ],
+  "size": [
+    1920,
+    1080
+  ],
+  "source_count": 2,
+  "held_out": true,
+  "triangles": 382023,
+  "draws": 7,
+  "backend": "webgpu",
+  "pixels": 2073600,
+  "all_pixels_psnr_db": 26.561139854776975,
+  "all_pixels_mae_8bit": 7.193945634002057,
+  "luma_ssim": 0.8594707232924306,
+  "all_pixels_within_10_rgb": 0.7477131558641975,
+  "covered_psnr_db": 28.089041282867395,
+  "coverage": 0.966929012345679,
+  "uncovered": 68576,
+  "z_buffer": {
+    "reference_valid": 2073600,
+    "valid_and_covered": 2005024,
+    "matched_coverage": 0.966929012345679,
+    "median_axial_error_m": 0.048094302804372546,
+    "p90_axial_error_m": 0.35733421118449654,
+    "median_pct": 0.013399195974151824,
+    "reference_fraction_within_one_percent": 0.9590562307098766,
+    "viewport_clear": 68576
+  },
+  "median_batch_ms_per_draw": {
+    "captured": 65.82499992847443,
+    "lit": 10.925000071525574
+  }
+}

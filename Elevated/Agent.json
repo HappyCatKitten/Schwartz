@@ -1,0 +1,113 @@
+{
+  "toolkit": "schwartz",
+  "model": "freeway4.glb",
+  "model_sha256": "214327c08512b0b76576aa0be41ba0d22eca00eeeadde7d470e01e59ef6a83af",
+  "steps": [
+    {
+      "tool": "schwartz_new",
+      "input": {
+        "project": ".",
+        "path": "levels/freeway4",
+        "empty": true,
+        "title": "MatrixCity research \u2022 Freeway4"
+      },
+      "result": {
+        "ok": true,
+        "command": "new"
+      }
+    },
+    {
+      "tool": "schwartz_remove",
+      "input": {
+        "name": "floor",
+        "project": "levels/freeway4"
+      },
+      "result": {
+        "ok": true,
+        "command": "remove"
+      }
+    },
+    {
+      "tool": "schwartz_remove",
+      "input": {
+        "name": "start",
+        "project": "levels/freeway4"
+      },
+      "result": {
+        "ok": true,
+        "command": "remove"
+      }
+    },
+    {
+      "tool": "schwartz_import",
+      "input": {
+        "source": "../../prepared/freeway4.glb",
+        "name": "freeway4",
+        "size": 1920,
+        "project": "levels/freeway4"
+      },
+      "result": {
+        "ok": true,
+        "command": "import",
+        "vertices": 397851,
+        "triangles": 592784,
+        "texture_size": 1920,
+        "warnings": [
+          "Sampler wrapping converted to repeat."
+        ],
+        "name": "freeway4"
+      }
+    },
+    {
+      "tool": "schwartz_place",
+      "input": {
+        "name": "freeway4",
+        "asset": "freeway4",
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "body": "ghost",
+        "project": "levels/freeway4"
+      },
+      "result": {
+        "ok": true,
+        "command": "place"
+      }
+    },
+    {
+      "tool": "schwartz_camera",
+      "input": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "target": [
+          3.5312899854034185,
+          -7.880106568336487,
+          -5.04320440813899
+        ],
+        "fov": 26.231288333290458,
+        "project": "levels/freeway4"
+      },
+      "result": {
+        "ok": true,
+        "command": "camera"
+      }
+    },
+    {
+      "tool": "schwartz_list",
+      "input": {
+        "project": "levels/freeway4"
+      },
+      "result": {
+        "ok": true,
+        "command": "list"
+      }
+    }
+  ],
+  "level_sha256": "3222c61ad06bfcdf4f61674d1f2c2a0b784bd012270788c1885a5c6ff55efccd",
+  "level_bytes": 26211276
+}

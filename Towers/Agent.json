@@ -1,0 +1,113 @@
+{
+  "toolkit": "schwartz",
+  "model": "towers4.glb",
+  "model_sha256": "2ba21d72f8cdf9aa96918c5ee2746ed954ce18570899fb8479f604b3283f4534",
+  "steps": [
+    {
+      "tool": "schwartz_new",
+      "input": {
+        "project": ".",
+        "path": "levels/towers4",
+        "empty": true,
+        "title": "MatrixCity research \u2022 Towers4"
+      },
+      "result": {
+        "ok": true,
+        "command": "new"
+      }
+    },
+    {
+      "tool": "schwartz_remove",
+      "input": {
+        "name": "floor",
+        "project": "levels/towers4"
+      },
+      "result": {
+        "ok": true,
+        "command": "remove"
+      }
+    },
+    {
+      "tool": "schwartz_remove",
+      "input": {
+        "name": "start",
+        "project": "levels/towers4"
+      },
+      "result": {
+        "ok": true,
+        "command": "remove"
+      }
+    },
+    {
+      "tool": "schwartz_import",
+      "input": {
+        "source": "../../prepared/towers4.glb",
+        "name": "towers4",
+        "size": 1920,
+        "project": "levels/towers4"
+      },
+      "result": {
+        "ok": true,
+        "command": "import",
+        "vertices": 415716,
+        "triangles": 629724,
+        "texture_size": 1920,
+        "warnings": [
+          "Sampler wrapping converted to repeat."
+        ],
+        "name": "towers4"
+      }
+    },
+    {
+      "tool": "schwartz_place",
+      "input": {
+        "name": "towers4",
+        "asset": "towers4",
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "body": "ghost",
+        "project": "levels/towers4"
+      },
+      "result": {
+        "ok": true,
+        "command": "place"
+      }
+    },
+    {
+      "tool": "schwartz_camera",
+      "input": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "target": [
+          6.929662078619003,
+          -7.193397730588913,
+          0.4845688526984304
+        ],
+        "fov": 26.231288333290458,
+        "project": "levels/towers4"
+      },
+      "result": {
+        "ok": true,
+        "command": "camera"
+      }
+    },
+    {
+      "tool": "schwartz_list",
+      "input": {
+        "project": "levels/towers4"
+      },
+      "result": {
+        "ok": true,
+        "command": "list"
+      }
+    }
+  ],
+  "level_sha256": "914850086360cec67b411b5f470879ab12b14147b4d0b018428f9112db4870d2",
+  "level_bytes": 27512076
+}

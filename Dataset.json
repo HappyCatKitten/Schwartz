@@ -1,0 +1,473 @@
+{
+  "dataset": "BoDai/MatrixCity",
+  "revision": "22237509a7a16d5c0136b58b39597629a63b338d",
+  "license": "CC BY-NC 4.0",
+  "website": "https://city-super.github.io/matrixcity/",
+  "changes": "Derived meshes, material gains, novel views, G-buffer measurements and camera calibration for local study",
+  "collections": {
+    "big_high_block_3_test": {
+      "camera": "big_city/aerial/test/big_high_block_3_test/transforms.json",
+      "camera_sha256": "ffd4f712ad29d755080230a6eb0247e3467388f1c22821281e7416177b55c571",
+      "files": {
+        "0000.png": {
+          "member": "big_high_block_3_test/0000.png",
+          "archive": "big_city/aerial/test/big_high_block_3_test.tar",
+          "offset": 1024,
+          "bytes": 4561050,
+          "sha256": "fab4002a74818fa7e8b12afcfd188a5dc59ce9f56ae05b314658d0cbd39cf7dd"
+        },
+        "0000.exr": {
+          "member": "big_high_block_3_test_depth/0000.exr",
+          "archive": "big_city_depth_float32/aerial/test/big_high_block_3_test_depth.tar",
+          "offset": 1024,
+          "bytes": 5320631,
+          "sha256": "fb13f6cfe351188c462e63c3a7a9ce8b85f2d99aadaa220576e095b997751163"
+        },
+        "0002.png": {
+          "member": "big_high_block_3_test/0002.png",
+          "archive": "big_city/aerial/test/big_high_block_3_test.tar",
+          "offset": 9120768,
+          "bytes": 4567690,
+          "sha256": "4b5cc0705664c981ba7e0d200b9f9ea0377756b74076220e3cc7e0e996e14618"
+        },
+        "0002.exr": {
+          "member": "big_high_block_3_test_depth/0002.exr",
+          "archive": "big_city_depth_float32/aerial/test/big_high_block_3_test_depth.tar",
+          "offset": 10609152,
+          "bytes": 5272068,
+          "sha256": "929908420b31514152cd057cdc9b5cc8039c93973ca5c8ebf5176f17fe70fb89"
+        },
+        "0333.png": {
+          "offset": 1523690496,
+          "member": "big_high_block_3_test/0333.png",
+          "bytes": 4561949,
+          "sha256": "49daf75312de25cabe16d3c825ee23056c0abf9fe944f3b6da0b5b40084b5fd2",
+          "archive": "big_city/aerial/test/big_high_block_3_test.tar"
+        },
+        "0333.exr": {
+          "offset": 1770406912,
+          "member": "big_high_block_3_test_depth/0333.exr",
+          "bytes": 5406463,
+          "sha256": "af0d9294ef2e383c711553525332927eb290b36c1debf7a0955dac0c5159695b",
+          "archive": "big_city_depth_float32/aerial/test/big_high_block_3_test_depth.tar"
+        },
+        "0224.png": {
+          "offset": 1019331584,
+          "member": "big_high_block_3_test/0224.png",
+          "bytes": 4582516,
+          "sha256": "f176771fe77dcf3488ec188e764dbe05f9151ad069cc32c0e6be16c8d678460a",
+          "archive": "big_city/aerial/test/big_high_block_3_test.tar"
+        },
+        "0224.exr": {
+          "offset": 1177895424,
+          "member": "big_high_block_3_test_depth/0224.exr",
+          "bytes": 5382900,
+          "sha256": "e9dba35118d00b3739eb138319d930b293f38c5e4a9274858496a6f34a10ee4f",
+          "archive": "big_city_depth_float32/aerial/test/big_high_block_3_test_depth.tar"
+        },
+        "0003.png": {
+          "member": "big_high_block_3_test/0003.png",
+          "archive": "big_city/aerial/test/big_high_block_3_test.tar",
+          "offset": 13689344,
+          "bytes": 4592827,
+          "sha256": "147ea0102dce33b726c2fd7594b15a434e8075042d9aa58de12072d27693539c"
+        },
+        "0003.exr": {
+          "member": "big_high_block_3_test_depth/0003.exr",
+          "archive": "big_city_depth_float32/aerial/test/big_high_block_3_test_depth.tar",
+          "offset": 15882240,
+          "bytes": 5292775,
+          "sha256": "164d4b99765a7574058847a1a4f41604b7d4e5294d5d9ecf441523acaaacb853"
+        },
+        "0083.png": {
+          "offset": 366085120,
+          "member": "big_high_block_3_test/0083.png",
+          "bytes": 4507653,
+          "sha256": "bd07ce405e88b34ed92d83c611bb90580469f4463f77c7c54b23540facc248ba",
+          "archive": "big_city/aerial/test/big_high_block_3_test.tar"
+        },
+        "0083.exr": {
+          "offset": 404869120,
+          "member": "big_high_block_3_test_depth/0083.exr",
+          "bytes": 5128540,
+          "sha256": "5ce52a63812562a83dfe225787787f0f855c9952ba83f9303ec1228ffa01b9c9",
+          "archive": "big_city_depth_float32/aerial/test/big_high_block_3_test_depth.tar"
+        },
+        "0001.png": {
+          "member": "big_high_block_3_test/0001.png",
+          "archive": "big_city/aerial/test/big_high_block_3_test.tar",
+          "offset": 4562944,
+          "bytes": 4557049,
+          "sha256": "a559eef921c203b2220aa9c0c94207fa770c9ce3518f38fefa2ddd1757c343d9"
+        },
+        "0001.exr": {
+          "member": "big_high_block_3_test_depth/0001.exr",
+          "archive": "big_city_depth_float32/aerial/test/big_high_block_3_test_depth.tar",
+          "offset": 5322240,
+          "bytes": 5286376,
+          "sha256": "fdaed22908cdecef10e8f9759cf7424b9489dc4ff1158b1583d57adcc4766569"
+        }
+      }
+    },
+    "big_high_block_4_test": {
+      "camera": "big_city/aerial/test/big_high_block_4_test/transforms.json",
+      "camera_sha256": "a96d326620b35f486a6563e962114776177152ba821141bac88992e730d0aa27",
+      "files": {
+        "0000.png": {
+          "member": "big_high_block_4_test/0000.png",
+          "archive": "big_city/aerial/test/big_high_block_4_test.tar",
+          "offset": 1024,
+          "bytes": 4315227,
+          "sha256": "689b940b8bbe92cdcde78a9c070a3144365d608b6ad1b88c4e0e30028700f030"
+        },
+        "0000.exr": {
+          "member": "big_high_block_4_test_depth/0000.exr",
+          "archive": "big_city_depth_float32/aerial/test/big_high_block_4_test_depth.tar",
+          "offset": 1024,
+          "bytes": 4957753,
+          "sha256": "96b371d86d0a33baecf93876c5f8ce68b8312b8581cb9d18bd75be04536db452"
+        },
+        "0002.png": {
+          "member": "big_high_block_4_test/0002.png",
+          "archive": "big_city/aerial/test/big_high_block_4_test.tar",
+          "offset": 8709632,
+          "bytes": 4442955,
+          "sha256": "c60789f970fa88b126411c9b46dc033eca9991aef251ba286113b06f142dcfa0"
+        },
+        "0002.exr": {
+          "member": "big_high_block_4_test_depth/0002.exr",
+          "archive": "big_city_depth_float32/aerial/test/big_high_block_4_test_depth.tar",
+          "offset": 10223616,
+          "bytes": 5329214,
+          "sha256": "b60b9d6d2b1ba44a36bba9d6b7665196ff981553a9690b0f1706291ffc1a721c"
+        },
+        "0003.png": {
+          "offset": 13153280,
+          "member": "big_high_block_4_test/0003.png",
+          "bytes": 4424268,
+          "sha256": "03a1595f8c842901e52f534f0d2600a768fb6077ab5055ab07a5d8452de4452a",
+          "archive": "big_city/aerial/test/big_high_block_4_test.tar"
+        },
+        "0003.exr": {
+          "offset": 15553536,
+          "member": "big_high_block_4_test_depth/0003.exr",
+          "bytes": 5178023,
+          "sha256": "2a8c86677540446c4f55ec58604249f749b6dbd56b6e86806954cbcde428608b",
+          "archive": "big_city_depth_float32/aerial/test/big_high_block_4_test_depth.tar"
+        },
+        "0001.png": {
+          "member": "big_high_block_4_test/0001.png",
+          "archive": "big_city/aerial/test/big_high_block_4_test.tar",
+          "offset": 4317184,
+          "bytes": 4391599,
+          "sha256": "8f473cb97552559a73174c81379cb46ae6f1d40e816bb1694b0debb09d7db8d6"
+        },
+        "0001.exr": {
+          "member": "big_high_block_4_test_depth/0001.exr",
+          "archive": "big_city_depth_float32/aerial/test/big_high_block_4_test_depth.tar",
+          "offset": 4959744,
+          "bytes": 5263007,
+          "sha256": "9cdd649a49aafe6cb01e2579ed14b5dbdd1aac40c0d7cbca2eed2d36f57244e9"
+        }
+      }
+    },
+    "big_high_block_4": {
+      "camera": "big_city/aerial/train/big_high_block_4/transforms.json",
+      "camera_sha256": "b66b4b6ea786c7ccece7ce447c860b7b85df1baaef069db15ccf47bf0ae77503",
+      "files": {
+        "0077.png": {
+          "offset": 327071744,
+          "member": "./big_high_block_4/0077.png",
+          "bytes": 4308547,
+          "sha256": "62f2ea1c096c04c60b4aeebaa52571246ff0a70ac0fbeb0848b2e8fb782bf9fc",
+          "archive": "big_city/aerial/train/big_high_block_4.tar"
+        },
+        "0077.exr": {
+          "offset": 362979840,
+          "member": "big_high_block_4_depth/0077.exr",
+          "bytes": 4991458,
+          "sha256": "47844b9bb3b242bf43e2f25588b53d81ffaf1e973937061598671dbe5be8676a",
+          "archive": "big_city_depth_float32/aerial/train/big_high_block_4_depth.tar00"
+        },
+        "0040.png": {
+          "offset": 170321408,
+          "member": "./big_high_block_4/0040.png",
+          "bytes": 4345184,
+          "sha256": "bff36c727ce7f64c4677f31eb5513d3649310c5c7238081a4f9b8649a6ac7bca",
+          "archive": "big_city/aerial/train/big_high_block_4.tar"
+        },
+        "0040.exr": {
+          "offset": 186487808,
+          "member": "big_high_block_4_depth/0040.exr",
+          "bytes": 5207968,
+          "sha256": "78499a481d352388114fcdc759aa5640b9bc7324d703c5adb7ff3c82f7fb80ff",
+          "archive": "big_city_depth_float32/aerial/train/big_high_block_4_depth.tar00"
+        },
+        "0223.png": {
+          "offset": 945640448,
+          "member": "./big_high_block_4/0223.png",
+          "bytes": 4229281,
+          "sha256": "c9ffa226ea698f2e4e6e1cd80b5d4097857ddf3f2a52b75cab48fb0cd9da7028",
+          "archive": "big_city/aerial/train/big_high_block_4.tar"
+        },
+        "0223.exr": {
+          "offset": 1012744192,
+          "member": "big_high_block_4_depth/0223.exr",
+          "bytes": 3854073,
+          "sha256": "7aac0f198c2bd22e613160d2cfe3d72f26629566ba84ad39a381fd168adbdfd2",
+          "archive": "big_city_depth_float32/aerial/train/big_high_block_4_depth.tar00"
+        }
+      }
+    },
+    "bottom_area": {
+      "camera": "big_city/street/train/bottom_area/transforms.json",
+      "camera_sha256": "b72a7d2a933d5a0322b8c4cfed5f8b99e7f294ce687ee025896ab0bea1ce930e",
+      "files": {
+        "0149.png": {
+          "offset": 254688768,
+          "member": "./bottom_area/0149.png",
+          "bytes": 1897084,
+          "sha256": "18c71f101aba996e9ccb053f1e836f560838f80e867bcbfed21e2c4adc8d03ff",
+          "archive": "big_city/street/train/bottom_area.tar00"
+        },
+        "0149.exr": {
+          "offset": 31686656,
+          "member": "bottom_area_depth/0149.exr",
+          "bytes": 339091,
+          "sha256": "1a6a476db50486fed8b5dc6597e4485a0687d44e90bc20b2843aa2b5c1258389",
+          "archive": "big_city_depth/street/train/bottom_area_depth.tar"
+        },
+        "0075.png": {
+          "offset": 129647616,
+          "member": "./bottom_area/0075.png",
+          "bytes": 1829103,
+          "sha256": "eb2c07bb928cf39e48d53f17087f253c9d5fa1c73442dafb5028a238c80f7669",
+          "archive": "big_city/street/train/bottom_area.tar00"
+        },
+        "0075.exr": {
+          "offset": 18141696,
+          "member": "bottom_area_depth/0075.exr",
+          "bytes": 238070,
+          "sha256": "a4395a812cbfb5d91e5278c9df568e0d947659bb277cd4fcee0fe649771149b3",
+          "archive": "big_city_depth/street/train/bottom_area_depth.tar"
+        },
+        "11978.png": {
+          "offset": 5103469568,
+          "member": "./bottom_area/11978.png",
+          "bytes": 1859295,
+          "sha256": "749ee85abff23f4ab1d9733357bcf762728f72e475103f0143ccb63733fe322c",
+          "archive": "big_city/street/train/bottom_area.tar00"
+        },
+        "11978.exr": {
+          "offset": 661041152,
+          "member": "bottom_area_depth/11978.exr",
+          "bytes": 332645,
+          "sha256": "55b74c6945ce069c35001e1d782dfd3f86a965f1cdc729ec7c14ad640af50cf3",
+          "archive": "big_city_depth/street/train/bottom_area_depth.tar"
+        },
+        "0148.png": {
+          "offset": 252811264,
+          "member": "./bottom_area/0148.png",
+          "bytes": 1876928,
+          "sha256": "01d665442dfdaa230249e98988936132980037f7c70ebbe023f91904b230160c",
+          "archive": "big_city/street/train/bottom_area.tar00"
+        },
+        "0148.exr": {
+          "offset": 31344640,
+          "member": "bottom_area_depth/0148.exr",
+          "bytes": 341488,
+          "sha256": "239af210b97b824ccd31a8207a993f76ee114e76f5c5fd7f04f127924632308e",
+          "archive": "big_city_depth/street/train/bottom_area_depth.tar"
+        },
+        "0150.png": {
+          "offset": 256586752,
+          "member": "./bottom_area/0150.png",
+          "bytes": 1904381,
+          "sha256": "02dddebcde3bbd75b4888678f61cdbb0cec3ec267f5d3bcadca6cab497949a4e",
+          "archive": "big_city/street/train/bottom_area.tar00"
+        },
+        "0150.exr": {
+          "offset": 32026624,
+          "member": "bottom_area_depth/0150.exr",
+          "bytes": 348737,
+          "sha256": "a3442a1ed62fcb85f3a5709c727284eba54eb69c542c65a7cc24879c89f60e2d",
+          "archive": "big_city_depth/street/train/bottom_area_depth.tar"
+        },
+        "0076.png": {
+          "offset": 131477504,
+          "member": "./bottom_area/0076.png",
+          "bytes": 1804687,
+          "sha256": "0b4c1bbfa780aff4af61aa732462d0baaad1545948bef059def3c81614952ad3",
+          "archive": "big_city/street/train/bottom_area.tar00"
+        },
+        "0076.exr": {
+          "offset": 18380288,
+          "member": "bottom_area_depth/0076.exr",
+          "bytes": 251329,
+          "sha256": "a6ba0cfd87350d4bbee1446f25447843b9f944402ab06d97d6d01e376c2067d3",
+          "archive": "big_city_depth/street/train/bottom_area_depth.tar"
+        },
+        "11977.png": {
+          "offset": 5101591040,
+          "member": "./bottom_area/11977.png",
+          "bytes": 1877800,
+          "sha256": "6b8d21cb7e655585760ab5f79993df63d91e769ef3e60e5c1d9593ba7f195dcf",
+          "archive": "big_city/street/train/bottom_area.tar00"
+        },
+        "11977.exr": {
+          "offset": 660701184,
+          "member": "bottom_area_depth/11977.exr",
+          "bytes": 339360,
+          "sha256": "83e2e9ea88d251cc72d800dbf1c141c5c59b56ab347e9889987ca2c13935b5a2",
+          "archive": "big_city_depth/street/train/bottom_area_depth.tar"
+        },
+        "0297.png": {
+          "offset": 501303296,
+          "member": "./bottom_area/0297.png",
+          "bytes": 1424179,
+          "sha256": "5e0bd6d8c7da72cd87cc7d3b9babbd5190836fae190d54fe0828ec48f3b640e9",
+          "archive": "big_city/street/train/bottom_area.tar00"
+        },
+        "0297.exr": {
+          "offset": 63973888,
+          "member": "bottom_area_depth/0297.exr",
+          "bytes": 275315,
+          "sha256": "82d876aa67f3ec9c86c77d9cbacb72f0c2fe4caccd9c56ce911bad37fc1496b5",
+          "archive": "big_city_depth/street/train/bottom_area_depth.tar"
+        }
+      }
+    },
+    "bottom_area_test": {
+      "camera": "big_city/street/test/bottom_area_test/transforms.json",
+      "camera_sha256": "0544f6801045c04db1cc62226cc3c57eeef0d5784b424af3e23251a22703c9de",
+      "files": {
+        "0000.png": {
+          "member": "./bottom_area_test/0000.png",
+          "archive": "big_city/street/test/bottom_area_test.tar",
+          "offset": 1024,
+          "bytes": 1886943,
+          "sha256": "b2f7f2b4072bd8c8fe3b5dec918811294286a2f6d1f06c2c3168f0fd2b62c19c"
+        },
+        "0000.exr": {
+          "member": "bottom_area_test_depth/0000.exr",
+          "archive": "big_city_depth/street/test/bottom_area_test_depth.tar",
+          "offset": 1024,
+          "bytes": 340389,
+          "sha256": "240bae3a5221c1edd836326e3fd09d04c6eab001e63ea4b7b7c881515fda593c"
+        }
+      }
+    }
+  },
+  "scenes": {
+    "Elevated": {
+      "label": "freeway4",
+      "geometry_inputs": [
+        {
+          "folder": "big_high_block_3_test",
+          "index": 0
+        },
+        {
+          "folder": "big_high_block_3_test",
+          "index": 2
+        },
+        {
+          "folder": "big_high_block_3_test",
+          "index": 333
+        },
+        {
+          "folder": "big_high_block_3_test",
+          "index": 224
+        },
+        {
+          "folder": "big_high_block_3_test",
+          "index": 3
+        },
+        {
+          "folder": "big_high_block_3_test",
+          "index": 83
+        }
+      ],
+      "reference": {
+        "folder": "big_high_block_3_test",
+        "index": 1
+      },
+      "visibility_probe": "flyover"
+    },
+    "Towers": {
+      "label": "towers4",
+      "geometry_inputs": [
+        {
+          "folder": "big_high_block_4_test",
+          "index": 0
+        },
+        {
+          "folder": "big_high_block_4_test",
+          "index": 2
+        },
+        {
+          "folder": "big_high_block_4",
+          "index": 77
+        },
+        {
+          "folder": "big_high_block_4_test",
+          "index": 3
+        },
+        {
+          "folder": "big_high_block_4",
+          "index": 40
+        },
+        {
+          "folder": "big_high_block_4",
+          "index": 223
+        }
+      ],
+      "reference": {
+        "folder": "big_high_block_4_test",
+        "index": 1
+      },
+      "visibility_probe": "towers"
+    },
+    "Avenue": {
+      "label": "avenue6",
+      "geometry_inputs": [
+        {
+          "folder": "bottom_area",
+          "index": 149
+        },
+        {
+          "folder": "bottom_area",
+          "index": 75
+        },
+        {
+          "folder": "bottom_area",
+          "index": 11978
+        },
+        {
+          "folder": "bottom_area",
+          "index": 148
+        },
+        {
+          "folder": "bottom_area",
+          "index": 150
+        },
+        {
+          "folder": "bottom_area",
+          "index": 76
+        },
+        {
+          "folder": "bottom_area",
+          "index": 11977
+        },
+        {
+          "folder": "bottom_area",
+          "index": 297
+        }
+      ],
+      "reference": {
+        "folder": "bottom_area_test",
+        "index": 0
+      },
+      "visibility_probe": null
+    }
+  }
+}

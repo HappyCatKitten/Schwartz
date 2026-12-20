@@ -1,0 +1,240 @@
+{
+  "label": "freeway4",
+  "folder": "big_high_block_3_test",
+  "target_folder": "big_high_block_3_test",
+  "source_ids": [
+    0,
+    2,
+    333,
+    224,
+    3,
+    83
+  ],
+  "view": 1,
+  "held_out": true,
+  "size": [
+    1920,
+    1080
+  ],
+  "position": [
+    0,
+    0,
+    0
+  ],
+  "target": [
+    3.5312899854034185,
+    -7.880106568336487,
+    -5.04320440813899
+  ],
+  "origin_m": [
+    -350.0,
+    550.0,
+    -2393.888916015625
+  ],
+  "fov": 26.231288333290458,
+  "right": [
+    0.8191519416868687,
+    -8.950571395160978e-08,
+    0.5735764279961586
+  ],
+  "up": [
+    0.4519844427704811,
+    0.6156615912914276,
+    -0.6455004215240479
+  ],
+  "surfaces": [
+    {
+      "samples": 2073600,
+      "far_shell_samples": 0,
+      "excluded": 0,
+      "vertices": 134695,
+      "triangles": 224349,
+      "range_m": [
+        492.686,
+        851.461
+      ],
+      "camera_m": [
+        0.0,
+        0.0,
+        43.888916015625
+      ],
+      "forward": [
+        0.35312899854034185,
+        -0.7880106568336487,
+        -0.504320440813899
+      ],
+      "horizontal_fov": 45.00000125223908,
+      "size": [
+        1920,
+        1080
+      ],
+      "grid_step_px": 5
+    },
+    {
+      "samples": 2073600,
+      "far_shell_samples": 0,
+      "excluded": 0,
+      "vertices": 100035,
+      "triangles": 138319,
+      "range_m": [
+        531.754,
+        851.468
+      ],
+      "camera_m": [
+        0.0,
+        0.0,
+        -43.888916015625
+      ],
+      "forward": [
+        0.35312899854034185,
+        -0.7880106568336487,
+        -0.504320440813899
+      ],
+      "horizontal_fov": 45.00000125223908,
+      "size": [
+        1920,
+        1080
+      ],
+      "grid_step_px": 5
+    },
+    {
+      "samples": 2073600,
+      "far_shell_samples": 0,
+      "excluded": 0,
+      "vertices": 72403,
+      "triangles": 106888,
+      "range_m": [
+        504.509,
+        833.582
+      ],
+      "camera_m": [
+        402.12765884399414,
+        0.0,
+        43.888916015625
+      ],
+      "forward": [
+        0.15576098812744021,
+        -0.7986355572938919,
+        -0.5813086871057749
+      ],
+      "horizontal_fov": 45.00000125223908,
+      "size": [
+        1920,
+        1080
+      ],
+      "grid_step_px": 5
+    },
+    {
+      "samples": 2073600,
+      "far_shell_samples": 0,
+      "excluded": 0,
+      "vertices": 16260,
+      "triangles": 26598,
+      "range_m": [
+        504.412,
+        890.499
+      ],
+      "camera_m": [
+        268.0851058959961,
+        0.0,
+        -43.888916015625
+      ],
+      "forward": [
+        -0.6208851933479309,
+        -0.7660444360226393,
+        -0.1663656672462821
+      ],
+      "horizontal_fov": 45.00000125223908,
+      "size": [
+        1920,
+        1080
+      ],
+      "grid_step_px": 5
+    },
+    {
+      "samples": 2073600,
+      "far_shell_samples": 0,
+      "excluded": 0,
+      "vertices": 34747,
+      "triangles": 38970,
+      "range_m": [
+        537.241,
+        851.465
+      ],
+      "camera_m": [
+        0.0,
+        0.0,
+        -87.77783203125
+      ],
+      "forward": [
+        0.35312899854034185,
+        -0.7880106568336487,
+        -0.504320440813899
+      ],
+      "horizontal_fov": 45.00000125223908,
+      "size": [
+        1920,
+        1080
+      ],
+      "grid_step_px": 5
+    },
+    {
+      "samples": 2073600,
+      "far_shell_samples": 0,
+      "excluded": 0,
+      "vertices": 39711,
+      "triangles": 57660,
+      "range_m": [
+        485.984,
+        744.639
+      ],
+      "camera_m": [
+        89.3616943359375,
+        0.0,
+        -351.111083984375
+      ],
+      "forward": [
+        0.41132778860628605,
+        -0.857167225331068,
+        0.3099577035754919
+      ],
+      "horizontal_fov": 45.00000125223908,
+      "size": [
+        1920,
+        1080
+      ],
+      "grid_step_px": 5
+    }
+  ],
+  "source_views": [
+    {
+      "folder": "big_high_block_3_test",
+      "index": 0
+    },
+    {
+      "folder": "big_high_block_3_test",
+      "index": 2
+    },
+    {
+      "folder": "big_high_block_3_test",
+      "index": 333
+    },
+    {
+      "folder": "big_high_block_3_test",
+      "index": 224
+    },
+    {
+      "folder": "big_high_block_3_test",
+      "index": 3
+    },
+    {
+      "folder": "big_high_block_3_test",
+      "index": 83
+    }
+  ],
+  "visibility_probe": {
+    "label": "flyover",
+    "dilation": 2,
+    "triangles": 362668
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "requested": [
+    "indirect",
+    "profiling",
+    "reflections",
+    "shadows",
+    "surfaces",
+    "upscale",
+    "webgpu"
+  ],
+  "required": [
+    "levels",
+    "renderer"
+  ],
+  "modules": [
+    "culling",
+    "geometry",
+    "indirect",
+    "levels",
+    "profiling",
+    "reflections",
+    "renderer",
+    "scene",
+    "shadows",
+    "surfaces",
+    "taa",
+    "upscale",
+    "webgpu"
+  ],
+  "webp_layers": 0,
+  "webp_bytes": 0,
+  "catalog": false,
+  "dependency_paths": {
+    "culling": [
+      "player",
+      "renderer",
+      "culling"
+    ],
+    "geometry": [
+      "level",
+      "levels",
+      "geometry"
+    ],
+    "indirect": [
+      "selected",
+      "indirect"
+    ],
+    "levels": [
+      "level",
+      "levels"
+    ],
+    "profiling": [
+      "selected",
+      "profiling"
+    ],
+    "reflections": [
+      "selected",
+      "reflections"
+    ],
+    "renderer": [
+      "player",
+      "renderer"
+    ],
+    "scene": [
+      "level",
+      "levels",
+      "scene"
+    ],
+    "shadows": [
+      "selected",
+      "shadows"
+    ],
+    "surfaces": [
+      "selected",
+      "surfaces"
+    ],
+    "taa": [
+      "selected",
+      "upscale",
+      "taa"
+    ],
+    "upscale": [
+      "selected",
+      "upscale"
+    ],
+    "webgpu": [
+      "selected",
+      "webgpu"
+    ]
+  },
+  "webgpu_unsupported": [],
+  "wasm_bytes": 192761,
+  "compact": true,
+  "embedded_wasm_bytes": 71648,
+  "host_js_bytes": 137140,
+  "sdk_host_js_bytes": 137140,
+  "sdk_bytes": 21022067
+}

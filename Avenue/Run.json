@@ -1,0 +1,125 @@
+{
+  "init": {
+    "backend": "webgpu",
+    "modules": [
+      "culling",
+      "geometry",
+      "indirect",
+      "levels",
+      "profiling",
+      "reflections",
+      "renderer",
+      "scene",
+      "shadows",
+      "surfaces",
+      "taa",
+      "upscale",
+      "webgpu"
+    ],
+    "cam": [
+      0,
+      0,
+      0,
+      1.640609622001648,
+      1.6292068494294654e-7,
+      90
+    ],
+    "elapsed": 989.2000002861023,
+    "width": 1000,
+    "height": 1000,
+    "adapter": [
+      "amd",
+      "rdna-2",
+      false
+    ],
+    "reason": null
+  },
+  "outputs": {
+    "color": {
+      "elapsed": 34.19999980926514,
+      "triangles": 352831,
+      "visible": 9,
+      "draws": 14,
+      "backend": "webgpu",
+      "camera": [
+        0,
+        0,
+        0,
+        1.640609622001648,
+        1.6292068494294654e-7,
+        90
+      ],
+      "mode": 1,
+      "bytes": 1530975
+    },
+    "normals": {
+      "elapsed": 48.5,
+      "triangles": 352831,
+      "visible": 9,
+      "draws": 14,
+      "backend": "webgpu",
+      "camera": [
+        0,
+        0,
+        0,
+        1.640609622001648,
+        1.6292068494294654e-7,
+        90
+      ],
+      "mode": 2,
+      "bytes": 1127740
+    },
+    "relight": {
+      "elapsed": 73.59999990463257,
+      "triangles": 352831,
+      "visible": 9,
+      "draws": 14,
+      "backend": "webgpu",
+      "camera": [
+        0,
+        0,
+        0,
+        1.640609622001648,
+        1.6292068494294654e-7,
+        90
+      ],
+      "mode": 0,
+      "bytes": 1733111
+    },
+    "shift": {
+      "elapsed": 47.89999961853027,
+      "triangles": 352831,
+      "visible": 9,
+      "draws": 14,
+      "backend": "webgpu",
+      "camera": [
+        -0.12207404749102477,
+        0,
+        1.7457370726799495,
+        1.640609622001648,
+        1.6292068494294654e-7,
+        90
+      ],
+      "mode": 1,
+      "bytes": 1532446
+    },
+    "depth": {
+      "elapsed": 42.299999713897705,
+      "triangles": 352831,
+      "visible": 9,
+      "draws": 14,
+      "backend": "webgpu",
+      "camera": [
+        0,
+        0,
+        0,
+        1.640609622001648,
+        1.6292068494294654e-7,
+        90
+      ],
+      "mode": 5,
+      "bytes": 250888
+    }
+  },
+  "errs": []
+}

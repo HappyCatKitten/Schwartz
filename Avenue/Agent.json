@@ -1,0 +1,113 @@
+{
+  "toolkit": "schwartz",
+  "model": "avenue6.glb",
+  "model_sha256": "3cd29866f84801d27df4291a6036fad7feefb0be7607655a684e33c8c0e27921",
+  "steps": [
+    {
+      "tool": "schwartz_new",
+      "input": {
+        "project": ".",
+        "path": "levels/avenue6",
+        "empty": true,
+        "title": "MatrixCity research \u2022 Avenue6"
+      },
+      "result": {
+        "ok": true,
+        "command": "new"
+      }
+    },
+    {
+      "tool": "schwartz_remove",
+      "input": {
+        "name": "floor",
+        "project": "levels/avenue6"
+      },
+      "result": {
+        "ok": true,
+        "command": "remove"
+      }
+    },
+    {
+      "tool": "schwartz_remove",
+      "input": {
+        "name": "start",
+        "project": "levels/avenue6"
+      },
+      "result": {
+        "ok": true,
+        "command": "remove"
+      }
+    },
+    {
+      "tool": "schwartz_import",
+      "input": {
+        "source": "../../prepared/avenue6.glb",
+        "name": "avenue6",
+        "size": 1000,
+        "project": "levels/avenue6"
+      },
+      "result": {
+        "ok": true,
+        "command": "import",
+        "vertices": 247035,
+        "triangles": 352831,
+        "texture_size": 1000,
+        "warnings": [
+          "Sampler wrapping converted to repeat."
+        ],
+        "name": "avenue6"
+      }
+    },
+    {
+      "tool": "schwartz_place",
+      "input": {
+        "name": "avenue6",
+        "asset": "avenue6",
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "body": "ghost",
+        "project": "levels/avenue6"
+      },
+      "result": {
+        "ok": true,
+        "command": "place"
+      }
+    },
+    {
+      "tool": "schwartz_camera",
+      "input": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "target": [
+          9.97564010322094,
+          1.6292067694934076e-06,
+          0.6975659634917974
+        ],
+        "fov": 90.00000250447816,
+        "project": "levels/avenue6"
+      },
+      "result": {
+        "ok": true,
+        "command": "camera"
+      }
+    },
+    {
+      "tool": "schwartz_list",
+      "input": {
+        "project": "levels/avenue6"
+      },
+      "result": {
+        "ok": true,
+        "command": "list"
+      }
+    }
+  ],
+  "level_sha256": "363b5191c14bbdb9410df7e1d6c4e8ae6f6782a408aee8aec1ea0b44bc7d5691",
+  "level_bytes": 16093080
+}
