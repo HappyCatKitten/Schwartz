@@ -3,6 +3,10 @@
 @group(0) @binding(53) var cardEmission: texture_2d<f32>;
 
 fn cardShadow(start: vec3f, ray: vec3f, limit: f32) -> f32 {
+// @if card_occluders
+    let p0 = start / g.cardOrigin.w + g.cardOrigin.xyz;
+    if firstBox(p0, ray, limit / g.cardOrigin.w, true).index >= 0 { return 0.0; }
+// @end
     let inv = 1.0 / max(abs(ray), vec3f(0.000001));
     var t = 0.05;
     for (var k = 0; k < 32; k++) {
@@ -28,20 +32,7 @@ fn cardShadow(start: vec3f, ray: vec3f, limit: f32) -> f32 {
     return 1.0;
 }
 
-@fragment fn cardLight(s: Screen) -> @location(0) vec4f {
-    let at = vec2i(s.pos.xy);
-    let card = at / 2;
-    let base = textureLoad(cardBase, at, 0);
-    if card.x + 512 * card.y >= i32(g.cardShape.w) || base.a == 0.0 { return vec4f(0); }
-    let address = vec4i(255.0 * textureLoad(cardIndex, card, 0) + 0.5);
-    let grid = vec3f(address.xyz) + cardPoint(at & vec2i(1), base.a, address.w);
-    let p = grid / g.cardOrigin.w + g.cardOrigin.xyz;
-    // The attachment is loaded. Preserve its previous value outside the
-    // old and new extents of the lights that changed.
-    if any(p < g.cardLo.xyz) || any(p > g.cardHi.xyz) { discard; }
-
-    let normal = textureLoad(cardNormal, at, 0);
-    let n = unpackNormal(normal.xy);
+fn cardIrradiance(grid: vec3f, p: vec3f, n: vec3f) -> vec3f {
     let start = grid + n * 0.28;
     let sun = saturate(dot(n, g.sun.xyz)) * g.sun.w;
     var irradiance = vec3f(0);
@@ -77,7 +68,24 @@ fn cardShadow(start: vec3f, ray: vec3f, limit: f32) -> f32 {
 // @else
     let sky = mix(vec3f(0.019, 0.023, 0.042), vec3f(0.26, 0.35, 0.47), day) * g.sunlight.w;
 // @end
-    let reflected = (base.rgb * base.rgb) * (irradiance / PI + sky * (0.56 + 0.42 * n.y));
+    return irradiance / PI + sky * (0.56 + 0.42 * n.y);
+}
+
+@fragment fn cardLight(s: Screen) -> @location(0) vec4f {
+    let at = vec2i(s.pos.xy);
+    let card = at / 2;
+    let base = textureLoad(cardBase, at, 0);
+    if card.x + 512 * card.y >= i32(g.cardShape.w) || base.a == 0.0 { return vec4f(0); }
+    let address = vec4i(255.0 * textureLoad(cardIndex, card, 0) + 0.5);
+    let grid = vec3f(address.xyz) + cardPoint(at & vec2i(1), base.a, address.w);
+    let p = grid / g.cardOrigin.w + g.cardOrigin.xyz;
+    // The attachment is loaded. Preserve its previous value outside the
+    // old and new extents of the lights that changed.
+    if any(p < g.cardLo.xyz) || any(p > g.cardHi.xyz) { discard; }
+
+    let normal = textureLoad(cardNormal, at, 0);
+    let n = unpackNormal(normal.xy);
+    let reflected = (base.rgb * base.rgb) * cardIrradiance(grid, p, n);
     let emission = (exp2(8.0 * textureLoad(cardEmission, at, 0).rgb) - 1.0) * g.cardLo.w;
     return vec4f(log2(1.0 + min(emission + reflected, vec3f(255))) * 0.125, normal.b);
 }

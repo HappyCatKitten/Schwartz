@@ -21,7 +21,13 @@ fn cardRadiance(card: vec2i, lit: vec4f, width: f32) -> vec3f {
 fn traceCards(p: vec3f, n: vec3f, ray: vec3f, limit: f32, cone: f32) -> CardHit {
     let origin = (p - g.cardOrigin.xyz) * g.cardOrigin.w + n * 0.19;
     let inv = 1.0 / max(abs(ray), vec3f(0.000001));
+// @if card_occluders
+    let p0 = p + n * (0.19 / g.cardOrigin.w);
+    let hit = firstBox(p0, ray, limit, false);
+    let end = hit.travel * g.cardOrigin.w;
+// @else
     let end = limit * g.cardOrigin.w;
+// @end
     let steps = select(select(28, 43, g.options.x >= 2.0), 62, g.options.x >= 3.0);
     var t = 0.085;
     for (var k = 0; k < steps; k++) {
@@ -54,5 +60,17 @@ fn traceCards(p: vec3f, n: vec3f, ray: vec3f, limit: f32, cone: f32) -> CardHit 
         }
         t += cardStep(record, leave);
     }
+// @if card_occluders
+    if hit.index >= 0 {
+        let item = boxes.objects[hit.index];
+        var light = item.base.rgb * (item.center.w * g.cardLo.w);
+        let reflectance = item.base.rgb * item.base.w;
+        if any(reflectance > vec3f(0)) {
+            let q = p0 + ray * hit.travel;
+            light += reflectance * cardIrradiance(origin + ray * end, q, hit.normal);
+        }
+        return CardHit(vec4f(min(vec3f(255), light), 1), hit.travel);
+    }
+// @end
     return CardHit();
 }

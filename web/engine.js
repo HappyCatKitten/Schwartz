@@ -350,6 +350,17 @@ class Schwartz {
         if(!this.api.set_surface_cache(data?.length??0))
             throw new Error("Invalid SCCARDS1 surface cache or unsupported texture dimensions.");
     }
+// @if card_occluders
+    setSurfaceOccluders(ids){
+        this.assertActive();
+        if(ids===null)ids=[];
+        if(!Array.isArray(ids)||ids.length>8||!ids.every(id=>Number.isInteger(id)&&id>=1&&id<=60000))
+            throw new RangeError("Expected up to eight surface occluder actor IDs.");
+        this.buffer().set(ids);
+        if(!this.api.set_surface_occluders(ids.length))
+            throw new RangeError("Install a capture and use unique, opaque, untextured box actors.");
+    }
+// @end
     configureSurfaceCache({diffuse=1,specular=1,emission=1,view=0}={}){
         this.assertActive();
         if(!Number.isInteger(view)||view<0||view>4||

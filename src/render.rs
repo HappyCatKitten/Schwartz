@@ -155,11 +155,26 @@ fn setup_programs() {
     let lighting = stellar_light.as_str();
     #[cfg(feature = "surface_cache")]
     let field = shader!("card_grid.glsl");
+    #[cfg(feature = "card_occluders")]
+    let field_extra = [
+        field,
+        shader!("card_occluders.glsl"),
+        shader!("card_irradiance.glsl"),
+    ]
+    .join("\n");
+    #[cfg(feature = "card_occluders")]
+    let field = field_extra.as_str();
+    #[cfg(all(feature = "surface_cache", not(feature = "card_occluders")))]
+    let direct = [field, "\n", shader!("card_irradiance.glsl")].concat();
+    #[cfg(all(feature = "surface_cache", not(feature = "card_occluders")))]
+    let direct = direct.as_str();
+    #[cfg(feature = "card_occluders")]
+    let direct = field;
     #[cfg(feature = "surface_cache")]
     let trace = [field, "\n", shader!("card_trace.glsl"), "\n"].concat();
     for (id, extra, src) in [
         #[cfg(feature = "surface_cache")]
-        (cache::RELIGHT, field, shader!("card_light.frag")),
+        (cache::RELIGHT, direct, shader!("card_light.frag")),
         #[cfg(feature = "surface_cache")]
         (cache::TRACE, trace.as_str(), shader!("screen_probe.frag")),
         #[cfg(feature = "surface_cache")]
@@ -945,6 +960,10 @@ impl Renderer {
             height,
             ..Stats::default()
         };
+        #[cfg(feature = "card_occluders")]
+        self.cache
+            .occluders
+            .sample(actors, transforms, hidden, time);
         #[cfg(feature = "surface_cache")]
         let cards = self.cache.plan(&mut frame, self.reset);
         #[cfg(feature = "surface_cache")]

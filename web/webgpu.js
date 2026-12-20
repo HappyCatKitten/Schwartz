@@ -56,6 +56,11 @@ class WebGpuDevice {
         this.surfaces=new GpuSurfaces(this);
 // @end
         this.imports={};
+// @if card_occluders
+        this.imports.card_boxes=(ptr,size)=>{
+            this.cardBoxes=this.write(this.cardBoxes,GPUBufferUsage.UNIFORM,ptr,size,"card occluders");
+        };
+// @end
         for(const name of ["program","mesh","release","target","submit","pass","draws","finish"])
             this.imports[name]=this[name].bind(this);
 // @if texture_stream
@@ -580,6 +585,9 @@ class WebGpuDevice {
             case "cardLight":
                 frame();
                 for(let i=49;i<=53;i++)bind(i,view(i));
+// @if card_occluders
+                bind(101,{buffer:this.cardBoxes});
+// @end
                 break;
             case "screenProbe":case "cardView":
 // @if reflections
@@ -589,6 +597,9 @@ class WebGpuDevice {
                 for(let i=49;i<=52;i++)bind(i,view(i));
                 bind(54,view(54));
                 if(key!=="cardView")bind(2,view(7));
+// @if card_occluders
+                if(key!=="cardView")bind(101,{buffer:this.cardBoxes});
+// @end
                 if(key==="screenProbe")source(11);
                 if(key==="cardView"){
                     bind(14,this.linear);bind(30,view(input));
@@ -1034,6 +1045,9 @@ class WebGpuDevice {
 // @end
         this.instances?.destroy();
         this.globals?.destroy();
+// @if card_occluders
+        this.cardBoxes?.destroy();
+// @end
         this.gpu.onuncapturederror=null;
         this.context?.unconfigure();
         this.gpu.destroy();

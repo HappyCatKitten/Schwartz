@@ -630,6 +630,26 @@ pub extern "C" fn set_surface_cache(size: usize) -> u32 {
     reset_transfer();
     ok
 }
+#[cfg(feature = "card_occluders")]
+#[no_mangle]
+pub extern "C" fn set_surface_occluders(count: usize) -> u32 {
+    let mut ids = [0; crate::render::cache::occluders::MAX];
+    if count > ids.len() {
+        return 0;
+    }
+    buffer(|b| {
+        if count > b.len() {
+            return 0;
+        }
+        for (out, &id) in ids.iter_mut().zip(&b[..count]) {
+            if !(1.0..=60000.).contains(&id) || id != id.trunc() {
+                return 0;
+            }
+            *out = id as u32;
+        }
+        with(|e| e.set_surface_occluders(&ids[..count]).is_ok() as u32)
+    })
+}
 #[cfg(feature = "surface_cache")]
 #[no_mangle]
 pub extern "C" fn configure_surface_cache(

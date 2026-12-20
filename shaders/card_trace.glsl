@@ -7,6 +7,11 @@ vec4 traceSurface(vec3 p,vec3 n,vec3 ray,float limit,float cone,out float travel
     vec3 inverse=1./max(abs(ray),vec3(.000001));
     float t=.085;
     float end=limit*uCardOrigin.w;
+// @if card_occluders
+    vec3 p0=p+n*(.19/uCardOrigin.w);
+    BoxHit hit=firstBox(p0,ray,limit,false);
+    end=hit.distanceHit*uCardOrigin.w;
+// @end
     int steps=uOptions.x>=3.?62:(uOptions.x>=2.?43:28);
     for(int k=0;k<62;++k) {
         if(k>=steps || t>end)break;
@@ -58,5 +63,19 @@ vec4 traceSurface(vec3 p,vec3 n,vec3 ray,float limit,float cone,out float travel
         }
         t+=fieldStep(record,leave);
     }
+// @if card_occluders
+    if(hit.index>=0) {
+        CardBox item=uBoxes[hit.index];
+        travel=hit.distanceHit;
+        vec3 light=item.base.rgb*(item.center.w*uCardLo.w);
+        vec3 reflectance=item.base.rgb*item.base.w;
+        if(any(greaterThan(reflectance,vec3(0.)))) {
+            vec3 q=p0+ray*travel;
+            light+=reflectance*cardIrradiance(origin+ray*end,q,hit.n);
+        }
+        // An opaque black hit still replaces the environment term.
+        return vec4(min(vec3(255.),light),1.);
+    }
+// @end
     return vec4(0.);
 }

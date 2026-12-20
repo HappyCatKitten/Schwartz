@@ -261,6 +261,8 @@ struct Device {
     programs: [Program; PROGRAM_COUNT],
     meshes: Vec<Geometry>,
     globals: Id,
+    #[cfg(feature = "card_occluders")]
+    card_boxes: Id,
     instances: Id,
     screen: Id,
     #[cfg(feature = "transmission")]
@@ -274,6 +276,8 @@ impl Device {
             programs: Default::default(),
             meshes: Vec::new(),
             globals: 0,
+            #[cfg(feature = "card_occluders")]
+            card_boxes: 0,
             instances: 0,
             screen: 0,
             #[cfg(feature = "transmission")]
@@ -344,6 +348,8 @@ pub fn init_device(width: i32, height: i32) {
         println!("Renderer  {}", CStr::from_ptr(name).to_string_lossy());
         glGenBuffers(1, &mut d.instances);
         glGenBuffers(1, &mut d.globals);
+        #[cfg(feature = "card_occluders")]
+        glGenBuffers(1, &mut d.card_boxes);
         glGenVertexArrays(1, &mut d.screen);
         d.targets[0] = Target {
             width,
@@ -541,6 +547,13 @@ pub(crate) unsafe fn program(index: u32, vs: *const u8, vlen: usize, fs: *const 
     let idx = glGetUniformBlockIndex(p, c"Globals".as_ptr());
     if idx != u32::MAX {
         glUniformBlockBinding(p, idx, 0);
+    }
+    #[cfg(feature = "card_occluders")]
+    {
+        let idx = glGetUniformBlockIndex(p, c"CardBoxes".as_ptr());
+        if idx != u32::MAX {
+            glUniformBlockBinding(p, idx, 1);
+        }
     }
     let mut prog = Program {
         name: p,
@@ -771,6 +784,14 @@ pub(crate) unsafe fn upload_rgba8(slot: u32, w: u32, h: u32, bytes: *const u8) {
             glTexSubImage2D(TEXTURE, 0, 0, 0, f.width, f.height, RGBA, U8, bytes.cast());
         }
     })
+}
+#[cfg(feature = "card_occluders")]
+pub(crate) unsafe fn card_boxes(bytes: *const u8, size: usize) {
+    with(|d| {
+        glBindBuffer(UNIFORM, d.card_boxes);
+        glBufferData(UNIFORM, size as isize, bytes.cast(), DYNAMIC);
+        glBindBufferBase(UNIFORM, 1, d.card_boxes);
+    });
 }
 pub(crate) unsafe fn submit(global: *const u8, bytes: usize, instances: *const u8, size: usize) {
     with(|d| {

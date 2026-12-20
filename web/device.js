@@ -33,6 +33,14 @@ class WebDevice {
         this.instanceBytes = 0;
         this.globalBytes = 0;
         this.imports = {};
+// @if card_occluders
+        this.cardBoxes=gl.createBuffer();
+        this.imports.card_boxes=(ptr,size)=>{
+            gl.bindBuffer(gl.UNIFORM_BUFFER,this.cardBoxes);
+            gl.bufferData(gl.UNIFORM_BUFFER,this.bytes(ptr,size),gl.DYNAMIC_DRAW);
+            gl.bindBufferBase(gl.UNIFORM_BUFFER,1,this.cardBoxes);
+        };
+// @end
         for (const name of ["program","mesh","release","target","submit","pass","draws","finish"]) {
             this.imports[name] = this[name].bind(this);
         }
@@ -95,6 +103,10 @@ class WebDevice {
             gl.useProgram(handle);
             const block = gl.getUniformBlockIndex(handle,"Globals");
             if (block !== gl.INVALID_INDEX) gl.uniformBlockBinding(handle,block,0);
+// @if card_occluders
+            const boxes=gl.getUniformBlockIndex(handle,"CardBoxes");
+            if(boxes!==gl.INVALID_INDEX)gl.uniformBlockBinding(handle,boxes,1);
+// @end
             p.param = gl.getUniformLocation(handle,"uPass");
             p.samplers = [];
             let lastSlot=31;
@@ -525,6 +537,9 @@ class WebDevice {
         for(const texture of this.textures)if(texture)gl.deleteTexture(texture);
         this.meshes.forEach((_,id)=>this.release(id));
         gl.deleteBuffer(this.globals);
+// @if card_occluders
+        gl.deleteBuffer(this.cardBoxes);
+// @end
         gl.deleteBuffer(this.instances);
         gl.deleteVertexArray(this.vertexless);
         this.programs.length=this.queries.length=this.targets.length=this.textures.length=this.meshes.length=0;

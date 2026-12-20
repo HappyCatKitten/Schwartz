@@ -8,6 +8,9 @@ use crate::{
     scene::MAX_LIGHTS,
 };
 
+#[cfg(feature = "card_occluders")]
+pub(crate) mod occluders;
+
 const HEADER: usize = 64;
 const GRID_WIDTH: u32 = 2048;
 const CARDS_PER_ROW: u32 = 512;
@@ -264,6 +267,8 @@ pub(super) struct Plan {
 
 #[derive(Default)]
 pub(crate) struct State {
+    #[cfg(feature = "card_occluders")]
+    pub(super) occluders: occluders::Occluders,
     uniforms: Uniforms,
     config: Config,
     stats: Stats,
@@ -319,6 +324,10 @@ impl State {
         }
         let lighting = Lighting::read(frame, settings.emission);
         let change = lighting.changed(self.last.as_ref());
+        #[cfg(feature = "card_occluders")]
+        let (change, reset) =
+            self.occluders
+                .synchronize(&lighting, self.stats.pitch, change, reset);
         let mut u = self.uniforms;
         if let Some((lo, hi)) = change {
             self.last = Some(lighting);

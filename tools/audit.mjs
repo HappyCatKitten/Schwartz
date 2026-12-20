@@ -72,6 +72,7 @@ const exportsByModule = {
     weather: ["weather_control", "weather_state"], probes: ["set_probe", "probe_stats"],
     rect_lights: ["set_rect_lights"], reflection_maps: ["set_reflection_maps"],
     surface_cache: ["set_surface_cache", "configure_surface_cache"],
+    card_occluders: ["set_surface_occluders"],
     exposure: ["set_exposure"], canopy: ["set_canopy"], aerial: ["set_aerial"],
     stellar: ["set_stellar"],
     contact_shadows:["set_contact_shadows"],
@@ -107,6 +108,8 @@ assert.equal(imports.some(i => i.module === "gpu" && i.name === "upload_rgba8"),
     rgbaUpload, "RGBA8 upload import");
 assert.equal(imports.some(i => i.module === "gpu" && i.name === "max_texture_size"),
     has("reflection_maps") || has("surface_cache"), "Atlas size query");
+assert.equal(imports.some(i => i.module === "gpu" && i.name === "card_boxes"),
+    has("card_occluders"), "Moving card uniform");
 for (const name of ["tile_field", "tile_upload"])
     assert.equal(imports.some(i => i.module === "gpu" && i.name === name), has("texture_stream"), "Tile import " + name);
 
@@ -667,6 +670,7 @@ async function checkRenderer() {
         setProbe: "probes", probeStats: "probes", setContactShadows: "contact_shadows",
         setRectLights: "rect_lights", setReflectionMaps: "reflection_maps",
         setSurfaceCache: "surface_cache", configureSurfaceCache: "surface_cache",
+        setSurfaceOccluders: "card_occluders",
         setExposure: "exposure", setCanopy: "canopy", setAerial: "aerial",
         setStellar: "stellar",
     })) assert.equal(typeof engine[name] === "function", has(module), "SDK " + name);
