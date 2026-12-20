@@ -11,21 +11,24 @@ import {parseArgs} from "node:util";
 const {values:arg}=parseArgs({options:{
     site:{type:"string",default:"dist/site/scenes/smugglers-cove"},
     profile:{type:"string",default:"compact"},out:{type:"string"},
-    width:{type:"string"},hardware:{type:"boolean"},tour:{type:"boolean"}
+    width:{type:"string"},hardware:{type:"boolean"},tour:{type:"boolean"},sweep:{type:"boolean"}
 }});
 const profiles=arg.profile==="both"?["compact","full"]:[arg.profile];
 assert(profiles.every(q=>["compact","full"].includes(q)));
 const width=Number(arg.width||(arg.hardware?900:384)),height=Math.round(width*9/16);
 assert(Number.isInteger(width)&&width>=320&&width<=1920);
-const times=arg.tour?[5,9,13,17,21,1,25,29]:[5];
+assert.ok(!arg.sweep||!arg.tour,"Choose a sweep or an eight-stop tour");
+const times=arg.sweep?[21]:arg.tour?[5,9,13,17,21,1,25,29]:[5];
 const site=resolve(arg.site),html=readFileSync(join(site,"index.html"),"utf8");
 const {network}=JSON.parse(html.match(/<script id="stage" type="application\/json">(.*?)<\/script>/s)[1]);
 const {models}=network.geometry;
+const sand=models.find(m=>m.slot===46)?.parts;
+if(arg.sweep)assert.equal(sand?.length,3,"The moving test requires a Cove --sand package");
 const roots=new Set(models.map(m=>m.parts[0][0]));
 const details=new Set(models.flatMap(m=>m.parts.slice(1).map(p=>p[0])));
 const rootBytes=models.reduce((sum,m)=>sum+m.parts[0][1],0);
 const report={width,height,times,rootBytes,profiles:{}};
-let meter;
+let meter,sandReads;
 const server=createServer((req,res)=>{
     const path=req.url.split("?")[0];
     if(path==="/")return res.writeHead(200,{"Content-Type":"text/html; charset=utf-8"}).end(html);
@@ -37,28 +40,60 @@ const server=createServer((req,res)=>{
     if(roots.has(hash)||details.has(hash)){
         meter.requests++;
         meter[roots.has(hash)?"rootBytes":"detailBytes"]+=n;
+        if(arg.sweep&&sand.some(p=>p[0]===hash))
+            sandReads.push({request:meter.requests,page:sand.findIndex(p=>p[0]===hash)});
     }
     res.writeHead(200,{"Content-Type":"application/octet-stream","Content-Length":n,"Cache-Control":"no-store"});
     createReadStream(file).pipe(res);
 });
 
-async function shot({time,samples}){
+async function shot({time,samples,sweep}){
     const {readFrame}=await import("/frames.mjs");
     const {e,geometry}=film,queue=e.device.gpu.queue;
     const before=geometry.stats();
-    let stable=0,frames=0;
+    let frames=0,turn;
     film.seek(time);
-    for(;;){
-        frames++;
-        const c=e.geometryStats(),g=e.gpuGeometryStats();
-        if(e.device.error||c.faults||c.lastError||g.rejected||g.feedback.error||g.traversal.error||
-            c.resident>c.budget.pages||c.gpuBytes>c.budget.bytes||frames>120)
-            throw Error("Page queue failed "+JSON.stringify([c,g,e.device.error]));
-        stable=c.pending||c.requested||c.uploads||c.fallbacks?0:stable+1;
-        if(stable>=3)break;
-        await queue.onSubmittedWorkDone();
-        await new Promise(resolve=>setTimeout(resolve,7));
-        film.draw(0);
+    async function settle(draw){
+        let stable=0;
+        for(;;){
+            frames++;
+            const c=e.geometryStats(),g=e.gpuGeometryStats();
+            if(e.device.error||c.faults||c.lastError||g.rejected||g.feedback.error||g.traversal.error||
+                c.resident>c.budget.pages||c.gpuBytes>c.budget.bytes||frames>120)
+                throw Error("Page queue failed "+JSON.stringify([c,g,e.device.error]));
+            stable=c.pending||c.requested||c.uploads||c.fallbacks?0:stable+1;
+            if(stable>=3)break;
+            await queue.onSubmittedWorkDone();
+            await new Promise(resolve=>setTimeout(resolve,7));
+            draw();
+        }
+    }
+    await settle(()=>film.draw(0));
+    if(sweep){
+        // Begin at the rowboat with one leaf outside the frustum, then
+        // turn left and down until the other side of Sand 04 enters view.
+        // Keep history and pending I/O live through every step of the pan.
+        const from=e.camera.slice();
+        turn={before:geometry.stats().fetched,initialRequests:geometry.stats().requests,coverage:[]};
+        const record=async()=>{
+            const cut=await e.readGpuGeometry(),c=e.geometryStats();
+            const pages=cut.nodes.filter(n=>n.slot===46&&(n.selected||n.occluded)).map(n=>n.page);
+            if(!pages.length||pages.includes(0)&&pages.length>1||c.faults||c.lastError||
+                c.resident>c.budget.pages||c.gpuBytes>c.budget.bytes||cut.rejected||e.device.error)
+                throw Error("Incomplete moving sand cover "+JSON.stringify([pages,c,e.device.error]));
+            turn.coverage.push(pages.sort().join(""));
+        };
+        await record();
+        for(let i=1;i<=32;i++){
+            e.camera=from.slice();
+            e.camera[3]-=1.6*i/32;
+            e.camera[4]-=.78*i/32;
+            e.draw(0);
+            await record();
+        }
+        await settle(()=>e.draw(0));
+        await record();
+        turn.after=geometry.stats().fetched;
     }
     const settled=geometry.stats();
     // Give each policy the same temporal phase and clock, independent of
@@ -66,7 +101,7 @@ async function shot({time,samples}){
     e.api.rewind_effects();
     e.reset=true;
     for(let i=0;i<samples;i++){
-        film.draw(0);
+        if(sweep)e.draw(0);else film.draw(0);
         if(i%3===2&&i+1!==samples)await queue.onSubmittedWorkDone();
     }
     const rgba=await readFrame(e),cut=await e.readGpuGeometry();
@@ -75,7 +110,7 @@ async function shot({time,samples}){
     const after=geometry.stats();
     if(after.fetched!==settled.fetched||after.failures||e.device.error)
         throw Error("Unstable settled view "+JSON.stringify([after,settled,e.device.error]));
-    return {time,frames,requests:after.requests-before.requests,bytes:after.fetched-before.fetched,
+    return {time,frames,turn,requests:after.requests-before.requests,bytes:after.fetched-before.fetched,
         readback:settled.readbackBytes-before.readbackBytes,pages:cut?.pages??0,
         triangles:cut?.triangles??0,camera:e.camera.slice(),pixels:btoa(pixels)};
 }
@@ -133,6 +168,7 @@ const browser=await chromium.launch({executablePath:CHROME_BIN,args});
 const errors=[];
 async function run(quality,demand,refs,backend="webgpu"){
     meter={rootBytes:0,detailBytes:0,requests:0};
+    sandReads=[];
     const p=await browser.newPage({viewport:{width,height}});
     p.on("pageerror",error=>errors.push(String(error)));
     const params=new URLSearchParams({quality,backend,geometry:"stream",raster:"hiz",capture:""});
@@ -165,7 +201,16 @@ async function run(quality,demand,refs,backend="webgpu"){
         assert.equal(start.demand,demand);
         const shots=[];
         for(const time of times){
-            const result=await p.evaluate(shot,{time,samples:arg.tour?16:4});
+            const result=await p.evaluate(shot,{time,samples:arg.tour||arg.sweep?16:4,sweep:arg.sweep});
+            if(arg.sweep){
+                result.turn.sandReads=sandReads;
+                console.log(demand,"turn",JSON.stringify(result.turn));
+                const initial=sandReads.filter(r=>r.request<=result.turn.initialRequests);
+                assert.deepEqual(initial.map(r=>r.page).sort(),[0,2],"Offscreen sibling fetched before the turn");
+                assert.deepEqual(sandReads.map(r=>r.page).sort(),[0,1,2],"Expected both exact pages after the turn");
+                assert.equal(result.turn.coverage[0],"2");
+                assert.equal(result.turn.coverage.at(-1),"12");
+            }
             const data=Buffer.from(result.pixels,"base64");
             delete result.pixels;
             assert.equal(data.length,width*height*4);

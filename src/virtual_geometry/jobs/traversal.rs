@@ -1,10 +1,18 @@
 //! Optional asynchronous catalog traversal. GPU proposals authorize neither
 //! I/O nor draw handles. Validate every split against the current placement,
-//! mount and quotas, then publish only complete resident sibling sets.
+//! mount and quotas, then publish only complete visible sibling sets.
 use super::*;
 
 const MAX_CATALOG: usize = 131_072;
 const WAITING: u32 = u32::MAX;
+const MOVED: u32 = 1 << 30;
+const PROVISIONAL: u32 = 1 << 31;
+
+struct Split {
+    active: bool,
+    ready: bool,
+    omit: [bool; 2],
+}
 
 #[cfg(target_arch = "wasm32")]
 #[link(wasm_import_module = "gpu")]
@@ -172,7 +180,7 @@ impl Planner {
     }
 
     fn apply(&self, c: &mut Cache) -> bool {
-        let mut proposed = BTreeMap::new();
+        let mut proposed = BTreeMap::<u32, Split>::new();
         let mut requests = BTreeMap::new();
         for (index, t) in c.work.iter().enumerate() {
             let [_, start, cap, mut triangles, mut bytes, ..] = self.inputs[index];
@@ -180,7 +188,8 @@ impl Planner {
             let [count, error] = rows[0];
             let model = &c.models[&t.slot];
             let nodes = &model.catalog.nodes;
-            let provisional = count != WAITING && count & 0x8000_0000 != 0;
+            let provisional = count != WAITING && count & PROVISIONAL != 0;
+            let moved = count & MOVED != 0;
             if provisional && cap > 0 {
                 c.stats.requested += 1;
             }
@@ -190,7 +199,7 @@ impl Planner {
                 c.stats.fallbacks += u32::from(cap > 0);
                 0
             } else {
-                let count = count & 0x7fff_ffff;
+                let count = count & !(MOVED | PROVISIONAL);
                 if count > cap || !f32::from_bits(error).is_finite() || f32::from_bits(error) < 0. {
                     return false;
                 }
@@ -202,7 +211,9 @@ impl Planner {
                 count
             };
             proposed.clear();
-            for &[id, bits] in &rows[2..2 + count as usize] {
+            let mut frustum = None;
+            for &[packed, bits] in &rows[2..2 + count as usize] {
+                let id = packed & 0x3fff_ffff;
                 let score = f32::from_bits(bits);
                 let Some(node) = nodes.get(id as usize) else {
                     return false;
@@ -211,13 +222,14 @@ impl Planner {
                 {
                     return false;
                 }
-                let mut ready = if id == 0 {
-                    true
+                let (mut active, mut ready) = if id == 0 {
+                    (true, true)
                 } else {
-                    let Some(&expanded) = proposed.get(&node.parent) else {
+                    let Some(parent) = proposed.get(&node.parent) else {
                         return false;
                     };
-                    expanded
+                    let side = usize::from(nodes[node.parent as usize].children[1] == id);
+                    (parent.active && !parent.omit[side], parent.ready)
                 };
                 let pair = node.children.map(|i| &nodes[i as usize]);
                 let delta = (pair[0].triangles + pair[1].triangles).saturating_sub(node.triangles);
@@ -227,10 +239,29 @@ impl Planner {
                 }
                 triangles -= delta;
                 bytes -= extra as u32;
+                // A frustum hint can save a read only after confirmation with
+                // this placement, including the guard band for jitter. When
+                // poses differ, check both sides of each proposed split.
+                // Keep full-pair reservations even if one page is skipped.
+                let mut omit = [false; 2];
+                let hints = if moved { 3 } else { packed >> 30 };
+                if active && hints != 0 {
+                    let f = frustum.get_or_insert_with(|| t.frustum(true));
+                    for side in 0..2 {
+                        let child = pair[side];
+                        omit[side] =
+                            hints & (1 << side) != 0 && !f.box_visible(child.center, child.extent);
+                    }
+                    active = omit != [true, true];
+                }
+                ready &= active;
                 // Request the whole desired subtree without waiting a frame
                 // per level. Shallower pairs take precedence under pressure.
                 let priority = (49 - node.depth) as f32 + 0.99 * score / (score + 64.);
-                for child in node.children {
+                for (side, child) in node.children.into_iter().enumerate() {
+                    if !active || omit[side] {
+                        continue;
+                    }
                     let handle = model.handles[child as usize];
                     if handle != 0 {
                         c.slots[(handle - BASE) as usize].as_mut().unwrap().last = c.stamp;
@@ -252,10 +283,17 @@ impl Planner {
                         }
                     }
                 }
-                proposed.insert(id, ready);
+                proposed.insert(
+                    id,
+                    Split {
+                        active,
+                        ready,
+                        omit,
+                    },
+                );
             }
-            // A stale proposal can cost extra work, never coverage. Every
-            // split has both children even when the proposing view saw one.
+            // Until all currently needed siblings arrive use their parent.
+            let expanded = |id| proposed.get(&id).is_some_and(|s| s.ready);
             let mut emit = |id: u32| {
                 let handle = model.handles[id as usize];
                 c.draws.push(PageDraw::new(
@@ -265,17 +303,17 @@ impl Planner {
                     handle,
                     &nodes[id as usize],
                 ));
-                if proposed.get(&id) == Some(&false) {
+                if proposed.get(&id).is_some_and(|s| s.active && !s.ready) {
                     c.stats.fallbacks += 1;
                 }
             };
-            if proposed.get(&0) != Some(&true) {
+            if !expanded(0) {
                 emit(0);
             }
-            for (&id, &ready) in &proposed {
-                if ready {
-                    for child in nodes[id as usize].children {
-                        if proposed.get(&child) != Some(&true) {
+            for (&id, split) in &proposed {
+                if split.ready {
+                    for (side, child) in nodes[id as usize].children.into_iter().enumerate() {
+                        if !split.omit[side] && !expanded(child) {
                             emit(child);
                         }
                     }
@@ -382,6 +420,69 @@ mod tests {
         assert_eq!(c.draws.len(), 1);
         assert_eq!(c.draws[0].logical, 0);
         assert!(c.todo.is_empty() && c.stats.requested > 0);
+    }
+
+    #[test]
+    fn recheck_sibling_hints_and_keep_the_parent_when_a_missing_side_enters() {
+        let (mut c, mut p) = fixture();
+        let nodes = &c.models[&0].catalog.nodes;
+        let [a, b] = nodes[0].children;
+        let delta = nodes[a as usize].center - nodes[b as usize].center;
+        let axis = if delta.x.abs() > delta.z.abs() { 0 } else { 2 };
+        let mut shifted = M4::IDENTITY;
+        shifted.0[12 + axis] = 1.15 * delta.array()[axis].signum();
+        c.work[0].clip = shifted;
+        p.answers[0] = [1, 0];
+        p.answers[2] = [1 << 30, 2f32.to_bits()];
+        assert!(p.apply(&mut c));
+        assert_eq!(c.draws[0].logical, 0);
+        assert_eq!(c.todo.len(), 1);
+        assert_eq!(c.todo[0].1, (0, b));
+        let mesh = c.models[&0].catalog.mesh(b, &model()).unwrap();
+        c.upload((0, b), &mesh);
+        let mut check = |clip, expected| {
+            c.work[0].clip = clip;
+            c.todo.clear();
+            c.draws.clear();
+            c.wanted.clear();
+            assert!(p.apply(&mut c));
+            assert_eq!(c.draws.len(), 1);
+            assert_eq!(c.draws[0].logical, expected);
+            assert_eq!(c.todo.len(), usize::from(expected == 0));
+            if expected == 0 {
+                assert_eq!(c.todo[0].1, (0, a));
+            }
+        };
+        check(shifted, b);
+        check(M4::IDENTITY, 0);
+        // A visible failed page should leave a full fallback in place.
+        c.models
+            .get_mut(&0)
+            .unwrap()
+            .failures
+            .insert(a, c.stamp + 10);
+        c.todo.clear();
+        c.draws.clear();
+        c.wanted.clear();
+        assert!(p.apply(&mut c));
+        assert!(c.todo.is_empty());
+        assert_eq!(c.draws[0].logical, 0);
+    }
+
+    #[test]
+    fn moving_past_a_proposed_subtree_drops_all_its_reads() {
+        let (mut c, mut p) = fixture();
+        c.work[0].clip = M4::IDENTITY;
+        c.work[0].clip.0[12] = 4.;
+        let [a, _] = c.models[&0].catalog.nodes[0].children;
+        p.answers[0] = [MOVED | 2, 0];
+        p.answers[2] = [0, 2f32.to_bits()];
+        p.answers[3] = [a, 1f32.to_bits()];
+        assert!(p.apply(&mut c));
+        assert!(c.todo.is_empty() && c.wanted.is_empty());
+        assert_eq!(c.draws.len(), 1);
+        assert_eq!(c.draws[0].logical, 0);
+        assert_eq!(c.stats.fallbacks, 0);
     }
 
     #[test]

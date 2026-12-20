@@ -67,6 +67,21 @@ fn debug(instance: &mut Instance, page: u32, depth: u32) {
     instance.material = [0.6, 0., 0.12, -1.];
 }
 
+impl Placement {
+    pub(super) fn frustum(&self, reserve: bool) -> Frustum {
+        // Admit a small guard band only on a device which can pick the
+        // final cut. Never increase page, byte or triangle reservations.
+        let mut clip = self.clip;
+        if reserve {
+            for axis in clip.0.as_chunks_mut::<4>().0 {
+                axis[0] *= 0.94;
+                axis[1] *= 0.94;
+            }
+        }
+        Frustum::new(clip)
+    }
+}
+
 impl Cache {
     #[cfg(feature = "instancing")]
     pub(crate) fn draw_cached(
@@ -245,16 +260,7 @@ impl Cache {
             let model = self.models.get_mut(&t.slot).unwrap();
             let nodes = &model.catalog.nodes;
             let (pages, triangles, bytes) = quota(t, model);
-            // Admit a small guard band only on a device which can pick the
-            // final cut. Never increase page, byte or triangle reservations.
-            let mut clip = t.clip;
-            if reserve {
-                for axis in clip.0.as_chunks_mut::<4>().0 {
-                    axis[0] *= 0.94;
-                    axis[1] *= 0.94;
-                }
-            }
-            let frustum = Frustum::new(clip);
+            let frustum = t.frustum(reserve);
             let v = View {
                 eye: t.eye,
                 frustum: Some(&frustum),

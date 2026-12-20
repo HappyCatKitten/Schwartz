@@ -53,14 +53,20 @@ fn dequeue(start: u32, remaining: u32) -> vec2u {
     return next;
 }
 
-fn consider(w: Walk, view: Placement, model: Transform, id: u32, q: ptr<function, Frontier>) {
+// 0 outside, 1 depth-hidden, 2 potentially visible. A stale depth sample
+// must never let a missing sibling punch a hole in the next frame.
+fn consider(w: Walk, view: Placement, model: Transform, id: u32, q: ptr<function, Frontier>) -> u32 {
     let page = catalog[w.range.x + id];
     (*q).tested++;
-    if !intersects(page, model) || (arrayLength(&maxDepth) > 1u && hidden(page, model)) {
+    if !intersects(page, model) {
         (*q).culled++;
-        return;
+        return 0u;
     }
-    if page.links.x == 0xffffffffu { return; }
+    if arrayLength(&maxDepth) > 1u && hidden(page, model) {
+        (*q).culled++;
+        return 1u;
+    }
+    if page.links.x == 0xffffffffu { return 2u; }
     let nearest = max(abs(view.eyeFocal.xyz - page.centerError.xyz) - page.extentThreshold.xyz,vec3f(0));
     let error = min(1e30, page.centerError.w * view.eyeFocal.w / max(length(nearest),0.000001));
     let threshold = bitcast<f32>(w.limits.y);
@@ -68,10 +74,11 @@ fn consider(w: Walk, view: Placement, model: Transform, id: u32, q: ptr<function
     if threshold > 0.0 && error <= threshold &&
        (error <= threshold * 0.85 || !expanded(0xffffffffu,key)) {
         (*q).error = max((*q).error,error);
-        return;
+        return 2u;
     }
     enqueue(w.range.y,(*q).count,vec2u(id,bitcast<u32>(error)));
     (*q).count++;
+    return 2u;
 }
 
 @compute @workgroup_size(32)
@@ -86,7 +93,7 @@ fn traversePages(@builtin(global_invocation_id) invocation: vec3u) {
     var bytes = w.limits.x;
     var written = 0u;
     var q: Frontier;
-    consider(w,view,t,0u,&q);
+    _ = consider(w,view,t,0u,&q);
     // After k accepted splits at most k+1 candidates remain. Failed
     // budget checks pop a candidate without appending either child.
     while q.count > 0u && written < w.range.z {
@@ -101,12 +108,16 @@ fn traversePages(@builtin(global_invocation_id) invocation: vec3u) {
             q.error = max(q.error,bitcast<f32>(next.y));
             continue;
         }
+        let left = consider(w,view,t,node.x,&q);
+        let right = consider(w,view,t,node.y,&q);
+        if max(left,right) < 2u { continue; }
         triangles -= extra;
         bytes -= a.w + b.w;
-        proposals[start+2u+written] = next;
+        // Carry offscreen hints in spare index bits. Rust verifies every
+        // exclusion in the current guarded frustum before using it.
+        let outside = (u32(left == 0u) << 30u) | (u32(right == 0u) << 31u);
+        proposals[start+2u+written] = vec2u(next.x | outside,next.y);
         written++;
-        consider(w,view,t,node.x,&q);
-        consider(w,view,t,node.y,&q);
     }
     if q.count > 0u {
         q.limited += q.count;

@@ -71,7 +71,9 @@ class GeometryTraversal extends GeometryReadback {
             // of the priority-ordered list still has all ancestors present.
             const n=Math.min(words[index],views[i+2]),start=views[i+1]*2;
             results.set(words.subarray(index,index+4+2*n),start);
-            results[start]=this.latest?n:(n|0x80000000);
+            // Stale poses may put a formerly visible sibling outside the
+            // current camera. Recheck both children before scheduling I/O.
+            results[start]=n|(this.latest?0:0x80000000)|(answer.rows.revision!==revision?0x40000000:0);
             info.proposed+=n;
             if(this.latest)info.waiting--;
         }

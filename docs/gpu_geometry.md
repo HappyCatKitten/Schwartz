@@ -98,7 +98,8 @@ console.log(game.gpuGeometryStats().traversal)
 
 * Rust admits placements, reserves coarse coverage and assigns each placement a share of the page, triangle and byte budgets. It uploads a [catalog](../src/virtual_geometry/jobs/traversal.rs) of bounds, errors, child indices and costs when the mounted set changes. No extra vertex or index data is needed.
 * One [compute invocation](../web/gpu/geometry-traversal.wgsl) per placement walks that catalog, including absent pages. A bounded priority queue favors the largest projected errors and retains expanded nodes above 85% of the target. It can reject branches behind current opaque depth. The depth test is skipped when the pyramid contains coarse virtual surfaces that could hide their own detail.
-* Three [asynchronous slots](../web/geometry-traversal.js) return ancestor-first split proposals. Rust checks the parent chain, scores and current quotas before scheduling reads. It can ask for grandchildren before their parents arrive. Shallower pairs take priority and each parent stays drawable until both children are resident. The final GPU selection pass uses the current camera and the resulting complete cover.
+* Three [asynchronous slots](../web/geometry-traversal.js) return ancestor-first split proposals. Rust checks the parent chain, scores and current quotas before scheduling reads. It can ask for grandchildren before their parents arrive. Shallower pairs take priority and each parent stays drawable until all visible children are resident. The final GPU selection pass uses the current camera and the resulting complete cover.
+* Each proposal uses two spare index bits for offscreen child hints. Rust verifies those hints against the current placement with the same padded frustum as the ordinary planner. If the view changed during readback it rechecks both sides and drops demand for subtrees that left the view. A returning sibling immediately restores the parent if necessary. Budgeting still charges both children. Depth can defer a whole split when both children are hidden, but a delayed occlusion result never authorizes drawing only one side of an otherwise visible pair.
 * A reset discards prior demand. An already resident pair can still contribute to the first temporal sample without causing stale reads. New placements start at their root. With depth culling off, an unchanged camera and placements can reuse a finished traversal across cache fills. With depth culling on, moving occluders may change demand every frame.
 * `traversal.proposed` counts candidate splits, `waiting` counts placements awaiting fresh results, `depth` reports use of opaque depth and `reused` indicates a stationary view. `catalogBytes` counts the 48-byte records, `uploadBytes` counts placement parameters, and `bytes` counts the current readback. The extra GPU workspace stays below 8 MiB, including up to 131,072 catalog nodes, 8,192 placements and 128 KiB per readback. Oversized catalogs, rejected proposals or stalled readbacks revert to the regular planner. WebGL and native builds keep CPU planning.
 
@@ -106,7 +107,7 @@ console.log(game.gpuGeometryStats().traversal)
 
 Run `node tests/geometry_feedback.mjs --traversal --hardware` or omit `--hardware` for SwiftShader. With the same Windward outcrop and wall, traversal avoided all 932,917 hidden bytes. On reveal, the GPU requested all 127 splits while only the root was resident. The 8-upload limit still applied. The final 128 pages matched ordinary rendering byte for byte after 36 frames. The test also covers stationary reuse, camera motion, full readback slots and replacing an archive.
 
-These local AMD RDNA 2 runs compare the same camera, budgets and WebGPU renderer. The table counts archive bytes including roots. Windward uses the default 1024 × 576 view, 384 slots, 16 uploads and frustum culling. Cove uses the eight shots and current depth from the transfer check above.
+These earlier AMD RDNA 2 runs compare the same camera, budgets and WebGPU renderer. The table counts archive bytes including roots. Windward uses the default 1024 × 576 view, 384 slots, 16 uploads and frustum culling. The four-scan Cove build uses the eight shots and current depth from the transfer check above.
 
 | View | Ordinary | Feedback | Traversal | Frames to first settled view, in order |
 | --- | ---: | ---: | ---: | ---: |
@@ -116,6 +117,25 @@ These local AMD RDNA 2 runs compare the same camera, budgets and WebGPU renderer
 | Cove Full | 11,667,046 | 11,419,857 | 11,505,206 | 9 / 14 / 9 |
 
 Windward’s first settled images matched byte for byte at both tolerances. Each static traversal used one 2,312-byte readback. Turning left, then right and returning can select different pairs. The largest mean absolute RGB difference from ordinary rendering stayed below 0.395 on a 0–255 scale over those turns and below 0.012 across 16 settled Cove shots. During convergence, traversal read back 17,936 bytes in Compact and 28,728 in Full. Feedback alone used 788 and 928 bytes and transferred less geometry in Full. These are transfer and convergence measurements. Profile moving cameras separately before choosing a mode.
+
+### Offscreen siblings in the six-scan Cove
+
+The [six-scan package](../benchmarks/Hierarchy/README.md#dense-seams-in-sand) exposed a costly detail in the original traversal. The view at 21 seconds needs only one side of Sand 04. Requesting the other side added 762,711 compressed bytes. These measurements use the same staged inputs, 864 × 486, WebGPU with depth culling on AMD RDNA 2 and the same eight stops. Counts include roots and exclude textures and other scene data.
+
+| Profile | CPU bytes | Feedback bytes | Prior traversal bytes | Current traversal bytes |
+|---|---:|---:|---:|---:|
+| Compact | 8,144,816 | 7,514,800 | 8,277,511 | 7,514,800 |
+| Full | 10,565,487 | 10,336,098 | 11,155,720 | 10,336,098 |
+
+Traversal settled the first pose in eight frames in both profiles. Feedback needed 15 and 14 frames here. Across the tour, traversal read back 19,048 and 27,752 bytes against 808 and 924 with feedback. Maximum settled mean absolute RGB error against the CPU planner stayed below 0.023 on an 8-bit scale. These tests read raw pixels directly.
+
+The sweep starts at 21 seconds, then turns left and down over 32 draws without a cut. The test checks the selected Sand 04 pages at each step. The new planner deferred the missing side until the turn, drew its whole root during loading, then selected both leaves. Final Full pixels matched the CPU planner. In one Full run the traversal fetched 5,441,320 bytes before turning and 8,354,794 in total. The original fetched 6,375,082 and 8,621,334. Feedback used 7,503,929 in total. Moving totals vary with asynchronous arrival order.
+
+```sh
+scene=dist/site/scenes/smugglers-cove
+node tests/showcase/cove_demand.mjs --site "$scene" --hardware --profile both --width 864 --tour
+node tests/showcase/cove_demand.mjs --site "$scene" --hardware --profile both --width 864 --sweep
+```
 
 ## How a cut reaches the GPU
 
