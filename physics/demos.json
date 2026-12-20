@@ -1,0 +1,56 @@
+[
+  {
+    "slug": "physics-course",
+    "name": "Vehicle course",
+    "description": "Drive the imported test track with W, A, S and D. Brake with Space.",
+    "stat": "Drive",
+    "url": "drive/level-0003.html?play=1&v=2556ca0b6c93",
+    "thumb": "course.webp",
+    "bytes": 1354189
+  },
+  {
+    "slug": "physics-ragdoll",
+    "name": "Ragdoll",
+    "description": "Watch 22 joints limit the fall of a segmented mesh. Restart to drop it again.",
+    "stat": "23 capsules",
+    "url": "ragdoll.html?play=1&v=58f7d1e3f146",
+    "thumb": "ragdoll.webp",
+    "bytes": 481068
+  },
+  {
+    "slug": "physics-cloth",
+    "name": "Cloth",
+    "description": "Press G to send a gust through the pinned fabric.",
+    "stat": "150 particles",
+    "url": "cloth.html?play=1&v=e40624a79892",
+    "thumb": "cloth.webp",
+    "bytes": 260535
+  },
+  {
+    "slug": "physics-fracture",
+    "name": "Fracture",
+    "description": "Press I to strike the stack and break its welded joints.",
+    "stat": "2 bonds",
+    "url": "fracture.html?play=1&v=c7d81533c447",
+    "thumb": "fracture.webp",
+    "bytes": 221617
+  },
+  {
+    "slug": "physics-radial",
+    "name": "Radial force",
+    "description": "Press B to launch the blue ball after it settles.",
+    "stat": "Impulse",
+    "url": "radial.html?play=1&v=21f71888292a",
+    "thumb": "radial.webp",
+    "bytes": 249789
+  },
+  {
+    "slug": "physics-vehicle",
+    "name": "Suspension",
+    "description": "Watch each tyre make contact. Drive with W and reset with R.",
+    "stat": "4 wheels",
+    "url": "vehicle.html?play=1&v=829ed9e05b2a",
+    "thumb": "vehicle.webp",
+    "bytes": 849676
+  }
+]

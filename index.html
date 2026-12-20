@@ -13,9 +13,9 @@
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/barlow-condensed-latin-700-normal.woff2">
 <link rel="preload" as="image" href="media/lower-sector-hero.webp">
-<link rel="stylesheet" href="gallery.css?v=e87c95009eda">
+<link rel="stylesheet" href="gallery.css?v=437ec12ae793">
 <script defer src="catalog.js?v=acc87b9551f6"></script>
-<script defer src="gallery.js?v=e35636d23871"></script>
+<script defer src="gallery.js?v=c747ace9cb66"></script>
 </head>
 <body>
 <svg aria-hidden="true" style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg">
@@ -41,6 +41,7 @@
 <a href="#lower-sector" id="brand"><img src="mark.svg" width="36" height="34" alt=""><b>SCHWARTZ</b><span>ENGINE</span></a>
 <nav aria-label="Main navigation">
 <a id="toolkit-link" href="https://happycatkitten.github.io/Schwartz/toolkit/" aria-label="Agent Toolkit" title="Agent Toolkit"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 5 7 7-7 7m10 0h8"/></svg><span><span class="wide">Agent </span>Toolkit</span></a>
+<a href="#physics" id="physics-link" hidden aria-label="Physics Lab" title="Physics Lab"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 7 9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5"/></svg><span>Physics<span class="wide"> Lab</span></span></a>
 <a href="#compare" aria-label="Compare renders"><svg><use href="#compare"/></svg><span>Compare<span class="wide"> renders</span></span></a>
 <a href="#upgrades" id="upgrade-link" hidden aria-label="Upgrades, before and after" title="Upgrades · Before and after"><svg><use href="#layers"/></svg><span>Upgrades</span></a>
 <a href="#demos" aria-label="More demos"><svg><use href="#grid"/></svg><span>More demos</span></a>
@@ -88,6 +89,7 @@
   <option value="webgl2">WebGL 2</option>
 </select>
 <div class="navPlayer">
+<button id="restart-lab" hidden aria-label="Restart simulation" title="Restart simulation"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8M3 3v5h5"/></svg></button>
 <button id="playerPrev" aria-label="Previous scene" title="Previous scene ["><svg class="left"><use href="#arrow"/></svg></button>
 <button id="playerNext" title="Next scene ]"><span>Next<span class="wide"> scene</span></span><svg><use href="#arrow"/></svg></button>
 <button id="fullscreen" aria-label="Full screen" title="Full screen"><svg><use href="#full"/></svg></button>
@@ -162,9 +164,18 @@
 </div>
 </footer>
 </dialog>
+<dialog id="physics" aria-labelledby="physics-title">
+<div class="splash"><div><div class="kicker"><i></i> Unreal imports · WebAssembly</div><h2 id="physics-title">Physics Lab</h2></div>
+<button class="circle" data-back aria-label="Close Physics Lab"><svg><use href="#close"/></svg></button></div>
+<div id="lab-cards"></div>
+<footer><span>Schwartz simulates these Unreal 5.9 imports locally. Use a keyboard to interact.</span>
+<a href="physics/drive/index.html">Open all three driving maps <svg><use href="#arrow"/></svg></a>
+<a href="https://github.com/HappyCatKitten/Schwartz/blob/main/docs/chaos.md" target="_blank" rel="noopener">Import guide <svg><use href="#external"/></svg></a></footer>
+</dialog>
 <dialog id="library" aria-labelledby="demos-title">
 <div class="splash"><div><div class="kicker"><i></i> Schwartz Engine</div><h2 id="demos-title">More demos</h2></div>
 <button class="circle" data-back aria-label="Close"><svg><use href="#close"/></svg></button></div>
+<a id="lab-entry" href="#physics" hidden><img alt="" loading="lazy"><div><b>Physics Lab</b><span>Six simulations from Unreal projects</span></div><svg><use href="#arrow"/></svg></a>
 <div id="agent-games" hidden><div class="agent-label">Built with agents <a href="toolkit/">Explore the toolkit <svg><use href="#external"/></svg></a></div><div id="agent-cards"></div><div class="agent-label">Engine demos</div></div>
 <div id="games"></div>
 <footer>Each demo opens here and runs in your browser. Some require a keyboard.</footer>
