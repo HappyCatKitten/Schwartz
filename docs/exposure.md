@@ -1,6 +1,6 @@
 # Exposure and film colour
 
-Add `exposure` to the game manifest to include the WebGL 2 and native GL passes. A new engine starts on its existing manual settings. In the [showcase](https://happycatkitten.github.io/Schwartz/#upgrades/6), press **R** to switch Auto exposure and Film colour independently.
+Add `exposure` to use the camera meter on WebGL 2 or native OpenGL. Include `webgpu` for a compatible WebGPU build. A new engine starts on its existing manual settings. In the [showcase](https://happycatkitten.github.io/Schwartz/#upgrades/6), press **R** to switch Auto exposure and Film colour independently.
 
 ```js
 engine.setExposure({
@@ -36,5 +36,9 @@ Rust accepts the first ten scalar values in table order through `Engine::set_exp
 4. Presentation adds manual exposure compensation in stops. The film curve changes white balance and overlapping tonal bands, then compresses bright colours together to retain hue. The meter never reads display pixels back to the CPU.
 
 The meter samples the renderer's working buffer. RGBA8 fallback devices lose the original luminance of clipped highlights. The correction is global, so a dark subject against bright sky may still require manual compensation.
+
+The WebGPU [meter](../web/gpu/meter.wgsl) writes the same 32 × 18 grid. A single compute workgroup builds 64 local histograms, reduces the 24 weighted bins in parallel and writes the next exposure directly to a 1 × 1 texture. The 12 KiB shared histogram requires neither a readback nor an extra queue submission. The optional [cinematic lens](../web/gpu/cinematic.wgsl) combines rigid-body and camera motion, depth-tested aperture samples and horizontal glare. Both effects also work independently.
+
+Run `node tests/film_gpu.mjs --hardware` to compare exposures and displayed centre pixels with WebGL 2, or omit `--hardware` for the SwiftShader WebGPU adapter. The test covers brightening and darkening rates, frozen time, history resets, compensation, white balance, mixed luminance and aperture response. Only the test reads metering state back to the CPU.
 
 The standalone checks in `tests/meter_gpu.mjs`, `tests/grading_gpu.mjs` and `tests/exposure_host.mjs` exercise the passes, cut behaviour, 30/60/120 Hz histories, three colour bands, glare and both buffer formats. See [browser setup](../tests/showcase/README.md).

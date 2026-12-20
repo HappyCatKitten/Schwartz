@@ -50,17 +50,23 @@ fn contrastSignal(v: vec3f) -> f32 {
     var sum = vec3f(0);
     for(var i=0u;i<4u;i++){
         let delta = vec2f(f32(i&1u),f32(i>>1u))*2.0-1.0;
-        let c = tap(s.uv+px*delta);
+        let c = max(vec3f(0),tap(s.uv+px*delta));
         let peak = max(max(c.x,c.y),c.z);
-        sum += c*(0.25*max(0.0,peak-1.11)/max(peak,0.0001));
+        let knee=clamp(peak-0.69,0.0,0.84);
+        let energy=max(peak-1.11,knee*knee/1.68);
+        sum+=c*(0.25*energy/max(peak,0.0001));
     }
     return vec4f(sum,1);
 }
 fn gaussian(uv: vec2f, direction: vec2f) -> vec4f {
-    let d = 1.72*direction/vec2f(textureDimensions(source));
-    var c = tap(uv)*0.227027;
-    c += (tap(uv+d*1.3846)+tap(uv-d*1.3846))*0.316216;
-    c += (tap(uv+d*3.23077)+tap(uv-d*3.23077))*0.070270;
+    let delta = direction / vec2f(textureDimensions(source));
+    let pairs = array<vec2f,4>(vec2f(1.451629,0.245817),vec2f(3.388677,0.131413),
+        vec2f(5.329232,0.042538),vec2f(7.274791,0.008328));
+    var c=tap(uv)*0.143808;
+    for(var i=0u;i<4u;i++){
+        let shift=delta*pairs[i].x;
+        c+=(tap(uv+shift)+tap(uv-shift))*pairs[i].y;
+    }
     return vec4f(c,1);
 }
 @fragment fn blurX(s: Screen) -> @location(0) vec4f {return gaussian(s.uv,vec2f(1,0));}

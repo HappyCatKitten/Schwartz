@@ -175,6 +175,12 @@ class WebGpuDevice {
 // @if webp
         screen(src.mipmap,"downsample","rgba8unorm");
 // @end
+// @if exposure
+        screen(src.meter,"meter");
+        work.push(d.createComputePipelineAsync({label:"adapt",layout:"auto",
+            compute:{module:src.meter,entryPoint:"adapt"}})
+            .then(pipeline=>{this.pipelines.adapt=pipeline;}));
+// @end
         screen(src.present,"present",this.format);
 // @if gpu_geometry
         // Same position code and depth precision as the opaque material pass.
@@ -190,6 +196,9 @@ class WebGpuDevice {
 
     program(id){
         const name=({2:"nearDepth",3:"lighting",4:"indirect",6:"resolve",7:"temporal",8:"brightPass",9:"present",10:"ground",11:"mesh",
+// @if exposure
+            16:"meter",17:"adapt",
+// @end
 // @if surface_cache
             18:"cardLight",19:"screenProbe",20:"probeFilter",22:"cardView",
 // @if reflections
@@ -315,6 +324,10 @@ class WebGpuDevice {
 // @if visibility_buffer
                     (slot===6||slot===7?GPUTextureUsage.COPY_SRC:0)|
 // @end
+// @if exposure
+                    (slot===46?GPUTextureUsage.COPY_SRC:0)|
+                    (slot===47||slot===48?GPUTextureUsage.COPY_SRC|GPUTextureUsage.STORAGE_BINDING:0)|
+// @end
 // @if surface_cache
                     (slot>=54&&slot<=58?GPUTextureUsage.COPY_SRC:0)|
 // @end
@@ -364,7 +377,7 @@ class WebGpuDevice {
 // @end
     }
     group(key,offset=0,input=0){
-        const index=offset?key+offset:input?key+"_"+input:key;
+        const index=(offset?key+":"+offset:key)+(input?"_"+input:"");
         let binding=this.bindings[index];
         if(binding)return binding;
         const entries=[];
@@ -456,7 +469,18 @@ class WebGpuDevice {
             case "blurX":source(14);break;
             case "blurY":source(15);break;
 // @end
+// @if exposure
+            case "meter":bind(1,view(input));break;
+            case "adapt":
+                frame();bind(1,view(input));bind(2,view(46));bind(3,view(95-input));break;
+// @end
             case "present":
+// @if cinematic
+                bind(7,view(15));
+// @end
+// @if exposure
+                bind(8,view(offset||46));
+// @end
                 frame();image(input);bind(3,view(8));bind(4,view(9));
 // @if bloom
                 bind(5,view(14));bind(6,view(16));
@@ -491,6 +515,20 @@ class WebGpuDevice {
     }
     pass(id,out,flags,x,y,z,w){
         this.open?.end();
+// @if exposure
+        if(id===17){
+            // The camera histogram runs entirely within one workgroup.
+            // There is no second queue submission or CPU readback.
+            this.open=null;
+            const pass=this.encoder.beginComputePass({label:"adapt exposure"});
+            pass.setPipeline(this.pipelines.adapt);
+            pass.setBindGroup(0,this.group("adapt",0,x));
+            pass.dispatchWorkgroups(1);
+            pass.end();
+            this.calls++;
+            return;
+        }
+// @end
 // @if gpu_geometry
         // The solid list starts with virtual geometry. Wait for the list
         // before opening its render pass so cheap real draws can seed depth.
@@ -517,6 +555,9 @@ class WebGpuDevice {
             case 9:key="present";break;
             case 10:key="ground";break;
             case 11:key="mesh";break;
+// @if exposure
+            case 16:key="meter";break;
+// @end
 // @if surface_cache
             // Local relights discard unchanged texels in the persistent atlas.
             case 18:key="cardLight";flags|=16;break;
@@ -530,6 +571,9 @@ class WebGpuDevice {
             default:throw new Error("Unknown WebGPU pass "+id);
         }
         let offset=0;
+// @if exposure
+        if(id===9)offset=y;
+// @end
 // @if shadow_pages
         if(out===27){
             key="pageDepth";
@@ -572,6 +616,9 @@ class WebGpuDevice {
 // @end
         pass.setPipeline(this.pipelines[key]);
         let input=id>=7&&id<=9?x:0;
+// @if exposure
+        if(id===16)input=x;
+// @end
 // @if surface_cache
         if(id===4||id===20||id===22)input=x;
 // @end

@@ -48,6 +48,14 @@ struct Frame {
 // @if texture_stream
     tiled: vec4f,
 // @end
+// @if exposure
+    meter: vec4f,
+    adapt: vec4f,
+    film: vec4f,
+    shadows: vec4f,
+    midtones: vec4f,
+    highlights: vec4f,
+// @end
 // @if surface_cache
     cardOrigin: vec4f,      // Minimum corner, inverse pitch
     cardShape: vec4f,       // XYZ cell counts, active cards
@@ -57,6 +65,12 @@ struct Frame {
 // @end
 }
 @group(0) @binding(0) var<uniform> g: Frame;
+
+// @if exposure
+fn decodeExposure(v: vec2f) -> f32 {
+    return (floor(v.x*255.0+0.5)+v.y)*(16.0/255.0)-8.0;
+}
+// @end
 
 // Shared full-screen pass. WebGPU's render-target origin is top left.
 // UV has that same origin. Flip Y only when converting to/from clip space.

@@ -28,7 +28,7 @@ WEBGPU_MODULES = set(("webgpu gpu_geometry visibility_buffer renderer culling ge
                       "audio navigation multiplayer checkpoint constraints physics_api jobs "
                       "profiling partition clusters virtual_geometry occlusion spotlights "
                       "shadows bloom terrain skies textures scans animation radiance shadow_pages indirect reflections "
-                      "taa upscale texture_stream surface_cache").split())
+                      "taa upscale texture_stream surface_cache cinematic exposure").split())
 
 
 def resolve(roots):
@@ -501,9 +501,14 @@ def package(args, project, enabled, catalog, assets, wasm, report):
                 names.append("geometry-jobs")
             if "taa" in flags:
                 names.append("temporal")
+            if "exposure" in flags:
+                names.append("meter")
             if "webp" in flags:
                 names.append("mipmap")
             code = {name: specialize(WEB / "gpu" / (name + ".wgsl"), flags) for name in names}
+            for effect, source in (("cinematic", "cinematic.wgsl"), ("exposure", "grade.wgsl")):
+                if effect in flags:
+                    code["present"] += specialize(WEB / "gpu" / source, flags)
             if "texture_stream" in flags:
                 code["geometry"] += specialize(WEB / "gpu" / "texture_stream.wgsl", flags)
             if "visibility_buffer" in flags:

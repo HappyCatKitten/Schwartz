@@ -30,6 +30,9 @@ fn grid(p:vec2f,scale:f32,width:vec2f)->f32{
     let line = abs(fract(p/scale - 0.5) - 0.5)/max(width/scale,vec2f(1.e-6));
     return 1.0 - min(1.0,min(line.x,line.y));
 }
+// @if cinematic
+// The cinematic lens handles defocus in the shutter pass.
+// @else
 fn focusBlur(uv: vec2f, center: vec4f, dist: f32) -> vec3f {
     let radius = min(13.0,g.focus.y*abs(1.0-g.focus.x/max(0.35,dist)));
     if radius<0.65 {return center.rgb;}
@@ -46,6 +49,7 @@ fn focusBlur(uv: vec2f, center: vec4f, dist: f32) -> vec3f {
     }
     return total/weight;
 }
+// @end
 @fragment fn present(s: Screen) -> @location(0) vec4f {
     let uv = s.uv;
     let src = at(uv);
@@ -57,6 +61,10 @@ fn focusBlur(uv: vec2f, center: vec4f, dist: f32) -> vec3f {
     let px = g.size.zw;
 // @end
     if g.debug.x < 0.5 {
+// @if cinematic
+        color=shutter(s,src,dist,px);
+        if g.lens.x>0.0 {color+=streak(uv)*g.lens.x;}
+// @else
         if g.focus.y > 0.01 {color = focusBlur(uv,src,dist);}
         else if g.lens.y > 0.0 {
             let dx = vec2f(px.x,0);
@@ -64,6 +72,7 @@ fn focusBlur(uv: vec2f, center: vec4f, dist: f32) -> vec3f {
             let blur = 0.25*(at(uv+dx).rgb+at(uv-dx).rgb+at(uv+dy).rgb+at(uv-dy).rgb);
             color = max(vec3f(0),color+clamp(color-blur,-0.37*color,0.48*color)*g.lens.y);
         }
+// @end
 // @if bloom
         if g.lens.x > 0.0 {
             color += g.lens.x*(0.86*textureSampleLevel(halo,linearFilter,uv,0).rgb
@@ -72,9 +81,27 @@ fn focusBlur(uv: vec2f, center: vec4f, dist: f32) -> vec3f {
 // @end
         let v = uv-0.5;
         let vignette = 1.0-g.grade.w*smoothstep(0.042,0.48,dot(v,v));
-        color = filmic(color*exp2(g.grade.x)*vignette);
-        color = mix(vec3f(luminance(color)),color,g.grade.z);
-        color = pow(max(color,vec3f(0)),vec3f(g.grade.y))*vec3f(1.015,1.005,0.987);
+// @if exposure
+        let scene = color*exp2(displayEV())*vignette;
+        let grade = saturate(g.film.x);
+        if grade<1.0 {
+// @else
+        let scene = color*exp2(g.grade.x)*vignette;
+// @end
+            color=filmic(scene);
+            color=mix(vec3f(luminance(color)),color,g.grade.z);
+            color=pow(max(color,vec3f(0)),vec3f(g.grade.y));
+// @if cinematic
+            let l=smoothstep(0.03,0.78,luminance(color));
+            color*=mix(vec3f(0.82,0.99,1.075),vec3f(1.068,1.013,0.938),l);
+            color+=vec3f(0.0013,0.0018,0.0038)*(1.0-l);
+// @else
+            color*=vec3f(1.015,1.005,0.987);
+// @end
+// @if exposure
+        }
+        if grade>0.0 {color=mix(color,filmGrade(scene),grade);}
+// @end
     }
     color = pow(saturate(color),vec3f(1.0/2.2));
     if g.debug.z > 0.0 || g.cursor.w > 0.0 {
@@ -98,6 +125,6 @@ fn focusBlur(uv: vec2f, center: vec4f, dist: f32) -> vec3f {
         let near = selected(uv+dx)+selected(uv-dx)+selected(uv+dy)+selected(uv-dy);
         if abs(near-4.0*selected(uv)) > 0.1 {color = mix(color,vec3f(1,0.637,0.187),0.92);}
     }
-    let noise = fract(52.982*fract(dot(s.pos.xy,vec2f(0.06711056,0.00583715))));
+    let noise = fract(52.982*fract(dot(vec2f(s.pos.x,f32(textureDimensions(image).y)-s.pos.y),vec2f(0.06711056,0.00583715))));
     return vec4f(color+(noise-0.5)/255.0,1);
 }

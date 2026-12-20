@@ -314,6 +314,8 @@ def check_packages(path, args):
         "webgpu": "webgpu",
         "visibility_buffer": "visibility_buffer",
         "webgpu-cards": "webgpu,surface_cache",
+        "webgpu-exposure": "webgpu,exposure",
+        "webgpu-cinematic": "webgpu,cinematic,exposure,shadows,reflections,indirect",
         "webgpu-cache": "webgpu,surface_cache,reflections,upscale,visibility_buffer,shadow_pages,texture_stream",
         "webgpu-shading": "webgpu,upscale,shadow_pages,indirect,reflections,radiance,texture_stream",
         "jobs": "jobs",

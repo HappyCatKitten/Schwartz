@@ -565,6 +565,7 @@ async function checkRenderer() {
     for (const [module, marker] of Object.entries({
         gpu_geometry:"class GpuGeometryJobs", taa:"@fragment fn temporal", upscale:"g.motion[",
         visibility_buffer:"class VisibilityBuffer",
+        exposure:"fn adapt(@builtin(local_invocation_index)", cinematic:"fn shutter(s: Screen,",
         shadow_pages:"@vertex fn pageDepth", texture_stream:"fn streamedColor(", indirect:"@fragment fn indirect",
     })) assert.equal(sdk.includes(marker), wgsl && has(module), "WebGPU module " + module);
     assert.equal(sdk.includes("@fragment fn visibilityMaterial"), wgsl && has("visibility_buffer"));
