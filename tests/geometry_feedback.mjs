@@ -1,6 +1,6 @@
 // End-to-end page demand on a real WebGPU adapter. The local archive reader
 // counts only ranges requested by the engine, not the test runner's fixture.
-// node tests/geometry_feedback.mjs [--hardware] [SDK.mjs]
+// node tests/geometry_feedback.mjs [--hardware] [--traversal] [SDK.mjs]
 import {execFileSync} from "node:child_process";
 import {mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -12,11 +12,12 @@ const {chromium}=await import(SCHWARTZ_PLAYWRIGHT?
     pathToFileURL(resolve(SCHWARTZ_PLAYWRIGHT)).href:"playwright");
 const root=fileURLToPath(new URL("../",import.meta.url));
 const args=process.argv.slice(2),hardware=args.includes("--hardware");
+const traversal=args.includes("--traversal");
 const bundle=args.find(arg=>!arg.startsWith("--"));
 const scratch=mkdtempSync(join(tmpdir(),"schwartz-feedback-"));
 const sdk=bundle?resolve(bundle):join(scratch,"sdk.mjs");
 
-async function exercise(){
+async function exercise(traversal){
     const {createEngine}=await import("/sdk.mjs");
     const {readFrame}=await import("/frames.mjs");
     const archive=new Uint8Array(await (await fetch("/outcrop.scmesh")).arrayBuffer());
@@ -26,24 +27,32 @@ async function exercise(){
     const jobs=e.device.geometryJobs,queue=e.device.gpu.queue;
     const front=[0,100,14,0,0,60],back=[0,100,-14,Math.PI,0,60];
     const report={device:e.device.name,cases:{}};
+    const select=enabled=>traversal?e.setGeometryTraversal(enabled):e.setGeometryFeedback(enabled);
+    const status=g=>traversal?g.traversal:g.feedback;
     const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
     function draw(){
         e.draw(0);
-        const c=e.geometryStats(),g=e.gpuGeometryStats(),f=g.feedback;
+        const c=e.geometryStats(),g=e.gpuGeometryStats(),f=status(g);
         check(!e.device.error&&!c.faults&&!c.lastError&&!f.error,"GPU or page failure "+(f.error||c.lastError||e.device.error));
         check(c.resident<=c.budget.pages&&c.gpuBytes<=c.budget.bytes,"Cache budget");
-        check(c.pending<=32&&f.inFlight<=3&&f.workspaceBytes<=65536,"Unbounded feedback");
+        check(c.pending<=32&&f.inFlight<=3&&f.workspaceBytes<=(traversal?8*1024*1024:65536),"Unbounded feedback");
         check(!g.rejected&&g.active,"Expected an indirect pass "+JSON.stringify(g));
         return c;
     }
     async function settle(key){
-        let stable=0;
+        let stable=0,deepDemand=false;
         const initial=e.geometryStats().received;
-        const start=e.gpuGeometryStats().feedback.totalBytes;
+        const start=status(e.gpuGeometryStats()).totalBytes;
         for(let frame=1;frame<=180;frame++){
             const c=draw();
+            if(traversal&&key==="feedbackRevealed"&&c.requested===254){
+                const plan=e.gpuGeometryStats().traversal;
+                deepDemand=plan.proposed===127&&c.resident===1&&c.pending<=8;
+            }
             stable=c.pending||c.requested||c.fallbacks?0:stable+1;
             if(stable>=3){
+                if(traversal&&key==="feedbackRevealed")
+                    check(deepDemand,"Missing descendant requests at root-only residency");
                 // Refinement may take a different number of frames. Seed the
                 // same reflection and dither phase for the colour comparison.
                 e.api.rewind_effects();
@@ -51,9 +60,9 @@ async function exercise(){
                 draw();
                 const rgba=await readFrame(e);
                 const cut=await e.readGpuGeometry();
-                check(!cut.feedback.fallback,"Unexpected readback fallback");
+                check(!status(cut).fallback,"Unexpected readback fallback");
                 report.cases[key]={frames:frame,bytes:c.received-initial,
-                    feedbackBytes:cut.feedback.totalBytes-start,pages:cut.pages,occluded:cut.occluded};
+                    feedbackBytes:status(cut).totalBytes-start,pages:cut.pages,occluded:cut.occluded};
                 return {rgba,cut,...report.cases[key]};
             }
             await queue.onSubmittedWorkDone();
@@ -62,15 +71,15 @@ async function exercise(){
         throw Error("No convergence in "+key+" "+JSON.stringify(e.gpuGeometryStats()));
     }
     function configure(enabled,camera,errorPx=0){
-        e.setGeometryFeedback(enabled);
+        select(enabled);
         e.setGeometryMode(true,false,true);
         e.setGeometryBudget({pages:256,triangles:270000,errorPx,uploads:8,transferBytes:49152});
         e.camera=camera.slice();e.reset=true;
     }
     try{
-        check(!e.gpuGeometryStats().feedback.enabled,"Feedback should be opt-in");
+        check(!status(e.gpuGeometryStats()).enabled,"Feedback should be opt-in");
         let rejected=false;
-        try{e.setGeometryFeedback(1)}catch(error){rejected=error instanceof TypeError}
+        try{select(1)}catch(error){rejected=error instanceof TypeError}
         check(rejected,"Bad boolean accepted");
         // A catalog build otherwise starts in a populated, animated world.
         e.preset?.(3);
@@ -114,17 +123,37 @@ async function exercise(){
         const exact=await settle("feedbackGuardBand");
         check(margin.bytes>0&&!exact.bytes&&exact.pages===1&&same(exact.rgba,margin.rgba),
             "Exact error gate failed "+JSON.stringify(report));
+        if(traversal){
+            // Without a depth pyramid the same fixed pose can reuse a
+            // completed traversal. Moving the camera must queue fresh work.
+            e.setGpuGeometry(true,false);
+            configure(true,back,9.6);
+            await settle("stationary");
+            await queue.onSubmittedWorkDone();
+            await new Promise(resolve=>setTimeout(resolve,0));
+            draw();
+            const reused=e.gpuGeometryStats().traversal;
+            check(reused.active&&reused.reused&&!reused.bytes,"No stationary reuse");
+            e.camera[0]+=.05;
+            draw();
+            const moving=e.gpuGeometryStats().traversal;
+            check(!moving.reused&&moving.bytes,"Camera motion reused a stale plan");
+            select(false);
+            e.setGpuGeometry(true,true);
+            await queue.onSubmittedWorkDone();
+            await new Promise(resolve=>setTimeout(resolve,0));
+        }
         // Do not yield to browser callbacks. Three copies may be in flight.
         // Subsequent frames must skip readback, then resume CPU streaming.
         configure(true,back);
         for(let i=0;i<5;i++)draw();
-        const pressure=e.gpuGeometryStats().feedback;
+        const pressure=status(e.gpuGeometryStats());
         check(pressure.inFlight===3&&pressure.dropped>0,"Expected a full asynchronous ring");
         for(let i=0;i<6;i++)draw();
-        check(e.gpuGeometryStats().feedback.fallbacks>0&&e.geometryStats().pending>0,
+        check(status(e.gpuGeometryStats()).fallbacks>0&&e.geometryStats().pending>0,
             "A stalled readback prevented progress");
-        e.setGeometryFeedback(false);
-        check(!e.gpuGeometryStats().feedback.workspaceBytes,"Disabling leaked feedback buffers");
+        select(false);
+        check(!status(e.gpuGeometryStats()).workspaceBytes,"Disabling leaked feedback buffers");
         await queue.onSubmittedWorkDone();
         await new Promise(resolve=>setTimeout(resolve,0));
         // A new mount must not pick up a stale priority for the same slot.
@@ -134,7 +163,7 @@ async function exercise(){
         const remounted=await settle("remounted");
         check(!remounted.bytes&&remounted.occluded===1,"Readback crossed a mount");
         check(!e.device.error,"Unexpected validation failure");
-        report.feedback=e.gpuGeometryStats().feedback;
+        report[traversal?"traversal":"feedback"]=status(e.gpuGeometryStats());
         return report;
     }finally{
         e.dispose();
@@ -143,7 +172,7 @@ async function exercise(){
 }
 
 try{
-    if(!bundle)execFileSync(PYTHON||"python3",["build.py","--modules","geometry_feedback",
+    if(!bundle)execFileSync(PYTHON||"python3",["build.py","--modules",traversal?"geometry_traversal":"geometry_feedback",
         "--sdk-only","--sdk",sdk],{cwd:root});
     const options=["--ignore-gpu-blocklist","--enable-gpu","--use-angle=vulkan","--enable-features=Vulkan",
         "--disable-vulkan-surface","--enable-unsafe-webgpu"];
@@ -159,6 +188,7 @@ try{
             return r.fulfill(file?{contentType,path:file}:{contentType:"text/html",body:"<html/>"});
         });
         await page.goto("http://127.0.0.1/");
-        console.log("WebGPU feedback passed",JSON.stringify(await page.evaluate(exercise)));
+        console.log(traversal?"WebGPU traversal passed":"WebGPU feedback passed",
+            JSON.stringify(await page.evaluate(exercise,traversal)));
     }finally{await browser.close()}
 }finally{rmSync(scratch,{recursive:true,force:true})}

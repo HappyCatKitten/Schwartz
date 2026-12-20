@@ -24,7 +24,7 @@ MODULES = set(FEATURES) - {"default", "desktop", "mesh_replay", "lifecycle"}
 
 # The whole frame must be supported. A selected effect must not disappear
 # silently when the packager includes the second rendering backend.
-WEBGPU_MODULES = set(("webgpu gpu_geometry geometry_feedback visibility_buffer microtriangles renderer culling geometry scene levels models gameplay physics "
+WEBGPU_MODULES = set(("webgpu gpu_geometry geometry_feedback geometry_traversal visibility_buffer microtriangles renderer culling geometry scene levels models gameplay physics "
                       "audio navigation multiplayer checkpoint constraints physics_api jobs "
                       "profiling partition clusters virtual_geometry occlusion spotlights "
                       "shadows bloom terrain skies textures scans animation radiance shadow_pages shadow_feedback indirect reflections hierarchical_reflections "
@@ -493,6 +493,8 @@ def package(args, project, enabled, catalog, assets, wasm, report):
             scripts.append("gpu-geometry.js")
         if "geometry_feedback" in flags:
             scripts.append("geometry-feedback.js")
+        if "geometry_traversal" in flags:
+            scripts.append("geometry-traversal.js")
         if "visibility_buffer" in flags:
             scripts.append("visibility-buffer.js")
         # Imported cutouts require material-dependent sample coverage.
@@ -544,6 +546,8 @@ def package(args, project, enabled, catalog, assets, wasm, report):
             if "surfaces" in flags:
                 names.append("surface_mips")
             code = {name: specialize(WEB / "gpu" / (name + ".wgsl"), flags) for name in names}
+            if "geometry_traversal" in flags:
+                code["geometry-jobs"] += specialize(WEB / "gpu" / "geometry-traversal.wgsl", flags)
             for effect, source in (("cinematic", "cinematic.wgsl"), ("exposure", "grade.wgsl")):
                 if effect in flags:
                     code["present"] += specialize(WEB / "gpu" / source, flags)

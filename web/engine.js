@@ -95,6 +95,9 @@ class Schwartz {
 // @if geometry_feedback
         this.device.imports.geometry_feedback??=()=>0;
 // @end
+// @if geometry_traversal
+        this.device.imports.geometry_traversal??=()=>0;
+// @end
         const {instance}=await WebAssembly.instantiate(await decodePayload(pack?.wasm??document.getElementById("wasm").textContent),{gpu:this.device.imports});
         this.assertActive();
         this.api=instance.exports;
@@ -468,6 +471,13 @@ class Schwartz {
         this.device.geometryJobs?.feedback.setEnabled(enabled);
     }
 // @end
+// @if geometry_traversal
+    setGeometryTraversal(enabled=true){
+        this.assertActive();
+        if(typeof enabled!=="boolean")throw new TypeError("Expected a boolean traversal mode.");
+        this.device.geometryJobs?.traversal.setEnabled(enabled);
+    }
+// @end
     async readGpuGeometry(){
         this.assertActive();
         return this.device.geometryJobs?.read()??null;
@@ -504,13 +514,13 @@ class Schwartz {
     setGeometryBudget(options){
         this.virtual.configure(options);
 // @if geometry_feedback
-        this.device.geometryJobs?.feedback.invalidate();
+        this.device.geometryJobs?.invalidatePlans();
 // @end
     }
     setGeometryMode(enabled,colors=false,flush=false){
         this.virtual.mode(enabled,colors,flush);
 // @if geometry_feedback
-        if(!enabled||flush)this.device.geometryJobs?.feedback.invalidate();
+        if(!enabled||flush)this.device.geometryJobs?.invalidatePlans();
 // @end
     }
 // @end
@@ -809,7 +819,7 @@ class Schwartz {
         b[31]=this.fov;
         this.input.fill(0,6);
 // @if geometry_feedback
-        if(this.reset)this.device.geometryJobs?.feedback.invalidate();
+        if(this.reset)this.device.geometryJobs?.invalidatePlans(true);
 // @end
         const start=performance.now();
         const ptr=this.api.frame(dt);

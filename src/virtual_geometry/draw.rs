@@ -173,15 +173,12 @@ impl Cache {
     }
     // Reserve a complete coarse cover first. Divide the remaining cache and
     // triangle budget across instances according to apparent screen footprint.
-    fn plan(
-        &mut self,
-        mut hidden: impl FnMut(&Instance, &crate::cluster::Node) -> bool,
-        reserve: bool,
-    ) {
+    pub(super) fn quotas(&self, reserve: bool) -> impl Fn(&Placement, &Model) -> (u32, u32, u64) {
+        #[cfg(not(feature = "instancing"))]
+        let _ = reserve;
         let roots = self.models.len() as u32;
         let mut coarse = 0u64;
         let mut weights = 0.;
-        let mut history_words = 0usize;
         // A wheel may occupy only a tiny fraction of the body's projected
         // area. Do not ration a resource by screen area when every instance
         // can use its entire hierarchy. A near-detail page serves every
@@ -213,9 +210,7 @@ impl Cache {
             .saturating_sub(coarse.min(u32::MAX as u64) as u32);
         let room = self.budget.pages.saturating_sub(roots);
         let spare_bytes = u64::from(self.budget.bytes - self.root_bytes);
-        let mut scratch = Cut::default();
-        for (idx, t) in self.work.iter().enumerate() {
-            let model = self.models.get_mut(&t.slot).unwrap();
+        move |t, model| {
             let nodes = &model.catalog.nodes;
             let share = t.weight / weights;
             let pages = if detail_pages <= u64::from(room) {
@@ -229,6 +224,27 @@ impl Cache {
                 } else {
                     (spare as f32 * share).floor() as u32
                 };
+            let bytes = nodes[0].gpu_bytes()
+                + if detail_bytes <= spare_bytes {
+                    model.detail_bytes
+                } else {
+                    (spare_bytes as f64 * f64::from(share)) as u64
+                };
+            (pages, triangles, bytes)
+        }
+    }
+    fn plan(
+        &mut self,
+        mut hidden: impl FnMut(&Instance, &crate::cluster::Node) -> bool,
+        reserve: bool,
+    ) {
+        let quota = self.quotas(reserve);
+        let mut history_words = 0usize;
+        let mut scratch = Cut::default();
+        for (idx, t) in self.work.iter().enumerate() {
+            let model = self.models.get_mut(&t.slot).unwrap();
+            let nodes = &model.catalog.nodes;
+            let (pages, triangles, bytes) = quota(t, model);
             // Admit a small guard band only on a device which can pick the
             // final cut. Never increase page, byte or triangle reservations.
             let mut clip = t.clip;
@@ -277,12 +293,6 @@ impl Cache {
             }
             // The common roots are already charged. Distribute the remaining
             // bytes as well as pages across instances *before* requesting I/O.
-            let bytes = nodes[0].gpu_bytes()
-                + if detail_bytes <= spare_bytes {
-                    model.detail_bytes
-                } else {
-                    (spare_bytes as f64 * f64::from(share)) as u64
-                };
             cut.update_bounded(
                 &model.catalog,
                 v,
@@ -389,6 +399,11 @@ impl Cache {
         let reserve = jobs::enabled(self.work.len(), self.budget.pages);
         #[cfg(not(all(feature = "gpu_geometry", target_arch = "wasm32")))]
         let reserve = false;
+        #[cfg(all(feature = "geometry_traversal", target_arch = "wasm32"))]
+        if reserve && self.traverse(list, instances) {
+            self.service();
+            return;
+        }
         self.plan(hidden, reserve);
         #[cfg(all(feature = "gpu_geometry", target_arch = "wasm32"))]
         if reserve && self.indirect(list, instances) {

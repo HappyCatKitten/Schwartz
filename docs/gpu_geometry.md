@@ -85,6 +85,38 @@ The reveal starts with only the root available. The final images matched byte fo
 
 In a local Smuggler’s Cove run on AMD RDNA 2 with current-frame depth culling at 900 × 506, the hosted page reader transferred 8,275,852 → 7,494,524 bytes in Compact and 11,667,046 → 11,419,857 bytes in Full. These counts include the four compressed roots and exclude the rest of the scene. The camera sampled seconds 5, 9, 13, 17, 21, 1, 25 and 29 with a shared cache and 16 extra still frames after each stable cut. All 16 paired renders had mean absolute RGB differences below 0.001 on a 0–255 scale. The first detailed shot took 12 → 14 frames to settle in Compact and 9 → 16 in Full. Savings depend on the visible materials, viewpoint, tolerance and prior cache contents.
 
+## GPU traversal of the full hierarchy
+
+Build with `geometry_traversal` for an alternative to CPU fine-detail planning. It includes `geometry_feedback`. Both modes start off. Traversal takes priority while enabled, then disabling it restores the prior feedback preference.
+
+```js
+game.setGpuGeometry(true, true) // Include current-frame depth
+game.setGeometryTraversal(true)
+game.draw(0)
+console.log(game.gpuGeometryStats().traversal)
+```
+
+* Rust admits placements, reserves coarse coverage and assigns each placement a share of the page, triangle and byte budgets. It uploads a [catalog](../src/virtual_geometry/jobs/traversal.rs) of bounds, errors, child indices and costs when the mounted set changes. No extra vertex or index data is needed.
+* One [compute invocation](../web/gpu/geometry-traversal.wgsl) per placement walks that catalog, including absent pages. A bounded priority queue favors the largest projected errors and retains expanded nodes above 85% of the target. It can reject branches behind current opaque depth. The depth test is skipped when the pyramid contains coarse virtual surfaces that could hide their own detail.
+* Three [asynchronous slots](../web/geometry-traversal.js) return ancestor-first split proposals. Rust checks the parent chain, scores and current quotas before scheduling reads. It can ask for grandchildren before their parents arrive. Shallower pairs take priority and each parent stays drawable until both children are resident. The final GPU selection pass uses the current camera and the resulting complete cover.
+* A reset discards prior demand. An already resident pair can still contribute to the first temporal sample without causing stale reads. New placements start at their root. With depth culling off, an unchanged camera and placements can reuse a finished traversal across cache fills. With depth culling on, moving occluders may change demand every frame.
+* `traversal.proposed` counts candidate splits, `waiting` counts placements awaiting fresh results, `depth` reports use of opaque depth and `reused` indicates a stationary view. `catalogBytes` counts the 48-byte records, `uploadBytes` counts placement parameters, and `bytes` counts the current readback. The extra GPU workspace stays below 8 MiB, including up to 131,072 catalog nodes, 8,192 placements and 128 KiB per readback. Oversized catalogs, rejected proposals or stalled readbacks revert to the regular planner. WebGL and native builds keep CPU planning.
+
+### Traversal checks
+
+Run `node tests/geometry_feedback.mjs --traversal --hardware` or omit `--hardware` for SwiftShader. With the same Windward outcrop and wall, traversal avoided all 932,917 hidden bytes. On reveal, the GPU requested all 127 splits while only the root was resident. The 8-upload limit still applied. The final 128 pages matched ordinary rendering byte for byte after 36 frames. The test also covers stationary reuse, camera motion, full readback slots and replacing an archive.
+
+These local AMD RDNA 2 runs compare the same camera, budgets and WebGPU renderer. The table counts archive bytes including roots. Windward uses the default 1024 × 576 view, 384 slots, 16 uploads and frustum culling. Cove uses the eight shots and current depth from the transfer check above.
+
+| View | Ordinary | Feedback | Traversal | Frames to first settled view, in order |
+| --- | ---: | ---: | ---: | ---: |
+| Windward at 1.75 px | 1,629,460 | 1,629,460 | 1,629,460 | 14 / 20 / 14 |
+| Windward at 12 px | 1,025,211 | 877,322 | 877,322 | 10 / 14 / 8 |
+| Cove Compact | 8,275,852 | 7,494,524 | 7,494,524 | 9 / 14 / 8 |
+| Cove Full | 11,667,046 | 11,419,857 | 11,505,206 | 9 / 14 / 9 |
+
+Windward’s first settled images matched byte for byte at both tolerances. Each static traversal used one 2,312-byte readback. Turning left, then right and returning can select different pairs. The largest mean absolute RGB difference from ordinary rendering stayed below 0.395 on a 0–255 scale over those turns and below 0.012 across 16 settled Cove shots. During convergence, traversal read back 17,936 bytes in Compact and 28,728 in Full. Feedback alone used 788 and 928 bytes and transferred less geometry in Full. These are transfer and convergence measurements. Profile moving cameras separately before choosing a mode.
+
 ## How a cut reaches the GPU
 
 1. The [Rust planner](../src/virtual_geometry/draw.rs) keeps the existing page, memory, triangle and I/O budgets. It scales horizontal and vertical clip coordinates by 0.94 for page admission and requests candidates down to 75% of the requested error threshold. This small margin gives the device alternatives near a view edge or a detail transition. Occlusion checks and actor admission still run on the CPU.

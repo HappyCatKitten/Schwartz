@@ -7,6 +7,8 @@ use std::mem::size_of;
 
 #[cfg(feature = "geometry_feedback")]
 mod feedback;
+#[cfg(feature = "geometry_traversal")]
+mod traversal;
 
 const MAX_NODES: usize = 8192;
 const GROUP_SIZE: usize = 32;
@@ -63,6 +65,8 @@ pub(super) struct Plan {
     triangles: u32,
     #[cfg(feature = "geometry_feedback")]
     feedback: feedback::Refinements,
+    #[cfg(all(feature = "geometry_traversal", target_arch = "wasm32"))]
+    traversal: traversal::Planner,
 }
 
 fn fits(instances: usize, pages: u32) -> bool {
@@ -238,6 +242,39 @@ impl Plan {
 
 #[cfg(target_arch = "wasm32")]
 impl Cache {
+    #[cfg(feature = "geometry_traversal")]
+    pub(super) fn traverse(&mut self, list: &mut List, instances: &mut Vec<Instance>) -> bool {
+        let mode = traversal::Planner::mode();
+        if mode == 0 {
+            return false;
+        }
+        let mut planner = std::mem::take(&mut self.jobs.traversal);
+        let ready = planner.plan(self, mode);
+        self.jobs.traversal = planner;
+        if ready
+            && self.jobs.build(
+                &self.models,
+                &self.work,
+                &self.draws,
+                instances.len() as u32,
+                self.budget.error_px,
+                self.debug_clusters,
+            )
+            && self.jobs.stage()
+        {
+            self.publish(list, instances);
+            return true;
+        }
+        // No service occurred. Discard partial staging decisions and use
+        // the ordinary planner, including the previous feedback preference.
+        traversal::Planner::rejected();
+        self.stats = Stats::default();
+        self.todo.clear();
+        self.wanted.clear();
+        self.draws.clear();
+        false
+    }
+
     pub(super) fn indirect(&mut self, list: &mut List, instances: &mut Vec<Instance>) -> bool {
         if !self.jobs.build(
             &self.models,
@@ -269,6 +306,10 @@ impl Cache {
                 .feedback
                 .prioritize(&self.models, &mut self.todo, &mut self.stats);
         }
+        self.publish(list, instances);
+        true
+    }
+    fn publish(&mut self, list: &mut List, instances: &mut Vec<Instance>) {
         instances.extend(self.work.iter().map(|t| t.data));
         // Reserve one command marker per indirect call. They only occur in
         // the primary solid pass. No valid ordinary mesh has this handle.
@@ -285,7 +326,6 @@ impl Cache {
         self.stats.worst_error_px = self.stats.worst_error_px.max(self.budget.error_px);
         list.triangles = list.triangles.saturating_add(self.stats.drawn_triangles);
         list.visible += self.stats.instances;
-        true
     }
 }
 

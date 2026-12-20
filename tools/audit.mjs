@@ -104,6 +104,7 @@ assert.equal(exported.has("lighting_stats"), advanced, "Wasm lighting_stats");
 assert.equal(exported.has("vg_mount_detail"), has("instancing") && has("virtual_geometry"), "Wasm vg_mount_detail");
 const imports = WebAssembly.Module.imports(binary);
 assert.equal(imports.some(i=>i.module==="gpu"&&i.name==="geometry_feedback"),has("geometry_feedback"));
+assert.equal(imports.some(i=>i.module==="gpu"&&i.name==="geometry_traversal"),has("geometry_traversal"));
 assert.equal(imports.some(i => i.module === "gpu" && i.name === "upload_rgba8"),
     rgbaUpload, "RGBA8 upload import");
 assert.equal(imports.some(i => i.module === "gpu" && i.name === "max_texture_size"),
@@ -572,6 +573,7 @@ async function checkRenderer() {
     for (const [module, marker] of Object.entries({
         gpu_geometry:"class GpuGeometryJobs", taa:"@fragment fn temporal", upscale:"g.motion[",
         geometry_feedback:"fn requestPages(",
+        geometry_traversal:"fn traversePages(",
         visibility_buffer:"class VisibilityBuffer",
         rect_lights:"fn panelLight(", reflection_maps:"fn captureReflection(",
         probes:"@vertex fn probeVertex(",
@@ -596,6 +598,12 @@ async function checkRenderer() {
     assert.equal(sdk.includes("class ShadowFeedback"), wgsl && has("shadow_feedback"));
     assert.equal(sdk.includes("@fragment fn visibilityMaterial"), wgsl && has("visibility_buffer"));
     assert.equal(sdk.includes("class GeometryFeedback"), wgsl && has("geometry_feedback"));
+    assert.equal(sdk.includes("class GeometryTraversal"), wgsl && has("geometry_traversal"));
+    if(has("geometry_traversal")){
+        assert.throws(()=>engine.setGeometryTraversal("yes"),TypeError);
+        engine.setGeometryTraversal(true);
+        assert.equal(engine.gpuGeometryStats().enabled,false);
+    }
     if(has("geometry_feedback")){
         assert.throws(()=>engine.setGeometryFeedback(1),TypeError);
         engine.setGeometryFeedback(true);
@@ -666,6 +674,7 @@ async function checkRenderer() {
         startProfile: "profiling", stopProfile: "profiling", profileReport: "profiling",
         setGpuGeometry: "gpu_geometry", gpuGeometryStats: "gpu_geometry", readGpuGeometry: "gpu_geometry",
         setGeometryFeedback: "geometry_feedback",
+        setGeometryTraversal: "geometry_traversal",
         setVisibilityBuffer: "visibility_buffer", visibilityBufferStats: "visibility_buffer",
         setMicroTriangles: "microtriangles", microTriangleStats: "microtriangles", readMicroTriangles: "microtriangles",
         jobStats: "jobs",

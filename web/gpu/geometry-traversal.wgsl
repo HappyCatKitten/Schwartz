@@ -1,0 +1,117 @@
+
+// Descriptor-only traversal of the complete mounted hierarchy, including
+// nonresident nodes. Each placement owns a disjoint, bounded priority queue.
+// Its result lists requested split parents in ancestor-first order.
+struct Walk {
+    range: vec4u, // catalog base, queue/output offset, max splits, extra triangles
+    limits: vec4u, // extra bytes, pixel target bits, slot, object
+}
+struct Frontier {
+    count: u32,
+    tested: u32,
+    culled: u32,
+    limited: u32,
+    error: f32,
+}
+@group(0) @binding(109) var<storage, read> catalog: array<Page>;
+@group(0) @binding(110) var<storage, read> walks: array<Walk>;
+@group(0) @binding(111) var<storage, read_write> heap: array<vec2u>;
+@group(0) @binding(112) var<storage, read_write> proposals: array<vec2u>;
+
+// Positive squared or linear error preserves its sort order in unsigned
+// form. Use the same tie break on the local node index for every frame.
+fn higher(a: vec2u, b: vec2u) -> bool {
+    return a.y > b.y || (a.y == b.y && a.x < b.x);
+}
+fn enqueue(start: u32, length: u32, next: vec2u) {
+    var i = length;
+    while i != 0u {
+        let parent = (i - 1u) / 2u;
+        let old = heap[start + parent];
+        if !higher(next, old) { break; }
+        heap[start + i] = old;
+        i = parent;
+    }
+    heap[start + i] = next;
+}
+fn dequeue(start: u32, remaining: u32) -> vec2u {
+    let next = heap[start];
+    let last = heap[start + remaining];
+    var i = 0u;
+    loop {
+        var child = 2u * i + 1u;
+        if child >= remaining { break; }
+        if child + 1u < remaining && higher(heap[start + child + 1u],heap[start + child]) {
+            child++;
+        }
+        let old = heap[start + child];
+        if !higher(old, last) { break; }
+        heap[start + i] = old;
+        i = child;
+    }
+    heap[start + i] = last;
+    return next;
+}
+
+fn consider(w: Walk, view: Placement, model: Transform, id: u32, q: ptr<function, Frontier>) {
+    let page = catalog[w.range.x + id];
+    (*q).tested++;
+    if !intersects(page, model) || (arrayLength(&maxDepth) > 1u && hidden(page, model)) {
+        (*q).culled++;
+        return;
+    }
+    if page.links.x == 0xffffffffu { return; }
+    let nearest = max(abs(view.eyeFocal.xyz - page.centerError.xyz) - page.extentThreshold.xyz,vec3f(0));
+    let error = min(1e30, page.centerError.w * view.eyeFocal.w / max(length(nearest),0.000001));
+    let threshold = bitcast<f32>(w.limits.y);
+    let key = vec3u((w.limits.z << 18u) | id, view.ids.yz);
+    if threshold > 0.0 && error <= threshold &&
+       (error <= threshold * 0.85 || !expanded(0xffffffffu,key)) {
+        (*q).error = max((*q).error,error);
+        return;
+    }
+    enqueue(w.range.y,(*q).count,vec2u(id,bitcast<u32>(error)));
+    (*q).count++;
+}
+
+@compute @workgroup_size(32)
+fn traversePages(@builtin(global_invocation_id) invocation: vec3u) {
+    let index = invocation.x;
+    if index >= arrayLength(&walks) { return; }
+    let view = placements[index];
+    let t = transforms[view.ids.x];
+    let w = walks[index];
+    let start = w.range.y;
+    var triangles = w.range.w;
+    var bytes = w.limits.x;
+    var written = 0u;
+    var q: Frontier;
+    consider(w,view,t,0u,&q);
+    // After k accepted splits at most k+1 candidates remain. Failed
+    // budget checks pop a candidate without appending either child.
+    while q.count > 0u && written < w.range.z {
+        q.count--;
+        let next = dequeue(start,q.count);
+        let node = catalog[w.range.x + next.x].links;
+        let a = catalog[w.range.x + node.x].links;
+        let b = catalog[w.range.x + node.y].links;
+        let extra = max(node.z,a.z + b.z) - node.z;
+        if extra > triangles || a.w + b.w > bytes {
+            q.limited++;
+            q.error = max(q.error,bitcast<f32>(next.y));
+            continue;
+        }
+        triangles -= extra;
+        bytes -= a.w + b.w;
+        proposals[start+2u+written] = next;
+        written++;
+        consider(w,view,t,node.x,&q);
+        consider(w,view,t,node.y,&q);
+    }
+    if q.count > 0u {
+        q.limited += q.count;
+        q.error = max(q.error,bitcast<f32>(heap[start].y));
+    }
+    proposals[start] = vec2u(written,bitcast<u32>(q.error));
+    proposals[start+1u] = vec2u(q.tested,q.culled | (q.limited << 16u));
+}

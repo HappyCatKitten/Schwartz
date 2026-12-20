@@ -17,6 +17,9 @@ class GpuGeometryJobs {
 // @if geometry_feedback
         this.feedback=new GeometryFeedback(this);
 // @end
+// @if geometry_traversal
+        this.traversal=new GeometryTraversal(this);
+// @end
     }
     async prepare(module){
         const pipeline=entryPoint=>this.host.gpu.createComputePipelineAsync({
@@ -29,10 +32,21 @@ class GpuGeometryJobs {
 // @if geometry_feedback
         this.feedback.pipeline=await pipeline("requestPages");
 // @end
+// @if geometry_traversal
+        this.traversal.pipeline=await pipeline("traversePages");
+// @end
     }
+// @if geometry_feedback
+    invalidatePlans(reuse=false){
+        this.feedback.invalidate();
+// @if geometry_traversal
+        this.traversal.invalidate(reuse);
+// @end
+    }
+// @end
     setEnabled(enabled,hierarchicalZ=false){
 // @if geometry_feedback
-        if(enabled!==this.enabled||hierarchicalZ!==this.hierarchicalZ)this.feedback.invalidate();
+        if(enabled!==this.enabled||hierarchicalZ!==this.hierarchicalZ)this.invalidatePlans();
 // @end
         this.hierarchicalZ=enabled&&hierarchicalZ;
         if(!this.hierarchicalZ&&this.pyramid)this.releaseDepth();
@@ -256,6 +270,9 @@ class GpuGeometryJobs {
         compute.end();
         p.earlyCalls=count;
         p.earlyTriangleLimit=cost;
+// @if geometry_traversal
+        p.virtualSeeds=pages;
+// @end
     }
     indirect(pass,i,last=null){
         const offset=i*4,mesh=this.host.meshes[this.groups[offset]];
@@ -287,7 +304,14 @@ class GpuGeometryJobs {
         const feedback=this.feedback.stats();
         workspaceBytes+=feedback.workspaceBytes;
 // @end
+// @if geometry_traversal
+        const traversal=this.traversal.stats();
+        workspaceBytes+=traversal.workspaceBytes;
+// @end
         return {enabled:this.enabled,active:!!p,frame:p?.frame??null,views:p?.views??0,
+// @if geometry_traversal
+            traversal,
+// @end
 // @if geometry_feedback
             feedback,
 // @end
@@ -355,6 +379,9 @@ class GpuGeometryJobs {
         this.diagnostic?.destroy();
 // @if geometry_feedback
         this.feedback.setEnabled(false);
+// @end
+// @if geometry_traversal
+        this.traversal.setEnabled(false);
 // @end
         for(const buffer of Object.values(this.buffers))buffer.destroy();
         this.buffers=Object.create(null);

@@ -88,6 +88,9 @@ class WebGpuDevice {
 // @if geometry_feedback
         this.imports.geometry_feedback=(ptr,count)=>this.geometryJobs.feedback.request(ptr,count);
 // @end
+// @if geometry_traversal
+        this.imports.geometry_traversal=(ptr,count,out,rows,revision)=>this.geometryJobs.traversal.request(ptr,count,out,rows,revision);
+// @end
 // @if visibility_buffer
         this.visibility=new VisibilityBuffer(this);
 // @end
@@ -1018,12 +1021,18 @@ class WebGpuDevice {
 // @if geometry_feedback
         const requests=this.geometryJobs.feedback.encode(this.encoder);
 // @end
+// @if geometry_traversal
+        const proposals=this.geometryJobs.traversal.encode(this.encoder);
+// @end
 // @if profiling
         this.profileTimer?.resolve(this.encoder);
 // @end
         this.gpu.queue.submit([this.encoder.finish()]);
 // @if geometry_feedback
         if(requests)this.geometryJobs.feedback.read(requests);
+// @end
+// @if geometry_traversal
+        if(proposals)this.geometryJobs.traversal.read(proposals);
 // @end
         this.encoder=null;
         this.frames++;
