@@ -1,0 +1,62 @@
+{
+  "matches_four_scan_build": {
+    "9": true,
+    "12": true,
+    "15": true,
+    "24": true
+  },
+  "scans": {
+    "44": {
+      "graph": {
+        "sha256": "f997862fcd5d223cb66750a4f04ed8272422868b870ccef94f3148dc6bd66f20",
+        "archive": 4059367,
+        "pages": 63,
+        "coded": 63,
+        "root_gzip": 84557,
+        "all_gzip": 3329782,
+        "decoded": 9880080,
+        "max_decoded": 276876,
+        "source_triangles": 107999,
+        "root_triangles": 3833
+      },
+      "proxy": {
+        "sha256": "87ddfe03613cc148a3f31d1f721f62260e57c9b42d13cdd1ae458e709ce0d0bb",
+        "archive": 2202111,
+        "pages": 3,
+        "coded": 3,
+        "root_gzip": 184698,
+        "all_gzip": 1637237,
+        "decoded": 5162472,
+        "max_decoded": 2575164,
+        "source_triangles": 107999,
+        "root_triangles": 10867
+      }
+    },
+    "46": {
+      "graph": {
+        "sha256": "6d06c7fecf24d1043c730e5df25f638817b83c021b939f420e85511d49e3a76d",
+        "archive": 9798581,
+        "pages": 63,
+        "coded": 63,
+        "root_gzip": 1008772,
+        "all_gzip": 7345398,
+        "decoded": 25936896,
+        "max_decoded": 3761160,
+        "source_triangles": 106000,
+        "root_triangles": 47422
+      },
+      "proxy": {
+        "sha256": "4b7fb04a8b75c1b69f1526cc2c1cf7df7fba4b89c8a3c5d9e2ad48067f151718",
+        "archive": 2712532,
+        "pages": 3,
+        "coded": 3,
+        "root_gzip": 147064,
+        "all_gzip": 1926375,
+        "decoded": 6821604,
+        "max_decoded": 3509028,
+        "source_triangles": 106000,
+        "root_triangles": 7523
+      }
+    }
+  }
+}

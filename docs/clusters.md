@@ -110,6 +110,14 @@ The [simplifier](../src/cluster/seams.rs) keeps distinct vertex records at a sha
 
 With `--graph --audit`, every replacement must preserve its directed exterior edge multiset including all attributes and its connected attribute chart count. An internal seam may lose segments on both sides. The audit also reports the original chart count, paired seams and unmatched half edges. The [comparison](../benchmarks/Hierarchy/README.md) includes complete surface samples, the cost of retaining dense UV islands and measured page transfer in Smuggler’s Cove. The graph takes extra CPU time and memory to construct. It can trade a rougher first page for a smaller download.
 
+### Whole-object fallbacks for dense seams
+
+When UV charts leave too many corners pinned, `cluster::build_graph_with_proxy(mesh, options, proxy, error)` accepts a separately authored root. Supply the same model space, material mapping and a geometric error estimate in local units. The root box covers both meshes. Its error is at least the maximum child error. The existing `Cut` replaces the entire root when every visible child fits and is available. Children keep their ordinary graph boundaries.
+
+The two root silhouettes and their UV charts can differ. This is safe only when replacing the whole object. Avoid using an independent fallback for one tile of a continuous landscape unless its exposed edges agree with the surrounding tiles. The builder checks mesh structure and counts. Callers must verify alignment, appearance and material compatibility. A change of silhouette or shading at the transition is possible.
+
+This constructor accepts `leaf_triangles` from 32 to 65,536. Large leaves can avoid paying for redundant intermediate levels when simplification stalls, at the cost of larger fetches and GPU uploads. A root must fit one page and have no more triangles than its immediate replacement. Source detail must occupy at least two pages. See the [Cove measurements](../benchmarks/Hierarchy/README.md#dense-seams-in-sand).
+
 ## Lossless page compression
 
 Pass a complete archive through `cluster::repack_pages(&bytes)?` before splitting it into compressed responses. This optional offline pass validates every page. It keeps existing compact pages intact and uses the new encoding only where the raw page shrinks. The [Cove measurements](../benchmarks/Hierarchy/README.md#lossless-page-compression) include transfer sizes after gzip. Actual savings depend on the input and compressor.

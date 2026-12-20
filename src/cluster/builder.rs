@@ -11,7 +11,8 @@ use std::collections::HashMap;
 /// Requested detail per leaf and budget for each internal page.
 #[derive(Clone, Copy, Debug)]
 pub struct BuildOptions {
-    /// 32 to 4,096 triangles. Internal pages may exceed this to preserve seams.
+    /// 32 to 4,096 triangles, or up to 65,536 with [build_graph_with_proxy].
+    /// Internal pages may exceed this to preserve seams.
     pub leaf_triangles: u32,
     /// Weld vertices whose full position, normal, UV, tint and style match.
     pub weld: bool,
@@ -96,7 +97,7 @@ struct Builder<'a> {
     remap: Vec<u32>,
 }
 pub fn build_with(mesh: &Mesh, opts: BuildOptions) -> Result<Vec<u8>, Error> {
-    make(mesh, opts, false, false)
+    make(mesh, opts, false, false, None)
 }
 
 /// Pack position offsets on a globally aligned grid and normals in 22-bit
@@ -104,29 +105,46 @@ pub fn build_with(mesh: &Mesh, opts: BuildOptions) -> Result<Vec<u8>, Error> {
 /// For assets with extremely thin features, fall back to [build_with] if
 /// the lattice fails the triangle orientation check.
 pub fn build_compact(mesh: &Mesh, opts: BuildOptions) -> Result<Vec<u8>, Error> {
-    make(mesh, opts, true, false)
+    make(mesh, opts, true, false, None)
 }
 
 /// Split a weighted face graph and contract internal chart edges in
 /// matched pairs. Leaves keep all vertex attributes at source precision.
 pub fn build_graph(mesh: &Mesh, opts: BuildOptions) -> Result<Vec<u8>, Error> {
-    make(mesh, opts, false, true)
+    make(mesh, opts, false, true, None)
 }
 
 /// The graph cooker with the aligned position and normal codec used by
 /// [build_compact]. Connectivity is established before quantization.
 pub fn build_graph_compact(mesh: &Mesh, opts: BuildOptions) -> Result<Vec<u8>, Error> {
-    make(mesh, opts, true, true)
+    make(mesh, opts, true, true, None)
 }
 
-fn make(mesh: &Mesh, opts: BuildOptions, compact: bool, graph: bool) -> Result<Vec<u8>, Error> {
-    if !(32..=4096).contains(&opts.leaf_triangles) {
-        return Err(Error("leaf_triangles must be between 32 and 4096"));
+/// Use a separately authored whole-object fallback when dense UV islands
+/// prevent a useful coarse page. The caller must supply a compatible mesh
+/// in the same model space and an estimated surface error in those units.
+/// Only the root uses this mesh. It never shares a cut with any descendant.
+/// The finer pages keep the ordinary graph boundary and chart guarantees.
+pub fn build_graph_with_proxy(
+    mesh: &Mesh,
+    opts: BuildOptions,
+    proxy: &Mesh,
+    error: f32,
+) -> Result<Vec<u8>, Error> {
+    validate(proxy, MAX_PAGE_TRIANGLES)?;
+    if !(0.0..=1.0e9).contains(&error) || mesh.indices.len() / 3 <= opts.leaf_triangles as usize {
+        return Err(Error(
+            "expected a finite proxy error and at least two detail pages",
+        ));
     }
+    make(mesh, opts, false, true, Some((proxy, error)))
+}
+
+fn validate(mesh: &Mesh, maximum: usize) -> Result<(), Error> {
     if mesh.indices.is_empty()
         || !mesh.indices.len().is_multiple_of(3)
-        || mesh.indices.len() / 3 > MAX_TRIANGLES
-        || mesh.verts.len() > MAX_TRIANGLES * 3
+        || mesh.indices.len() / 3 > maximum
+        || mesh.verts.len() > maximum * 3
         || mesh.indices.iter().any(|&i| i as usize >= mesh.verts.len())
     {
         return Err(Error("invalid triangle count or vertex index"));
@@ -134,6 +152,23 @@ fn make(mesh: &Mesh, opts: BuildOptions, compact: bool, graph: bool) -> Result<V
     if mesh.verts.iter().any(|x| !codec::valid(x)) {
         return Err(Error("nonfinite or out-of-range vertex attribute"));
     }
+    Ok(())
+}
+
+fn make(
+    mesh: &Mesh,
+    opts: BuildOptions,
+    compact: bool,
+    graph: bool,
+    proxy: Option<(&Mesh, f32)>,
+) -> Result<Vec<u8>, Error> {
+    if proxy.is_none() && !(32..=4096).contains(&opts.leaf_triangles) {
+        return Err(Error("leaf_triangles must be between 32 and 4096"));
+    }
+    if !(32..=MAX_PAGE_TRIANGLES).contains(&(opts.leaf_triangles as usize)) {
+        return Err(Error("leaf_triangles outside the supported page size"));
+    }
+    validate(mesh, MAX_TRIANGLES)?;
     let count = mesh.indices.len() / 3;
     let limit = opts.leaf_triangles as usize;
     if count.div_ceil(limit).next_power_of_two() * 2 - 1 > MAX_NODES {
@@ -181,7 +216,7 @@ fn make(mesh: &Mesh, opts: BuildOptions, compact: bool, graph: bool) -> Result<V
         payload_bytes: 0,
     };
     state.reserve(NONE, 0);
-    state.visit(ROOT, &mut faces)?;
+    state.visit(ROOT, &mut faces, proxy)?;
     codec::finish(state.nodes, state.pages)
 }
 
@@ -235,7 +270,12 @@ impl Builder<'_> {
         id
     }
 
-    fn visit(&mut self, id: u32, faces: &mut [Face]) -> Result<Vec<[u32; 3]>, Error> {
+    fn visit(
+        &mut self,
+        id: u32,
+        faces: &mut [Face],
+        proxy: Option<(&Mesh, f32)>,
+    ) -> Result<Vec<[u32; 3]>, Error> {
         let mut node = self.nodes[id as usize];
         if node.depth > MAX_DEPTH || self.nodes.len() > MAX_NODES {
             return Err(Error("SCMESH hierarchy limit exceeded"));
@@ -255,8 +295,8 @@ impl Builder<'_> {
                 self.reserve(id, node.depth + 1),
                 self.reserve(id, node.depth + 1),
             ];
-            let mut list = self.visit(node.children[0], left)?;
-            list.extend(self.visit(node.children[1], right)?);
+            let mut list = self.visit(node.children[0], left, None)?;
+            list.extend(self.visit(node.children[1], right, None)?);
             for child in node.children {
                 let c = self.nodes[child as usize];
                 lo = lo.min(c.center - c.extent);
@@ -265,6 +305,24 @@ impl Builder<'_> {
             }
             list
         };
+        if let Some((proxy, error)) = proxy {
+            if proxy.indices.len() / 3 > triangles.len() {
+                return Err(Error("fallback is heavier than its replacement"));
+            }
+            let mut root = Mesh {
+                verts: proxy.verts.clone(),
+                indices: proxy.indices.clone(),
+            };
+            compact(&mut root);
+            node.error = node.error.max(error);
+            for v in &root.verts {
+                lo = lo.min(v.p);
+                hi = hi.max(v.p);
+            }
+            bounds(&mut node, lo, hi);
+            self.store(id, node, &mut root)?;
+            return Ok(Vec::new());
+        }
         let mut local = Mesh::empty(triangles.len(), triangles.len() * 3);
         let mut source = Vec::with_capacity(triangles.len());
         for tri in &triangles {
@@ -284,16 +342,11 @@ impl Builder<'_> {
         for &global in &source {
             self.remap[global as usize] = NONE;
         }
-        node.center = (hi + lo) * 0.5;
-        let ext = (hi - node.center).max(node.center - lo);
-        // Round outward by one ULP. Restoring center +/- extent must contain
-        // the original interval even when subtracting very different scales.
-        node.extent = V3::from(&ext.array().map(|x| if x == 0. { 0. } else { x.next_up() }));
-        node.radius = node.extent.len();
+        bounds(&mut node, lo, hi);
         let triangles = if node.is_leaf() {
             triangles
         } else {
-            let target = self.leaf_limit.min(triangles.len().div_ceil(2));
+            let target = self.leaf_limit.min(4096).min(triangles.len().div_ceil(2));
             node.error = if let Some(graph) = &mut self.graph {
                 node.error.max(graph.reduce(&mut local, &source, target))
             } else {
@@ -309,25 +362,39 @@ impl Builder<'_> {
             compact(&mut local);
             global
         };
-        if triangles.is_empty() || triangles.len() > MAX_PAGE_TRIANGLES {
+        self.store(id, node, &mut local)?;
+        Ok(triangles)
+    }
+    fn store(&mut self, id: u32, mut node: Node, local: &mut Mesh) -> Result<(), Error> {
+        let count = local.indices.len() / 3;
+        if count == 0 || count > MAX_PAGE_TRIANGLES {
             return Err(Error(
                 "patch has too many fixed seams, split disconnected mesh islands",
             ));
         }
-        node.triangles = triangles.len() as u32;
+        node.triangles = count as u32;
         node.vertices = local.verts.len() as u32;
         if self.grid.is_some() {
-            super::strips::reorder(&mut local);
+            super::strips::reorder(local);
         }
-        let page = codec::encode(&local, self.grid);
+        let page = codec::encode(local, self.grid);
         self.payload_bytes += page.len();
         if self.payload_bytes > MAX_FILE_BYTES {
             return Err(Error("SCMESH exceeds 1 GiB"));
         }
         self.nodes[id as usize] = node;
         self.pages[id as usize] = page;
-        Ok(triangles)
+        Ok(())
     }
+}
+
+fn bounds(node: &mut Node, lo: V3, hi: V3) {
+    node.center = (hi + lo) * 0.5;
+    let ext = (hi - node.center).max(node.center - lo);
+    // Round outward by one ULP. Restoring center +/- extent must contain
+    // the original interval even when subtracting very different scales.
+    node.extent = V3::from(&ext.array().map(|x| if x == 0. { 0. } else { x.next_up() }));
+    node.radius = node.extent.len();
 }
 
 fn compact(mesh: &mut Mesh) {

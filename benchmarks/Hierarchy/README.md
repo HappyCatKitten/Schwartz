@@ -33,7 +33,45 @@ The grid and Windward use the compact codec with 768 triangles per leaf. Windwar
 
 ### Dense seams in sand
 
-Sand 04 has 106,000 triangles in 12,427 attribute charts. Of its edges, 43,538 are geometrically continuous yet have independent attributes on each side. Only 538 half edges lack an unambiguous opposite. The default simplifier pins every attribute seam, so its root would exceed the 65,536-triangle page limit. With 8,784 paired seam contractions and the ordinary interior reductions, the graph produces a valid 47,422-triangle root. Even that root costs more bytes than the other four streamed roots together. Both sand assets retain their conventional detail tiers in the tour.
+Sand 04 has 106,000 triangles in 12,427 attribute charts. Of its edges, 43,538 are geometrically continuous yet have independent attributes on each side. Only 538 half edges lack an unambiguous opposite. The default simplifier pins every attribute seam, so its root would exceed the 65,536-triangle page limit. With 8,784 paired seam contractions and the ordinary interior reductions, the graph produces a valid 47,422-triangle root. Even that root costs more bytes than the other four streamed roots together.
+
+The optional [six-scan cook](../../examples/showcase/REBUILD.md#streamed-cliffs-in-smugglers-cove) uses each sand object's existing medium mesh as a [complete fallback](../../docs/clusters.md#whole-object-fallbacks-for-dense-seams). The root is a separate copy of that geometry in the page archive. It works independently of the conventional mesh tier. A graph partition produces two exact detail pages. All visible children replace the root together. The cooker compares oriented triangles and all twelve vertex fields against each supplied level, including UV borders, material and mirrored tangent sign. It also checks material sets and rejects a sampled surface distance above 8% of the near bounding box half-diagonal to catch misaligned inputs.
+
+Both [cooks](sand.json) use the lossless page codec with independent gzip level 7 streams. Root sizes include the directory. All four previous archive digests matched [the codec run](page_codec/results.json).
+
+| Scan | Cook | Root triangles | Root bytes | All bytes |
+|---|---|---:|---:|---:|
+| Sand 01 | 63-page graph | 3,833 | 84,557 | 3,329,782 |
+| Sand 01 | Medium + 2 leaves | 10,867 | 184,698 | 1,637,237 |
+| Sand 04 | 63-page graph | 47,422 | 1,008,772 | 7,345,398 |
+| Sand 04 | Medium + 2 leaves | 7,523 | 147,064 | 1,926,375 |
+
+Nearest-surface distances sample every triangle corner and centroid in both directions. In local metres the mean, 95th percentile and sampled peak were 0.00292, 0.00793 and 0.02733 for Sand 01 and 0.01020, 0.02780 and 0.10870 for Sand 04. Peaks drive the split error. These are sample estimates. Detail can pop as silhouettes and shading change. The larger pages also increase the cost of a single upload. One Sand 04 leaf requires 1,016,600 compressed bytes and 3,509,028 bytes in GPU buffers. A single indivisible page may exceed the soft per-frame read budget.
+
+The [close-up check](../../tests/showcase/cove_sand.mjs) used AMD RDNA 2, Full, 864 × 486, a fixed clock, 16 samples and the CPU request planner. Each value is whole-frame absolute RGB error averaged against the same conventional Full pose on an 8-bit scale. Pressure limits the page cache to just the six roots. Shadows and all other visible models contribute to the result.
+
+| View | WebGPU pressure | WebGPU settled | WebGL 2 settled |
+|---|---:|---:|---:|
+| Lagoon | 7.0652 | 0.0148 | 0.0026 |
+| Sand 01 by rowboat | 6.3430 | 0.0000 | 0.0000 |
+| Sand 04 by surf | 1.7570 | 0.0000 | 0.0000 |
+| Bay | 1.9672 | 0.0065 | 0.0076 |
+| Tour at 21 s | 6.3193 | 0.0000 | 0.0000 |
+
+Using the original Sand 01 graph alongside the Sand 04 fallback raised rowboat error under pressure to 16.14. The medium replacement cost 100,141 more startup bytes but cut total transfer over these five WebGPU poses from 9,240,023 to 7,547,478 bytes. The rowboat cut grew from 298,192 to 330,845 selected triangles.
+
+The [eight-shot WebGL 2 test](../../tests/showcase/cove_geometry.mjs) at 864 × 405 measured 579,948 bytes for all six roots. Full downloaded 134,686,600 bytes at startup and 144,302,662 through the tour, versus 146,159,654 for conventional Full. Compact added detail beyond conventional medium meshes, downloading 61,446,193 and 68,381,045 bytes versus 60,866,245. Neither tour repeated a page request.
+
+To reproduce, build the SDK with `--sand --webgpu` and host with `--geometry`. The [archive check](sand.py) recooks both policies in temporary storage and checks for stale dependencies. Run these from the repository root.
+
+```sh
+python benchmarks/Hierarchy/sand.py "$cove" --out dist/sand-archives.json
+scene=dist/site/scenes/smugglers-cove
+node tests/showcase/cove_sand.mjs --site "$scene" --hardware --save dist/sand-webgpu
+node tests/showcase/cove_sand.mjs --site "$scene" --hardware --backend webgl2
+node tests/showcase/cove_geometry.mjs --site "$scene" --hardware --width 864
+node tests/showcase/cove_demand.mjs --site "$scene" --hardware --profile both --tour --width 864
+```
 
 ## Camera motion
 

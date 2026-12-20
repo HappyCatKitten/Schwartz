@@ -312,6 +312,27 @@ impl Errors {
     }
 }
 
+// Also used by the near-tier cooker to verify a supplied whole-object proxy.
+#[allow(dead_code)]
+pub(super) fn surface_delta(source: &Mesh, proxy: &Mesh) -> [f32; 3] {
+    let index = |mesh: &Mesh| {
+        let mut faces = Vec::with_capacity(mesh.indices.len() / 3);
+        append(mesh, &mut faces);
+        Index::new(faces)
+    };
+    let a = index(source);
+    let b = index(proxy);
+    let mut errors = Errors::default();
+    errors.record(&a, &b, V3::default(), true);
+    errors.record(&b, &a, V3::default(), true);
+    let n = errors.distances.len();
+    let p95 = *errors
+        .distances
+        .select_nth_unstable_by(n * 95 / 100, f32::total_cmp)
+        .1;
+    [(errors.sum / n as f64) as f32, p95, errors.peak]
+}
+
 pub(super) fn check(
     source: &Mesh,
     catalog: &Catalog,

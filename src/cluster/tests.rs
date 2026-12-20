@@ -160,15 +160,20 @@ fn every_level_preserves_shared_borders_in_both_codecs() {
 // Nine adjoining UV strips. Every strip has a distinct material, mirrored
 // tangent sign on alternate strips, and different normals along every seam.
 fn strips() -> Mesh {
+    strip_rows(48)
+}
+
+fn strip_rows(rows: u32) -> Mesh {
     let mut m = Mesh::default();
     for strip in 0..9 {
         let sign = if strip % 2 == 0 { 1. } else { -1. };
-        for z in 0..=48 {
+        for z in 0..=rows {
+            let t = z as f32 / rows as f32;
             for x in 0..=4 {
                 let i = m.vertex(
-                    v((4 * strip + x) as f32, 0., z as f32),
+                    v((4 * strip + x) as f32, 0., z as f32 * (48. / rows as f32)),
                     v(0.1 * sign, 1., 0.).norm(),
-                    [sign * x as f32 / 4., z as f32 / 48.],
+                    [sign * x as f32 / 4., t],
                     BASE,
                 );
                 m.verts[i as usize].style = 32. + strip as f32;
@@ -180,6 +185,88 @@ fn strips() -> Mesh {
         }
     }
     m
+}
+
+#[test]
+fn authored_root_preserves_both_meshes_and_never_appears_beside_detail() {
+    // Independent UV borders, alternating mirrored tangents and materials,
+    // a different silhouette, and a source larger than the normal leaf cap.
+    let source = strip_rows(96);
+    let mut proxy = strip_rows(4);
+    proxy.verts[0].p.y = 0.125;
+    let opts = BuildOptions {
+        leaf_triangles: 6550,
+        ..cfg()
+    };
+    let packed = build_graph_with_proxy(&source, opts, &proxy, 0.125).unwrap();
+    assert_eq!(
+        packed,
+        build_graph_with_proxy(&source, opts, &proxy, 0.125).unwrap()
+    );
+    let faces = |pages: &[&Mesh]| {
+        let mut result = Vec::new();
+        for m in pages {
+            for f in m.indices.as_chunks::<3>().0 {
+                let [a, b, c] = f.map(|i| codec::components(&m.verts[i as usize]));
+                result.push([a, b, c].min([b, c, a]).min([c, a, b]));
+            }
+        }
+        result.sort_unstable();
+        result
+    };
+    for data in [&packed, &repack_pages(&packed).unwrap()] {
+        let c = Catalog::parse(data).unwrap();
+        assert_eq!(c.nodes.len(), 3);
+        assert_eq!(c.nodes[0].error, 0.125);
+        assert!(c.nodes[0].extent.y >= 0.0625);
+        let [root, left, right] = [0, 1, 2].map(|i| c.mesh(i, data).unwrap());
+        assert_eq!(faces(&[&root]), faces(&[&proxy]));
+        assert_eq!(faces(&[&left, &right]), faces(&[&source]));
+        let view = View {
+            threshold: 0.,
+            pages: 3,
+            triangles: c.source_triangles,
+            ..View::default()
+        };
+        let mut cut = Cut::default();
+        for cap in [
+            View { pages: 2, ..view },
+            View {
+                triangles: c.source_triangles - 1,
+                ..view
+            },
+        ] {
+            cut.update(&c, cap, |i| i == ROOT);
+            assert_eq!(cut.draw, [ROOT]);
+            assert!(cut.requests.is_empty());
+        }
+        let bytes = c.nodes.iter().map(Node::gpu_bytes).sum::<u64>();
+        cut.update_bounded(&c, view, |_| true, |_| false, bytes - 1);
+        assert_eq!(cut.draw, [ROOT]);
+        cut.update(&c, view, |i| i != 1);
+        assert_eq!(cut.draw, [ROOT]);
+        assert_eq!(cut.requests, [1]);
+        cut.update_bounded(&c, view, |_| true, |_| false, bytes);
+        cut.draw.sort_unstable();
+        assert_eq!(cut.draw, [1, 2]);
+    }
+}
+
+#[test]
+fn reject_unusable_authored_roots() {
+    let m = grid(9);
+    let mut proxy = grid(2);
+    for error in [f32::NAN, -1., f32::INFINITY] {
+        assert!(build_graph_with_proxy(&m, cfg(), &proxy, error).is_err());
+    }
+    // No split, root heavier than its replacement, invalid attributes or indices.
+    assert!(build_graph_with_proxy(&proxy, cfg(), &proxy, 0.).is_err());
+    assert!(build_graph_with_proxy(&m, cfg(), &grid(11), 0.).is_err());
+    proxy.verts[0].uv[0] = f32::NAN;
+    assert!(build_graph_with_proxy(&m, cfg(), &proxy, 1.).is_err());
+    proxy.verts[0].uv[0] = 0.;
+    proxy.indices[0] = u32::MAX;
+    assert!(build_graph_with_proxy(&m, cfg(), &proxy, 1.).is_err());
 }
 
 #[test]

@@ -31,21 +31,37 @@ def local(root, name):
     return path
 
 
-def cook(work, graph=False, page_codec=False):
+def cook(work, graph=False, page_codec=False, sand=False):
     lab, cooked = work / "lab", work / "cooked"
     near = read(lab / "near.json")
-    # Match the custom model ordering from smugglers-cove/cook.py. The sand
-    # scans have many tiny UV charts, so they retain their authored LODs.
+    # Match the custom model ordering from smugglers-cove/cook.py.
     art = [key for key in read(lab / "scene.json")["meshes"] if key.startswith("/Game/")]
     slots = {i for i, key in enumerate(art) if key in near and
              key.split("/")[-1].startswith(("SM_coastal_cliff_", "SM_coast_rocks_"))}
     if not slots:
         raise ValueError("No matching high-resolution cliff or rock scan. Run the Cove near stage first.")
+    detail = read(cooked / "meta.json")["detail"]
+    proxies = {}
+    if sand:
+        graph = page_codec = True
+        sand_slots = {key.split("/")[-1]: i for i, key in enumerate(art) if key in near}
+        try:
+            sand01 = sand_slots["SM_sand_rocks_small_01"]
+            sand04 = sand_slots["SM_sand_rocks_small_04"]
+        except KeyError as e:
+            raise ValueError("The sand option requires both Sand 01 and Sand 04 near scans") from e
+        for slot in (sand01, sand04):
+            medium = max((row for row in detail if row["tier"] == 1 and row["first"] <= slot),
+                         key=lambda row: row["first"], default=None)
+            if medium is None:
+                raise ValueError(f"Missing medium detail for the sand fallback at slot {slot}")
+            slots.add(slot)
+            proxies[slot] = dict(slot=slot, row=medium, digest=digest(local(cooked, medium["file"])))
     folder = local(cooked, "geometry")
     folder.mkdir(exist_ok=True)
     records, used = {}, set()
     with tempfile.TemporaryDirectory(dir=folder) as tmp:
-        for row in read(cooked / "meta.json")["detail"]:
+        for row in detail:
             if row["tier"] != 2:
                 continue
             name, first = row["file"], row["first"]
@@ -57,9 +73,14 @@ def cook(work, graph=False, page_codec=False):
             selected = slots.intersection(range(first, first + count))
             if not selected:
                 continue
+            fallback = []
+            for slot in sorted(selected.intersection(proxies)):
+                medium = proxies[slot]["row"]
+                fallback.extend(["--proxy", str(slot), local(cooked, medium["file"]),
+                                 str(slot - medium["first"])])
             subprocess.run(["cargo", "run", "--quiet", "--release", "--features", "levels,clusters",
                             "--example", "instance_geometry", "--", *(["--graph"] if graph else []),
-                            *(["--page-codec"] if page_codec else []), source, tmp, str(first),
+                            *(["--page-codec"] if page_codec else []), *fallback, source, tmp, str(first),
                             *map(str, sorted(selected))], cwd=ROOT, check=True)
             parts = []
             for slot in range(first, first + count):
@@ -77,6 +98,8 @@ def cook(work, graph=False, page_codec=False):
         manifest = dict(slots=sorted(slots), records=records, files=files, graph=graph)
         if page_codec:
             manifest["pageCodec"] = "planes"
+        if proxies:
+            manifest["proxies"] = list(proxies.values())
         index = Path(tmp) / "index.json"
         index.write_text(json.dumps(manifest, separators=(",", ":")), encoding="utf-8")
         index.replace(folder / "index.json")
@@ -85,6 +108,10 @@ def cook(work, graph=False, page_codec=False):
 def split(cooked, meta):
     """Substitute only the matching tier bundles. Keep original IDs and order."""
     plan = read(local(cooked, "geometry/index.json"))
+    for proxy in plan.get("proxies", []):
+        row = proxy["row"]
+        if row not in meta["detail"] or digest(local(cooked, row["file"])) != proxy["digest"]:
+            raise ValueError("The medium fallback changed. Repeat the geometry stage.")
     for name, expected in plan["files"].items():
         if digest(local(cooked, "geometry/" + name)) != expected:
             raise ValueError("Stale geometry bundle. Repeat the geometry stage.")
@@ -129,5 +156,6 @@ if __name__ == "__main__":
     cli.add_argument("work", type=Path)
     cli.add_argument("--graph", action="store_true", help="Partition by face adjacency and simplify paired seams")
     cli.add_argument("--page-codec", action="store_true", help="Repack pages for smaller lossless transfers")
+    cli.add_argument("--sand", action="store_true", help="Stream Sand 01 and 04, implies --graph --page-codec")
     args = cli.parse_args()
-    cook(args.work.resolve(), args.graph, args.page_codec)
+    cook(args.work.resolve(), args.graph, args.page_codec, args.sand)

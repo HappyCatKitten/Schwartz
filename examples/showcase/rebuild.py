@@ -299,7 +299,7 @@ def rebuild(args):
             run(python, HERE / "bake/cards.py", cooked)
         if args.geometry:
             run(python, HERE / "geometry.py", work, *(["--graph"] if args.graph else []),
-                *(["--page-codec"] if args.page_codec else []))
+                *(["--page-codec"] if args.page_codec else []), *(["--sand"] if args.sand else []))
             modules += ",virtual_geometry"
         if args.webgpu:
             modules += ",visibility_buffer" if args.geometry else ",webgpu"
@@ -333,6 +333,7 @@ def main():
     cli.add_argument("--geometry", action="store_true", help="Cook and package streamed near geometry for Cove")
     cli.add_argument("--graph", action="store_true", help="Use the graph cooker for Cove, implies --geometry")
     cli.add_argument("--page-codec", action="store_true", help="Repack lossless pages for Cove, implies --geometry")
+    cli.add_argument("--sand", action="store_true", help="Stream both Cove sand scans, implies --graph --page-codec")
     cli.add_argument("--webgpu", action="store_true", help="Include WebGPU, WebGL 2 and optional GPU page drawing")
     cli.add_argument("--output", type=Path, help="Destination HTML file")
     cli.add_argument("--check", action="store_true", help="Check inputs and print commands without building")
@@ -362,9 +363,11 @@ def main():
         cli.error("Expected one or more stages from " + ",".join(STAGES))
     if "near" in args.stages and args.scene != "cove":
         cli.error("The near stage is specific to cove")
+    if args.sand:
+        args.graph = args.page_codec = True
     if args.graph or args.page_codec:
         if "sdk" not in args.stages:
-            mode = "--page-codec" if args.page_codec else "--graph"
+            mode = "--sand" if args.sand else "--page-codec" if args.page_codec else "--graph"
             cli.error(f"{mode} cooks near geometry in the SDK stage. Use --geometry to package existing archives.")
         args.geometry = True
     if args.webgpu and "sdk" not in args.stages:

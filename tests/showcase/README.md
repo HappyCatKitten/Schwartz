@@ -105,3 +105,14 @@ The test serves only the generated index and chunk URLs through a private loopba
 The camera at 9 s provides a matched comparison for conventional meshes, adaptive pages, maximum detail, page colours and coarse roots. Images use a fixed clock and 16 warmup frames. Mean absolute RGB error uses the whole 8-bit image. `over12Pct` measures pixels with any channel more than 12 levels apart. The timing check counts actual near and far sun-shadow framebuffer binds over 24 stationary frames and synchronizes drawing with a one-pixel readback after each group of eight frames. `syncMs` is the median of those three per-frame averages.
 
 The default mode requests SwiftShader at 480 pixels wide. Use `--hardware` for ANGLE Vulkan at 960 pixels, `--width` to override, `--profile full` or `--profile compact` to isolate one tier and `--out` to change the results directory from `dist/cove-geometry`. See [the recorded comparison](../../benchmarks/Geometry/README.md#smugglers-cove).
+
+### Cove sand
+
+For a Cove SDK cooked with `--sand --webgpu` and hosted with `--geometry`, check four beach close-ups and tour shot six at matched clocks and cameras.
+
+```sh
+node tests/showcase/cove_sand.mjs --hardware --site dist/site/scenes/smugglers-cove \
+    --out dist/sand.json --save dist/sand
+```
+
+Full compares the six resident roots under pressure and the settled cut against the conventional high-detail meshes. Use `--profile compact` to compare against medium detail or `--backend webgl2` for the CPU draw path. The default is WebGPU. The check meters actual page responses, verifies both refinements for each sand asset, and checks for mixed root and detail draws per WebGPU instance. Omit `--save` to skip PNGs. See [measurements and limitations](../../benchmarks/Hierarchy/README.md#dense-seams-in-sand).
