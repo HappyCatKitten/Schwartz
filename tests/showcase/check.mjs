@@ -11,6 +11,7 @@ import {compareShot,hiddenLight} from "./capture.mjs";
 import {inspectSurfaces,checkSurfaces} from "./surfaces.mjs";
 import {panelDiagnostic} from "./panel.mjs";
 import {checkCaptures} from "./captures.mjs";
+import {checkSurfaceCache} from "./cards.mjs";
 
 const {values:arg}=parseArgs({options:{
     site:{type:"string",default:"dist"}, out:{type:"string",default:"dist/verification"},
@@ -21,12 +22,13 @@ const {values:arg}=parseArgs({options:{
     batches:{type:"string",default:"3"}, checkpoint:{type:"string",default:"8"},
     png:{type:"boolean"}, software:{type:"boolean"}, isolated:{type:"boolean"},
     "no-isolation":{type:"boolean"}, "strict-views":{type:"boolean"}, materials:{type:"boolean"},
-    panels:{type:"boolean"}, captures:{type:"boolean"}
+    panels:{type:"boolean"}, captures:{type:"boolean"}, cards:{type:"boolean"}
 }});
 const profiles=arg.profile==="both"?["compact","full"]:[arg.profile];
 const scene=arg.scene, baseline=arg.mode==="baseline", gi=arg.mode==="gi";
 const shots=(arg.shots || (scene==="lower-sector"?"street,bridge,tour":"tour")).split(",");
 const dir=resolve(arg.out), local=!/^https?:/.test(arg.site), failures=[];
+check(!arg.cards || scene==="lower-sector","Surface cards use the Lower Sector light rigs.");
 const where=dirname(fileURLToPath(import.meta.url));
 const root=resolve(process.env.SCHWARTZ_ROOT || join(where,"../.."));
 const playwright=process.env.SCHWARTZ_PLAYWRIGHT;
@@ -115,6 +117,16 @@ async function shot(p,quality,name){
     if (method&&arg["strict-views"])expect(diff.meanAbs>res.noise.meanAbs+.005&&diff.changed3>res.noise.changed3,
         id+": no resolved change above temporal noise");
 }
+async function cards(p,quality,name) {
+    const height=2*Math.round(width*(name==="tour"?15/32:9/16)/2);
+    const data=await p.evaluate(checkSurfaceCache,{
+        width,height,time,name,cycles:Math.max(2,steps.batches),checkpoint:steps.checkpoint,png:arg.png
+    });
+    const id=quality+"-"+name+"-cards";
+    save(id,data);
+    console.log(id,format(data.ms.before),"→",format(data.ms.after),"ms/frame",
+        "Δ",format(data.delta.meanAbs),"noise",format(data.afterNoise.meanAbs),"changed",format(data.delta.changed3*100)+"%");
+}
 async function isolated(p,quality){
     const id=quality+"-hidden";
     const res=await p.evaluate(hiddenLight,{baseline,png:arg.png});
@@ -156,7 +168,10 @@ try {
         if(hidden||days.length||arg.materials||arg.panels||arg.captures){
             const p=await open(q,"day",site);
             try {
-                for(const name of ["street","bridge"])if(days.includes(name))await shot(p,q,name);
+                for(const name of ["street","bridge"])if(days.includes(name)){
+                    if(arg.cards)await cards(p,q,name);
+                    await shot(p,q,name);
+                }
                 if(hidden)await isolated(p,q);
                 if(arg.materials){
                     const m=await p.evaluate(inspectSurfaces);
@@ -179,7 +194,10 @@ try {
         }
         if(!arg.isolated && shots.includes("tour")){
             const p=await open(q,"night",site);
-            try{await shot(p,q,"tour")}finally{await p.close()}
+            try{
+                if(arg.cards)await cards(p,q,"tour");
+                await shot(p,q,"tour");
+            }finally{await p.close()}
         }
     }
     check(Object.keys(report.measurements).length,"No tests selected.");

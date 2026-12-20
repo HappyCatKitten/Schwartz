@@ -1,0 +1,1920 @@
+{
+  "scene": "lower-sector",
+  "mode": "baseline",
+  "method": null,
+  "profiles": [
+    "compact",
+    "full"
+  ],
+  "steps": {
+    "warm": 16,
+    "batches": 6,
+    "checkpoint": 16
+  },
+  "errors": [],
+  "failures": [],
+  "measurements": {
+    "compact-street-cards": {
+      "before": [
+        6.024999976158142,
+        5.793750017881393,
+        5.962499976158142,
+        6.4937500059604645,
+        5.5625,
+        5.625
+      ],
+      "after": [
+        7.4749999940395355,
+        7.3812499940395355,
+        8.206249982118607,
+        7.5062499940395355,
+        7.074999988079071,
+        7.0562500059604645
+      ],
+      "ms": {
+        "before": 5.878124997019768,
+        "after": 7.4281249940395355
+      },
+      "width": 960,
+      "height": 540,
+      "cache": {
+        "cells": [
+          160,
+          80,
+          160
+        ],
+        "cards": 197171,
+        "pitch": 0.375,
+        "staticBytes": 18468864,
+        "updates": 1,
+        "relit": false,
+        "probeWidth": 96,
+        "probeHeight": 54,
+        "history": false,
+        "reflections": true
+      },
+      "delta": {
+        "meanAbs": 1.4891242283950616,
+        "rms": 2.914064977202469,
+        "changed3": 0.20348186728395062
+      },
+      "beforeNoise": {
+        "meanAbs": 0.12418659979423868,
+        "rms": 0.7358739135658137,
+        "changed3": 0.006606867283950617
+      },
+      "afterNoise": {
+        "meanAbs": 0.16107574588477366,
+        "rms": 0.6814171605615894,
+        "changed3": 0.005856481481481482
+      }
+    },
+    "compact-street": {
+      "name": "street",
+      "width": 960,
+      "height": 540,
+      "time": 0,
+      "pose": [
+        -17.48269899789823,
+        0.7001847675241559,
+        -21.144617456032005,
+        2.6005406727027016,
+        0.26529004432567355,
+        56.57575641747414
+      ],
+      "quality": 2,
+      "device": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+      "activeActors": 1363,
+      "modules": [
+        "bloom",
+        "cinematic",
+        "culling",
+        "exposure",
+        "geometry",
+        "indirect",
+        "levels",
+        "particles",
+        "radiance",
+        "rect_lights",
+        "reflection_maps",
+        "reflections",
+        "renderer",
+        "scene",
+        "shadows",
+        "skies",
+        "spotlights",
+        "surface_cache",
+        "surfaces",
+        "taa",
+        "transmission",
+        "upscale",
+        "volumetrics",
+        "water",
+        "weather"
+      ],
+      "captures": {
+        "original": {
+          "stats": {
+            "mean": [
+              86.95983796296296,
+              101.86269290123457,
+              129.14651427469136
+            ],
+            "clipped": 0.0018229166666666667,
+            "luma": [
+              20,
+              79,
+              218
+            ]
+          },
+          "telemetry": [
+            124,
+            234443,
+            1028,
+            1348,
+            234443,
+            18
+          ],
+          "metrics": {
+            "width": 960,
+            "height": 540,
+            "outputWidth": 960,
+            "outputHeight": 540,
+            "scale": 100,
+            "shadowPages": {
+              "requested": 0,
+              "resident": 0,
+              "hits": 0,
+              "drawn": 0,
+              "evicted": 0,
+              "refreshed": 0
+            },
+            "panels": {
+              "lights": 9,
+              "resident": 9,
+              "refreshed": 0,
+              "tileSize": 384
+            },
+            "reflectionMaps": {
+              "count": 7,
+              "edge": 192,
+              "gain": 1,
+              "width": 1176,
+              "height": 2744,
+              "allocatedBytes": 12907776
+            },
+            "surfaceCache": {
+              "cells": [
+                160,
+                80,
+                160
+              ],
+              "cards": 197171,
+              "pitch": 0.375,
+              "staticBytes": 18468864,
+              "updates": 3,
+              "relit": false,
+              "probeWidth": 96,
+              "probeHeight": 54,
+              "history": true,
+              "reflections": true
+            },
+            "radiance": {
+              "active": 5166,
+              "occupied": 13407,
+              "updates": 8,
+              "bytes": 387072,
+              "rays": 0,
+              "pending": 0,
+              "rasterizations": 1,
+              "updated": false
+            },
+            "motion": {
+              "tracked": 1028,
+              "moving": 0,
+              "rejected": 0,
+              "history": true,
+              "cut": false
+            }
+          },
+          "warmMs": 117.30000019073486,
+          "drainedMs": [
+            7.012499988079071,
+            6.9000000059604645,
+            6.987500011920929,
+            6.9625000059604645,
+            7.0999999940395355,
+            6.893749982118607
+          ],
+          "medianDrainedMs": 6.987500011920929,
+          "medianSubmitMs": 0.40000009536743164,
+          "p95SubmitMs": 1
+        },
+        "repeat": {
+          "stats": {
+            "mean": [
+              86.95362847222222,
+              101.85929591049383,
+              129.14352044753088
+            ],
+            "clipped": 0.0018267746913580246,
+            "luma": [
+              20,
+              79,
+              218
+            ]
+          },
+          "telemetry": [
+            124,
+            234443,
+            1028,
+            1348,
+            234443,
+            18
+          ],
+          "metrics": {
+            "width": 960,
+            "height": 540,
+            "outputWidth": 960,
+            "outputHeight": 540,
+            "scale": 100,
+            "shadowPages": {
+              "requested": 0,
+              "resident": 0,
+              "hits": 0,
+              "drawn": 0,
+              "evicted": 0,
+              "refreshed": 0
+            },
+            "panels": {
+              "lights": 9,
+              "resident": 9,
+              "refreshed": 0,
+              "tileSize": 384
+            },
+            "reflectionMaps": {
+              "count": 7,
+              "edge": 192,
+              "gain": 1,
+              "width": 1176,
+              "height": 2744,
+              "allocatedBytes": 12907776
+            },
+            "surfaceCache": {
+              "cells": [
+                160,
+                80,
+                160
+              ],
+              "cards": 197171,
+              "pitch": 0.375,
+              "staticBytes": 18468864,
+              "updates": 3,
+              "relit": false,
+              "probeWidth": 96,
+              "probeHeight": 54,
+              "history": true,
+              "reflections": true
+            },
+            "radiance": {
+              "active": 5166,
+              "occupied": 13407,
+              "updates": 8,
+              "bytes": 387072,
+              "rays": 0,
+              "pending": 0,
+              "rasterizations": 1,
+              "updated": false
+            },
+            "motion": {
+              "tracked": 1028,
+              "moving": 0,
+              "rejected": 0,
+              "history": true,
+              "cut": false
+            }
+          },
+          "warmMs": 146,
+          "drainedMs": [
+            7.0374999940395355,
+            7.012499988079071,
+            7.068750023841858,
+            7.043749988079071,
+            6.9937500059604645,
+            7.0562500059604645
+          ],
+          "medianDrainedMs": 7.043749988079071,
+          "medianSubmitMs": 0.39999961853027344,
+          "p95SubmitMs": 0.6999998092651367
+        }
+      },
+      "noise": {
+        "meanAbs": 0.15103266460905349,
+        "rms": 0.4722903001036719,
+        "max": 35,
+        "changed3": 0.005129243827160494,
+        "p95Peak": 1,
+        "p99Peak": 2
+      }
+    },
+    "compact-bridge-cards": {
+      "before": [
+        6.03125,
+        6.0562500059604645,
+        6.0999999940395355,
+        6.09375,
+        6.018750011920929,
+        6.34375
+      ],
+      "after": [
+        7.65625,
+        7.824999988079071,
+        7.862500011920929,
+        7.887500017881393,
+        7.856249988079071,
+        8.018750011920929
+      ],
+      "ms": {
+        "before": 6.075000002980232,
+        "after": 7.859375
+      },
+      "width": 960,
+      "height": 540,
+      "cache": {
+        "cells": [
+          160,
+          80,
+          160
+        ],
+        "cards": 197171,
+        "pitch": 0.375,
+        "staticBytes": 18468864,
+        "updates": 3,
+        "relit": false,
+        "probeWidth": 96,
+        "probeHeight": 54,
+        "history": false,
+        "reflections": true
+      },
+      "delta": {
+        "meanAbs": 1.7503742283950616,
+        "rms": 3.038153518242869,
+        "changed3": 0.25177854938271604
+      },
+      "beforeNoise": {
+        "meanAbs": 0.13423675411522634,
+        "rms": 0.5018951993716052,
+        "changed3": 0.004876543209876543
+      },
+      "afterNoise": {
+        "meanAbs": 0.21732510288065843,
+        "rms": 0.6025750640533759,
+        "changed3": 0.0076118827160493825
+      }
+    },
+    "compact-bridge": {
+      "name": "bridge",
+      "width": 960,
+      "height": 540,
+      "time": 0,
+      "pose": [
+        -14.233926743494065,
+        14.064498788998051,
+        30.653196710699348,
+        0.4468050041320635,
+        -0.22689281024884367,
+        56.57575641747414
+      ],
+      "quality": 2,
+      "device": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+      "activeActors": 1363,
+      "modules": [
+        "bloom",
+        "cinematic",
+        "culling",
+        "exposure",
+        "geometry",
+        "indirect",
+        "levels",
+        "particles",
+        "radiance",
+        "rect_lights",
+        "reflection_maps",
+        "reflections",
+        "renderer",
+        "scene",
+        "shadows",
+        "skies",
+        "spotlights",
+        "surface_cache",
+        "surfaces",
+        "taa",
+        "transmission",
+        "upscale",
+        "volumetrics",
+        "water",
+        "weather"
+      ],
+      "captures": {
+        "original": {
+          "stats": {
+            "mean": [
+              69.85361689814815,
+              88.19121527777777,
+              114.35172067901235
+            ],
+            "clipped": 0.000634645061728395,
+            "luma": [
+              16,
+              70,
+              222
+            ]
+          },
+          "telemetry": [
+            123,
+            245645,
+            924,
+            1348,
+            245645,
+            18
+          ],
+          "metrics": {
+            "width": 960,
+            "height": 540,
+            "outputWidth": 960,
+            "outputHeight": 540,
+            "scale": 100,
+            "shadowPages": {
+              "requested": 0,
+              "resident": 0,
+              "hits": 0,
+              "drawn": 0,
+              "evicted": 0,
+              "refreshed": 0
+            },
+            "panels": {
+              "lights": 9,
+              "resident": 9,
+              "refreshed": 0,
+              "tileSize": 384
+            },
+            "reflectionMaps": {
+              "count": 7,
+              "edge": 192,
+              "gain": 1,
+              "width": 1176,
+              "height": 2744,
+              "allocatedBytes": 12907776
+            },
+            "surfaceCache": {
+              "cells": [
+                160,
+                80,
+                160
+              ],
+              "cards": 197171,
+              "pitch": 0.375,
+              "staticBytes": 18468864,
+              "updates": 5,
+              "relit": false,
+              "probeWidth": 96,
+              "probeHeight": 54,
+              "history": true,
+              "reflections": true
+            },
+            "radiance": {
+              "active": 5166,
+              "occupied": 13407,
+              "updates": 15,
+              "bytes": 387072,
+              "rays": 0,
+              "pending": 0,
+              "rasterizations": 1,
+              "updated": false
+            },
+            "motion": {
+              "tracked": 924,
+              "moving": 0,
+              "rejected": 0,
+              "history": true,
+              "cut": false
+            }
+          },
+          "warmMs": 158.2000002861023,
+          "drainedMs": [
+            7.71875,
+            8.0625,
+            7.862499982118607,
+            8.068750023841858,
+            7.962499976158142,
+            8.125
+          ],
+          "medianDrainedMs": 8.0625,
+          "medianSubmitMs": 0.40000009536743164,
+          "p95SubmitMs": 0.8000001907348633
+        },
+        "repeat": {
+          "stats": {
+            "mean": [
+              69.85501736111111,
+              88.17874807098765,
+              114.34131558641975
+            ],
+            "clipped": 0.0006404320987654321,
+            "luma": [
+              16,
+              70,
+              222
+            ]
+          },
+          "telemetry": [
+            123,
+            245645,
+            924,
+            1348,
+            245645,
+            18
+          ],
+          "metrics": {
+            "width": 960,
+            "height": 540,
+            "outputWidth": 960,
+            "outputHeight": 540,
+            "scale": 100,
+            "shadowPages": {
+              "requested": 0,
+              "resident": 0,
+              "hits": 0,
+              "drawn": 0,
+              "evicted": 0,
+              "refreshed": 0
+            },
+            "panels": {
+              "lights": 9,
+              "resident": 9,
+              "refreshed": 0,
+              "tileSize": 384
+            },
+            "reflectionMaps": {
+              "count": 7,
+              "edge": 192,
+              "gain": 1,
+              "width": 1176,
+              "height": 2744,
+              "allocatedBytes": 12907776
+            },
+            "surfaceCache": {
+              "cells": [
+                160,
+                80,
+                160
+              ],
+              "cards": 197171,
+              "pitch": 0.375,
+              "staticBytes": 18468864,
+              "updates": 5,
+              "relit": false,
+              "probeWidth": 96,
+              "probeHeight": 54,
+              "history": true,
+              "reflections": true
+            },
+            "radiance": {
+              "active": 5166,
+              "occupied": 13407,
+              "updates": 15,
+              "bytes": 387072,
+              "rays": 0,
+              "pending": 0,
+              "rasterizations": 1,
+              "updated": false
+            },
+            "motion": {
+              "tracked": 924,
+              "moving": 0,
+              "rejected": 0,
+              "history": true,
+              "cut": false
+            }
+          },
+          "warmMs": 131.19999980926514,
+          "drainedMs": [
+            8.018750011920929,
+            7.931249976158142,
+            7.9937500059604645,
+            8.0625,
+            8.193749994039536,
+            8.318750023841858
+          ],
+          "medianDrainedMs": 8.0625,
+          "medianSubmitMs": 0.40000009536743164,
+          "p95SubmitMs": 0.8000001907348633
+        }
+      },
+      "noise": {
+        "meanAbs": 0.20272183641975308,
+        "rms": 0.5423221342754718,
+        "max": 32,
+        "changed3": 0.005582561728395062,
+        "p95Peak": 1,
+        "p99Peak": 2
+      }
+    },
+    "compact-tour-cards": {
+      "before": [
+        5.75,
+        5.96875,
+        5.856249988079071,
+        5.59375,
+        6.1875,
+        5.6875
+      ],
+      "after": [
+        7.387499988079071,
+        7.0875000059604645,
+        7.506250023841858,
+        7.34375,
+        7.1937499940395355,
+        7.075000017881393
+      ],
+      "ms": {
+        "before": 5.8031249940395355,
+        "after": 7.268749997019768
+      },
+      "width": 960,
+      "height": 450,
+      "cache": {
+        "cells": [
+          160,
+          80,
+          160
+        ],
+        "cards": 197171,
+        "pitch": 0.375,
+        "staticBytes": 18468864,
+        "updates": 1,
+        "relit": false,
+        "probeWidth": 96,
+        "probeHeight": 45,
+        "history": false,
+        "reflections": true
+      },
+      "delta": {
+        "meanAbs": 0.3626674382716049,
+        "rms": 1.103594366011062,
+        "changed3": 0.03924537037037037
+      },
+      "beforeNoise": {
+        "meanAbs": 0.10949614197530864,
+        "rms": 0.5503499167476975,
+        "changed3": 0.008502314814814815
+      },
+      "afterNoise": {
+        "meanAbs": 0.11292283950617284,
+        "rms": 0.5379846365239461,
+        "changed3": 0.008027777777777778
+      }
+    },
+    "compact-tour": {
+      "name": "tour",
+      "width": 960,
+      "height": 450,
+      "time": 1.2000000000000028,
+      "pose": [
+        -13.560224800000002,
+        0.6489120000000005,
+        -15.742037599999998,
+        2.818755439391608,
+        0.16672069568060496,
+        40.5924
+      ],
+      "quality": 2,
+      "device": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+      "activeActors": 1380,
+      "modules": [
+        "bloom",
+        "cinematic",
+        "culling",
+        "exposure",
+        "geometry",
+        "indirect",
+        "levels",
+        "particles",
+        "radiance",
+        "rect_lights",
+        "reflection_maps",
+        "reflections",
+        "renderer",
+        "scene",
+        "shadows",
+        "skies",
+        "spotlights",
+        "surface_cache",
+        "surfaces",
+        "taa",
+        "transmission",
+        "upscale",
+        "volumetrics",
+        "water",
+        "weather"
+      ],
+      "captures": {
+        "original": {
+          "stats": {
+            "mean": [
+              66.38219444444445,
+              65.15225462962962,
+              75.88238194444445
+            ],
+            "clipped": 0.003787037037037037,
+            "luma": [
+              28,
+              57,
+              172
+            ]
+          },
+          "telemetry": [
+            118,
+            192577,
+            779,
+            1348,
+            171593,
+            19
+          ],
+          "metrics": {
+            "width": 960,
+            "height": 450,
+            "outputWidth": 960,
+            "outputHeight": 450,
+            "scale": 100,
+            "shadowPages": {
+              "requested": 0,
+              "resident": 0,
+              "hits": 0,
+              "drawn": 0,
+              "evicted": 0,
+              "refreshed": 0
+            },
+            "panels": {
+              "lights": 9,
+              "resident": 9,
+              "refreshed": 0,
+              "tileSize": 384
+            },
+            "reflectionMaps": {
+              "count": 7,
+              "edge": 192,
+              "gain": 1,
+              "width": 1176,
+              "height": 2744,
+              "allocatedBytes": 12907776
+            },
+            "surfaceCache": {
+              "cells": [
+                160,
+                80,
+                160
+              ],
+              "cards": 197171,
+              "pitch": 0.375,
+              "staticBytes": 18468864,
+              "updates": 3,
+              "relit": false,
+              "probeWidth": 96,
+              "probeHeight": 45,
+              "history": true,
+              "reflections": true
+            },
+            "radiance": {
+              "active": 5166,
+              "occupied": 13407,
+              "updates": 8,
+              "bytes": 387072,
+              "rays": 0,
+              "pending": 0,
+              "rasterizations": 1,
+              "updated": false
+            },
+            "motion": {
+              "tracked": 779,
+              "moving": 0,
+              "rejected": 0,
+              "history": true,
+              "cut": false
+            }
+          },
+          "warmMs": 125.69999980926514,
+          "drainedMs": [
+            7.387500017881393,
+            7.237499982118607,
+            7.0625,
+            7.112500011920929,
+            7.4749999940395355,
+            7.862500011920929
+          ],
+          "medianDrainedMs": 7.387500017881393,
+          "medianSubmitMs": 0.5,
+          "p95SubmitMs": 1.200000286102295
+        },
+        "repeat": {
+          "stats": {
+            "mean": [
+              66.38504861111112,
+              65.15305324074075,
+              75.8841712962963
+            ],
+            "clipped": 0.003789351851851852,
+            "luma": [
+              28,
+              57,
+              172
+            ]
+          },
+          "telemetry": [
+            118,
+            192577,
+            779,
+            1348,
+            171593,
+            19
+          ],
+          "metrics": {
+            "width": 960,
+            "height": 450,
+            "outputWidth": 960,
+            "outputHeight": 450,
+            "scale": 100,
+            "shadowPages": {
+              "requested": 0,
+              "resident": 0,
+              "hits": 0,
+              "drawn": 0,
+              "evicted": 0,
+              "refreshed": 0
+            },
+            "panels": {
+              "lights": 9,
+              "resident": 9,
+              "refreshed": 0,
+              "tileSize": 384
+            },
+            "reflectionMaps": {
+              "count": 7,
+              "edge": 192,
+              "gain": 1,
+              "width": 1176,
+              "height": 2744,
+              "allocatedBytes": 12907776
+            },
+            "surfaceCache": {
+              "cells": [
+                160,
+                80,
+                160
+              ],
+              "cards": 197171,
+              "pitch": 0.375,
+              "staticBytes": 18468864,
+              "updates": 3,
+              "relit": false,
+              "probeWidth": 96,
+              "probeHeight": 45,
+              "history": true,
+              "reflections": true
+            },
+            "radiance": {
+              "active": 5166,
+              "occupied": 13407,
+              "updates": 8,
+              "bytes": 387072,
+              "rays": 0,
+              "pending": 0,
+              "rasterizations": 1,
+              "updated": false
+            },
+            "motion": {
+              "tracked": 779,
+              "moving": 0,
+              "rejected": 0,
+              "history": true,
+              "cut": false
+            }
+          },
+          "warmMs": 160.7000002861023,
+          "drainedMs": [
+            11.318749994039536,
+            7.793749988079071,
+            17.037500023841858,
+            7.018749982118607,
+            7.393750011920929,
+            11.168749988079071
+          ],
+          "medianDrainedMs": 11.168749988079071,
+          "medianSubmitMs": 0.40000009536743164,
+          "p95SubmitMs": 1
+        }
+      },
+      "noise": {
+        "meanAbs": 0.07980478395061728,
+        "rms": 0.312411715924537,
+        "max": 19,
+        "changed3": 0.0015601851851851853,
+        "p95Peak": 1,
+        "p99Peak": 1
+      }
+    },
+    "full-street-cards": {
+      "before": [
+        6.925000011920929,
+        6.806249976158142,
+        12.84375,
+        6.475000023841858,
+        6.4312500059604645,
+        6.90625
+      ],
+      "after": [
+        8.762499988079071,
+        8.643750011920929,
+        9.118750005960464,
+        8.881249994039536,
+        9.206249982118607,
+        9.25
+      ],
+      "ms": {
+        "before": 6.856249988079071,
+        "after": 9
+      },
+      "width": 960,
+      "height": 540,
+      "cache": {
+        "cells": [
+          160,
+          80,
+          160
+        ],
+        "cards": 197171,
+        "pitch": 0.375,
+        "staticBytes": 18468864,
+        "updates": 1,
+        "relit": false,
+        "probeWidth": 120,
+        "probeHeight": 68,
+        "history": false,
+        "reflections": true
+      },
+      "delta": {
+        "meanAbs": 1.5334021347736626,
+        "rms": 2.979474645222314,
+        "changed3": 0.2092476851851852
+      },
+      "beforeNoise": {
+        "meanAbs": 0.12135416666666667,
+        "rms": 0.7193148388908431,
+        "changed3": 0.00601658950617284
+      },
+      "afterNoise": {
+        "meanAbs": 0.1449633487654321,
+        "rms": 0.7292169294845764,
+        "changed3": 0.004787808641975309
+      }
+    },
+    "full-street": {
+      "name": "street",
+      "width": 960,
+      "height": 540,
+      "time": 0,
+      "pose": [
+        -17.48269899789823,
+        0.7001847675241559,
+        -21.144617456032005,
+        2.6005406727027016,
+        0.26529004432567355,
+        56.57575641747414
+      ],
+      "quality": 3,
+      "device": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+      "activeActors": 1363,
+      "modules": [
+        "bloom",
+        "cinematic",
+        "culling",
+        "exposure",
+        "geometry",
+        "indirect",
+        "levels",
+        "particles",
+        "radiance",
+        "rect_lights",
+        "reflection_maps",
+        "reflections",
+        "renderer",
+        "scene",
+        "shadows",
+        "skies",
+        "spotlights",
+        "surface_cache",
+        "surfaces",
+        "taa",
+        "transmission",
+        "upscale",
+        "volumetrics",
+        "water",
+        "weather"
+      ],
+      "captures": {
+        "original": {
+          "stats": {
+            "mean": [
+              86.84879822530864,
+              101.94754436728395,
+              129.21237075617285
+            ],
+            "clipped": 0.0016126543209876542,
+            "luma": [
+              19,
+              79,
+              218
+            ]
+          },
+          "telemetry": [
+            124,
+            234443,
+            1028,
+            1348,
+            234443,
+            18
+          ],
+          "metrics": {
+            "width": 960,
+            "height": 540,
+            "outputWidth": 960,
+            "outputHeight": 540,
+            "scale": 100,
+            "shadowPages": {
+              "requested": 0,
+              "resident": 0,
+              "hits": 0,
+              "drawn": 0,
+              "evicted": 0,
+              "refreshed": 0
+            },
+            "panels": {
+              "lights": 9,
+              "resident": 9,
+              "refreshed": 0,
+              "tileSize": 512
+            },
+            "reflectionMaps": {
+              "count": 7,
+              "edge": 192,
+              "gain": 1,
+              "width": 1176,
+              "height": 2744,
+              "allocatedBytes": 12907776
+            },
+            "surfaceCache": {
+              "cells": [
+                160,
+                80,
+                160
+              ],
+              "cards": 197171,
+              "pitch": 0.375,
+              "staticBytes": 18468864,
+              "updates": 3,
+              "relit": false,
+              "probeWidth": 120,
+              "probeHeight": 68,
+              "history": true,
+              "reflections": true
+            },
+            "radiance": {
+              "active": 5166,
+              "occupied": 13407,
+              "updates": 7,
+              "bytes": 387072,
+              "rays": 0,
+              "pending": 0,
+              "rasterizations": 1,
+              "updated": false
+            },
+            "motion": {
+              "tracked": 1028,
+              "moving": 0,
+              "rejected": 0,
+              "history": true,
+              "cut": false
+            }
+          },
+          "warmMs": 158.80000019073486,
+          "drainedMs": [
+            9.087500005960464,
+            9.049999982118607,
+            9,
+            9.212500005960464,
+            9.025000005960464,
+            8.9375
+          ],
+          "medianDrainedMs": 9.049999982118607,
+          "medianSubmitMs": 0.40000009536743164,
+          "p95SubmitMs": 1.1999998092651367
+        },
+        "repeat": {
+          "stats": {
+            "mean": [
+              86.84601080246914,
+              101.93398919753086,
+              129.19777199074073
+            ],
+            "clipped": 0.0016145833333333333,
+            "luma": [
+              19,
+              79,
+              218
+            ]
+          },
+          "telemetry": [
+            124,
+            234443,
+            1028,
+            1348,
+            234443,
+            18
+          ],
+          "metrics": {
+            "width": 960,
+            "height": 540,
+            "outputWidth": 960,
+            "outputHeight": 540,
+            "scale": 100,
+            "shadowPages": {
+              "requested": 0,
+              "resident": 0,
+              "hits": 0,
+              "drawn": 0,
+              "evicted": 0,
+              "refreshed": 0
+            },
+            "panels": {
+              "lights": 9,
+              "resident": 9,
+              "refreshed": 0,
+              "tileSize": 512
+            },
+            "reflectionMaps": {
+              "count": 7,
+              "edge": 192,
+              "gain": 1,
+              "width": 1176,
+              "height": 2744,
+              "allocatedBytes": 12907776
+            },
+            "surfaceCache": {
+              "cells": [
+                160,
+                80,
+                160
+              ],
+              "cards": 197171,
+              "pitch": 0.375,
+              "staticBytes": 18468864,
+              "updates": 3,
+              "relit": false,
+              "probeWidth": 120,
+              "probeHeight": 68,
+              "history": true,
+              "reflections": true
+            },
+            "radiance": {
+              "active": 5166,
+              "occupied": 13407,
+              "updates": 7,
+              "bytes": 387072,
+              "rays": 0,
+              "pending": 0,
+              "rasterizations": 1,
+              "updated": false
+            },
+            "motion": {
+              "tracked": 1028,
+              "moving": 0,
+              "rejected": 0,
+              "history": true,
+              "cut": false
+            }
+          },
+          "warmMs": 156.19999980926514,
+          "drainedMs": [
+            9.400000005960464,
+            9.049999982118607,
+            9.03125,
+            9.050000011920929,
+            9.1875,
+            9.056250005960464
+          ],
+          "medianDrainedMs": 9.056250005960464,
+          "medianSubmitMs": 0.40000009536743164,
+          "p95SubmitMs": 0.8999996185302734
+        }
+      },
+      "noise": {
+        "meanAbs": 0.14608281893004116,
+        "rms": 0.4709978681157138,
+        "max": 50,
+        "changed3": 0.004782021604938271,
+        "p95Peak": 1,
+        "p99Peak": 2
+      }
+    },
+    "full-bridge-cards": {
+      "before": [
+        7.1937499940395355,
+        7.174999982118607,
+        7.0374999940395355,
+        7.256250023841858,
+        7.012500017881393,
+        7.0625
+      ],
+      "after": [
+        10.200000017881393,
+        9.787499994039536,
+        10.068749994039536,
+        9.800000011920929,
+        9.799999982118607,
+        22.681250005960464
+      ],
+      "ms": {
+        "before": 7.118749991059303,
+        "after": 9.934375002980232
+      },
+      "width": 960,
+      "height": 540,
+      "cache": {
+        "cells": [
+          160,
+          80,
+          160
+        ],
+        "cards": 197171,
+        "pitch": 0.375,
+        "staticBytes": 18468864,
+        "updates": 3,
+        "relit": false,
+        "probeWidth": 120,
+        "probeHeight": 68,
+        "history": false,
+        "reflections": true
+      },
+      "delta": {
+        "meanAbs": 1.8503851594650205,
+        "rms": 3.337692847497906,
+        "changed3": 0.2577276234567901
+      },
+      "beforeNoise": {
+        "meanAbs": 0.16916345164609053,
+        "rms": 1.2195918138405288,
+        "changed3": 0.008383487654320988
+      },
+      "afterNoise": {
+        "meanAbs": 0.22793981481481482,
+        "rms": 1.2672381345713735,
+        "changed3": 0.00820408950617284
+      }
+    },
+    "full-bridge": {
+      "name": "bridge",
+      "width": 960,
+      "height": 540,
+      "time": 0,
+      "pose": [
+        -14.233926743494065,
+        14.064498788998051,
+        30.653196710699348,
+        0.4468050041320635,
+        -0.22689281024884367,
+        56.57575641747414
+      ],
+      "quality": 3,
+      "device": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+      "activeActors": 1363,
+      "modules": [
+        "bloom",
+        "cinematic",
+        "culling",
+        "exposure",
+        "geometry",
+        "indirect",
+        "levels",
+        "particles",
+        "radiance",
+        "rect_lights",
+        "reflection_maps",
+        "reflections",
+        "renderer",
+        "scene",
+        "shadows",
+        "skies",
+        "spotlights",
+        "surface_cache",
+        "surfaces",
+        "taa",
+        "transmission",
+        "upscale",
+        "volumetrics",
+        "water",
+        "weather"
+      ],
+      "captures": {
+        "original": {
+          "stats": {
+            "mean": [
+              69.9460725308642,
+              88.16857445987654,
+              114.22724729938271
+            ],
+            "clipped": 0.0006057098765432098,
+            "luma": [
+              16,
+              70,
+              221
+            ]
+          },
+          "telemetry": [
+            123,
+            245645,
+            924,
+            1348,
+            245645,
+            18
+          ],
+          "metrics": {
+            "width": 960,
+            "height": 540,
+            "outputWidth": 960,
+            "outputHeight": 540,
+            "scale": 100,
+            "shadowPages": {
+              "requested": 0,
+              "resident": 0,
+              "hits": 0,
+              "drawn": 0,
+              "evicted": 0,
+              "refreshed": 0
+            },
+            "panels": {
+              "lights": 9,
+              "resident": 9,
+              "refreshed": 0,
+              "tileSize": 512
+            },
+            "reflectionMaps": {
+              "count": 7,
+              "edge": 192,
+              "gain": 1,
+              "width": 1176,
+              "height": 2744,
+              "allocatedBytes": 12907776
+            },
+            "surfaceCache": {
+              "cells": [
+                160,
+                80,
+                160
+              ],
+              "cards": 197171,
+              "pitch": 0.375,
+              "staticBytes": 18468864,
+              "updates": 5,
+              "relit": false,
+              "probeWidth": 120,
+              "probeHeight": 68,
+              "history": true,
+              "reflections": true
+            },
+            "radiance": {
+              "active": 5166,
+              "occupied": 13407,
+              "updates": 13,
+              "bytes": 387072,
+              "rays": 0,
+              "pending": 0,
+              "rasterizations": 1,
+              "updated": false
+            },
+            "motion": {
+              "tracked": 924,
+              "moving": 0,
+              "rejected": 0,
+              "history": true,
+              "cut": false
+            }
+          },
+          "warmMs": 174.90000009536743,
+          "drainedMs": [
+            9.787499994039536,
+            9.787499994039536,
+            9.34375,
+            9.699999988079071,
+            9.6875,
+            9.75
+          ],
+          "medianDrainedMs": 9.75,
+          "medianSubmitMs": 0.40000009536743164,
+          "p95SubmitMs": 0.9000000953674316
+        },
+        "repeat": {
+          "stats": {
+            "mean": [
+              69.96992091049383,
+              88.18205054012346,
+              114.23418016975309
+            ],
+            "clipped": 0.0006095679012345679,
+            "luma": [
+              16,
+              70,
+              221
+            ]
+          },
+          "telemetry": [
+            123,
+            245645,
+            924,
+            1348,
+            245645,
+            18
+          ],
+          "metrics": {
+            "width": 960,
+            "height": 540,
+            "outputWidth": 960,
+            "outputHeight": 540,
+            "scale": 100,
+            "shadowPages": {
+              "requested": 0,
+              "resident": 0,
+              "hits": 0,
+              "drawn": 0,
+              "evicted": 0,
+              "refreshed": 0
+            },
+            "panels": {
+              "lights": 9,
+              "resident": 9,
+              "refreshed": 0,
+              "tileSize": 512
+            },
+            "reflectionMaps": {
+              "count": 7,
+              "edge": 192,
+              "gain": 1,
+              "width": 1176,
+              "height": 2744,
+              "allocatedBytes": 12907776
+            },
+            "surfaceCache": {
+              "cells": [
+                160,
+                80,
+                160
+              ],
+              "cards": 197171,
+              "pitch": 0.375,
+              "staticBytes": 18468864,
+              "updates": 5,
+              "relit": false,
+              "probeWidth": 120,
+              "probeHeight": 68,
+              "history": true,
+              "reflections": true
+            },
+            "radiance": {
+              "active": 5166,
+              "occupied": 13407,
+              "updates": 13,
+              "bytes": 387072,
+              "rays": 0,
+              "pending": 0,
+              "rasterizations": 1,
+              "updated": false
+            },
+            "motion": {
+              "tracked": 924,
+              "moving": 0,
+              "rejected": 0,
+              "history": true,
+              "cut": false
+            }
+          },
+          "warmMs": 165.69999980926514,
+          "drainedMs": [
+            10.056250005960464,
+            9.981249988079071,
+            9.918750017881393,
+            9.899999976158142,
+            10.018750011920929,
+            10.481249988079071
+          ],
+          "medianDrainedMs": 10.018750011920929,
+          "medianSubmitMs": 0.40000009536743164,
+          "p95SubmitMs": 0.7999997138977051
+        }
+      },
+      "noise": {
+        "meanAbs": 0.1914576903292181,
+        "rms": 0.5115619237705753,
+        "max": 43,
+        "changed3": 0.004760802469135803,
+        "p95Peak": 1,
+        "p99Peak": 2
+      }
+    },
+    "full-tour-cards": {
+      "before": [
+        7.4124999940395355,
+        7.8062500059604645,
+        7.606250017881393,
+        7.637499988079071,
+        7.706249982118607,
+        7.3499999940395355
+      ],
+      "after": [
+        9.96875,
+        9.893749982118607,
+        9.668750017881393,
+        9.887499988079071,
+        10.081249982118607,
+        10.71875
+      ],
+      "ms": {
+        "before": 7.621875002980232,
+        "after": 9.931249991059303
+      },
+      "width": 960,
+      "height": 450,
+      "cache": {
+        "cells": [
+          160,
+          80,
+          160
+        ],
+        "cards": 197171,
+        "pitch": 0.375,
+        "staticBytes": 18468864,
+        "updates": 1,
+        "relit": false,
+        "probeWidth": 120,
+        "probeHeight": 57,
+        "history": false,
+        "reflections": true
+      },
+      "delta": {
+        "meanAbs": 0.36542978395061726,
+        "rms": 1.0656914668275879,
+        "changed3": 0.03908796296296296
+      },
+      "beforeNoise": {
+        "meanAbs": 0.10555864197530865,
+        "rms": 0.4697878428439274,
+        "changed3": 0.008467592592592593
+      },
+      "afterNoise": {
+        "meanAbs": 0.10495138888888889,
+        "rms": 0.45084026488818013,
+        "changed3": 0.007729166666666666
+      }
+    },
+    "full-tour": {
+      "name": "tour",
+      "width": 960,
+      "height": 450,
+      "time": 1.2000000000000028,
+      "pose": [
+        -13.560224800000002,
+        0.6489120000000005,
+        -15.742037599999998,
+        2.818755439391608,
+        0.16672069568060496,
+        40.5924
+      ],
+      "quality": 3,
+      "device": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+      "activeActors": 1380,
+      "modules": [
+        "bloom",
+        "cinematic",
+        "culling",
+        "exposure",
+        "geometry",
+        "indirect",
+        "levels",
+        "particles",
+        "radiance",
+        "rect_lights",
+        "reflection_maps",
+        "reflections",
+        "renderer",
+        "scene",
+        "shadows",
+        "skies",
+        "spotlights",
+        "surface_cache",
+        "surfaces",
+        "taa",
+        "transmission",
+        "upscale",
+        "volumetrics",
+        "water",
+        "weather"
+      ],
+      "captures": {
+        "original": {
+          "stats": {
+            "mean": [
+              66.59703472222222,
+              65.27609027777778,
+              76.15719907407407
+            ],
+            "clipped": 0.003712962962962963,
+            "luma": [
+              28,
+              57,
+              172
+            ]
+          },
+          "telemetry": [
+            231,
+            509690,
+            779,
+            1348,
+            171593,
+            20
+          ],
+          "metrics": {
+            "width": 960,
+            "height": 450,
+            "outputWidth": 960,
+            "outputHeight": 450,
+            "scale": 100,
+            "shadowPages": {
+              "requested": 0,
+              "resident": 0,
+              "hits": 0,
+              "drawn": 0,
+              "evicted": 0,
+              "refreshed": 0
+            },
+            "panels": {
+              "lights": 9,
+              "resident": 9,
+              "refreshed": 0,
+              "tileSize": 512
+            },
+            "reflectionMaps": {
+              "count": 7,
+              "edge": 192,
+              "gain": 1,
+              "width": 1176,
+              "height": 2744,
+              "allocatedBytes": 12907776
+            },
+            "surfaceCache": {
+              "cells": [
+                160,
+                80,
+                160
+              ],
+              "cards": 197171,
+              "pitch": 0.375,
+              "staticBytes": 18468864,
+              "updates": 3,
+              "relit": false,
+              "probeWidth": 120,
+              "probeHeight": 57,
+              "history": true,
+              "reflections": true
+            },
+            "radiance": {
+              "active": 5166,
+              "occupied": 13407,
+              "updates": 7,
+              "bytes": 387072,
+              "rays": 0,
+              "pending": 0,
+              "rasterizations": 1,
+              "updated": false
+            },
+            "motion": {
+              "tracked": 779,
+              "moving": 0,
+              "rejected": 0,
+              "history": true,
+              "cut": false
+            }
+          },
+          "warmMs": 280.19999980926514,
+          "drainedMs": [
+            14.637500017881393,
+            10.099999994039536,
+            9.443749994039536,
+            22.3125,
+            10.243750005960464,
+            9.743750005960464
+          ],
+          "medianDrainedMs": 10.243750005960464,
+          "medianSubmitMs": 0.5,
+          "p95SubmitMs": 1
+        },
+        "repeat": {
+          "stats": {
+            "mean": [
+              66.59715972222222,
+              65.2760787037037,
+              76.15763888888888
+            ],
+            "clipped": 0.0037175925925925926,
+            "luma": [
+              28,
+              57,
+              172
+            ]
+          },
+          "telemetry": [
+            118,
+            204567,
+            779,
+            1348,
+            171593,
+            19
+          ],
+          "metrics": {
+            "width": 960,
+            "height": 450,
+            "outputWidth": 960,
+            "outputHeight": 450,
+            "scale": 100,
+            "shadowPages": {
+              "requested": 0,
+              "resident": 0,
+              "hits": 0,
+              "drawn": 0,
+              "evicted": 0,
+              "refreshed": 0
+            },
+            "panels": {
+              "lights": 9,
+              "resident": 9,
+              "refreshed": 0,
+              "tileSize": 512
+            },
+            "reflectionMaps": {
+              "count": 7,
+              "edge": 192,
+              "gain": 1,
+              "width": 1176,
+              "height": 2744,
+              "allocatedBytes": 12907776
+            },
+            "surfaceCache": {
+              "cells": [
+                160,
+                80,
+                160
+              ],
+              "cards": 197171,
+              "pitch": 0.375,
+              "staticBytes": 18468864,
+              "updates": 3,
+              "relit": false,
+              "probeWidth": 120,
+              "probeHeight": 57,
+              "history": true,
+              "reflections": true
+            },
+            "radiance": {
+              "active": 5166,
+              "occupied": 13407,
+              "updates": 7,
+              "bytes": 387072,
+              "rays": 0,
+              "pending": 0,
+              "rasterizations": 1,
+              "updated": false
+            },
+            "motion": {
+              "tracked": 779,
+              "moving": 0,
+              "rejected": 0,
+              "history": true,
+              "cut": false
+            }
+          },
+          "warmMs": 155.40000009536743,
+          "drainedMs": [
+            10.043749988079071,
+            9.887500017881393,
+            10.293749988079071,
+            10.287499994039536,
+            10.731250017881393,
+            9.818749994039536
+          ],
+          "medianDrainedMs": 10.287499994039536,
+          "medianSubmitMs": 0.5,
+          "p95SubmitMs": 1
+        }
+      },
+      "noise": {
+        "meanAbs": 0.07685570987654321,
+        "rms": 0.3062025977424057,
+        "max": 18,
+        "changed3": 0.0014189814814814816,
+        "p95Peak": 1,
+        "p99Peak": 1
+      }
+    }
+  },
+  "inputs": {
+    "compact-day": {
+      "device": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+      "actors": 1363,
+      "quality": 2,
+      "hdr": true,
+      "moduleCount": 25,
+      "loadMs": 1734,
+      "html": "669d29bf51616e0e4742ed76d9c91ca27e0b996b3d17ba5f8e3fbd196878f93c",
+      "chunks": [
+        "671f12821817c59dbde3973bea1ebdc373248c03950c00210a720135b83bc257.bin",
+        "86f360ae08df9053daccf7a8b1bc4c7e6322c36fbe11d476149f140912e5ecb2.bin",
+        "944a1d40d1e8dd41f094e2bc343e9946a81b5856dc6a00ddfa334c31c2f7a0d5.bin",
+        "a613eb3dcbdc1a82ae9ac575bb034ca24bd6862464efceb1b365ac38246eb362.bin",
+        "af11b4c5e02a47c37fc28cd44304944a14688e70b1ef2a074bde0f13a00c4709.bin",
+        "c5d951330cb5519064d1688dc83dd32cc16a2ce668029ed2d8822455afd79772.bin",
+        "f5cf2cd32d8f3a9e475aaf5fcb6a54766f568c1e032df881d1cd025e110d66eb.bin"
+      ]
+    },
+    "compact-night": {
+      "device": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+      "actors": 1380,
+      "quality": 2,
+      "hdr": true,
+      "moduleCount": 25,
+      "loadMs": 1685,
+      "html": "669d29bf51616e0e4742ed76d9c91ca27e0b996b3d17ba5f8e3fbd196878f93c",
+      "chunks": [
+        "671f12821817c59dbde3973bea1ebdc373248c03950c00210a720135b83bc257.bin",
+        "9103c5b18b189f88c5514cdb9a1114813e24095be7663747bc5b80890820a9d1.bin",
+        "944a1d40d1e8dd41f094e2bc343e9946a81b5856dc6a00ddfa334c31c2f7a0d5.bin",
+        "a613eb3dcbdc1a82ae9ac575bb034ca24bd6862464efceb1b365ac38246eb362.bin",
+        "af11b4c5e02a47c37fc28cd44304944a14688e70b1ef2a074bde0f13a00c4709.bin",
+        "c5d951330cb5519064d1688dc83dd32cc16a2ce668029ed2d8822455afd79772.bin",
+        "f5cf2cd32d8f3a9e475aaf5fcb6a54766f568c1e032df881d1cd025e110d66eb.bin"
+      ]
+    },
+    "full-day": {
+      "device": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+      "actors": 1363,
+      "quality": 3,
+      "hdr": true,
+      "moduleCount": 25,
+      "loadMs": 2337,
+      "html": "669d29bf51616e0e4742ed76d9c91ca27e0b996b3d17ba5f8e3fbd196878f93c",
+      "chunks": [
+        "5af3bd93f09ed98d387f40ce52b0e5ea124fd8e8911b3eb8e32d089477c51c8f.bin",
+        "5b3cbc24988bbc6ae736903dadd9f6e6a6345c55dc01b04fc4792d936fcbf514.bin",
+        "740eec7a5c3ba8467eb408413097a7c80aaad1958bbebd6d13cde966a4520ab3.bin",
+        "83fa4c92266d553964039f8d2fd448965d99e11ac958eb7f0fcf00d1bec18a23.bin",
+        "86f360ae08df9053daccf7a8b1bc4c7e6322c36fbe11d476149f140912e5ecb2.bin",
+        "944a1d40d1e8dd41f094e2bc343e9946a81b5856dc6a00ddfa334c31c2f7a0d5.bin",
+        "a613eb3dcbdc1a82ae9ac575bb034ca24bd6862464efceb1b365ac38246eb362.bin",
+        "c5d951330cb5519064d1688dc83dd32cc16a2ce668029ed2d8822455afd79772.bin",
+        "eb851f0570330583af81eaabe0f036a14aaa238583d22c7caec4e2163df52447.bin",
+        "f5cf2cd32d8f3a9e475aaf5fcb6a54766f568c1e032df881d1cd025e110d66eb.bin",
+        "fcaf7562e82b389997717b59d310d6c4af0fcb1f74e2e97f9d061f290fab468a.bin"
+      ]
+    },
+    "full-night": {
+      "device": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+      "actors": 1380,
+      "quality": 3,
+      "hdr": true,
+      "moduleCount": 25,
+      "loadMs": 2384,
+      "html": "669d29bf51616e0e4742ed76d9c91ca27e0b996b3d17ba5f8e3fbd196878f93c",
+      "chunks": [
+        "5af3bd93f09ed98d387f40ce52b0e5ea124fd8e8911b3eb8e32d089477c51c8f.bin",
+        "5b3cbc24988bbc6ae736903dadd9f6e6a6345c55dc01b04fc4792d936fcbf514.bin",
+        "740eec7a5c3ba8467eb408413097a7c80aaad1958bbebd6d13cde966a4520ab3.bin",
+        "83fa4c92266d553964039f8d2fd448965d99e11ac958eb7f0fcf00d1bec18a23.bin",
+        "9103c5b18b189f88c5514cdb9a1114813e24095be7663747bc5b80890820a9d1.bin",
+        "944a1d40d1e8dd41f094e2bc343e9946a81b5856dc6a00ddfa334c31c2f7a0d5.bin",
+        "a613eb3dcbdc1a82ae9ac575bb034ca24bd6862464efceb1b365ac38246eb362.bin",
+        "c5d951330cb5519064d1688dc83dd32cc16a2ce668029ed2d8822455afd79772.bin",
+        "eb851f0570330583af81eaabe0f036a14aaa238583d22c7caec4e2163df52447.bin",
+        "f5cf2cd32d8f3a9e475aaf5fcb6a54766f568c1e032df881d1cd025e110d66eb.bin",
+        "fcaf7562e82b389997717b59d310d6c4af0fcb1f74e2e97f9d061f290fab468a.bin"
+      ]
+    }
+  },
+  "browser": "155.0.8059.40",
+  "passed": true
+}

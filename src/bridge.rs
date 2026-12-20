@@ -599,6 +599,36 @@ pub extern "C" fn set_rect_lights(enabled: u32, shadows: u32) {
         ctx.renderer.reset = true;
     })
 }
+#[cfg(feature = "surface_cache")]
+#[no_mangle]
+pub extern "C" fn set_surface_cache(size: usize) -> u32 {
+    let ok = buffer(|b| {
+        if size > crate::render::cache::MAX_BYTES || size > std::mem::size_of_val(b.as_slice()) {
+            return 0;
+        }
+        let bytes = (size != 0)
+            .then(|| unsafe { std::slice::from_raw_parts(b.as_ptr().cast::<u8>(), size) });
+        with(|e| e.set_surface_cache(bytes).is_ok() as u32)
+    });
+    reset_transfer();
+    ok
+}
+#[cfg(feature = "surface_cache")]
+#[no_mangle]
+pub extern "C" fn configure_surface_cache(
+    diffuse: f32,
+    specular: f32,
+    emission: f32,
+    view: u32,
+) -> u32 {
+    let config = crate::render::cache::Config {
+        diffuse,
+        specular,
+        emission,
+        view,
+    };
+    with(|e| e.configure_surface_cache(config).is_ok() as u32)
+}
 #[cfg(feature = "reflection_maps")]
 #[no_mangle]
 pub extern "C" fn set_reflection_maps(size: usize, gain: f32) -> u32 {
@@ -631,6 +661,24 @@ pub extern "C" fn lighting_stats() {
             b[..28].fill(0.);
             b[0] = r.size[0] as f32;
             b[1] = r.size[1] as f32;
+            #[cfg(feature = "surface_cache")]
+            {
+                let c = ctx.surface_cache_stats();
+                b[34..46].copy_from_slice(&[
+                    c.cells[0] as f32,
+                    c.cells[1] as f32,
+                    c.cells[2] as f32,
+                    c.cards as f32,
+                    c.pitch,
+                    c.static_bytes as f32,
+                    c.updates as f32,
+                    c.relit as u8 as f32,
+                    c.probe_size[0] as f32,
+                    c.probe_size[1] as f32,
+                    c.history as u8 as f32,
+                    c.reflections as u8 as f32,
+                ]);
+            }
             #[cfg(feature = "reflection_maps")]
             {
                 let s = ctx.reflection_map_stats();

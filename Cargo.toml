@@ -20,6 +20,7 @@ texture_stream = []
 partition = ["scene"]
 virtual_geometry = ["renderer", "clusters"]
 radiance = ["renderer"]
+surface_cache = ["radiance", "indirect"]
 shadow_pages = ["shadows"]
 scene = []
 terrain = ["scene", "geometry"]
@@ -102,6 +103,11 @@ lto = true
 [[example]]
 name = "gpu_bench"
 required-features = ["desktop"]
+
+[[example]]
+name = "surface_cards"
+required-features = ["radiance", "surfaces", "levels"]
+
 [[example]]
 name = "first_world"
 required-features = ["levels", "terrain", "gameplay", "flora"]
@@ -161,3 +167,6 @@ required-features = ["checkpoint"]
 [[example]]
 name = "cook"
 required-features = ["clusters", "partition", "levels", "models"]
+[[example]]
+name = "card_room"
+required-features = ["levels"]

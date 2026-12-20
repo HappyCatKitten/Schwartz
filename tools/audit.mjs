@@ -71,6 +71,7 @@ const exportsByModule = {
     occlusion: ["set_occlusion", "occlusion_stats"],
     weather: ["weather_control", "weather_state"], probes: ["set_probe", "probe_stats"],
     rect_lights: ["set_rect_lights"], reflection_maps: ["set_reflection_maps"],
+    surface_cache: ["set_surface_cache", "configure_surface_cache"],
     exposure: ["set_exposure"], canopy: ["set_canopy"], aerial: ["set_aerial"],
     stellar: ["set_stellar"],
     contact_shadows:["set_contact_shadows"],
@@ -102,7 +103,7 @@ const imports = WebAssembly.Module.imports(binary);
 assert.equal(imports.some(i => i.module === "gpu" && i.name === "upload_rgba8"),
     rgbaUpload, "RGBA8 upload import");
 assert.equal(imports.some(i => i.module === "gpu" && i.name === "max_texture_size"),
-    has("reflection_maps"), "Reflection atlas size query");
+    has("reflection_maps") || has("surface_cache"), "Atlas size query");
 for (const name of ["tile_field", "tile_upload"])
     assert.equal(imports.some(i => i.module === "gpu" && i.name === name), has("texture_stream"), "Tile import " + name);
 
@@ -620,6 +621,7 @@ async function checkRenderer() {
         setShadowPages: "shadow_pages", setWeather: "weather", weatherState: "weather",
         setProbe: "probes", probeStats: "probes", setContactShadows: "contact_shadows",
         setRectLights: "rect_lights", setReflectionMaps: "reflection_maps",
+        setSurfaceCache: "surface_cache", configureSurfaceCache: "surface_cache",
         setExposure: "exposure", setCanopy: "canopy", setAerial: "aerial",
         setStellar: "stellar",
     })) assert.equal(typeof engine[name] === "function", has(module), "SDK " + name);
@@ -633,13 +635,16 @@ async function checkRenderer() {
         renderer: [3, 6, 9, 11], water: [1], shadows: [2], indirect: [4], volumetrics: [5],
         taa: [7], bloom: [8], terrain: [10], flora: [12], particles: [13], probes: [14],
         transmission: [15], exposure: [16, 17],
+        surface_cache: [18, 19, 20, ...(has("reflections") ? [21] : []), 22],
     });
     const targetIds = expected({
         renderer: [6, 11, 19], shadows: [4, 5, 20], indirect: [10], volumetrics: [13],
         bloom: [14, 15, 16], taa: [17, 18], water: [21, 22], shadow_pages: [27], probes: [31],
         rect_lights: [43], exposure: [46, 47, 48],
+        surface_cache: [54, 55, 56, 57, ...(has("reflections") ? [58] : [])],
     });
     const extraTextures = expected({ textures: [0, 1], skies: [2], flora: [3], renderer: [7, 8, 9],
+        surface_cache: [49, 50, 51, 52, 53],
         surfaces: [33, 34, 35, 36, 37, 38, 39, ...(has("water") ? [40] : [])], landscapes: [41, 42],
         water: [23, 24, 25], radiance: [26], texture_stream: [28, 29], probes: [32], reflection_maps: [44] });
     const textureIds = [...targetIds, ...extraTextures].sort((a, b) => a - b);
@@ -656,6 +661,7 @@ async function checkRenderer() {
         weather: "float pool=", probes: "sampler2D t31;", contact_shadows: "float contactVisibility(", coatings: "void coatSurface(", spotlights: "float coneGain(",
         rect_lights: "sampler2D t43;", reflection_maps: "sampler2D t44;",
         transmission: "sampler2D t45;", exposure: "sampler2D t46;",
+        surface_cache: "vec4 traceSurface(",
         canopy: "vec4 uCanopy;", aerial: "vec4 uAerial, uAerialWind;",
         stellar: "vec4 uStar, uPlasma;",
     })) {
@@ -698,6 +704,7 @@ async function checkRenderer() {
         1: [22], 2: [4, 5, 20, 27, 43], 3: [11, 21], 4: [10], 5: [13], 6: [19], 7: [17, 18],
         8: [14, 15, 16], 9: [0], 10: [6], 11: [6], 12: [6], 13: [19], 14: [31],
         15: [19], 16: [46], 17: [47, 48],
+        18: [54], 19: [55], 20: [56, 57], 21: [58], 22: [19],
     };
     let scale = has("upscale") ? 75 : 100;
     let metering = false, previousExposure = null;
@@ -768,6 +775,18 @@ async function checkRenderer() {
                 assert.deepEqual([width,height],[side,side]);
                 continue;
             }
+            if (id >= 54 && id <= 58) {
+                const field=engine.lightingStats().surfaceCache;
+                let expected=[1,1];
+                if (field.cards) {
+                    if(id===54)expected=[1024,Math.ceil(field.cards/512)*2];
+                    else if(id===58)expected=internal.map(n=>n/2);
+                    else expected=[field.probeWidth,field.probeHeight];
+                }
+                assert.equal(format,id===54?4:1,"Surface cache attachment format");
+                assert.deepEqual([width,height],expected,"Surface cache attachment "+id);
+                continue;
+            }
             assert.equal(format, shadow ? 2 : [6, 22].includes(id) ? 3 : 1, "Target format " + id);
             if ([46,47,48].includes(id)) {
                 assert.deepEqual([width,height], id === 46 ? [32,18] : [1,1], "Exposure target dimensions");
@@ -832,7 +851,7 @@ async function checkRenderer() {
             assert(samplers.length <= 16, "Sampler budget exceeded for pass " + id);
             for (const slot of targets[out]?.slots ?? [])
                 assert(!bindings.includes(engine.device.textures[slot]), "Texture feedback on t" + slot + " in " + id);
-            for (const slot of [26, 27, 28, 29, 31, 43, 44, 45, 46, 47, 48]) {
+            for (const slot of [26, 27, 28, 29, 31, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 58]) {
                 const unit = samplers.indexOf(slot);
                 if (unit >= 0) assert.equal(bindings[unit], engine.device.textures[slot], "Wrong sampler " + slot);
             }
@@ -857,6 +876,48 @@ async function checkRenderer() {
     if(has("contact_shadows")){
         assert.throws(()=>engine.setContactShadows(1),TypeError);
         engine.setContactShadows(false); frame(); engine.setContactShadows(true);
+    }
+    if (has("surface_cache")) {
+        const stats=()=>engine.lightingStats().surfaceCache;
+        const quality=engine.quality, bounce=engine.settings[18];
+        engine.quality=2;
+        engine.settings[18]=1;
+        engine.updateSettings();
+        const bytes=new Uint8Array(64+4*(2048+512*13));
+        bytes.set(new TextEncoder().encode("SCCARDS1"));
+        new Uint32Array(bytes.buffer,8,4).set([1,1,1,1]);
+        new Float32Array(bytes.buffer,24,4).set([0,0,0,.5]);
+        bytes[64]=1;
+        bytes[64+4*(2048+512)+3]=127;
+        bytes[64+4*(2048+512+2048)+2]=255;
+        assert.equal(stats().cards,0);
+        assert.throws(()=>engine.configureSurfaceCache({specular:NaN}),RangeError);
+        assert.throws(()=>engine.configureSurfaceCache({view:5}),RangeError);
+        assert.throws(()=>engine.configureSurfaceCache({emission:Infinity}),RangeError);
+        assert.throws(()=>engine.setSurfaceCache(bytes.buffer),TypeError);
+        engine.setSurfaceCache(bytes);
+        const grid=engine.device.textures[49];
+        assert.equal(grid.uploadedBytes,8192);
+        assert.equal(stats().staticBytes,bytes.length-64);
+        frame();
+        assert.equal(stats().history,false);
+        assert.equal(stats().updates,1);
+        frame();
+        assert.equal(stats().history,true);
+        assert.equal(grid.uploadCount,1);
+        bytes[64]=2;
+        assert.throws(()=>engine.setSurfaceCache(bytes),/SCCARDS1/);
+        assert.equal(stats().cards,1);
+        assert.equal(engine.device.textures[49],grid);
+        engine.configureSurfaceCache({view:3});
+        frame();
+        assert.equal(stats().history,false);
+        engine.setSurfaceCache(null);
+        assert.equal(stats().cards,0);
+        assert(!live.has(grid),"Previous surface data still resident");
+        engine.quality=quality;
+        engine.settings[18]=bounce;
+        engine.updateSettings();
     }
     if (has("reflection_maps")) {
         const stats = () => engine.lightingStats().reflectionMaps;

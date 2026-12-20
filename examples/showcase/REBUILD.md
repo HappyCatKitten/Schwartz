@@ -150,9 +150,11 @@ Each scene has its own `cook.py` and `film.js`. The driver selects only the foll
 
 | Scene | Requested module roots |
 | --- | --- |
-| Lower Sector | `surfaces,shadows,cinematic,reflections,indirect,spotlights,weather,volumetrics,skies,radiance,rect_lights,reflection_maps,transmission,exposure` |
+| Lower Sector | `surfaces,shadows,cinematic,reflections,indirect,spotlights,weather,volumetrics,skies,radiance,rect_lights,reflection_maps,transmission,exposure,surface_cache` |
 | Namaqualand | `landscapes,instancing,shadows,cinematic,indirect,volumetrics,exposure,canopy,aerial` |
 | Smugglers Cove | `landscapes,instancing,shadows,cinematic,indirect,volumetrics,exposure,canopy,aerial,ocean` |
+
+The Lower Sector `sdk` stage uses the level and material table to produce `cards.bin` and registers it in `meta.json`. Both delivery profiles use the same capture. Rebuild `sdk` after a change to the imported geometry or surface table. See [the capture format](../../docs/card_cook.md) and [lighting controls](../../docs/surface_cache.md).
 
 The Lower Sector cook also writes `bounce.bin` from the full-resolution material layers. Both tiers share this small table. Re-run the cook and package after changing a surface, even if the mesh files are unchanged. Press **R** in the running scene to isolate [dynamic indirect light](../../docs/radiance.md#lower-sector).
 

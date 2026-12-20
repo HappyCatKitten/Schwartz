@@ -1,0 +1,56 @@
+"""Cook a static card capture with the same material gains as the runtime."""
+import argparse
+import json
+import math
+from pathlib import Path
+import struct
+import subprocess
+from tempfile import TemporaryDirectory
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+def table(materials, raw):
+    source = bytearray(raw)
+    side, count = struct.unpack_from("<II", source)
+    stride = 32 + 8 * side ** 2
+    if len(materials) != count or len(source) != 8 + count * stride:
+        raise ValueError("Surface and bounce tables do not match")
+    for i, material in enumerate(materials):
+        address = 8 + stride * i
+        # The CPU probe solver uses the mean power of the sign flicker.
+        # Apply this before the static capture, preserving any normalization
+        # applied by tools/bounce_cook.py to low-intensity emissive maps.
+        if material[8] & 8:
+            gain, = struct.unpack_from("<f", source, address + 8)
+            struct.pack_into("<f", source, address + 8, gain / math.pi)
+    return source
+
+
+def cook(folder):
+    folder = folder.resolve()
+    meta_path = folder / "meta.json"
+    meta = json.loads(meta_path.read_text())
+    pack = json.loads((folder / "pack.json").read_text())
+    maps = table(pack["materials"], (folder / "bounce.bin").read_bytes())
+    name = "cards.bin"
+    with TemporaryDirectory(dir=folder) as temp:
+        path = Path(temp)
+        source = path / "mean.bin"
+        source.write_bytes(maps)
+        subprocess.run(["cargo", "run", "--release", "--manifest-path", str(ROOT / "Cargo.toml"),
+                        "--example", "surface_cards", "--features", "levels,radiance,surfaces",
+                        "--", str(folder / "stage.scw"), str(source), str(path / name)],
+                       cwd=ROOT, check=True)
+        meta["surfaceCache"] = dict(file=name)
+        if name not in meta["streams"]:
+            meta["streams"].append(name)
+        (path / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, separators=(",", ":")))
+        (path / name).replace(folder / name)
+        (path / "meta.json").replace(meta_path)
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("cooked", type=Path)
+    cook(cli.parse_args().cooked)

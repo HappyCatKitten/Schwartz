@@ -5,6 +5,36 @@ out vec4 fragColor;
 uniform sampler2D t7;
 uniform sampler2D t9;
 uniform sampler2D t11;
+// @if surface_cache
+uniform sampler2D t30;
+// Reconstruct from the probe plane with tangent-plane distance. A
+// foreground railing must not inherit the light on the wall behind it.
+vec3 probeIrradiance(vec3 p,vec3 n,float distanceToEye,vec3 fallback) {
+    float spacing=uCardFlags.z;
+    vec2 grid=(uv*uSize.xy-.5)/spacing-.5;
+    ivec2 size=textureSize(t30,0);
+    vec2 f=fract(grid);
+    vec3 sum=vec3(0.);
+    float total=0.;
+    for(int i=0;i<4;i++) {
+        ivec2 delta=ivec2(i&1,i>>1);
+        ivec2 cell=ivec2(floor(grid))+delta;
+        if(any(lessThan(cell,ivec2(0)))||any(greaterThanEqual(cell,size)))continue;
+        vec4 tap=texelFetch(t30,cell,0);
+        if(tap.a<=0.)continue;
+        vec2 st=min(floor((vec2(cell)+.5)*spacing)+.5,uSize.xy-.5)*uSize.zw;
+        vec3 q=reconstruct(st,textureLod(t9,st,0.).x);
+        vec3 m=unpackNormal(textureLod(t7,st,0.).xy);
+        vec2 w=mix(1.-f,f,vec2(delta));
+        float weight=w.x*w.y*sq(sat(dot(n,m)));
+        weight/=1.+sq(dot(n,q-p)/(.03+.006*distanceToEye));
+        sum+=(exp2(tap.rgb*4.)-1.)*weight;
+        total+=weight;
+    }
+    float weight=uCardFlags.x*smoothstep(.02,.48,total);
+    return mix(fallback,sum/max(.0001,total),weight);
+}
+// @end
 void main(){
     float d=texture(t9,uv).r;
     vec3 p=reconstruct(uv,d);
@@ -39,4 +69,8 @@ void main(){
         }
     }
     fragColor=vec4(bounce*5.2,occ*2.15)/float(taps);
+// @if surface_cache
+    if(uCardFlags.x>0.)
+        fragColor.rgb=probeIrradiance(p,n,dist,fragColor.rgb);
+// @end
 }

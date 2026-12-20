@@ -19,7 +19,7 @@ ROOT = HERE.parents[1]
 LANDSCAPE = "landscapes,instancing,shadows,cinematic,indirect,volumetrics,exposure,canopy,aerial"
 SCENES = {
     "lower": ("lower-sector", "Lower Sector",
-              "surfaces,shadows,cinematic,reflections,indirect,spotlights,weather,volumetrics,skies,radiance,rect_lights,reflection_maps,transmission,exposure"),
+              "surfaces,shadows,cinematic,reflections,indirect,spotlights,weather,volumetrics,skies,radiance,rect_lights,reflection_maps,transmission,exposure,surface_cache"),
     "nama": ("namaqualand", "Namaqualand", LANDSCAPE),
     "cove": ("smugglers-cove", "Smugglers Cove", LANDSCAPE + ",ocean"),
 }
@@ -195,6 +195,11 @@ def preflight(args):
         require_file(ROOT / "build.py")
         if "cook" not in stages:
             require_file(work / "cooked/stage.scw")
+        if scene == "lower":
+            require_file(HERE / "bake/cards.py")
+            if "cook" not in stages:
+                for name in ("meta.json", "pack.json", "bounce.bin"):
+                    require_file(work / "cooked" / name)
     if "pack" in stages:
         for path in (HERE / "pack.py", HERE / "film.html", HERE / "score.js",
                      HERE / "player.js", args.example / "film.js"):
@@ -277,8 +282,11 @@ def rebuild(args):
     if "cook" in args.stages:
         run(python, args.example / "cook.py", work, cooked)
     if "sdk" in args.stages:
+        if scene == "lower":
+            run(python, HERE / "bake/cards.py", cooked)
+        modules = SCENES[scene][2]
         run(python, ROOT / "build.py", "--level", cooked / "stage.scw", "--compact",
-            "--modules", SCENES[scene][2], "--sdk-only", "--sdk", cooked / "sdk.mjs",
+            "--modules", modules, "--sdk-only", "--sdk", cooked / "sdk.mjs",
             "--report", cooked / "build.json")
     if "pack" in args.stages:
         run(python, HERE / "pack.py", work, cooked, args.example / "film.js",

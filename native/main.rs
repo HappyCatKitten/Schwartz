@@ -143,6 +143,8 @@ fn help() -> String {
         "  --no-radiance                   Disable world-space lighting",
         #[cfg(feature = "reflection_maps")]
         "  --reflection-maps file.scre     Load local reflections for this scene",
+        #[cfg(feature = "surface_cache")]
+        "  --surface-cache cards.bin       Trace against a static SCCARDS1 capture",
         #[cfg(feature = "shadow_pages")]
         "  --no-pages                      Use the baseline cascaded shadows",
         #[cfg(feature = "weather")]
@@ -254,6 +256,8 @@ struct Config {
     radiance: bool,
     #[cfg(feature = "reflection_maps")]
     reflection_maps: Option<String>,
+    #[cfg(feature = "surface_cache")]
+    surface_cache: Option<String>,
     #[cfg(feature = "shadow_pages")]
     pages: bool,
     width: i32,
@@ -320,6 +324,8 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Config, String> {
         radiance: true,
         #[cfg(feature = "reflection_maps")]
         reflection_maps: None,
+        #[cfg(feature = "surface_cache")]
+        surface_cache: None,
         #[cfg(feature = "shadow_pages")]
         pages: true,
         width: 1280,
@@ -426,6 +432,8 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Config, String> {
             "--no-radiance" => c.radiance = false,
             #[cfg(feature = "reflection_maps")]
             "--reflection-maps" => c.reflection_maps = Some(next()?),
+            #[cfg(feature = "surface_cache")]
+            "--surface-cache" => c.surface_cache = Some(next()?),
             #[cfg(feature = "shadow_pages")]
             "--no-pages" => c.pages = false,
             #[cfg(feature = "weather")]
@@ -870,6 +878,23 @@ fn run() -> Result<(), String> {
         e.renderer.weather.set(value);
     }
     e.options.quality = c.quality;
+    #[cfg(feature = "surface_cache")]
+    if let Some(path) = &c.surface_cache {
+        use std::io::Read;
+        let mut bytes = Vec::new();
+        std::fs::File::open(path)
+            .map_err(|why| format!("{path} {why}"))?
+            .take(schwartz::render::cache::MAX_BYTES as u64 + 1)
+            .read_to_end(&mut bytes)
+            .map_err(|why| format!("{path} {why}"))?;
+        e.set_surface_cache(Some(&bytes))
+            .map_err(|why| format!("{path} {why}"))?;
+        let s = e.surface_cache_stats();
+        println!(
+            "Loaded {} surface cards at {} m in {} bytes",
+            s.cards, s.pitch, s.static_bytes
+        );
+    }
     #[cfg(feature = "reflection_maps")]
     if let Some(path) = &c.reflection_maps {
         use std::io::Read;
@@ -1035,6 +1060,14 @@ fn run() -> Result<(), String> {
                     s.active, s.occupied, s.updates, s.bytes
                 );
             }
+            #[cfg(feature = "surface_cache")]
+            {
+                let c = e.surface_cache_stats();
+                println!(
+                    "Surface cards {}, updates {}, screen probes {}×{}",
+                    c.cards, c.updates, c.probe_size[0], c.probe_size[1]
+                );
+            }
             #[cfg(feature = "shadow_pages")]
             {
                 let s = &e.renderer.pages.stats;
@@ -1116,6 +1149,7 @@ mod tests {
         for (args, enabled) in [
             ("--scene relay", cfg!(feature = "worlds")),
             ("--level test.scw", cfg!(feature = "levels")),
+            ("--surface-cache test.bin", cfg!(feature = "surface_cache")),
             ("--model test.obj", cfg!(feature = "models")),
             ("--weather 1,0.5,0.45,0.2,0,-1", cfg!(feature = "weather")),
             (

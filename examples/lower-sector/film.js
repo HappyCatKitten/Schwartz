@@ -14,6 +14,7 @@ function prepareTour(engine,meta,pack){
     const sunY=daylight.power*(1-daylight.warmth*(.7152*.286+.0722*.559));
     const units=meta.sourceSunIlluminance*meta.emissionGain;
     const gain=units>0?Math.min(64,sunY/units):1;
+    if(meta.surfaceCache)meta.surfaceCache.emission=gain;
     for(const material of pack.materials)material[7]*=gain;
     // Signs are projected directly onto lit metal. Keep the thin strokes
     // readable where the source image combines emission with coverage.

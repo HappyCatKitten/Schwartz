@@ -1,0 +1,90 @@
+# Static surface cards
+
+The native [surface card cooker](../examples/surface_cards.rs) captures stationary surfaces inside a world-space box. It writes one file containing a distance field, a card index and three material images. Lights can change after the bake. Rebuild when static geometry, visibility, actor transforms or captured materials change.
+
+## Cook a level
+
+Run from the Schwartz checkout with a cooked Lower Sector level and its matching [radiance table](../tools/bounce_cook.py). The cooker itself needs only Rust.
+
+```sh
+cargo run --release --example surface_cards --features radiance,surfaces,levels -- \
+    stage.scw bounce.bin cards.bin
+```
+
+The default centre is `(-4, 6.75, 7)` metres. The grid has 160 × 80 × 160 cells at a pitch of 0.375 m, covering 60 × 30 × 60 m. For a smaller capture or a project with other world coordinates, supply the centre, pitch and dimensions explicitly. All triples use X, Y, Z order.
+
+```sh
+cargo run --release --example surface_cards --features radiance,surfaces,levels -- \
+    stage.scw bounce.bin street.bin --center 0 3 2 --pitch 0.2 --dims 96 48 96
+```
+
+Supply `-` for the table when the level uses only built-in materials. A level with imported surface styles needs its own table in style-minus-32 order. Enable `terrain` for height fields or sculpted stages, `scans` for scanned rocks and `flora` for procedural trees. The `worlds` feature includes all three. Match the renderer's world features to reproduce its stage geometry and scatter.
+
+Each axis allows 1–256 cells. Pitch can range from 0.01 to 256 m and each absolute centre coordinate must be at most 1,000,000 m. At most 524,288 occupied cells fit the card atlas. If a capture overflows, shrink the physical box or use fewer, coarser cells to cover it. An empty capture is an error.
+
+Rust hosts can call `schwartz::radiance::cards::cook(&level, &maps, config)` on a decoded [Level](../src/level.rs). The cooker is excluded from WebAssembly builds. The scene and card file must share a coordinate system.
+
+## Capture and limits
+
+The cooker transforms original indexed triangles into world space, including inverse-transpose vertex normals. Hidden and glass actors, point lights, linked or moving objects and animated foliage stay out of the static capture. Procedural tree trunks remain. A visible `NO_SHADOW` surface can still reflect light.
+
+Each triangle projects along its largest absolute face-normal component. The cooker clips it against half-cell squares and then against each depth slab it crosses. A sample uses the projected centre where covered and the clipped area's centroid for partial edges. UV derivatives select a mip from the same material proxies as the [live radiance grid](radiance.md). The sampler applies UV scale, tint, cutout rejection, metalness and emission. Built-in finishes and terrain use approximate colours. The table omits projected decals, normal maps, per-actor lightmaps, animated material changes and view-dependent effects.
+
+Each occupied cell keeps one 2 × 2 projection. At corners the projection with greatest covered area wins, with a bounded preference for emissive surfaces. Parallel layers use depth from their exposed side. Thin luminous strips in front of a panel contribute proportionally to their coverage even if they miss every sample centre. Several surfaces in a single cell, opposing faces of thin walls and tiny cutouts can still collapse into one hit. Reduce pitch around fine geometry when needed.
+
+An exact separable squared Euclidean distance transform runs on occupied cell centres. Open or disconnected meshes work without any inside/outside classification. The stored distance rounds down to eighths of a cell and saturates at 31.875 cells. It measures **centre-to-centre distance**. A marcher sampling away from cell centres must allow for the distance from the query to the sampled centre and for a possible hit anywhere within the destination cell. The latter allowance is at most `sqrt(3)/2` cells. Use local traversal and card depth tests near surfaces.
+
+## SCCARDS1 file layout
+
+The 64-byte header uses little-endian fields. All reserved bytes and any unused image padding are zero.
+
+| Offset | Type | Meaning |
+| ---: | --- | --- |
+| 0 | 8 bytes | ASCII `SCCARDS1` |
+| 8 | 3 × u32 | Grid dimensions X, Y, Z |
+| 20 | u32 | Active card count |
+| 24 | 3 × f32 | Minimum world corner in metres |
+| 36 | f32 | Cell pitch in metres |
+| 40 | 24 bytes | Reserved |
+
+Five tightly packed RGBA8 images follow immediately, in the order below. Let `V = X × Y × Z` and `R = ceil(count / 512)`. Pixel coordinates begin at zero in the first stored row.
+
+| Image | Width × height | Stored channels |
+| --- | --- | --- |
+| Distance and ID | 2048 × ceil(V / 2048) | RGB is the little-endian 24-bit card ID, with 0 for empty. A is distance in eighths of a cell. |
+| Card metadata | 512 × R | RGB is the cell coordinate XYZ. A gives projection axis K as 0 for X, 1 for Y or 2 for Z. |
+| Diffuse and depth | 1024 × 2R | RGB is square root of linear diffuse reflectance. A is zero for a hole. Otherwise decode depth as `(A - 1) / 254`. |
+| Normal and area | 1024 × 2R | RG is the octahedral world normal using the [frame shader](../shaders/frame.glsl) convention. B is projected coverage, 1–255 for a valid sample. A is reserved. |
+| Emission | 1024 × 2R | RGB is `log2(1 + linear emission) / 8` with saturation. A is reserved. |
+
+The distance image uses linear index `x + X × (z + Z × y)`. For nonzero IDs, `i = ID - 1` selects metadata pixel `(i % 512, floor(i / 512))`. The three material images start that card at twice this pixel coordinate. The two tile axes increase along world axes `(K + 1) % 3` and `(K + 2) % 3`, regardless of normal sign. Sample centres are at 0.25 and 0.75 of a cell along each axis. Depth increases along positive K within the cell. Colour, normal and coverage channels are normalized bytes. Use raw bytes for ID, distance, metadata and depth.
+
+## Lightwell lighting lab
+
+Build the [test room](../examples/card_room.rs) and its [interactive page](../examples/card-room/pack.py) from a checkout with the Rust `wasm32-unknown-unknown` target and Python 3 installed.
+
+```sh
+python3 examples/card-room/pack.py dist/card-room/index.html
+```
+
+Open the resulting file directly or copy it to a static host. It includes the engine, fonts, two levels, two captures and the GPU checks. The build requests `surface_cache,reflections` and disables the CPU radiance grid. Both levels use a 144 × 80 × 104 grid with 6.25 cm cells centred at `(0, 1.875, 0.875)` metres. The room uses built-in materials, so both cooks use `-` for the table.
+
+All eight emissive panels and the lamp sit behind the starting camera. The lamp illuminates the white disk behind you. The two matte walls and the mirror in front lie beyond its range.
+
+- Select **Compare** and drag the divider. The left side shows the same camera with both cache contributions disabled. It should be black in the starting view.
+- **See lights** turns towards the sources. Changing the centre lamp relights the existing cards. The amber and cyan panels stay on.
+- **Diffuse** and **Reflection** isolate the two paths. Look for indirect colour on the matte walls and the off-camera source shapes in the circular mirror.
+- Closing **Shutter** loads a second static capture with a black barrier. Neither path should reach the receivers. This checks occlusion using real geometry. The cooker does not update moving occluders at runtime.
+
+**GPU test** runs [11 render cases](../tests/card_room.mjs) in a separate 640 × 360 WebGL 2 context with floating-point colour targets. It measures scene-linear RGB before tone mapping, checks that visible surfaces receive zero direct light, isolates the two paths, switches the lamp from red to blue with the panels disabled and verifies that the barrier blocks both. A colour change should relight once. Unchanged frames and mix changes should reuse the lighting. The interactive view does no HDR readback.
+
+For browser automation, import `verifyCardRoom` from `tests/card_room.mjs` and call `await verifyCardRoom(sdk, {open, closed})`. Each room is an object containing `level` and `cards` as uncompressed `Uint8Array` values. The test returns the device name, dimensions and per-case measurements, or throws on a failed check.
+
+## Validate
+
+```sh
+cargo test --lib --features radiance,surfaces,levels radiance::cards
+cargo test --example card_room --features levels
+```
+
+The [tests](../src/radiance/cards/tests.rs) compare distances against exhaustive search and check all projection axes, alpha cutouts, nonuniform transforms, off-centre strips, boundary crossings, padding and IDs beyond 65,535.

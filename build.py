@@ -431,6 +431,8 @@ def package(args, project, enabled, catalog, assets, wasm, report):
         flags.add("advanced")
     if {"radiance", "texture_stream", "reflection_maps"} & enabled:
         flags.add("rgba_upload")
+    if {"reflection_maps", "surface_cache"} & enabled:
+        flags.add("texture_limit")
     if args.compact:
         flags.add("compact")
     if assets:

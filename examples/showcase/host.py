@@ -293,7 +293,11 @@ def package(source, cooked, player, destination):
     runtime = {sdk["wasm"]}
     if "radiance" in meta:
         runtime.add(files["full"][meta["radiance"]["file"]])
-    jobs = pool.chunks(runtime, folder) + pool.chunks(shared - runtime, folder)
+    cards = {files["full"][meta["surfaceCache"]["file"]]} if "surfaceCache" in meta else set()
+    if cards and "setSurfaceCache(" not in module:
+        raise ValueError("Rebuild the Lower Sector SDK with surface_cache")
+    jobs = (pool.chunks(runtime, folder) + pool.chunks(cards, folder)
+            + pool.chunks(shared - runtime - cards, folder))
     network = dict(sdk=sdk, lengths=list(map(len, pool.items)), shared=jobs)
     active = {name for name, _, _ in jobs}
     largest_capture = 0

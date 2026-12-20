@@ -44,7 +44,7 @@ class WebDevice {
         this.uploadSizes=[];
         this.imports.upload_rgba8=this.upload_rgba8.bind(this);
 // @end
-// @if reflection_maps
+// @if texture_limit
         this.imports.max_texture_size=()=>gl.getParameter(gl.MAX_TEXTURE_SIZE);
 // @end
     }
@@ -112,6 +112,9 @@ class WebDevice {
 // @end
 // @if exposure
             lastSlot=48;
+// @end
+// @if surface_cache
+            lastSlot=58;
 // @end
             for (let slot = 0; slot <= lastSlot; slot++) {
                 const loc = gl.getUniformLocation(handle,"t"+slot);

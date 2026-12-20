@@ -83,6 +83,8 @@ impl Engine {
         self.unmount_texture();
         #[cfg(feature = "reflection_maps")]
         self.clear_reflection_maps();
+        #[cfg(feature = "surface_cache")]
+        self.clear_surface_cache();
         #[cfg(feature = "weather")]
         {
             self.renderer.weather = crate::weather::Weather::from_settings(&scene.settings);

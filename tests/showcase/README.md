@@ -18,6 +18,8 @@ Playwright `index.mjs` file. Hardware runs select ANGLE Vulkan. Use
 
 ## Lower Sector
 
+Add `--cards` for matched screen probe and glossy ray comparisons. The test switches the two effects together and measures repeated captures, stable cache reuse and light edits. [Results and a reproducible command](../../benchmarks/Surface/README.md) cover the street, bridge and night tour. Add `--png` for the four lighting diagnostics and the matched images.
+
 The default `--mode gi` holds the film clock and camera fixed while switching
 radiance off, on and off again. The last capture measures temporal noise.
 The first two views use the original street and bridge cameras in daylight.

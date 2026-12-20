@@ -8,6 +8,8 @@ use crate::scene::{
 };
 use crate::visibility::{List, View, Visibility};
 
+#[cfg(feature = "surface_cache")]
+pub mod cache;
 #[cfg(feature = "reflection_maps")]
 pub mod captures;
 #[cfg(feature = "exposure")]
@@ -17,7 +19,7 @@ mod lights;
 pub mod probes;
 #[cfg(feature = "rect_lights")]
 mod rect;
-#[cfg(any(feature = "taa", feature = "exposure"))]
+#[cfg(any(feature = "taa", feature = "exposure", feature = "surface_cache"))]
 pub(crate) mod temporal;
 #[cfg(feature = "texture_stream")]
 pub(crate) mod tiles;
@@ -151,7 +153,21 @@ fn setup_programs() {
     let stellar_light = [lighting, "\n", shader!("stellar.glsl"), "\n"].concat();
     #[cfg(feature = "stellar")]
     let lighting = stellar_light.as_str();
+    #[cfg(feature = "surface_cache")]
+    let field = shader!("card_grid.glsl");
+    #[cfg(feature = "surface_cache")]
+    let trace = [field, "\n", shader!("card_trace.glsl"), "\n"].concat();
     for (id, extra, src) in [
+        #[cfg(feature = "surface_cache")]
+        (cache::RELIGHT, field, shader!("card_light.frag")),
+        #[cfg(feature = "surface_cache")]
+        (cache::TRACE, trace.as_str(), shader!("screen_probe.frag")),
+        #[cfg(feature = "surface_cache")]
+        (cache::INSPECT, field, shader!("card_view.frag")),
+        #[cfg(feature = "surface_cache")]
+        (cache::FILTER, "", shader!("probe_filter.frag")),
+        #[cfg(all(feature = "surface_cache", feature = "reflections"))]
+        (cache::REFLECT, trace.as_str(), shader!("world_gloss.frag")),
         (LIGHTING, lighting, shader!("lighting.frag")),
         #[cfg(feature = "indirect")]
         (INDIRECT, "", shader!("indirect.frag")),
@@ -230,6 +246,8 @@ pub struct Renderer {
     pub probe: probes::Capture,
     #[cfg(feature = "reflection_maps")]
     pub(crate) captures: captures::Uniforms,
+    #[cfg(feature = "surface_cache")]
+    pub(crate) cache: cache::State,
     #[cfg(feature = "exposure")]
     pub exposure: exposure::Config,
     #[cfg(feature = "exposure")]
@@ -258,7 +276,10 @@ pub struct Renderer {
     pub display: [u32; 2],
     #[cfg(feature = "upscale")]
     pub motion: crate::motion::History,
-    #[cfg(all(any(feature = "taa", feature = "exposure"), not(feature = "upscale")))]
+    #[cfg(all(
+        any(feature = "taa", feature = "exposure", feature = "surface_cache"),
+        not(feature = "upscale")
+    ))]
     view: temporal::ViewHistory,
     #[cfg(feature = "taa")]
     sequence: temporal::Sequence,
@@ -436,7 +457,10 @@ impl Renderer {
             display: [0, 0],
             #[cfg(feature = "upscale")]
             motion: Default::default(),
-            #[cfg(all(any(feature = "taa", feature = "exposure"), not(feature = "upscale")))]
+            #[cfg(all(
+                any(feature = "taa", feature = "exposure", feature = "surface_cache"),
+                not(feature = "upscale")
+            ))]
             view: Default::default(),
             #[cfg(feature = "taa")]
             sequence: Default::default(),
@@ -447,6 +471,8 @@ impl Renderer {
             probe: Default::default(),
             #[cfg(feature = "reflection_maps")]
             captures: captures::Uniforms::empty(),
+            #[cfg(feature = "surface_cache")]
+            cache: cache::State::empty(),
             #[cfg(feature = "exposure")]
             exposure: Default::default(),
             #[cfg(feature = "exposure")]
@@ -668,7 +694,10 @@ impl Renderer {
         if self.motion.camera(*camera, o.taa) {
             self.reset = true;
         }
-        #[cfg(all(any(feature = "taa", feature = "exposure"), not(feature = "upscale")))]
+        #[cfg(all(
+            any(feature = "taa", feature = "exposure", feature = "surface_cache"),
+            not(feature = "upscale")
+        ))]
         if self.view.camera(*camera, cfg!(feature = "taa") && o.taa) {
             self.reset = true;
         }
@@ -911,7 +940,20 @@ impl Renderer {
             height,
             ..Stats::default()
         };
+        #[cfg(feature = "surface_cache")]
+        let cards = self.cache.plan(&mut frame, self.reset);
+        #[cfg(feature = "surface_cache")]
+        let inspect = cards.inspect;
+        #[cfg(not(feature = "surface_cache"))]
+        let inspect = false;
+        if inspect {
+            frame.debug[0] = 9.;
+        }
         gpu::submit(&frame, &self.visibility.instances);
+        #[cfg(feature = "surface_cache")]
+        if cards.relight {
+            self.screen(cache::RELIGHT, cache::LIT, 0., 0.);
+        }
         #[cfg(feature = "rect_lights")]
         for (param, list) in panels {
             gpu::pass(SHADOW, rect::ATLAS, gpu::GEOMETRY | gpu::DEPTH_ONLY, param);
@@ -946,8 +988,21 @@ impl Renderer {
         }
         self.main_geometry(&primary);
         self.screen(LIGHTING, 11, 0., 0.);
+        #[cfg(feature = "surface_cache")]
+        if cards.gather {
+            self.screen(cache::TRACE, cache::RAW, 0., 0.);
+            self.screen(cache::FILTER, cards.write, cards.read as f32, 0.);
+        }
+        #[cfg(all(feature = "surface_cache", feature = "reflections"))]
+        if cards.reflect {
+            self.screen(cache::REFLECT, cache::GLOSS, 0., 0.);
+        }
         if cfg!(feature = "indirect") && (s[AO] > 0. || s[BOUNCE] > 0.) {
-            self.screen(INDIRECT, 10, 0., 0.);
+            #[cfg(feature = "surface_cache")]
+            let probes = cards.write as f32;
+            #[cfg(not(feature = "surface_cache"))]
+            let probes = 0.;
+            self.screen(INDIRECT, 10, probes, 0.);
         }
         let scatter = s[SHAFTS] > 0. || s[MIST] > 0.;
         #[cfg(feature = "aerial")]
@@ -955,9 +1010,15 @@ impl Renderer {
         if cfg!(feature = "volumetrics") && scatter {
             self.screen(SCATTER, 13, 0., 0.);
         }
-        self.screen(COMPOSE, 19, 0., 0.);
+        #[cfg(feature = "surface_cache")]
+        if inspect {
+            self.screen(cache::INSPECT, 19, cards.write as f32, 0.);
+        }
+        if !inspect {
+            self.screen(COMPOSE, 19, 0., 0.);
+        }
         #[cfg(feature = "transmission")]
-        if o.debug == 0 {
+        if o.debug == 0 && !inspect {
             for (layer, list) in glass.iter().enumerate() {
                 let keep = if layer == 0 { 0 } else { gpu::PRESERVE };
                 self.draw(TRANSMISSION, 19, gpu::GLASS_COPY | keep, 0., list);
@@ -973,7 +1034,7 @@ impl Renderer {
         #[cfg(feature = "weather")]
         let motes = weather.rain_particles.unwrap_or(motes);
         let particles = motes + 28 * self.splash_count;
-        if cfg!(feature = "particles") && particles > 0 && o.debug == 0 {
+        if cfg!(feature = "particles") && particles > 0 && o.debug == 0 && !inspect {
             gpu::pass(
                 PARTICLES,
                 19,
@@ -997,7 +1058,7 @@ impl Renderer {
             self.screen(BLUR, 16, 15., 2.);
         }
         #[cfg(feature = "exposure")]
-        let meter = if o.debug == 0 && self.exposure.strength > 0. {
+        let meter = if o.debug == 0 && !inspect && self.exposure.strength > 0. {
             // Ping-pong the GPU history. Neither meter pass samples its own target.
             let target = 47 + self.index % 2;
             self.screen(METER, 46, current as f32, 0.);

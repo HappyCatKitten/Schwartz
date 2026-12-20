@@ -89,6 +89,7 @@ def check_plans(path):
     equal(plan([], {"showcase"})["modules"], sorted(expected), "Showcase")
     for feature, dependencies in {"virtual_geometry": {"clusters"}, "radiance": set(),
                                   "reflection_maps": {"reflections"}, "transmission": set(), "exposure": set(),
+                                  "surface_cache": {"radiance", "indirect"},
                                   "canopy": {"landscapes", "surfaces"}, "aerial": {"volumetrics"},
                                   "stellar": set(),
                                   "shadow_pages": {"shadows"}, "upscale": {"taa"},
@@ -316,6 +317,7 @@ def check_packages(path, args):
         "light+audio": "water,shadows,volumetrics,particles,audio",
         "model+post": "indirect,bloom,reflections,taa",
         "reflection_maps": "reflection_maps",
+        "surface_cache": "surface_cache",
         "transmission": "transmission",
         "exposure": "exposure",
         "canopy": "canopy",

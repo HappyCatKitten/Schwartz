@@ -144,6 +144,31 @@ vec4 filterIndirect(float dist) {
 // @end
 
 // @if reflections
+// @if surface_cache
+uniform sampler2D t58;
+vec4 worldGloss(vec3 p,vec3 n,float dist) {
+    vec2 pixel=uv*uSize.xy*.5-.5;
+    vec2 f=fract(pixel);
+    ivec2 size=textureSize(t58,0);
+    float sum=0.;
+    vec3 light=vec3(0.);
+    for(int i=0;i<4;i++) {
+        ivec2 q=ivec2(i&1,i>>1);
+        ivec2 cell=clamp(ivec2(floor(pixel))+q,ivec2(0),size-1);
+        vec4 value=texelFetch(t58,cell,0);
+        if(value.a==0.)continue;
+        vec2 st=(vec2(cell)+.5)*2.*uSize.zw;
+        vec3 source=reconstruct(st,textureLod(t9,st,0.).x);
+        float cosine=sat(dot(n,unpackNormal(textureLod(t7,st,0.).xy)));
+        vec2 w=mix(1.-f,f,vec2(q));
+        float weight=w.x*w.y*value.a*sq(sq(cosine));
+        weight/=1.+sq(dot(n,p-source)/(.018+.003*dist));
+        light+=(exp2(value.rgb*6.)-1.)*weight;
+        sum+=weight;
+    }
+    return vec4(light/max(.0001,sum),sum*uCardFlags.y);
+}
+// @end
 // Trace in UV and hardware depth, affine in travel / destination clip w.
 // Keep the ray stationary. Only the reconstruction kernel rotates between
 // frames so a nearly missed silhouette cannot become a history of hits.
@@ -291,18 +316,30 @@ vec3 reflectedLight(vec3 color,vec3 p,vec3 ray,float dist,float depth) {
     vec3 n=unpackNormal(m.rg);
     float nv=dot(n,-ray);
     float viewLimit=1.-0.088*smoothstep(0.22,0.4,rough);
+// @if surface_cache
+    if(nv<.025 || (nv>=viewLimit && uCardFlags.y==0.))return color;
+// @else
     if(nv<0.025 || nv>=viewLimit)return color;
+// @end
     vec3 r=reflect(ray,n);
     vec2 axis;
     float travel;
     vec4 hit=traceReflection(depth,r,rough,axis,travel);
+// @if surface_cache
+    if(uLake.z>.5 && p.y+r.y*travel<uLake.x)hit.w=0.;
+    vec4 world=vec4(0.);
+    if(uCardFlags.y>0. && hit.w<.999)world=worldGloss(p,n,dist);
+    if(hit.w<=0. && world.a<=0.)return color;
+// @else
     if(hit.w<=0. || (uLake.z>0.5 && p.y+r.y*travel<uLake.x))return color;
+// @end
     float weight=hit.w*smoothstep(0.02,0.15,nv);
     weight*=1.-smoothstep(0.28,cutoff,rough);
     weight*=1.-smoothstep(viewLimit-0.06,viewLimit,nv);
     weight*=1.-smoothstep(32.,70.,dist);
 
-    vec4 filtered=reflectionGather(hit,axis,p+r*travel-uEye.xyz,n,nv,rough);
+    vec4 filtered=vec4(0.);
+    if(weight>0.)filtered=reflectionGather(hit,axis,p+r*travel-uEye.xyz,n,nv,rough);
     weight*=filtered.w;
     vec3 light=mix(fogColor(r),min(filtered.rgb,vec3(8.)),transmittance(p,p+r*travel));
 
@@ -338,7 +375,15 @@ vec3 reflectedLight(vec3 color,vec3 p,vec3 ray,float dist,float depth) {
 // @if reflection_maps
     specEnv=captureReflection(specEnv,p,r,rough);
 // @end
+// @if surface_cache
+    // Both traces replace the same preintegrated BRDF contribution. Never
+    // add the reflection a second time where screen tracing already hit.
+    float traced=world.a*(1.-weight)*smoothstep(.02,.15,nv);
+    return color+envF*glossyOcclusion(base.a,nv,rough)*
+        (weight*(light-specEnv)+traced*(world.rgb-specEnv));
+// @else
     return color+weight*envF*glossyOcclusion(base.a,nv,rough)*(light-specEnv);
+// @end
 }
 // @end
 

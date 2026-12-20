@@ -334,6 +334,28 @@ class Schwartz {
         this.api.set_rect_lights(+enabled,+shadows);
     }
 // @end
+// @if surface_cache
+    setSurfaceCache(data){
+        this.assertActive();
+        if(data!==null){
+            if(!(data instanceof Uint8Array))throw new TypeError("Expected SCCARDS1 bytes or null.");
+            if(data.length<64||data.length>94371904)throw new RangeError("Invalid surface cache size.");
+            if(data.buffer===this.api.memory.buffer)data=data.slice();
+            const dst=this.buffer(Math.ceil(data.length/4));
+            new Uint8Array(dst.buffer,dst.byteOffset,data.length).set(data);
+        }
+        if(!this.api.set_surface_cache(data?.length??0))
+            throw new Error("Invalid SCCARDS1 surface cache or unsupported texture dimensions.");
+    }
+    configureSurfaceCache({diffuse=1,specular=1,emission=1,view=0}={}){
+        this.assertActive();
+        if(!Number.isInteger(view)||view<0||view>4||
+           !Number.isFinite(emission)||emission<0||emission>128||
+           ![diffuse,specular].every(n=>Number.isFinite(n)&&n>=0&&n<=1)||
+           !this.api.configure_surface_cache(diffuse,specular,emission,view))
+            throw new RangeError("Invalid surface cache mix or diagnostic mode.");
+    }
+// @end
 // @if reflection_maps
     setReflectionMaps(data,gain=1){
         this.assertActive();
@@ -369,6 +391,10 @@ class Schwartz {
 // @end
 // @if reflection_maps
             reflectionMaps:{count:b[28],edge:b[29],gain:b[30],width:b[31],height:b[32],allocatedBytes:b[33]},
+// @end
+// @if surface_cache
+            surfaceCache:{cells:[b[34],b[35],b[36]],cards:b[37],pitch:b[38],staticBytes:b[39],
+                updates:b[40],relit:!!b[41],probeWidth:b[42],probeHeight:b[43],history:!!b[44],reflections:!!b[45]},
 // @end
             radiance:{active:b[11],occupied:b[12],updates:b[13],bytes:b[14],
                 rays:b[20],pending:b[21],rasterizations:b[22],updated:!!b[23]},

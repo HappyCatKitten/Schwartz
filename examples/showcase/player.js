@@ -72,6 +72,9 @@ async function startTour(){
                     view.setFloat32(offset+4*k,v,true);
             }
             engine.configureRadiance({...meta.radiance,maps:bytes});
+        }else if(name===meta.surfaceCache?.file){
+            state.textContent="Loading surface lighting";
+            engine.setSurfaceCache(bytes);
         }else{
             engine.mountInstances(new Float32Array(bytes.buffer,bytes.byteOffset,bytes.length/4));
         }
@@ -262,6 +265,25 @@ async function startTour(){
         if(embedded){galleryMessage("full");return}
         if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
         else document.documentElement.requestFullscreen?.().catch(()=>{});
+    }
+    if(meta.surfaceCache){
+        const views={lit:0,probes:1,gloss:2,coverage:3,cards:4};
+        const preset=queryParams.get("lighting");
+        let diffuse=preset!=="classic",specular=diffuse;
+        let mode=Object.hasOwn(views,preset)?preset:"lit";
+        const apply=()=>engine.configureSurfaceCache({
+            diffuse:diffuse?1:0,specular:specular?1:0,emission:meta.surfaceCache.emission??1,view:views[mode]
+        });
+        apply();
+        option("cache-view","Lighting view","Pink marks gaps in the captured surfaces.",mode,value=>{
+            mode=value;apply();
+        },{lit:"Final",probes:"Probes",gloss:"Gloss rays",coverage:"Coverage",cards:"Lit cards"});
+        option("gather","Screen probes","Trace bounce rays across the screen and into the city.",diffuse,on=>{
+            diffuse=on;apply();
+        });
+        option("gloss","World rays","Trace reflections beyond the camera.",specular,on=>{
+            specular=on;apply();
+        });
     }
     if(meta.radiance){
         option("radiance","Dynamic bounce","Light from surfaces beyond the screen.",true,on=>engine.setRadiance(on));

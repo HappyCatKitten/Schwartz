@@ -29,7 +29,7 @@ mod host {
         pub fn tile_field(w: u32, h: u32, layers: u32);
         #[cfg(feature = "texture_stream")]
         pub fn tile_upload(x: u32, y: u32, layer: u32, data: *const u8);
-        #[cfg(feature = "reflection_maps")]
+        #[cfg(any(feature = "reflection_maps", feature = "surface_cache"))]
         pub fn max_texture_size() -> u32;
         #[cfg(any(
             feature = "texture_stream",
@@ -57,7 +57,7 @@ mod host {
     pub unsafe fn tile_field(_: u32, _: u32, _: u32) {}
     #[cfg(feature = "texture_stream")]
     pub unsafe fn tile_upload(_: u32, _: u32, _: u32, _: *const u8) {}
-    #[cfg(feature = "reflection_maps")]
+    #[cfg(any(feature = "reflection_maps", feature = "surface_cache"))]
     pub unsafe fn max_texture_size() -> u32 {
         8192
     }
@@ -90,7 +90,7 @@ pub const PROCEDURAL: u32 = 32;
 pub const GLASS_COPY: u32 = 64;
 
 #[repr(C)]
-#[derive(Default, Clone, Copy)]
+#[derive(Default, Clone, Copy, PartialEq)]
 pub struct Light {
     pub pos_radius: [f32; 4],
     pub power: [f32; 4],
@@ -151,6 +151,8 @@ pub struct Frame {
     pub captures: crate::render::captures::Uniforms,
     #[cfg(feature = "exposure")]
     pub exposure: [[f32; 4]; 6],
+    #[cfg(feature = "surface_cache")]
+    pub cards: crate::render::cache::Uniforms,
     #[cfg(feature = "stellar")]
     pub stellar: [[f32; 4]; 3],
     #[cfg(feature = "canopy")]
@@ -243,18 +245,22 @@ pub(crate) fn tile_upload([x, y, layer]: [u32; 3], bytes: &[u8]) {
     assert_eq!(bytes.len(), crate::texture_stream::PAGE_BYTES);
     unsafe { host::tile_upload(x, y, layer, bytes.as_ptr()) }
 }
-#[cfg(feature = "reflection_maps")]
+#[cfg(any(feature = "reflection_maps", feature = "surface_cache"))]
 pub(crate) fn max_texture_size() -> u32 {
     unsafe { host::max_texture_size() }
 }
-/// Upload the CPU illumination field, a material page table or a reflection atlas.
+/// Upload the CPU illumination field, material table, surface cards or reflection atlas.
 #[cfg(any(
     feature = "texture_stream",
     feature = "radiance",
     feature = "reflection_maps"
 ))]
 pub fn upload_rgba8(slot: u32, w: u32, h: u32, bytes: &[u8]) {
-    assert!(matches!(slot, 26 | 28) || (cfg!(feature = "reflection_maps") && slot == 44));
+    assert!(
+        matches!(slot, 26 | 28)
+            || (cfg!(feature = "reflection_maps") && slot == 44)
+            || (cfg!(feature = "surface_cache") && matches!(slot, 49..=53))
+    );
     assert!(w > 0 && h > 0 && w <= 8192 && h <= 8192);
     assert_eq!(bytes.len(), (w * h * 4) as usize);
     unsafe { host::upload_rgba8(slot, w, h, bytes.as_ptr()) }

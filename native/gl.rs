@@ -160,7 +160,7 @@ gl_api!(wgl {
     fn glViewport(x: i32, y: i32, w: i32, h: i32);
     #[cfg(any(feature = "shadow_pages", feature = "probes", feature = "rect_lights"))]
     fn glScissor(x: i32, y: i32, w: i32, h: i32);
-    #[cfg(feature = "reflection_maps")]
+    #[cfg(any(feature = "reflection_maps", feature = "surface_cache"))]
     fn glGetIntegerv(parameter: u32, value: *mut i32);
     #[cfg(any(feature = "texture_stream", feature = "radiance", feature = "reflection_maps"))]
     fn glTexSubImage2D(
@@ -233,7 +233,10 @@ struct Target {
 // The probe capture owns a second texture (depth) just past target 31.
 // Slots 43–45 hold local shadows, reflection maps and the glass colour copy.
 // Exposure adds metering at 46 and two alternating history targets at 47–48.
-const TARGET_COUNT: usize = if cfg!(feature = "exposure") {
+// Surface cards occupy 49–54, screen probes 55–57 and world reflections 58.
+const TARGET_COUNT: usize = if cfg!(feature = "surface_cache") {
+    59
+} else if cfg!(feature = "exposure") {
     49
 } else if cfg!(feature = "transmission") {
     46
@@ -245,7 +248,13 @@ const TARGET_COUNT: usize = if cfg!(feature = "exposure") {
     32
 };
 const TEXTURE_COUNT: usize = if TARGET_COUNT == 32 { 33 } else { TARGET_COUNT };
-const PROGRAM_COUNT: usize = if cfg!(feature = "exposure") { 18 } else { 16 };
+const PROGRAM_COUNT: usize = if cfg!(feature = "surface_cache") {
+    23
+} else if cfg!(feature = "exposure") {
+    18
+} else {
+    16
+};
 struct Device {
     textures: [Id; TEXTURE_COUNT],
     targets: [Target; TARGET_COUNT],
@@ -718,7 +727,7 @@ pub(crate) unsafe fn tile_upload(x: u32, y: u32, layer: u32, bytes: *const u8) {
         );
     })
 }
-#[cfg(feature = "reflection_maps")]
+#[cfg(any(feature = "reflection_maps", feature = "surface_cache"))]
 pub(crate) unsafe fn max_texture_size() -> u32 {
     let mut limit = 0;
     glGetIntegerv(0x0d33, &mut limit); // GL_MAX_TEXTURE_SIZE

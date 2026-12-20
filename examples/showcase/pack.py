@@ -54,6 +54,8 @@ def package(source, cooked, player, destination, compact=False):
             raise ValueError("Invalid instance stream")
         blobs[key] = base64.b64encode(gzip.compress(path.read_bytes(), compresslevel=7, mtime=0)).decode()
     entry = [cooked / "sdk.mjs", HERE / "score.js", player, HERE / "player.js"]
+    if "surfaceCache" in meta and "setSurfaceCache(" not in entry[0].read_text():
+        raise ValueError("Rebuild the Lower Sector SDK with surface_cache")
     if destination.resolve() in {file.resolve() for file in entry}:
         raise ValueError("Choose an output path distinct from the sources")
     module = "\n".join(f.read_text() for f in entry)

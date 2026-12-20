@@ -1,0 +1,62 @@
+// A lit texel refers to a finite projected surface, not the entire cell.
+// Test its tangent plane against the interval actually crossed by the ray.
+uniform sampler2D t54;
+vec4 traceSurface(vec3 p,vec3 n,vec3 ray,float limit,float cone,out float travel) {
+    travel=0.;
+    vec3 origin=(p-uCardOrigin.xyz)*uCardOrigin.w+n*.19;
+    vec3 inverse=1./max(abs(ray),vec3(.000001));
+    float t=.085;
+    float end=limit*uCardOrigin.w;
+    int steps=uOptions.x>=3.?62:(uOptions.x>=2.?43:28);
+    for(int k=0;k<62;++k) {
+        if(k>=steps || t>end)break;
+        vec3 point=origin+ray*t;
+        if(!insideField(point))break;
+        ivec4 record=gridRecord(ivec3(point));
+        vec3 local=fract(point);
+        float leave=cellExit(local,ray,inverse);
+        if(record.w==0) {
+            ivec2 card=gridCard(record);
+            int axis=int(texelFetch(t50,card,0).w*255.+.5);
+            vec2 st=cardUV(local+.5*leave*ray,axis);
+            ivec2 quadrant=ivec2(step(vec2(.5),st));
+            // Iterate once if the plane crossing is on a different texel.
+            for(int j=0;j<2;j++) {
+                ivec2 tap=2*card+quadrant;
+                vec4 lit=texelFetch(t54,tap,0);
+                if(lit.a<=0.)break;
+                float height=(255.*texelFetch(t51,tap,0).a-1.)/254.;
+                vec3 normal=unpackNormal(texelFetch(t52,tap,0).rg);
+                vec3 sampleAt=unpackAxes((vec2(quadrant)+.5)*.5,height,axis);
+                float slope=dot(normal,ray);
+                if(abs(slope)<.009)break;
+                float h=dot(normal,sampleAt-local)/slope;
+                if(h<-.048 || h>leave+.048 || t+h<.16 || t+h>end)break;
+                vec2 at=clamp(cardUV(local+ray*h,axis),0.,1.);
+                ivec2 q=ivec2(step(vec2(.5),at));
+                if(j==0 && any(notEqual(q,quadrant))) {quadrant=q;continue;}
+                float incidence=abs(slope);
+                float coverage=smoothstep(.03,.7,lit.a)*smoothstep(.004,.19,incidence);
+                vec3 value=exp2(lit.rgb*8.)-1.;
+                float width=cone*(t+h);
+                if(width>.08) {
+                    // The four samples belong to the same patch. Different
+                    // cards can occupy adjacent atlas addresses, so they
+                    // must not be mixed by a hardware bilinear lookup.
+                    vec3 sum=vec3(0.);
+                    float count=0.;
+                    for(int i=0;i<4;i++) {
+                        vec4 neighbor=texelFetch(t54,card*2+ivec2(i&1,i>>1),0);
+                        sum+=(exp2(neighbor.rgb*8.)-1.)*neighbor.a;
+                        count+=neighbor.a;
+                    }
+                    value=mix(value,sum/max(.0001,count),smoothstep(.08,.75,width));
+                }
+                travel=(t+h)/uCardOrigin.w;
+                return vec4(value,coverage);
+            }
+        }
+        t+=fieldStep(record,leave);
+    }
+    return vec4(0.);
+}

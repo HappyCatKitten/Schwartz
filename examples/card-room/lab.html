@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090b0f">
+<meta name="description" content="Test how off-camera lights reach a mirror and two matte panels in the Schwartz engine.">
+<title>Lightwell · Schwartz lighting lab</title>
+<link rel="icon" type="image/svg+xml" href="%ICON%">
+<style>%STYLE%</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+    <div class="brand"><img src="%ICON%" alt="" width="31" height="29"><b>SCHWARTZ</b></div>
+    <h1>Lightwell</h1>
+    <div class="actions">
+        <button id="tests" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h5l4-9 4 18 3-9h4"/></svg>GPU test</button>
+        <button id="reset" aria-label="Reset controls" title="Reset controls" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 2 8M4 4v6h6"/></svg></button>
+        <button id="full" aria-label="Toggle fullscreen" title="Fullscreen"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m12-6v6h-6"/></svg></button>
+    </div>
+</header>
+<main>
+    <section id="stage" aria-label="Lightwell scene">
+        <canvas id="live" width="960" height="540" aria-label="Circular mirror between two matte panels"></canvas>
+        <div id="pair" hidden>
+            <canvas id="before" aria-label="Same view with the surface cache disabled"></canvas>
+            <span class="tag start">Before · Cache off</span><span class="tag end">After · Cache on</span>
+            <input id="split" type="range" min="0" max="100" value="36" aria-label="Before and after divider">
+            <span id="divider"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m8 8-4 4 4 4m8-8 4 4-4 4"/></svg></span>
+        </div>
+        <div class="mask" id="closed" hidden>
+            <p class="kicker">Shutter closed</p>
+            <p>A black partition blocks the light behind the camera.</p>
+            <button id="reopen">Open shutter</button>
+        </div>
+        <div class="tools">
+            <button id="compare" aria-pressed="false" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M12 2v20M6 12h2m8 0h2"/></svg>Compare</button>
+            <button id="reverse" aria-pressed="false" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 8 3 12l4 4M3 12c0 3 4 5 9 5s9-2 9-5-4-5-9-5"/></svg><span>See lights</span></button>
+        </div>
+        <div class="mask" id="boot" role="status"><p class="kicker">Loading Lightwell</p><p id="message">Preparing the surface cache…</p></div>
+    </section>
+    <fieldset id="controls" disabled>
+        <legend class="sr">Lighting controls</legend>
+        <div>
+            <span id="lamps">Centre lamp</span>
+            <div class="choices" id="lamp" role="group" aria-labelledby="lamps">
+                <button data-value="white" aria-pressed="true"><i></i>White</button>
+                <button data-value="amber" aria-pressed="false"><i></i>Amber</button>
+                <button data-value="cyan" aria-pressed="false"><i></i>Cyan</button>
+                <button data-value="off" aria-pressed="false">Off</button>
+            </div>
+        </div>
+        <div>
+            <span id="mixes">Lighting</span>
+            <div class="choices" id="mix" role="group" aria-labelledby="mixes">
+                <button data-value="both" aria-pressed="true">Both</button>
+                <button data-value="bounce" aria-pressed="false">Diffuse</button>
+                <button data-value="mirror" aria-pressed="false">Reflection</button>
+            </div>
+        </div>
+        <div>
+            <span id="barrier">Shutter</span>
+            <button id="shutter" role="switch" aria-checked="true" aria-label="Shutter open"><span>Open</span><i></i></button>
+        </div>
+    </fieldset>
+    <footer><p id="hint" aria-live="polite">Lights behind the camera reach the walls and the mirror. Drag the divider to compare.</p><span id="stats"></span></footer>
+</main>
+</div>
+<dialog id="results" aria-labelledby="test-heading">
+    <form method="dialog"><button aria-label="Close test results"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14m0-14L5 19"/></svg></button></form>
+    <p class="kicker">On this device</p>
+    <h2 id="test-heading">Lighting checks</h2>
+    <p id="outcome" role="status"></p>
+    <div id="report" hidden>
+        <table>
+            <caption>Mean linear RGB before tone mapping</caption>
+            <thead><tr><th>Render</th><th>Left wall</th><th>Mirror centre</th></tr></thead>
+            <tbody id="metrics"></tbody>
+        </table>
+        <p id="peak"></p>
+        <p class="small" id="device"></p>
+    </div>
+</dialog>
+<script type="module">%SCRIPT%</script>
+</body>
+</html>
