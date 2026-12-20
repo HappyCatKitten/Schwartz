@@ -194,10 +194,21 @@
         stop();showDialog($("player"));
         const isFilm=mode==="watch";
         if(update){
-            const suffix=options.camera?"/"+options.camera+"/"+options.light:"";
+            let suffix="";
+            if(options.camera)suffix+="/"+options.camera+"/"+options.light;
+            if(options.lighting)suffix+="/"+options.lighting;
+            if(options.geometry){
+                suffix+="/"+options.geometry;
+                if(options.shot)suffix+="/"+options.shot;
+                if(options.pose!=null)suffix+="/"+options.pose;
+            }
             writeHash(mode+"/"+slug+(mode==="run"&&!scene.single?"/"+quality+suffix:""),replace);
         }
         $("problem").hidden=true;
+        const destination=returnTo.startsWith("upgrades/")?"Upgrades":
+            returnTo.startsWith("compare/")?"Compare":returnTo==="demos"?"Demos":"Gallery";
+        $("return").querySelector("span").textContent=destination;
+        $("return").setAttribute("aria-label","Back to "+destination);
         $("playing").textContent=name;
         $("kind").textContent=extra?"Demo":isFilm?"Film":"Live";
         $("playerNext").title=extra?"Next demo":"Next scene ]";
@@ -474,6 +485,19 @@
         Array.from($("upgrade-views").children).forEach((b,i)=>b.setAttribute("aria-pressed",i===index));
         $("upgrade-note").textContent=view.note||"";
         $("upgrade-scene").textContent=(view.scene||step.scene)+" · "+view.title;
+        const scene=[...scenes,...others].find(s=>s.name===(view.scene||step.scene))
+            ||[...scenes,...others].find(s=>s.slug===(view.slug||step.slug));
+        const run=$("upgrade-open");
+        run.hidden=!scene;
+        run.onclick=scene?()=>{
+            returnTo="upgrades/"+step.id+(index?"/"+(index+1):"");
+            if(scene.extra)return launch(scene,"demo");
+            const options={};
+            if(view.camera)Object.assign(options,{camera:view.camera,light:view.light||"day"});
+            if(view.shot)Object.assign(options,{geometry:"stream",shot:view.shot,pose:view.pose});
+            select(scenes.indexOf(scene));
+            launch(scene,"run",options);
+        }:null;
         document.title=step.title+" · Upgrades · Schwartz";
         writeHash("upgrades/"+step.id+(index?"/"+(index+1):""),true);
         split(50);readFrames();
@@ -510,7 +534,7 @@
         if(view==="demo"&&demos.some(g=>g.slug===id)||view==="demos"&&!$("library").open)route();
     }).catch(()=>{});
     function route(){
-        const [view,id,detail,cam,lighting]=hash();
+        const [view,id,detail,cam,lighting,option]=hash();
         returnTo="";
         if(view==="compare"){
             stop();
@@ -535,6 +559,16 @@
             if(at===0&&["1","2"].includes(cam)){
                 opts.camera=cam;opts.light=lighting==="day"?"day":"rain";
                 returnTo="compare/"+(cam==="1"?"street":"bridge")+"/"+opts.light;
+            }
+            const diagnostic=opts.camera?option:cam;
+            if(id==="lower-sector"&&["classic","cards","probes","gloss","coverage"].includes(diagnostic))
+                opts.lighting=diagnostic;
+            if(id==="smugglers-cove"&&["stream","roots","pages","resident"].includes(cam)){
+                opts.geometry=cam;
+                if(/^[1-8]$/.test(lighting)){
+                    opts.shot=lighting;
+                    if(/^\d{1,2}(\.\d{1,3})?$/.test(option))opts.pose=option;
+                }
             }
             launch(scenes[at],view==="demo"?"run":view,opts,false,false);
         }else{

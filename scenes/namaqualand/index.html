@@ -1019,6 +1019,14 @@ async function loadHostedStage(node) {
     const compact = new URLSearchParams(location.search).get("quality") !== "full";
     const version = network[compact ? "compact" : "full"];
     const jobs = [...network.shared, ...version.chunks];
+    const geometry = network.geometry;
+    if (geometry) {
+        const mode = new URLSearchParams(location.search).get("geometry");
+        geometry.mode = ["stream", "pages", "roots"].includes(mode) ? mode : "resident";
+        if (geometry.mode !== "resident") {
+            meta.detail = meta.detail.filter(row => !row.residentOnly);
+        } else if (!compact) jobs.push(...geometry.resident);
+    }
     const lighting = new URLSearchParams(location.search).get("light")==="day" ? "day" : "night";
     const capture = network.reflections?.[lighting];
     if (capture) jobs.push(...capture.chunks);
@@ -1113,7 +1121,7 @@ async function loadHostedStage(node) {
         payload.textures = resolve(network.sdk.textures);
         const blobs = resolve(version.files);
         if (capture) blobs[lighting + ".scre"] = buffers[capture.id];
-        return {meta, pack, compact, blobs};
+        return {meta, pack, compact, blobs, geometry};
     } catch (error) {
         controller.abort();
         if (closing) throw new DOMException("Film closed", "AbortError");
@@ -1299,7 +1307,11 @@ function showFailure(error) {
 async function startTour(){
     const node=tourUI("stage");
     const hosted=typeof loadHostedStage==="function";
-    const {meta,pack,blobs,compact}=hosted ? await loadHostedStage(node) : JSON.parse(node.textContent);
+    const {meta,pack,blobs,compact,geometry}=hosted ? await loadHostedStage(node) : JSON.parse(node.textContent);
+    if(geometry&&!hosted){
+        const mode=queryParams.get("geometry");
+        if(["stream","pages","roots"].includes(mode))geometry.mode=mode;
+    }
     node.remove();
     const progress=tourUI("progress"),state=tourUI("state"),screen=document.querySelector("canvas");
     const loadingProgress=x=>{progress.value=hosted ? .8+.2*x : x};
@@ -1325,6 +1337,10 @@ async function startTour(){
         engine.mountDetail(first,tier,await decodePayload(blobs[file]));
         delete blobs[file];
     }
+    let settle=0;
+    const pages=geometry?await mountTourGeometry(engine,geometry,compact,blobs,()=>{
+        settle=Math.max(5,settle);
+    }):null;
     for(const name of meta.streams??[]){
         const bytes=await decodePayload(blobs[name]);
         if(name===meta.radiance?.file){
@@ -1342,6 +1358,9 @@ async function startTour(){
                     view.setFloat32(offset+4*k,v,true);
             }
             engine.configureRadiance({...meta.radiance,maps:bytes});
+        }else if(name===meta.surfaceCache?.file){
+            state.textContent="Loading surface lighting";
+            engine.setSurfaceCache(bytes);
         }else{
             engine.mountInstances(new Float32Array(bytes.buffer,bytes.byteOffset,bytes.length/4));
         }
@@ -1369,10 +1388,10 @@ async function startTour(){
     const keys=new Set();
     const panel=tourUI("panel"),effects=tourUI("effects");
     const inputs=new Map();
-    let settle=0;
     function inspect(open){
         if(effects.hidden)return;
         panel.hidden=!open;
+        if(open)pages?.update();
         effects.setAttribute("aria-expanded",String(open));
         if(open)keys.clear();
         previous=0;
@@ -1482,6 +1501,7 @@ async function startTour(){
         engine.updateSettings();
         if(k!==last){last=k;engine.reset=true}
         engine.draw(delta);
+        pages?.update();
         if(!captureMode)controls();
     }
     function refresh(){
@@ -1533,10 +1553,30 @@ async function startTour(){
         if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
         else document.documentElement.requestFullscreen?.().catch(()=>{});
     }
+    if(meta.surfaceCache){
+        const views={lit:0,probes:1,gloss:2,coverage:3,cards:4};
+        const preset=queryParams.get("lighting");
+        let diffuse=preset!=="classic",specular=diffuse;
+        let mode=Object.hasOwn(views,preset)?preset:"lit";
+        const apply=()=>engine.configureSurfaceCache({
+            diffuse:diffuse?1:0,specular:specular?1:0,emission:meta.surfaceCache.emission??1,view:views[mode]
+        });
+        apply();
+        option("cache-view","Lighting view","Pink marks gaps in the captured surfaces.",mode,value=>{
+            mode=value;apply();
+        },{lit:"Final",probes:"Probes",gloss:"Gloss rays",coverage:"Coverage",cards:"Lit cards"});
+        option("gather","Screen probes","Trace bounce rays across the screen and into the city.",diffuse,on=>{
+            diffuse=on;apply();
+        });
+        option("gloss","World rays","Trace reflections beyond the camera.",specular,on=>{
+            specular=on;apply();
+        });
+    }
     if(meta.radiance){
         option("radiance","Dynamic bounce","Light from surfaces beyond the screen.",true,on=>engine.setRadiance(on));
         option("indirect","Indirect view","Isolate bounced light.",false,on=>{engine.debug=on?4:0});
     }
+    pages?.controls(option);
     tour.options?.(option);
     if(tour.exposure && engine.setExposure){
         const preset=tour.exposure;
@@ -1673,6 +1713,15 @@ async function startTour(){
         });
 
     }
+    const shot=Number(queryParams.get("shot"));
+    if(Number.isInteger(shot)&&shot>0&&shot<=shots.length){
+        at=(shot-1)*step;
+        const pose=queryParams.get("pose");
+        if(pose&&Number(pose)>=at&&Number(pose)<at+step){
+            at=Number(pose);
+            paused=true;
+        }
+    }
     const original=Number(queryParams.get("camera"));
     if(Number.isInteger(original)&&original>=1&&original<=meta.cameras.length){
         mode=1;rig=original-1;document.body.classList.add("original");
@@ -1683,7 +1732,7 @@ async function startTour(){
     const cover=tourUI("loading");
     cover.style.opacity="0";cover.style.pointerEvents="none";
     setTimeout(()=>cover.hidden=true,600);
-    window.film={e:engine,draw,duration,step,renderAudio:score.render,dispose,
+    window.film={e:engine,draw,duration,step,renderAudio:score.render,dispose,geometry:pages,
         get time(){return at},get mode(){return mode},get paused(){return paused},
         seek(t){at=((t%duration)+duration)%duration;last=-1;draw()},go,change,inputs};
     galleryMessage("ready",{title:meta.title,compact,duration});
