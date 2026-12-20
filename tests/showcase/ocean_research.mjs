@@ -22,7 +22,7 @@ async function run(backend){
     const mobile=backend==="webgl2";
     const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1440,height:810},
         hasTouch:mobile,isMobile:mobile});
-    page.setDefaultTimeout(20000);
+    page.setDefaultTimeout(arg.software?60000:20000);
     page.on("pageerror",err=>errors.push(String(err)));
     page.on("console",msg=>{if(msg.type()==="error")errors.push(msg.text().slice(0,200))});
     const save=async name=>{
@@ -48,7 +48,18 @@ async function run(backend){
         return state[4];
     };
     const press=key=>page.keyboard.press(key);
-    const click=selector=>mobile?page.tap(selector):page.click(selector);
+    const click=async selector=>{
+        // On a software renderer the first capture can outlast the HUD's
+        // inactivity timer. Reveal it with a real tap before using its buttons.
+        if(await page.locator("#hud.away").count()){
+            const {width,height}=page.viewportSize();
+            if(mobile)await page.touchscreen.tap(width/2,height/2);
+            else await page.mouse.move(width/2,height/2);
+            await page.waitForFunction(()=>!document.getElementById("hud").classList.contains("away"));
+        }
+        if(mobile)await page.tap(selector);
+        else await page.click(selector);
+    };
     const visible=async ()=>{
         const bad=await page.evaluate(()=>[...document.querySelectorAll("#hud button")].filter(b=>{
             const {left,right,top,bottom,width}=b.getBoundingClientRect();
