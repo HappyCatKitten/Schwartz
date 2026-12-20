@@ -139,7 +139,7 @@ def compile_game(folder, dest, temp, agent, reflection=False):
         if any(row[3] == 3 for row in scene["chaos"]["bodies"]):
             modules.append("chaos_capsules")
         for subsystem in ("vehicles", "fields", "cloth", "channels", "limits", "heightfield"):
-            if scene["chaos"].get(subsystem):
+            if scene["chaos"].get(subsystem) or (subsystem == "limits" and scene["chaos"].get("motors")):
                 modules.append("chaos_" + subsystem)
     if "ocean" in scene:
         modules.extend(("storm_sky", "buoyancy", "webgpu", "transmission"))

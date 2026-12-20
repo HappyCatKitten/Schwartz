@@ -35,7 +35,7 @@ def report_page(directory: Path, report: dict):
                    ("ragdolls", "Ragdolls"), ("angular_limits", "Angular limits"),
                    ("channel_filters", "Channel filters"), ("excluded_pairs", "Excluded pairs"),
                    ("trigger_volumes", "Triggers"), ("capsules", "Capsules"),
-                   ("heightfields", "Collision grids")):
+                   ("heightfields", "Collision grids"), ("motors", "Velocity motors")):
         if stats.get(metric[0]):
             counts.append(metric)
     if "waves" in stats:

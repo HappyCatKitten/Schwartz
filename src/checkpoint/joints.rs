@@ -39,8 +39,8 @@ impl Joint {
     ) -> Result<()> {
         #[cfg(feature = "chaos_limits")]
         require(
-            self.limits.is_none(),
-            "checkpoints do not yet support imported joint frames",
+            self.limits.is_none() && self.motor.is_none(),
+            "checkpoints do not yet support imported joint frames or motors",
         )?;
         self.check_snapshot()?;
         let d = self.desc;

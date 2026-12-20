@@ -11,8 +11,8 @@ struct Stop {
 }
 
 pub(super) struct Limits {
-    basis: [V3; 3],
-    range: V3,
+    pub(super) basis: [V3; 3],
+    pub(super) range: V3,
     rows: [Stop; 3],
     count: usize,
 }
@@ -38,6 +38,9 @@ impl Physics {
         let joint = self.constraints.joints.get_mut(id).ok_or("missing joint")?;
         if joint.desc.kind != JointKind::Ball {
             return Err("expected a ball joint".into());
+        }
+        if range.x == 0. && joint.motor.is_some() {
+            return Err("disable twist motor before locking its axis".into());
         }
         let inverse = self.bodies[joint.desc.b.body].q.conjugate();
         joint.limits = Some(Limits {

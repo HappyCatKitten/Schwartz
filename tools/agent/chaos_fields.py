@@ -1,10 +1,11 @@
 """Radial fields. Distances are metres. Forces in N, impulses in N s or m/s."""
 
 from .chaos import flag, xyz
+from .chaos_channels import _mask, _slot
 from .project import number, vector
 
 
-def pack(field, bodies):
+def pack(field, bodies, filters=None):
     if not isinstance(field, dict):
         raise ValueError("Expected a radial field object")
     name = field.get("name")
@@ -17,12 +18,25 @@ def pack(field, bodies):
         raise ValueError(f"{name} has unresolved body references")
     masks = []
     ignored = set(ignored)
+    targets = _mask(field["object_channels"]) if "object_channels" in field else None
     for key, body in bodies.items():
         mask = int(flag(body, "ignore_radial_force")) + 2 * int(
             flag(body, "ignore_radial_impulse")
         )
-        if mask or key in ignored:
-            masks.append([key, 3 if key in ignored else mask])
+        if key in ignored:
+            mask = 3
+        if targets is not None:
+            # Unreal's initial overlap is an object query, independent of
+            # block/overlap responses. Unknown profiles must not broaden it.
+            profile = (filters or {}).get(key)
+            if (
+                not isinstance(profile, dict)
+                or not flag(profile, "query", True)
+                or not (targets & (1 << _slot(profile.get("object"))))
+            ):
+                mask = 3
+        if mask:
+            masks.append([key, mask])
     force = number(field["force"], -1e7, 1e7, "force")
     return [
         name,
@@ -63,6 +77,8 @@ def attach(data, mapped, doc, issues, skipped):
                 velocity_change=flag(raw, "velocity_change"),
                 ignored=[names[n] for n in raw.get("ignored", []) if n in names],
             )
+            if "object_channels" in raw:
+                f["object_channels"] = raw["object_channels"]
             pack(f, bodies)
             if f["name"] in fields:
                 raise ValueError("Duplicate radial field name")
@@ -82,8 +98,13 @@ def attach(data, mapped, doc, issues, skipped):
     return {"radial_fields": len(fields)}
 
 
-def cook(fields, bodies):
-    rows = [pack(f, bodies) for f in validate(fields)]
+def cook(fields, bodies, channels=None):
+    if channels is not None and (
+        not isinstance(channels, dict) or not isinstance(channels.get("filters"), dict)
+    ):
+        raise ValueError("Expected collision channels and named filters")
+    filters = channels["filters"] if channels else {}
+    rows = [pack(f, bodies, filters) for f in validate(fields)]
     if not bodies or len({r[0] for r in rows}) != len(rows):
         raise ValueError("Radial fields require unique names and bodies")
     return rows

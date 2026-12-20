@@ -192,6 +192,38 @@ def endpoint(joint, side, component, bone, names):
     return rows[0]
 
 
+def twist_motor(profile, label, warnings):
+    """Keep authored drive units here. The project importer converts to SI."""
+    drive = prop(profile, "angular_drive")
+    if not drive:
+        return None
+    twist = prop(drive, "twist_drive")
+    swing = prop(drive, "swing_drive")
+    slerp = prop(drive, "slerp_drive")
+    if enum_name(prop(drive, "angular_drive_mode")) != "twistandswing":
+        if prop(slerp, "enable_velocity_drive") or prop(slerp, "enable_position_drive"):
+            warnings.add(f"{label} SLERP drive omitted. Only twist velocity motors transfer.")
+        return None
+    if prop(swing, "enable_velocity_drive") or prop(swing, "enable_position_drive"):
+        warnings.add(f"{label} swing drive omitted.")
+    if prop(twist, "enable_position_drive"):
+        warnings.add(f"{label} twist orientation drive omitted.")
+    if not prop(twist, "enable_velocity_drive"):
+        return None
+    speed = prop(prop(drive, "angular_velocity_target"), "x")
+    damping = prop(twist, "damping")
+    cap = prop(twist, "max_force")
+    if not all(map(number, (speed, damping, cap))) or damping <= 0 or cap < 0:
+        warnings.add(f"{label} has an unreadable or inactive twist velocity drive.")
+        return None
+    return {
+        "target_rps": speed,
+        "damping": damping,
+        "max_force": cap,
+        "acceleration": bool(prop(drive, "acceleration_mode", True)),
+    }
+
+
 def constraint(joint, label, names, warnings):
     first, bone1, second, bone2 = joint.get_constrained_components()
     a = endpoint(joint, "1", first, bone1, names)
@@ -216,7 +248,11 @@ def constraint(joint, label, names, warnings):
     moving = [axis for state, axis in axes if state != "locked"]
     kind = ("weld", "hinge", "ball", "ball")[len(moving)]
     limits = {}
-    if len(moving) == 2 or any(mode == "limited" for mode, _ in axes):
+    motor = twist_motor(profile, label, warnings)
+    if motor and axes[0][0] == "locked":
+        warnings.add(f"{label} locked twist axis disables its motor.")
+        motor = None
+    if len(moving) == 2 or any(mode == "limited" for mode, _ in axes) or (motor and kind == "ball"):
         # The solver orders axes X, Y, Z. The reflected UE cone lists Z first.
         def angle(mode, obj, key):
             if mode == "limited":
@@ -247,6 +283,11 @@ def constraint(joint, label, names, warnings):
         "axis": xyz(axis),
         "disable_collision": bool(prop(profile, "disable_collision", False)),
     }
+    if motor:
+        if kind == "hinge" or limits:
+            out["twist_motor"] = motor
+        else:
+            warnings.add(f"{label} has no usable frame for its twist motor.")
     for prefix, field in (("linear", "break_force"), ("angular", "break_torque")):
         value = prop(profile, prefix + "_break_threshold")
         if prop(profile, prefix + "_breakable") and number(value) and value >= 0:
@@ -273,7 +314,7 @@ def gravity(ue, actors):
     return prop(defaults, "default_gravity_z")
 
 
-def radial(actor, comp, data, warnings):
+def radial(actor, comp, data, warnings, ue, channel_reader):
     name = actor.get_name() + "." + comp.get_name()
     falloff = enum_name(prop(comp, "falloff"))
     if falloff not in ("riflinear", "rifconstant", "linear", "constant"):
@@ -297,9 +338,10 @@ def radial(actor, comp, data, warnings):
         velocity_change=bool(prop(comp, "impulse_vel_change", False)),
         ignored=ignored,
     )
+    field.update(channel_reader["radial_filter"](ue, comp, warnings))
     data.setdefault("fields", []).append(field)
     warnings.add(
-        "Radial fields act on dynamic bodies at fixed world positions. Check custom object channels and port FireImpulse triggers."
+        "Radial fields act on dynamic bodies at fixed world positions. Port FireImpulse triggers separately."
     )
     return True
 
@@ -380,6 +422,7 @@ def collect(ue, actors, components, data, scene=None, patch_glb=None):
     import runpy
     from pathlib import Path
 
+    channels = runpy.run_path(str(Path(__file__).with_name("unreal_channels.py")))
     read_bones = runpy.run_path(str(Path(__file__).with_name("unreal_ragdoll.py")))["collect"] if scene else None
     vehicles = {v["name"] for v in data.get("vehicles", ())}
     for actor in actors:
@@ -436,7 +479,7 @@ def collect(ue, actors, components, data, scene=None, patch_glb=None):
                 and not prop(comp, "is_editor_only")
             ):
                 try:
-                    exported_field |= radial(actor, comp, data, warnings)
+                    exported_field |= radial(actor, comp, data, warnings, ue, channels)
                 except Exception as exc:
                     warnings.add(f"Skipped radial force {comp.get_name()}: {exc}")
             if (
@@ -468,6 +511,5 @@ def collect(ue, actors, components, data, scene=None, patch_glb=None):
     import runpy
     from pathlib import Path
 
-    channels = runpy.run_path(str(Path(__file__).with_name("unreal_channels.py")))
     channels["collect"](ue, components, data, warnings, actors)
     data["warnings"] = sorted(warnings)

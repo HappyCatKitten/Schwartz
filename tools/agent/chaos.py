@@ -95,6 +95,23 @@ def import_joint(raw, names, bodies):
         for key in ("frame_x", "frame_y"):
             joint[key] = xyz(raw.get(key), 1)
         limit_row(joint)
+    if "twist_motor" in raw:
+        drive = raw["twist_motor"]
+        if not isinstance(drive, dict):
+            raise TypeError("Expected a twist motor object")
+        acceleration = flag(drive, "acceleration", True)
+        # UE 5.9 uses the default angular drive damping scale of 1.5.
+        # In force mode both values include cm². Acceleration mode uses
+        # angular units and the solver supplies the effective inertia.
+        scale = 1 if acceleration else 0.0001
+        cap = number(drive.get("max_force", 0), 0, 3.403e38, "drive limit")
+        joint["twist_motor"] = {
+            "target": -math.tau * number(drive.get("target_rps"), -1e5, 1e5, "rev/s"),
+            "damping": 1.5 * scale * number(drive.get("damping"), 0, 1e19, "drive damping"),
+            "limit": 0 if cap >= 3.40282e38 else scale * cap,
+            "acceleration": acceleration,
+        }
+        motor_row(joint)
     joint_row(joint, bodies)
     return joint
 
@@ -156,6 +173,8 @@ def attach(data, mapped, doc, rows, issues, skipped):
         extra["capsules"] = capsules
     if limited := sum("angular_limits" in j for j in joints):
         extra["angular_limits"] = limited
+    if motors := sum("twist_motor" in j for j in joints):
+        extra["motors"] = motors
     return {
         **extra,
         "dynamic_bodies": counts["dynamic"],
@@ -223,6 +242,26 @@ def limit_row(joint):
     return [joint["name"], *x, *y, *map(math.radians, angles)]
 
 
+def motor_row(joint):
+    """Twist speed is A relative to B, in rad/s in the editable project."""
+    motor = joint["twist_motor"]
+    if not isinstance(motor, dict):
+        raise TypeError("Expected a twist motor object")
+    if joint["kind"] != "hinge" and not (
+        joint["kind"] == "ball" and joint.get("angular_limits", [0])[0] > 0
+    ):
+        raise ValueError("A twist motor needs a hinge or a movable framed twist axis")
+    speed = number(motor.get("target"), -1e5, 1e5, "motor speed")
+    # The runtime moves any world endpoint into B when creating its joint.
+    return [
+        joint["name"],
+        -speed if joint["a"] is None else speed,
+        number(motor.get("damping"), 0, 1e15, "motor damping"),
+        number(motor.get("limit", 0), 0, 1e15, "motor limit"),
+        int(flag(motor, "acceleration", True)),
+    ]
+
+
 def joint_row(joint, bodies):
     if not isinstance(joint, dict) or joint.get("kind") not in JOINTS:
         raise ValueError("Expected a hinge, weld or ball joint")
@@ -287,6 +326,9 @@ def cook(doc, world, metadata):
     limits = [limit_row(d) for d in constraints if "angular_limits" in d]
     if limits:
         profile["limits"] = limits
+    motors = [motor_row(d) for d in constraints if "twist_motor" in d]
+    if motors:
+        profile["motors"] = motors
     # Allow an explicit test impact even if already broken pieces remain
     # supported by gravity and their neighbours. Do not disturb them on load.
     for joint in reversed(constraints):
@@ -303,7 +345,7 @@ def cook(doc, world, metadata):
     if config.get("fields"):
         from .chaos_fields import cook as cook_fields
 
-        profile["fields"] = cook_fields(config["fields"], bodies)
+        profile["fields"] = cook_fields(config["fields"], bodies, config.get("channels"))
     if config.get("channels"):
         from .chaos_channels import cook as cook_channels
 

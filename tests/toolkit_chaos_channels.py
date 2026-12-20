@@ -183,18 +183,36 @@ class TriggerProject(unittest.TestCase):
     )
     def test_compiled_ball_passes_through_box(self):
         build(self.dest, agent=True)
-        result = run_browser(
-            {
-                "mode": "playtest",
-                "html": str(self.dest / ".schwartz/index.html"),
-                "width": 240,
-                "height": 136,
-                "output": str(self.root),
-                "steps": read(ENGINE / "examples/agent/chaos_channels_playtest.json"),
-            },
-            self.root,
-        )
-        self.assertTrue(result["passed"], result["steps"])
+
+        def assert_steps(steps):
+            result = run_browser(
+                {
+                    "mode": "playtest",
+                    "html": str(self.dest / ".schwartz/index.html"),
+                    "width": 240,
+                    "height": 136,
+                    "output": str(self.root),
+                    "steps": steps,
+                },
+                self.root,
+            )
+            self.assertTrue(result["passed"], result["steps"])
+
+        assert_steps(read(ENGINE / "examples/agent/chaos_channels_playtest.json"))
+
+        # No inspection at peak overlap. Both edges must still be observable.
+        def step(frames, count):
+            return {
+                "frames": frames,
+                "expect": {
+                    "beginOverlap.Trigger/DropSphere": count,
+                    "endOverlap.Trigger/DropSphere": count,
+                    "overlap.Trigger/DropSphere": False,
+                    "droppedOverlaps": 0,
+                },
+            }
+
+        assert_steps([step(90, 1), step(1, 0)])
 
 
 if __name__ == "__main__":

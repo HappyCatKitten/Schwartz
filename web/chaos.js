@@ -52,6 +52,11 @@ Schwartz.prototype.mountChaos = function(profile) {
                     e.buffer(9).set(row);
                     if(!e.api.chaos_limit(requireId(joints,name)))throw Error("Invalid joint frame "+name);
                 }
+                for(const [name,...row] of profile.motors??[]) {
+                    if(row.length!==4||!row.every(Number.isFinite)||![0,1].includes(row[3])||
+                       !e.api.chaos_motor(requireId(joints,name),...row))
+                        throw Error("Invalid twist motor "+name);
+                }
 // @end
 // @if chaos_fields
                 for(const [name,masks,...values] of profile.fields??[]){

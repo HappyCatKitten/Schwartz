@@ -56,6 +56,25 @@ pub extern "C" fn chaos_limit(id: u32) -> bool {
 
 #[cfg(feature = "chaos_limits")]
 #[no_mangle]
+pub extern "C" fn chaos_motor(
+    id: u32,
+    speed: f32,
+    damping: f32,
+    cap: f32,
+    acceleration: u32,
+) -> bool {
+    with(|ctx| {
+        acceleration <= 1
+            && ctx.game.as_mut().is_some_and(|game| {
+                game.physics
+                    .set_twist_motor(id, speed, damping, cap, acceleration != 0)
+                    .is_ok()
+            })
+    })
+}
+
+#[cfg(feature = "chaos_limits")]
+#[no_mangle]
 pub extern "C" fn chaos_angles(id: u32) -> bool {
     with(|ctx| {
         let Some(angles) = ctx.game.as_ref().and_then(|g| g.physics.joint_angles(id)) else {

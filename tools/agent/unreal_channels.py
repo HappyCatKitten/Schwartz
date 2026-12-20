@@ -12,6 +12,37 @@ def _flag(component, field):
         return False
 
 
+def radial_filter(ue, component, warnings):
+    """Translate EObjectTypeQuery indices into ECollisionChannel slots."""
+    reader = getattr(
+        getattr(ue, "SchwartzChannelsLibrary", None), "read_radial_channels", None
+    )
+    if reader:
+        slots = set(reader(component))
+    else:
+        # CollisionProfile registers built-ins first, omitting Visibility and
+        # Camera. Custom entries depend on project settings, never guess them.
+        builtin = (0, 1, 2, 5, 6, 7)
+        try:
+            queries = {
+                v.value for v in component.get_editor_property("object_types_to_affect")
+            }
+        except Exception as exc:
+            raise ValueError(
+                "Unreadable object types. Enable --physics-bridges."
+            ) from exc
+        slots = {builtin[q] for q in queries if 0 <= q < len(builtin)}
+        if len(slots) != len(queries):
+            warnings.add(
+                "Unresolved custom radial object types are excluded. Enable --physics-bridges to resolve them."
+            )
+    if not slots or any(type(slot) is not int or not 0 <= slot < 64 for slot in slots):
+        raise ValueError(
+            "No valid radial object channels. Check Object Types to Affect."
+        )
+    return {"object_channels": sorted(slots)}
+
+
 def read(ue, component):
     native = getattr(ue, "SchwartzChannelsLibrary", None)
     if native:
@@ -125,5 +156,5 @@ def collect(ue, components, data, warnings, actors=()):
         )
     if data.get("trigger_volumes"):
         warnings.add(
-            "Box and sphere triggers support overlap queries. Port Blueprint event handlers separately."
+            "Box and sphere triggers emit overlap events. Port Blueprint event handlers separately."
         )

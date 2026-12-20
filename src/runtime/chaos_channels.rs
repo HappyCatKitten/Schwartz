@@ -5,7 +5,7 @@ use crate::{
     math::{Quat, V3},
     physics::{Body, MotionProfile, Physics, Shape, STATIC},
 };
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, VecDeque};
 
 const WORLD_STATIC: u8 = 0;
 pub(crate) const WORLD_DYNAMIC: u8 = 1;
@@ -48,6 +48,7 @@ impl Filter {
 pub(crate) struct Channels {
     filters: Vec<Option<Filter>>,
     disabled: BTreeSet<(usize, usize)>,
+    overlaps: Overlaps,
 }
 
 fn pair(a: usize, b: usize) -> (usize, usize) {
@@ -137,6 +138,114 @@ impl Physics {
     }
 }
 
+/// One channel-qualified change in the current play session. Physics IDs
+/// refer to the same persistent slots used by channel_overlap.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct OverlapEvent {
+    pub tick: u32,
+    pub trigger: usize,
+    pub body: usize,
+    pub begin: bool,
+}
+
+const MAX_EVENTS: usize = 1024;
+
+#[derive(Default)]
+struct Overlaps {
+    triggers: Vec<usize>,
+    targets: Vec<usize>,
+    // One bit per eligible pair. Only one body’s row needs temporary storage.
+    active: Vec<u64>,
+    next: Vec<u64>,
+    tick: u32,
+    pending: VecDeque<OverlapEvent>,
+    dropped: u32,
+}
+
+impl Overlaps {
+    fn new(filters: &[Option<Filter>], bodies: &[Body]) -> Self {
+        let mut result = Self::default();
+        for (index, setting) in filters.iter().enumerate() {
+            if setting.is_some_and(|f| f.flags & (QUERY | EVENTS) == (QUERY | EVENTS)) {
+                // Imported mesh proxies carry a render actor ID even when
+                // immovable. Only standalone query volumes have STATIC here.
+                if bodies[index].actor == STATIC {
+                    result.triggers.push(index);
+                } else {
+                    result.targets.push(index);
+                }
+            }
+        }
+        let words = result.triggers.len().div_ceil(64);
+        result.active.resize(words * result.targets.len(), 0);
+        result.next.resize(words, 0);
+        result
+    }
+
+    fn step(&mut self, world: &Physics) {
+        self.tick = self.tick.wrapping_add(1);
+        let width = self.next.len();
+        for (row, &body) in self.targets.iter().enumerate() {
+            let b = &world.bodies[body];
+            self.next.fill(0);
+            if b.enabled {
+                world.visit_fixed_candidates(b, |trigger| {
+                    let Ok(column) = self.triggers.binary_search(&trigger) else {
+                        return;
+                    };
+                    let a = &world.bodies[trigger];
+                    let separation = (a.p - b.p).abs() - (a.extent + b.extent);
+                    if separation.max_component() <= 0. && world.channel_overlap(trigger, body) {
+                        self.next[column / 64] |= 1 << (column % 64);
+                    }
+                });
+            }
+            // Enumerating only changed bits in slot order is deterministic
+            // even if the spatial index returns candidates in another order.
+            for (word, &now) in self.next.iter().enumerate() {
+                let previous = &mut self.active[row * width + word];
+                let mut changed = *previous ^ now;
+                *previous = now;
+                while changed != 0 {
+                    let bit = changed.trailing_zeros() as usize;
+                    changed &= changed - 1;
+                    if self.pending.len() == MAX_EVENTS {
+                        self.pending.pop_front();
+                        self.dropped = self.dropped.saturating_add(1);
+                    }
+                    self.pending.push_back(OverlapEvent {
+                        tick: self.tick,
+                        trigger: self.triggers[word * 64 + bit],
+                        body,
+                        begin: now & (1 << bit) != 0,
+                    });
+                }
+            }
+        }
+    }
+}
+
+impl Physics {
+    pub(crate) fn update_overlaps(&mut self) {
+        if self.channels.overlaps.triggers.is_empty() {
+            return;
+        }
+        let mut tracker = std::mem::take(&mut self.channels.overlaps);
+        tracker.step(self);
+        self.channels.overlaps = tracker;
+    }
+
+    /// Return the count of evicted transitions since the last drain and
+    /// consume the remaining events from oldest to newest.
+    pub fn drain_overlaps(&mut self) -> (u32, impl ExactSizeIterator<Item = OverlapEvent> + '_) {
+        let tracker = &mut self.channels.overlaps;
+        (
+            std::mem::take(&mut tracker.dropped),
+            tracker.pending.drain(..),
+        )
+    }
+}
+
 impl Game {
     /// Install one non-rendered spatial query volume in the fixed scene index.
     pub fn chaos_trigger(&mut self, row: &[f32]) -> Result<usize, String> {
@@ -192,7 +301,7 @@ impl Game {
             }
             Ok(id)
         };
-        for entry in row[2..2 + count * 11].chunks_exact(11) {
+        for entry in row[2..2 + count * 11].as_chunks::<11>().0 {
             let id = body(entry[0])?;
             let object = index(entry[1])?;
             let flags = index(entry[2])?;
@@ -209,12 +318,13 @@ impl Game {
                 overlaps,
             });
         }
-        for entry in row[2 + count * 11..].chunks_exact(2) {
+        for entry in row[2 + count * 11..].as_chunks::<2>().0 {
             let (a, b) = (body(entry[0])?, body(entry[1])?);
             if a == b || !channels.disabled.insert(pair(a, b)) {
                 return Err("invalid or duplicate disabled pair".into());
             }
         }
+        channels.overlaps = Overlaps::new(&channels.filters, &self.physics.bodies);
         self.physics.channels = channels;
         Ok(())
     }
@@ -254,6 +364,113 @@ mod tests {
             row[7 + i] = ((overlaps >> (i * 16)) & 0xffff) as f32;
         }
         row
+    }
+
+    fn volumes(game: &mut Game, count: usize) -> Vec<usize> {
+        (0..count)
+            .map(|i| {
+                game.chaos_trigger(&[
+                    0.,
+                    0.,
+                    0.,
+                    0.,
+                    20.,
+                    0.,
+                    if i % 2 == 0 { 1. } else { 2. },
+                    1.,
+                    1.,
+                    1.,
+                ])
+                .unwrap()
+            })
+            .collect()
+    }
+
+    #[test]
+    fn events_are_edges_even_if_both_occur_before_a_render() {
+        let (scene, mut game, one, two) = world();
+        let trigger = volumes(&mut game, 1)[0];
+        let mut data = vec![3., 1.];
+        data.extend(filter(trigger, 1, QUERY | EVENTS, 0, 1 << 5));
+        data.extend(filter(one, 5, QUERY | EVENTS, 1 << 1, 0));
+        data.extend(filter(two, 5, QUERY | EVENTS, 1 << 1, 0));
+        data.extend([one as f32, trigger as f32]); // permanent exclusion
+        game.chaos_channels(&data).unwrap();
+        let world = &mut game.physics;
+        assert_eq!(world.drain_overlaps().1.len(), 0);
+        world.step(&scene.ground, 0.);
+        world.step(&scene.ground, 0.);
+        world.bodies[two].p = X * 4.;
+        world.step(&scene.ground, 0.);
+        world.bodies[two].p = ZERO;
+        world.step(&scene.ground, 0.);
+        world.bodies[two].enabled = false;
+        world.step(&scene.ground, 0.);
+        let (dropped, events) = world.drain_overlaps();
+        let event = |tick, begin| OverlapEvent {
+            tick,
+            trigger,
+            body: two,
+            begin,
+        };
+        assert_eq!(dropped, 0);
+        assert_eq!(
+            events.collect::<Vec<_>>(),
+            [
+                event(1, true),
+                event(3, false),
+                event(4, true),
+                event(5, false),
+            ]
+        );
+        assert_eq!(world.drain_overlaps().1.len(), 0);
+    }
+
+    #[test]
+    fn queue_retains_newest_in_slot_order_and_reports_evictions_once() {
+        let (scene, mut game, _, body) = world();
+        let ids = volumes(&mut game, 65);
+        let mut data = vec![66., 0.];
+        data.extend(filter(body, 5, QUERY | EVENTS, 1 << 1, 0));
+        // Install filters in reverse order to exercise the ordering guarantee.
+        for &id in ids.iter().rev() {
+            data.extend(filter(id, 1, QUERY | EVENTS, 0, 1 << 5));
+        }
+        game.chaos_channels(&data).unwrap();
+        for tick in 1..=16 {
+            game.physics.bodies[body].enabled = tick % 2 == 1;
+            game.physics.step(&scene.ground, 0.);
+        }
+        let (dropped, events) = game.physics.drain_overlaps();
+        assert_eq!(events.len(), MAX_EVENTS);
+        assert_eq!(dropped as usize, 65 * 16 - MAX_EVENTS);
+        for (i, event) in events.enumerate() {
+            let index = i + dropped as usize;
+            assert_eq!(event.trigger, ids[index % 65]);
+            assert_eq!(event.tick, (index / 65 + 1) as u32);
+            assert_eq!(event.begin, event.tick % 2 == 1);
+        }
+        let (dropped, events) = game.physics.drain_overlaps();
+        assert_eq!((dropped, events.len()), (0, 0));
+    }
+
+    #[test]
+    fn disabled_events_and_ignored_or_blocking_profiles_emit_nothing() {
+        let (scene, mut game, _, body) = world();
+        let trigger = volumes(&mut game, 1)[0];
+        for (flags, block, overlap) in [
+            (QUERY, 0, 1 << 5),
+            (EVENTS, 0, 1 << 5),
+            (QUERY | EVENTS, 0, 0),
+            (QUERY | EVENTS, 1 << 5, 0),
+        ] {
+            let mut data = vec![2., 0.];
+            data.extend(filter(trigger, 1, flags, block, overlap));
+            data.extend(filter(body, 5, QUERY | EVENTS, 1 << 1, 0));
+            game.chaos_channels(&data).unwrap();
+            game.physics.step(&scene.ground, 0.);
+            assert_eq!(game.physics.drain_overlaps().1.len(), 0);
+        }
     }
 
     #[test]

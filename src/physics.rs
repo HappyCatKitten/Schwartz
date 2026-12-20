@@ -2,6 +2,8 @@
 //! Coulomb friction and a sequential impulse contact solver.
 //! Units are metres, kilograms and seconds.
 use crate::math::*;
+#[cfg(feature = "chaos_channels")]
+pub use crate::runtime::chaos_channels::OverlapEvent;
 use crate::scene::{kind::*, Actor, DYNAMIC};
 use crate::terrain::{Ground, VOID};
 
@@ -640,6 +642,12 @@ impl Physics {
         }
         self.fixed.visit(center, radius, inspect);
     }
+    #[cfg(feature = "chaos_channels")]
+    pub(crate) fn visit_fixed_candidates(&self, body: &Body, visit: impl FnMut(usize)) {
+        self.fixed
+            .visit(body.p, body.extent.x.max(body.extent.z), visit);
+    }
+
     pub fn contact_count(&self) -> usize {
         self.contacts.len()
     }
@@ -826,6 +834,8 @@ impl Physics {
         }
         #[cfg(feature = "constraints")]
         crate::constraints::finish(self, ground, gravity);
+        #[cfg(feature = "chaos_channels")]
+        self.update_overlaps();
     }
 }
 impl Default for Physics {

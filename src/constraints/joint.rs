@@ -1,6 +1,8 @@
 use super::*;
 #[cfg(feature = "chaos_limits")]
 mod limits;
+#[cfg(feature = "chaos_limits")]
+mod motor;
 
 #[cfg(feature = "checkpoint")]
 #[path = "../checkpoint/joints.rs"]
@@ -170,6 +172,8 @@ pub struct Joint {
     angular: Rows,
     #[cfg(feature = "chaos_limits")]
     limits: Option<limits::Limits>,
+    #[cfg(feature = "chaos_limits")]
+    motor: Option<motor::Motor>,
 }
 
 fn threshold_ok(limit: f32) -> bool {
@@ -216,6 +220,8 @@ impl Physics {
             angular: Rows::default(),
             #[cfg(feature = "chaos_limits")]
             limits: None,
+            #[cfg(feature = "chaos_limits")]
+            motor: None,
         };
         self.constraints.joints.insert(joint)
     }
@@ -284,6 +290,10 @@ impl Joint {
         #[cfg(feature = "chaos_limits")]
         if let Some(limits) = &mut self.limits {
             limits.prepare(a, b, self.relative);
+        }
+        #[cfg(feature = "chaos_limits")]
+        if let Some(motor) = &mut self.motor {
+            motor.impulse = 0.;
         }
         self.ra = a.q.rotate(self.desc.a.local);
         self.rb = b.q.rotate(self.desc.b.local);
@@ -368,6 +378,25 @@ impl Joint {
             bodies[ia].impulse(j, self.ra);
             bodies[ib].impulse(-j, self.rb);
             if broken {
+                return Some(self.fracture(id));
+            }
+        }
+        #[cfg(feature = "chaos_limits")]
+        if let Some(motor) = &mut self.motor {
+            let axis = self
+                .limits
+                .as_ref()
+                .map_or(self.axis_b, |frame| frame.basis[0]);
+            if self.linear.count != 0
+                && motor.solve(
+                    bodies,
+                    ia,
+                    ib,
+                    axis,
+                    &mut self.angular.impulse,
+                    self.desc.break_angular_impulse,
+                )
+            {
                 return Some(self.fracture(id));
             }
         }

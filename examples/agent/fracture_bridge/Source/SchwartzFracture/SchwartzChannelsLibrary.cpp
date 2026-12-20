@@ -1,5 +1,7 @@
 #include "SchwartzChannelsLibrary.h"
 #include "Components/PrimitiveComponent.h"
+#include "PhysicsEngine/RadialForceComponent.h"
+#include "UObject/UnrealType.h"
 
 TArray<int32> USchwartzChannelsLibrary::ReadChannels(UPrimitiveComponent* Component)
 {
@@ -14,4 +16,27 @@ TArray<int32> USchwartzChannelsLibrary::ReadChannels(UPrimitiveComponent* Compon
         }
     }
     return Values;
+}
+
+TArray<int32> USchwartzChannelsLibrary::ReadRadialChannels(URadialForceComponent* Component)
+{
+    TArray<int32> Result;
+    // ObjectTypesToAffect is protected and editor-visible. Read its reflected
+    // values without changing the component or its cached physics query.
+    const FArrayProperty* Property = FindFProperty<FArrayProperty>(
+        URadialForceComponent::StaticClass(), TEXT("ObjectTypesToAffect"));
+    if (IsValid(Component) && Property && CastField<FByteProperty>(Property->Inner))
+    {
+        using FObjectTypes = TArray<TEnumAsByte<EObjectTypeQuery>>;
+        const auto* Types = Property->ContainerPtrToValuePtr<FObjectTypes>(Component);
+        for (const auto& Type : *Types)
+        {
+            const ECollisionChannel Slot = UEngineTypes::ConvertToCollisionChannel(Type.GetValue());
+            if (Slot < ECC_OverlapAll_Deprecated)
+            {
+                Result.AddUnique(static_cast<int32>(Slot));
+            }
+        }
+    }
+    return Result;
 }

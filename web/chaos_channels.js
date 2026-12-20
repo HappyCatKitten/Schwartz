@@ -37,6 +37,17 @@ function installChaosChannels(engine,profile,bodies) {
             return ['ignore','overlap','block'][response];
         },
         overlapping(a,b) { return !!api.chaos_overlap(id(a),id(b)); },
+        drainOverlaps() {
+            if(!bodies.size)return {events:[],dropped:0};
+            const count=api.chaos_drain_overlaps(), data=engine.buffer(2+count*5);
+            const counter=i=>data[i]+65536*data[i+1];
+            const events=[];
+            for(let i=2;i<data.length;i+=5) {
+                events.push({type:data[i]?'BeginOverlap':'EndOverlap',
+                    trigger:names.get(data[i+1]),body:names.get(data[i+2]),tick:counter(i+3)});
+            }
+            return {events,dropped:counter(0)};
+        },
         raycast(channel,origin,direction,limit,ignore=null) {
             if(!Number.isInteger(channel)||channel<0||channel>=64||!vector(origin)||!vector(direction)||
                Math.hypot(...direction)<1e-8||!Number.isFinite(limit)||limit<0||limit>1e6)

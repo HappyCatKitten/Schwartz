@@ -177,7 +177,20 @@ module.exports = function configure(r) {
     // Resolve only the requested bodies. Large scenes have thousands of
     // colliders, and emitting all their transforms every step is unnecessary.
     function physicsChecks(state,spec) {
+        // Always drain on step boundaries, including steps with no expectations.
+        const overlaps=e.chaos?.drainOverlaps?.();
         for(const key of Object.keys(spec)) {
+            const transition=/^(beginOverlap|endOverlap)\.(.+)\/(.+)$/.exec(key);
+            if(transition||key==="droppedOverlaps"){
+                check(overlaps,"Missing collision event stream");
+                if(!transition)state[key]=overlaps.dropped;
+                else{
+                    const type=transition[1]==="beginOverlap"?"BeginOverlap":"EndOverlap";
+                    state[key]=overlaps.events.filter(event=>event.type===type&&
+                        event.trigger===transition[2]&&event.body===transition[3]).length;
+                }
+                continue;
+            }
             const match=/^body\.(.+)\.(x|y|z|speed|sleeping|enabled)$/.exec(key);
             const overlap=/^overlap\.(.+)\/(.+)$/.exec(key);
             if(overlap){

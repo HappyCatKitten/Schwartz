@@ -45,6 +45,33 @@ pub extern "C" fn chaos_overlap(a: usize, b: usize) -> bool {
     })
 }
 
+/// Header: dropped counter. Rows: begin, trigger, body, tick.
+/// Split each u32 counter into two u16 words for exact f32 transport.
+#[no_mangle]
+pub extern "C" fn chaos_drain_overlaps() -> usize {
+    with(|ctx| {
+        buffer(|data| {
+            let Some(game) = ctx.game.as_mut() else {
+                data.resize(data.len().max(2), 0.);
+                data[..2].fill(0.);
+                return 0;
+            };
+            let (dropped, events) = game.physics.drain_overlaps();
+            let count = events.len();
+            data.resize(data.len().max(2 + count * 5), 0.);
+            let words = |value: u32| [(value & 0xffff) as f32, (value >> 16) as f32];
+            data[..2].copy_from_slice(&words(dropped));
+            for (row, event) in data[2..].as_chunks_mut::<5>().0.iter_mut().zip(events) {
+                row[0] = u8::from(event.begin) as f32;
+                row[1] = event.trigger as f32;
+                row[2] = event.body as f32;
+                row[3..].copy_from_slice(&words(event.tick));
+            }
+            count
+        })
+    })
+}
+
 #[no_mangle]
 pub extern "C" fn chaos_trace(channel: u32, ignore: usize) -> i32 {
     with(|ctx| {

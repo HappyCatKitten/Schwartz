@@ -1,16 +1,29 @@
 [
   {
     "frames": 1,
-    "expect": {"overlap.Trigger/DropSphere": false}
+    "expect": {
+      "overlap.Trigger/DropSphere": false,
+      "beginOverlap.Trigger/DropSphere": 0,
+      "endOverlap.Trigger/DropSphere": 0,
+      "droppedOverlaps": 0
+    }
   },
   {
     "frames": 35,
-    "expect": {"overlap.Trigger/DropSphere": true}
+    "expect": {
+      "overlap.Trigger/DropSphere": true,
+      "beginOverlap.Trigger/DropSphere": 1,
+      "endOverlap.Trigger/DropSphere": 0,
+      "droppedOverlaps": 0
+    }
   },
   {
     "frames": 54,
     "expect": {
       "overlap.Trigger/DropSphere": false,
+      "beginOverlap.Trigger/DropSphere": 0,
+      "endOverlap.Trigger/DropSphere": 1,
+      "droppedOverlaps": 0,
       "body.DropSphere.y": {"min": 0.55, "max": 0.7}
     }
   }

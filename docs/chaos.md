@@ -56,9 +56,11 @@ A playtest step advances at 60 input frames per second. The solver integrates at
 
 Edit the actor's `physics` object in `schwartz.json` and rebuild with `./schwartz --project game-web build --web`. Distances are in metres with Y up, mass in kilograms, gravity in m/s², velocities in m/s and angular velocities in radians/s. Collider centres and sizes are local. Joint anchors are world positions. Break limits are stored in newtons and newton-metres, then converted to impulse limits per fixed tick.
 
-Limited ball joints store `frame_x` and `frame_y` as world directions at the starting pose. Their `angular_limits` are half angles in degrees, ordered as twist, swing 2 and swing 1. Zero locks an axis. A value of 180 leaves it free. The player exposes signed offsets from that pose through `engine.chaos.angles(name)` in radians. Soft limits, angular offsets and motor drives need separate tuning.
+Limited ball joints store `frame_x` and `frame_y` as world directions at the starting pose. Their `angular_limits` are half angles in degrees, ordered as twist, swing 2 and swing 1. Zero locks an axis. A value of 180 leaves it free. The player exposes signed offsets from that pose through `engine.chaos.angles(name)` in radians. Soft limits and angular offsets need separate tuning.
 
 Use `--landscapes --physics-bridges` for maps with terrain. The native reader can combine a complete rectangle of loaded Landscape collision tiles, even when edit layers cannot merge in a headless editor. The saved collision LOD supplies both the visible surface and contacts. Check for holes, missing proxies, material layers and edits made after the last collision update. A single grid of up to 1,000,000 samples is supported. Out-of-bounds terrain has no collision. The Python-only path can export one visible full-opacity edit layer from a complete regular grid.
+
+[Twist velocity motors](chaos-motors.md) use the configured speed and damping with an optional torque or acceleration limit. [Trigger events](chaos-channels.md) record entry and exit during simulation. Drain the queue with `engine.chaos.drainOverlaps()`. Port the event handlers to your game separately.
 
 ## Import vehicle, fracture, radial force and cloth data
 
@@ -75,7 +77,7 @@ export UE_EDITOR=/path/to/Engine/Binaries/Linux/UnrealEditor-Cmd
 | --- | --- | --- |
 | [Chaos Vehicles](chaos-vehicles.md) | Press **Play**, use **W/S** to accelerate or reverse and **A/D** to steer. Check the four tyre contacts, brake with **Space**, reset with **R**. | The [startup adapter](unreal-startup.md) resolves a supported player vehicle from possession or GameMode defaults and gives it a follow camera. A box chassis, raycast wheels and simplified tyre and drivetrain models replace the original controller. |
 | [Geometry Collections](fracture.md) | Press **I** to apply a test impact to a moving endpoint of the last breakable weld. Watch for broken bonds under `physics.broken` in the report. Compare the before and after frames. | The bridge reads authored pieces and anchors. Without it, the converter can use box proxies. Welds approximate fracture and the converter flags inferred connections. |
-| Radial Force components | **B** fires the first nonzero pulse in the player. Use `engine.chaos.fireField(name)` for a specific component. | Continuous forces run at 90 Hz while enabled at import. Pulses run only when triggered. World positions stay fixed. Constant and linear falloff, velocity change, owner exclusion and per-body ignore flags are supported. Check custom channels. |
+| [Radial Force components](chaos-fields.md) | **B** fires the first nonzero pulse in the player. Use `engine.chaos.fireField(name)` for a specific component. | Continuous forces run at 90 Hz while enabled at import. Pulses run only when triggered. World positions stay fixed. Constant and linear falloff, velocity change, owner exclusion, object channel filters and per-body ignore flags are supported. |
 | Cloth | Inspect `chaos.cloth` in `schwartz.json`. `engine.chaos.clothPoint(name, index)` reads a world position. Press **G** to toggle test wind. Set `wind` in m/s² to change the starting load. | The bridge reads the LOD 0 simulation triangles of cloth components or clothing bound to skeletal meshes. Zero MaxDistance values become world pins. Each panel uses a two-sided fabric material, bending and stretching links, gravity and collision with rigid bodies. |
 
 The [optional physics features](modules.md) are selected by the imported profile. A vehicle or radial force needs no native bridge. With an exported bundle, omit `--physics-bridges` and point the converter at `scene.json`. The [vehicle](../examples/agent/chaos_vehicle_playtest.json) and [launcher](../examples/agent/chaos_field_playtest.json) checks use the names from the corresponding fixtures.
@@ -86,7 +88,11 @@ The [optional physics features](modules.md) are selected by the imported profile
 
 Agent steps can supply `drive` as `[vehicle, throttle, steer, brake]` or `fireField` as a name. Test `vehicle.NAME.contacts`, signed `vehicle.NAME.speed` in m/s or `cloth.NAME.INDEX.y`. For wind, pass `clothWind` as `[panel, x, y, z]` in m/s². Each cloth panel accepts up to 16,384 particles and 32,768 triangles. The converter rejects collapsed and non-manifold triangles. Inspect the warnings if a panel is absent or has no pins.
 
-**Compatibility limits.** Schwartz implements its own solver. Arbitrary Unreal plugins, Blueprint event graphs, C++ gameplay, live skeletal animation, moving cloth attachments, cloth self-collision, Field System graphs, joint motors and Blueprint overlap callbacks still need separate work. Positive painted cloth travel limits and original render fabrics do not transfer. The imported construction result of a Blueprint can supply components, but its event logic needs a port.
+**Compatibility limits.** Schwartz implements its own solver. Arbitrary Unreal plugins, Blueprint event graphs, C++ gameplay, live skeletal animation, moving cloth attachments, cloth self-collision, Field System graphs, position drives and Blueprint overlap callbacks still need separate work. Positive painted cloth travel limits and original render fabrics do not transfer. The imported construction result of a Blueprint can supply components, but its event logic needs a port.
+
+## Run the demos
+
+[Open Physics Lab](https://happycatkitten.github.io/Schwartz/#physics) for six live simulations. [DriveLab](https://happycatkitten.github.io/Schwartz/physics/drive/index.html) loads the project default and lets you switch between the three driving maps. The release players contain compiled Schwartz code and cooked scene data. Conversion reports and source packages stay local.
 
 ## Make one offline Physics Lab
 
