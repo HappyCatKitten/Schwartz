@@ -57,6 +57,15 @@ try{
     assert.equal(await p.locator("#screen iframe").count(),0);
     await p.goto(root.href+"#demo/dynamo/4/base");
     await ready(4,"base");
+    if(process.argv.includes("--layers")){
+        await film.locator("#layers").click();
+        await ready(4,"layers");
+        await p.selectOption("#renderer","webgl2");
+        await p.waitForSelector('#screen iframe[src*="backend=webgl2"]');
+        await ready(4,"layers");
+        await p.goto(root.href+"#demo/dynamo/2/layers");
+        await ready(2,"layers");
+    }
     assert.deepEqual(errors,[]);
     console.log("PASS Dynamo gallery, two renderer switches, finish persistence, direct links and teardown");
 }finally{try{await b.close()}finally{server?.kill()}}

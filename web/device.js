@@ -122,7 +122,7 @@ class WebDevice {
             p.param = gl.getUniformLocation(handle,"uPass");
             p.samplers = [];
             let lastSlot=31;
-// @if surfaces
+// @if layer_target
             lastSlot=42;
 // @end
 // @if rect_lights
@@ -318,7 +318,7 @@ class WebDevice {
             const channels=[gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1,gl.COLOR_ATTACHMENT2];
             channels.forEach((place,i)=>attach(id+i,place,gl.RGBA8,gl.NEAREST));
             attach(id+3,gl.DEPTH_ATTACHMENT,gl.DEPTH_COMPONENT24,gl.NEAREST);
-// @if surfaces
+// @if layer_target
             channels.push(gl.COLOR_ATTACHMENT3);
             attach(id===6?39:40,gl.COLOR_ATTACHMENT3,gl.RGBA8,gl.NEAREST);
 // @end
@@ -443,8 +443,10 @@ class WebDevice {
                 continue;
             }
 // @end
-// @if surfaces
+// @if layer_target
             if ((flags&4) && slot===39) slot=40;
+// @end
+// @if surfaces
             const array=slot<4 || slot===29 || (slot>=33 && slot<=37) || slot===41 || slot===42;
 // @else
             const array=slot<4 || slot===29;

@@ -28,7 +28,7 @@ class VisibilityBuffer {
         pipeline("visibilityMaterial",{
             vertex:{module,entryPoint:"fullScreen"},
             fragment:{module,entryPoint:"visibilityMaterial",
-// @if surfaces
+// @if layer_target
                 targets:Array.from({length:4},()=>({format:"rgba8unorm"}))},
 // @else
                 targets:Array.from({length:3},()=>({format:"rgba8unorm"}))},

@@ -15,6 +15,8 @@ engine.setIllumination({sky: meta.skyTint, sun: meta.solarTint});
 
 `setIllumination` accepts two optional linear RGB multipliers in the range [0, 16]. The sky multiplier affects illumination and the environment term used for reflections. The sun multiplier modulates the warm directional light. The `radiance` feature consumes the same tints. Call `engine.setIllumination()` to return to the default sky and sun. Rust hosts can set `renderer.illumination` to `Some([sky, sun])` or `None`. The image loader is specific to the WebGL 2 host.
 
+Use `surfaces,material_layers` to supply optional [layer records](material_layers.md#imported-meshes) in a browser pack. They add repeating normal detail, height-weighted deposits, clear coat, wet films and directional highlights. The two final projector fields control angle fade and local film removal.
+
 ## Colour and detail
 
 * The GPU decodes base colour, emissive colour and decals from sRGB before interpolation. Alpha stays linear. Landscape packs use a linear height field in the third array, so it has its own decoding path.

@@ -8,10 +8,14 @@ uniform sampler2D t9;
 uniform sampler2D t10;
 // @end
 uniform sampler2D t11;
+// @if material_layers
+uniform sampler2D t39;
+// @else
 // @if surfaces
 #ifdef SC_SURFACES
 uniform sampler2D t39;
 #endif
+// @end
 // @end
 // @if volumetrics
 uniform sampler2D t13;
@@ -311,10 +315,19 @@ vec4 reflectionGather(vec4 hit,vec2 axis,vec3 relative,vec3 n,float nv,float rou
 vec3 reflectedLight(vec3 color,vec3 p,vec3 ray,float dist,float depth) {
     vec4 m=textureLod(t7,uv,0.);
     float rough=m.b,metal=m.a;
-    float cutoff=mix(.43,.62,sat(metal*1.42));
-    if(rough>=cutoff)return color;
+// @if material_layers
     vec3 n=unpackNormal(m.rg);
     float nv=dot(n,-ray);
+    vec4 baked=readLayer(textureLod(t39,uv,0.),n,max(.023,nv));
+    rough=layerFilter(rough,metal);
+// @end
+    float cutoff=mix(.43,.62,sat(metal*1.42));
+    if(rough>=cutoff)return color;
+// @if material_layers
+// @else
+    vec3 n=unpackNormal(m.rg);
+    float nv=dot(n,-ray);
+// @end
     float viewLimit=1.-0.088*smoothstep(0.22,0.4,rough);
 // @if surface_cache
     if(nv<.025 || (nv>=viewLimit && uCardFlags.y==0.))return color;
@@ -346,7 +359,11 @@ vec3 reflectedLight(vec3 color,vec3 p,vec3 ray,float dist,float depth) {
     // Replace the same Fresnel-weighted environment term as lighting.frag.
     vec4 base=textureLod(t6,uv,0.);
     vec3 f0=mix(vec3(0.04),toLinear(base.rgb),metal);
+// @if material_layers
+    vec3 envF=layerEnvironment(ggxEnergy(f0,m.b,nv).spec);
+// @else
     vec3 envF=ggxEnergy(f0,rough,nv).spec;
+// @end
     float horizon=smoothstep(-0.14-rough*0.68,0.04+rough*0.44,r.y);
     float day=smoothstep(-0.2,0.18,uSun.y);
     vec3 specEnv=mix(vec3(0.09,0.097,0.1)*day,skyColor(r,rough*8.2),horizon)*skyLight();
@@ -355,7 +372,10 @@ vec3 reflectedLight(vec3 color,vec3 p,vec3 ray,float dist,float depth) {
 // @end
 // @if surfaces
 #ifdef SC_SURFACES
+// @if material_layers
+// @else
     vec4 baked=textureLod(t39,uv,0.);
+// @end
 #endif
 // @end
 // @if radiance

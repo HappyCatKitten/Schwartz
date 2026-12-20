@@ -58,6 +58,50 @@ class Materials(unittest.TestCase):
             self.assertEqual(path.read_text(), g.glsl)
         self.assertEqual(len(list((self.root / "material-graphs").glob("*.glsl"))), 2)
 
+    def test_layers_and_height_blending(self):
+        from examples.materials.pack import layered
+        graph = compile_graph(layered())
+        self.assertIn("material_layers", graph.flags)
+        self.assertIn("mesh_dx", graph.flags)
+        self.assertIn("mesh_uv", graph.flags)
+        self.assertEqual(graph.report["used"], graph.report["nodes"])
+        for language in [graph.glsl, graph.wgsl]:
+            self.assertEqual(language.count("graphLayer("), 5)
+            self.assertIn("exp2(4.0*", language)
+        self.assertTrue(graph.glsl.startswith("vec2 mgUVx=dFdx(st),mgUVy=dFdy(st);"))
+        self.assertIn("stx,sty,&n,&base,&rough,&metal", graph.wgsl)
+        self.assertNotIn("dpdx", graph.wgsl)
+        only = compile_graph(document(coat=1))
+        self.assertEqual(only.flags, {"material_graph", "mesh_dx", "mesh_uv", "material_layers"})
+        mask = compile_graph(document({"mix": ["heightBlend", .5, .45, .58, .92]}, ao="mix"))
+        self.assertEqual(mask.flags, {"material_graph"})
+        self.assertIn("exp2(4.0*", mask.glsl)
+
+    def test_layers_validate_types_and_derivatives(self):
+        for doc, error in [
+            (document(detailNormal=".x"), "detailNormal"),
+            (document(detailNormal="base.xy"), "cannot differentiate base"),
+            (document(detailNormal="normal.xy"), "cannot differentiate normal"),
+            (document(detailNormal=[0, 0, 0]), "expected vec2"),
+            (document(dirtColor=.25), "expected vec3"),
+            (document(coat="uv"), "expected a scalar"),
+            (document(anisotropy=[1, 0]), "expected a scalar"),
+            (document({"bad": ["heightBlend", .4, .5, .6]}, ao="bad"), "expects 4 arguments"),
+            (document({"bad": ["heightBlend", "uv", .4, .5, .6]}, ao="bad"), "four scalar"),
+        ]:
+            with self.subTest(error=error), self.assertRaisesRegex(ValueError, error):
+                compile_graph(doc)
+
+    def test_layer_graph_selects_only_its_renderer_dependencies(self):
+        self.path.write_text(json.dumps(document(wetness=.4, detailNormal=[.02, .05])))
+        plan = json.loads(self.run_build("--modules", "webgpu", "--materials", self.path, "--plan"))
+        self.assertIn("material_layers", plan["required"])
+        for unused in ["coatings", "surfaces", "textures"]:
+            self.assertNotIn(unused, plan["modules"])
+        self.path.write_text(json.dumps(document(roughness=.3)))
+        plain = json.loads(self.run_build("--modules", "webgpu", "--materials", self.path, "--plan"))
+        self.assertEqual(set(plan["modules"]) - set(plain["modules"]), {"material_layers"})
+
     def test_aliases_and_dead_code(self):
         graph = document({"notUsed": "base", "paint": "base", "alias": "paint",
                           "speckle": ["noise", "uv"], "grain": ["mul", "speckle", 1.275679]}, base="alias")
@@ -222,6 +266,17 @@ class Materials(unittest.TestCase):
             self.assertEqual(payload, sdk.read_bytes())
         self.path.write_text(json.dumps(document({"future": 0.4242}, ao="future")))
         self.run_build(*opts, "--materials", self.path, "--skip-build", error="No previous Wasm")
+        self.path.write_text(json.dumps(document(coat=.8, detailNormal="uv")))
+        self.run_build(*opts, "--materials", self.path)
+        code, _ = json.JSONDecoder().raw_decode(sdk.read_text().split("const WGSL=", 1)[1])
+        self.assertIn("fn graphLayer", code["geometry"])
+        self.assertIn("fn layerEnvironment", code["lighting"])
+        self.assertNotIn("texture_2d_array", code["geometry"])
+        self.assertIn("@binding(39)", code["lighting"])
+        self.assertIn("t.colors.push(storage(id===6?39:40", sdk.read_text())
+        self.run_build(*opts, "--materials", "examples/materials/dynamo.json", "--skip-build")
+        self.assertNotIn(b"layerEnvironment", sdk.read_bytes())
+        self.assertNotIn(b"t.colors.push(storage(id===6?39:40", sdk.read_bytes())
         print("Wasm and SDK sizes", sizes)
 
 

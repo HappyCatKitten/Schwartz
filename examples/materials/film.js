@@ -91,16 +91,17 @@ async function launchDynamo(){
         schedule();
         controls();
     }
+    const finishes=node("layers")?["base","graph","layers"]:["base","graph"];
     function setFinish(value){
-        if(value!=="base"&&value!=="graph")throw new RangeError("Choose base or graph");
+        if(!finishes.includes(value))throw new RangeError("Choose "+finishes.join(", "));
         if(stopped)return;
         if(value!==finish){
-            // The studio is actor 0 and the cutaway is actor 1. Only its
-            // unused flat red tint channel can change in this comparison.
-            e.actors[1][12]=Number(value==="graph");
+            // Only the cutaway's unused flat tint channels select finishes.
+            e.actors[1][12]=Number(value!=="base");
+            if(node("layers"))e.actors[1][13]=Number(value==="layers");
             e.updateActors();
             finish=value;
-            for(const id of ["base","graph"])node(id).setAttribute("aria-pressed",String(id===value));
+            for(const id of finishes)node(id).setAttribute("aria-pressed",String(id===value));
             invalidate();
         }
         pause(true);
@@ -157,7 +158,7 @@ async function launchDynamo(){
         e.setRenderScale?.(100);
         const hold=paused;
         resize();
-        setFinish(query.get("finish")==="base"?"base":"graph");
+        setFinish(finishes.includes(query.get("finish"))?query.get("finish"):"graph");
         draw();
         pause(hold);
         node("wait").hidden=true;
@@ -170,8 +171,7 @@ async function launchDynamo(){
     if(capture)return;
     for(const button of views)button.onclick=()=>{seek((Number(button.dataset.view)-1)*step);pause(true)};
     node("play").onclick=()=>pause(!paused);
-    node("base").onclick=()=>setFinish("base");
-    node("graph").onclick=()=>setFinish("graph");
+    for(const id of finishes)node(id).onclick=()=>setFinish(id);
     node("full").hidden=!embedded&&!document.fullscreenEnabled;
     node("full").onclick=()=>{
         if(embedded)return gallery("full");
@@ -184,6 +184,7 @@ async function launchDynamo(){
         switch(ev.code){
             case "KeyA":setFinish("base");break;
             case "KeyB":setFinish("graph");break;
+            case "KeyC":if(!node("layers"))return;setFinish("layers");break;
             case "Space":pause(!paused);break;
             case "ArrowLeft":next(-1);break;
             case "ArrowRight":next();break;

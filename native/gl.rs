@@ -248,6 +248,8 @@ const TARGET_COUNT: usize = if cfg!(feature = "horizon_ao") {
     45
 } else if cfg!(feature = "rect_lights") {
     44
+} else if cfg!(feature = "material_layers") {
+    41
 } else {
     32
 };
@@ -704,6 +706,21 @@ pub(crate) unsafe fn target(id: u32, width: u32, height: u32, format: u32) {
             glFramebufferTexture2D(FRAMEBUFFER, place, TEXTURE, name, 0);
         }
         if format == super::G_BUFFER {
+            #[cfg(feature = "material_layers")]
+            {
+                // Slots 9/25 already own depth. Keep the optional layer
+                // attachment at the same independent slot as the web hosts.
+                let extra = &mut d.textures[if slot == 6 { 39 } else { 40 }];
+                if *extra == 0 {
+                    glGenTextures(1, extra);
+                }
+                glBindTexture(TEXTURE, *extra);
+                glTexImage2D(TEXTURE, 0, RGBA8 as i32, w, h, 0, RGBA, U8, ptr::null());
+                sampler(TEXTURE, NEAREST, NEAREST, EDGE, EDGE);
+                glFramebufferTexture2D(FRAMEBUFFER, COLOR0 + 3, TEXTURE, *extra, 0);
+                glDrawBuffers(4, [COLOR0, COLOR0 + 1, COLOR0 + 2, COLOR0 + 3].as_ptr());
+            }
+            #[cfg(not(feature = "material_layers"))]
             glDrawBuffers(3, [COLOR0, COLOR0 + 1, COLOR0 + 2].as_ptr());
         }
         if depth_only {
@@ -902,6 +919,10 @@ pub(crate) unsafe fn pass(shader: u32, target: u32, flags: u32, x: f32, y: f32, 
             }
             if flags & super::MIRROR != 0 && (6..=9).contains(&slot) {
                 slot += 16;
+            }
+            #[cfg(feature = "material_layers")]
+            if flags & super::MIRROR != 0 && slot == 39 {
+                slot = 40;
             }
             glActiveTexture(0x84c0 + i as u32);
             #[cfg(feature = "rect_lights")]

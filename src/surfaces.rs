@@ -78,6 +78,36 @@ pub fn table(stream: &[f32]) -> Option<Vec<f32>> {
         }
         tail = rest;
     }
+    #[cfg(feature = "material_layers")]
+    if !tail.is_empty() {
+        // Actor zero is reserved. Its unused rect points to optional three-
+        // texel records after all decal references. Legacy tables are identical.
+        if tail.len() != 12 * materials {
+            return None;
+        }
+        for row in tail.as_chunks::<12>().0 {
+            let [coat, width, stretch, direction, detail, sx, sy, strength, mix, gain, height, wet] =
+                *row;
+            if detail != -1. {
+                count(detail, layers.checked_sub(1)?)?;
+            }
+            if [coat, width, mix, gain, height, wet]
+                .iter()
+                .any(|v| !(0.0..=1.0).contains(v))
+                || stretch.abs() > 1.
+                || direction.abs() > 1024.
+                || !(0.001..=4096.).contains(&sx)
+                || !(0.001..=4096.).contains(&sy)
+                || !(0.0..=8.).contains(&strength)
+                || (mix > 0. && detail < 0.)
+            {
+                return None;
+            }
+        }
+        dst[index * 4] = (dst.len() / 4) as f32;
+        dst.extend_from_slice(tail);
+        tail = &[];
+    }
     if !tail.is_empty() || dst.len() > ROW * 4096 * 4 {
         return None;
     }
@@ -105,6 +135,43 @@ mod tests {
         for n in 0..base.len() {
             assert!(table(&base[..n]).is_none());
         }
+    }
+    #[cfg(feature = "material_layers")]
+    #[test]
+    fn optical_rows_preserve_decal_offsets_and_validate_ranges() {
+        let row = [0.8, 0.16, -0.5, 0.5, 0., 4., 8., 1., 0.9, 0.7, 0.5, 0.2];
+        let mut data = packet();
+        let start = data.len();
+        data.extend(row);
+        let table_data = table(&data).unwrap();
+        assert_eq!(table_data[104], 20.);
+        assert_eq!(table_data[16], 27.);
+        assert_eq!(&table_data[108..120], &row);
+        for n in 1..12 {
+            assert!(table(&data[..start + n]).is_none());
+        }
+        for (i, bad) in [
+            (0, 1.1),
+            (1, -0.2),
+            (2, -1.1),
+            (3, f32::NAN),
+            (4, 1.),
+            (4, -1.),
+            (4, -0.5),
+            (5, 0.),
+            (6, -1.),
+            (7, 10.),
+            (8, -0.2),
+            (9, 3.),
+            (10, -1.),
+            (11, 1.2),
+        ] {
+            let mut malformed = data.clone();
+            malformed[start + i] = bad;
+            assert!(table(&malformed).is_none());
+        }
+        data.push(0.);
+        assert!(table(&data).is_none());
     }
     #[test]
     fn malformed_records() {

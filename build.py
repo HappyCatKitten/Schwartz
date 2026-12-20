@@ -30,7 +30,7 @@ WEBGPU_MODULES = set(("webgpu render_graph horizon_ao gpu_geometry geometry_feed
                       "shadows bloom terrain skies textures scans animation radiance shadow_pages shadow_feedback indirect reflections hierarchical_reflections "
                       "taa upscale texture_stream surface_cache card_occluders card_guides layered_cards adaptive_probes radiosity transport_links cinematic exposure rect_lights reflection_maps probes "
                       "transmission particles weather storm_sky surfaces instancing landscapes canopy water ocean swell buoyancy stellar volumetrics aerial "
-                      "contact_shadows finishes coatings flora worlds wildlife showcase").split())
+                      "contact_shadows finishes coatings material_layers flora worlds wildlife showcase").split())
 
 
 def resolve(roots):
@@ -274,6 +274,8 @@ def configuration(args):
                 required.add("virtual_geometry")
         else:
             required.add("models")
+    if args.graph and "material_layers" in args.graph.flags:
+        required.add("material_layers")
     enabled = resolve(requested | required)
     reasons = explain(requested, required, project, enabled, from_partition)
     forbidden = set(excluded) & enabled
@@ -476,6 +478,9 @@ def package(args, project, enabled, catalog, assets, wasm, report):
     if args.texture:
         project_json["texture"] = ({"url": args.texture_info["filename"]} if args.stream
                                    else {"data": encode(args.texture)})
+    # Surface irradiance and optical layers share the optional fourth MRT.
+    if enabled & {"surfaces", "material_layers"}:
+        flags.add("layer_target")
     scripts = ["bytes.js"]
     if "webgpu" in enabled and not report["webgpu_unsupported"]:
         flags.add("wgsl")
@@ -484,7 +489,7 @@ def package(args, project, enabled, catalog, assets, wasm, report):
             flags.update(graph.flags)
         if enabled & {"surface_cache", "horizon_ao"}:
             flags.add("color_byte")
-        if enabled & {"surfaces", "texture_stream", "stellar", "flora", "terrain"}:
+        if enabled & {"surfaces", "texture_stream", "stellar", "flora", "terrain", "material_layers"}:
             flags.add("mesh_uv")
         if enabled & {"surfaces", "flora"}:
             flags.add("cutout")
@@ -493,7 +498,7 @@ def package(args, project, enabled, catalog, assets, wasm, report):
         if enabled & {"particles", "surfaces", "stellar", "volumetrics", "water", "coatings", "finishes",
                       "flora", "worlds", "terrain", "textures"}:
             flags.add("value_noise")
-        if enabled & {"surfaces", "textures", "stellar", "coatings", "finishes", "flora"}:
+        if enabled & {"surfaces", "textures", "stellar", "coatings", "finishes", "flora", "material_layers"}:
             flags.add("mesh_dx")
         if "surfaces" in flags:
             scripts.append("gpu-surfaces.js")
@@ -602,6 +607,9 @@ def package(args, project, enabled, catalog, assets, wasm, report):
                 land = specialize(WEB / "gpu" / "landscapes.wgsl", flags)
                 code["geometry"] += land
                 code["lighting"] += land
+            if "material_layers" in flags:
+                code["geometry"] += specialize(WEB / "gpu" / "layer_geometry.wgsl", flags)
+                code["lighting"] += specialize(WEB / "gpu" / "layer_light.wgsl", flags)
             if flags & {"finishes", "coatings"}:
                 code["geometry"] += specialize(WEB / "gpu" / "surface_detail.wgsl", flags)
             if "contact_shadows" in flags:

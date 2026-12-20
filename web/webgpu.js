@@ -182,7 +182,11 @@ class WebGpuDevice {
             if(depthOnly)descriptor.fragment={module,entryPoint:"surfaceShadow",targets:[]};
 // @end
             if(!depthOnly)descriptor.fragment={module,entryPoint:"material",
+// @if material_layers
+                targets:Array.from({length:4},()=>({format:"rgba8unorm"}))};
+// @else
                 targets:Array.from({length:3},()=>({format:"rgba8unorm"}))};
+// @end
 // @end
 // @if water
             if(entryPoint==="mirrorMesh")descriptor.fragment.entryPoint="mirrorMaterial";
@@ -517,7 +521,7 @@ class WebGpuDevice {
 // @if probes
                     (slot===31?GPUTextureUsage.COPY_SRC:0)|
 // @end
-// @if surfaces
+// @if layer_target
                     (slot===39||slot===40?GPUTextureUsage.COPY_SRC:0)|
 // @end
 // @if exposure
@@ -548,7 +552,7 @@ class WebGpuDevice {
         if(format===3){
             // Primary and mirrored attachments live in separate contiguous runs.
             for(let i=0;i<3;i++)t.colors.push(storage(id+i,"rgba8unorm"));
-// @if surfaces
+// @if layer_target
             t.colors.push(storage(id===6?39:40,"rgba8unorm"));
 // @end
             t.depth=storage(id+3,"depth24plus");
@@ -866,6 +870,16 @@ class WebGpuDevice {
         }
 // @if surfaces
         this.surfaces.bind(key,bind,false);
+// @else
+// @if material_layers
+        if(key==="lighting")bind(39,view(39));
+// @if reflections
+        if(key==="resolve")bind(39,view(39));
+// @end
+// @if water
+        if(key==="mirrorLighting")bind(39,view(40));
+// @end
+// @end
 // @end
 // @if flora
         switch(key){

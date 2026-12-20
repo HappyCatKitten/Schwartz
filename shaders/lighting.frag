@@ -4,10 +4,14 @@ uniform sampler2D t6;
 uniform sampler2D t7;
 uniform sampler2D t8;
 uniform sampler2D t9;
+// @if material_layers
+uniform sampler2D t39;
+// @else
 // @if surfaces
 #ifdef SC_SURFACES
 uniform sampler2D t39;
 #endif
+// @end
 // @end
 
 // GGX microfacets, Smith joint visibility and Schlick Fresnel.
@@ -22,7 +26,15 @@ vec3 direct(vec3 n,vec3 view,vec3 l,vec3 diffuse,vec3 f0,GGXEnergy energy,float 
     float d=a2/(PI*sq(max(a2,dot(axis,axis)+a2*nh*nh)));
     float g=0.5/max(1.e-6,nl*sqrt(nv*nv*(1.-a2)+a2)+nv*sqrt(nl*nl*(1.-a2)+a2));
     vec3 f=mix(f0,vec3(1),pow5(1.-vh));
+// @if material_layers
+    float dg=d*g;
+    if(optical.stretch>0.)dg=stretchDG(n,view,l,h,nh,nl,nv,a2);
+    vec3 lower=(ggxBroad(f0,energy,diffuse,nl)+dg*f)*nl;
+    if(optical.coverage>0.)lower=filmDirect(lower,nv,nl,nh,vh,dot(axis,axis));
+    return lower+diffuse*back*vec3(.84,.78,.38);
+// @else
     return (ggxBroad(f0,energy,diffuse,nl)+d*g*f)*nl+diffuse*back*vec3(0.84,0.78,0.38);
+// @end
 }
 // @if canopy
 #ifdef SC_LANDSCAPES
@@ -126,9 +138,15 @@ void main() {
     float a2=sq(sq(max(0.08,rough)));
     bool foliage=abs(meta.a*255.-1.)<0.5;
     vec3 receiverNormal=n;
+// @if material_layers
+    vec4 baked=readLayer(textureLod(t39,uv,0.),n,nv);
+// @end
 // @if surfaces
 #ifdef SC_SURFACES
+// @if material_layers
+// @else
     vec4 baked=texture(t39,uv);
+// @end
 // @if canopy
 #ifdef SC_LANDSCAPES
     vec3 through=baked.rgb*uCanopy.x;
@@ -179,6 +197,10 @@ void main() {
 #ifdef SC_LANDSCAPES
     if(plant)lit+=through*sun*(canopySun(n,view)*vis);
 #endif
+// @end
+// @if material_layers
+    // Filter the single reflection ray, retaining base GGX for direct lights.
+    rough=layerFilter(rough,metal);
 // @end
     float up=n.y*0.5+0.5;
     float day=smoothstep(-0.2,0.18,uSun.y);
@@ -288,7 +310,11 @@ void main() {
         specEnv*=gains.y;
     }
 // @end
+// @if material_layers
+    lit+=ambient*a.a*optical.throughput+layerEnvironment(energy.spec)*specEnv*glossyOcclusion(a.a,nv,rough);
+// @else
     lit+=ambient*a.a+energy.spec*specEnv*glossyOcclusion(a.a,nv,rough);
+// @end
     vec3 localDiffuse=diffuse;
 // @if surfaces
 #ifdef SC_SURFACES
@@ -316,7 +342,12 @@ void main() {
         float cutoff=sq(sat(1.-sq(d2/(range*range))));
 // @if rect_lights
         if(lights[i].cone.w<0.) {
+// @if material_layers
+            lit+=panelLight(lights[i],l,receiver,panel,localDiffuse*optical.throughput,
+                layerEnvironment(energy.spec),cutoff);
+// @else
             lit+=panelLight(lights[i],l,receiver,panel,localDiffuse,energy.spec,cutoff);
+// @end
             continue;
         }
 // @end

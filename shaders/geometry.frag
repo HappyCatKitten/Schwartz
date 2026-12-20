@@ -224,12 +224,21 @@ void finishSurface(float layer, vec3 p, float footprint,
     rough=clamp(rough+wear*(cloud+grain),.03,1.);
 }
 // @end
+// @if material_layers
+#ifndef SC_SURFACES
+layout(location=3) out vec4 irradiance;
+#endif
+// @end
 void main() {
     vec3 p=worldPos;
+// @if material_layers
+    irradiance=vec4(0.);
+// @else
 // @if surfaces
 #ifdef SC_SURFACES
     irradiance=vec4(0.);
 #endif
+// @end
 // @end
 // @if texture_stream
     vec2 stx=dFdx(st),sty=dFdy(st);
@@ -238,6 +247,11 @@ void main() {
     // @material_derivatives
 // @end
     vec3 dx=dFdx(p),dy=dFdy(p);
+// @if material_layers
+#ifdef SC_SURFACES
+    vec2 ux=dFdx(st),uy=dFdy(st);
+#endif
+// @end
 #ifdef MIRROR_PASS
     if(p.y<uLake.x-0.04) discard;
 // @if weather
@@ -352,6 +366,13 @@ void main() {
         if(style==9. && any(lessThan(vertexColor,vec3(.999))))base=vertexColor;
         if(style==8. || style==9.) {
             coatSurface(style==9.,dx,dy,coX,coY,n,base,rough,metal);
+// @if material_layers
+            float water=0.;
+// @if weather
+            water=uWeather.y*(.69+.31*uWeather.x);
+// @end
+            if(style==8.)irradiance=encodeLayer(n,dx,vec4(.9,.17,0,0),water,0.);
+// @end
         }
 // @end
 // @if surfaces
@@ -361,7 +382,11 @@ void main() {
         type=floor(colorId.a/65536.);
 // @end
         uvMaterial(int(style)-32,int(mod(colorId.a,65536.)),p,st,vertexColor.xy,colorId.rgb,
-            dx,dy,base,n,rough,metal,glow,ao,type);
+            dx,dy,
+// @if material_layers
+            ux,uy,
+// @end
+            base,n,rough,metal,glow,ao,type);
 // @if instancing
         if(colorId.a==60007.)ao*=surface.y;
 // @end

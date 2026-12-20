@@ -35,10 +35,15 @@ const legacy=!env.includes("ggxDirectional(");
 if (legacy !== !gpu.includes("ggxDirectional(") || legacy !== !!opts.baseline)
     throw Error("Both shader versions must match the requested baseline mode");
 const glEnv=cut(env,legacy?"struct GGXEnergy":"vec2 ggxDirectional","float glossyOcclusion");
-const glDirect=cut(gl,"vec3 direct(","// @if canopy");
+// The uncoated furnace uses the same branch as a build without material_layers.
+// Extracted direct-light blocks contain a single non-nested feature switch.
+function uncoated(source){
+    return source.replace(/\/\/ @if material_layers\n[\s\S]*?\/\/ @else\n([\s\S]*?)\/\/ @end/g,"$1");
+}
+const glDirect=uncoated(cut(gl,"vec3 direct(","// @if canopy"));
 const glMip=cut(read("web/surfaces.js"),"float variance=max(","result=vec4(");
 const wgEnv=cut(gpu,legacy?"struct GGXEnergy":"fn ggxDirectional","fn glossyOcclusion");
-const wgDirect=cut(gpu,"struct Surface","// @if rect_lights");
+const wgDirect=uncoated(cut(gpu,"struct Surface","// @if rect_lights"));
 const wgMip=cut(read("web/gpu/surface_mips.wgsl"),"let variance =","return vec4f(0.5");
 const vs=`#version 300 es
 layout(location=0) in vec4 params;

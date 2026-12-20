@@ -1,0 +1,61 @@
+{
+  "adapter": "WebGPU amd rdna-2",
+  "panels": {
+    "mae": {
+      "color": 0.1407,
+      "albedo": 0.0002,
+      "normal": 0.0616,
+      "identity": 0,
+      "irradiance": 0
+    },
+    "calls": 15,
+    "candidates": 30,
+    "hz": true
+  },
+  "pixels": {
+    "decal": 1458,
+    "baked": 13432,
+    "plant": 11466,
+    "open": 2821
+  },
+  "layers": {
+    "raster": {
+      "optical": 11466,
+      "atlas": 13432,
+      "painted": 1458,
+      "perturbed": 8820,
+      "wet": 11466
+    },
+    "visibility": {
+      "optical": 11466,
+      "atlas": 13432,
+      "painted": 1458,
+      "perturbed": 8946,
+      "wet": 11466
+    }
+  },
+  "emitters": {
+    "mae": {
+      "color": 0.1439,
+      "albedo": 0,
+      "normal": 0.0651,
+      "identity": 0,
+      "irradiance": 0
+    },
+    "calls": 15,
+    "candidates": 30,
+    "hz": true
+  },
+  "stationaryEmitters": {
+    "baked": 13432,
+    "free": 11466
+  },
+  "movingEmitters": {
+    "baked": 13671,
+    "free": 11466
+  },
+  "stoppedEmitters": {
+    "baked": 13578,
+    "free": 11340
+  }
+}

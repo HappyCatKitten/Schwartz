@@ -149,6 +149,10 @@ struct Imported {
     ao: f32,
     kind: f32,
     baked: vec4f,
+// @if material_layers
+    optics: vec4f,
+    water: f32,
+// @end
     cover: Coverage,
 }
 fn applyPaint(s: ptr<function,Imported>, first: i32, count: i32, p: vec3f, dx: vec3f, dy: vec3f) {
@@ -158,18 +162,44 @@ fn applyPaint(s: ptr<function,Imported>, first: i32, count: i32, p: vec3f, dx: v
         let b = surfaceRow(at+1);
         let c = surfaceRow(at+2);
         let q = vec4f(p,1)*mat3x4f(a,b,c);
+// @if material_layers
+        // Integrate the projected box against the pixel footprint. The
+        // upper bound also covers a decal entirely inside a single pixel.
+        let axes = mat3x3f(a.xyz,b.xyz,c.xyz);
+        let width = max(vec3f(0.0001),abs(dx*axes)+abs(dy*axes));
+        let span = clamp((1.0-abs(q))/width+0.5,vec3f(0),min(vec3f(1),2.0/width));
+        if any(span<=vec3f(0)) {continue;}
+        let center = 0.5*(max(vec3f(-1),q-0.5*width)+min(vec3f(1),q+0.5*width));
+// @else
         if any(abs(q)>vec3f(1)) { continue; }
+// @end
         let tint = surfaceRow(at+3);
         let emission = surfaceRow(at+4);
         let edge = surfaceRow(at+5);
         let scale = vec2f(0.5,-0.5);
+// @if material_layers
+        let uv = 0.5+scale*center.yz;
+// @else
         let uv = 0.5+scale*q.yz;
+// @end
         let projectors = mat2x3f(b.xyz,c.xyz);
         let rgba = textureSampleGrad(decals,atlasSampler,uv,i32(tint.a),
                                      scale*(dx*projectors),scale*(dy*projectors));
         // Premultiplied glyph edges must be unscaled before projector fade.
         let ink = select(rgba.rgb,min(vec3f(1),rgba.rgb/max(rgba.a,1.0/255.0)),edge.y>0.0);
+// @if material_layers
+        var opacity = rgba.a*span.x*span.y*span.z;
+        if edge.x>0.0 {opacity*=saturate((1.0-abs(center.x))*edge.x);}
+        if edge.z>0.0 {
+            let cosine = abs(dot((*s).n,safeUnit(a.xyz)));
+            opacity *= smoothstep(0.0,edge.z,cosine);
+        }
+        let preserve = 1.0-opacity*saturate(edge.w);
+        (*s).optics *= vec4f(preserve,1,preserve,1);
+        (*s).water *= preserve;
+// @else
         let opacity = rgba.a*select(1.0,saturate((1.0-abs(q.x))*edge.x),edge.x>0.0);
+// @end
         (*s).albedo = mix((*s).albedo,tint.rgb*ink,opacity);
         (*s).light += emission.rgb*ink*opacity;
         (*s).rough = mix((*s).rough,select(emission.a,ink.r,emission.a<0.0),opacity);
@@ -303,6 +333,38 @@ fn importSurface(v: Varyings, ux: vec2f, uy: vec2f, dx: vec3f, dy: vec3f,
         s.metal *= b.w;
         s.n = surfaceNormal(s.n,v.tangent,b.xy*2.0-1.0,props.x);
     }
+// @if material_layers
+    let extra = i32(surfaceRow(i32(header.y)).x);
+    if extra>0 {
+        let start = extra+3*index;
+        s.optics = surfaceRow(start);
+        let detail = surfaceRow(start+1);
+        let blend = surfaceRow(start+2);
+        s.water = blend.w;
+        if detail.x>=0.0 {
+            let tile = i32(detail.x);
+            let at = v.uv*detail.yz;
+            let tx = ux*detail.yz;
+            let ty = uy*detail.yz;
+            let relief = textureSampleGrad(reliefs,surfaceSampler,at,tile,tx,ty);
+            // Reorient the detail slope about the already perturbed normal.
+            if detail.w>0.0 {s.n = surfaceNormal(s.n,v.tangent,relief.xy*2.0-1.0,detail.w);}
+            if blend.x>0.0 {
+                let top = textureSampleGrad(pigments,surfaceSampler,at,tile,tx,ty);
+                let height = textureSampleGrad(masks,surfaceSampler,at,tile,tx,ty).a;
+                let w = blend.x*exp2(4.0*blend.y*(height-blend.z));
+                let mask = w/(1.0-blend.x+w);
+                s.albedo = mix(s.albedo,top.rgb,mask);
+                s.ao = mix(s.ao,top.a,mask);
+                let r = mix(pow(saturate(s.rough),4.0),pow(relief.z,4.0),mask);
+                s.rough = sqrt(sqrt(r));
+                s.metal = mix(s.metal,relief.w,mask);
+                s.optics *= vec4f(1.0-mask,1,1.0-mask,1);
+            }
+        }
+        s.albedo *= 1.0-0.29*s.water*(1.0-saturate(s.metal));
+    }
+// @end
     s.albedo *= v.tintID.rgb;
     var twoSided = (mode & 68)!=0;
 // @if canopy
@@ -341,6 +403,9 @@ fn importSurface(v: Varyings, ux: vec2f, uy: vec2f, dx: vec3f, dy: vec3f,
         let puddle = valueNoise(q*0.53+warp*0.85)*0.65+0.24*valueNoise(q*1.52)+0.11*valueNoise(q*6.51);
         let wet = saturate(header.w)*smoothstep(0.2,0.8,s.n.y);
         let still = smoothstep(0.45,0.56,puddle)*wet;
+// @if material_layers
+        s.water = max(s.water,still);
+// @end
         s.rough = mix(s.rough,mix(0.32,0.08,still),wet);
         s.albedo *= 1.0-0.33*wet;
         s.n = safeUnit(mix(s.n,vec3f(0,1,0),0.91*still));
@@ -402,6 +467,12 @@ fn surfaceBuffer(v: Varyings, s: Imported, variance: f32) -> GBuffer {
 // @end
     let id = u32(v.tintID.a) & 65535u;
     let normal = select(s.n,vec3f(0,1,0),dot(s.n,s.n)<0.01);
+// @if material_layers
+    // Irradiance, canopy transfer and emissive chroma retain priority.
+    if all(baked==vec4f(0)) && s.kind==0.0 {
+        baked = encodeLayer(normal,v.tangent.xyz,s.optics,s.water,variance);
+    }
+// @end
     return GBuffer(vec4f(base,ao),vec4f(packNormal(normal),clamp(rough,0.045,1.0),s.metal),
         vec4f(f32(id & 255u)/255.0,f32(id >> 8u)/255.0,log2(1.0+max(0.0,strength))*0.125,kind/255.0),
         baked);

@@ -16,7 +16,12 @@ fn observeReceiver(p: vec2u, size: vec2u) {
     let point = reconstruct((vec2f(p)+0.5)/vec2f(size),depth);
     var n = unpackNormal(textureLoad(normalTex,pixel,0).rg);
 // @if surfaces
+// @if material_layers
+    let record = textureLoad(irradianceTex,pixel,0);
+    let baked = select(record,vec4f(0),isOptical(record));
+// @else
     let baked = textureLoad(irradianceTex,pixel,0);
+// @end
     // Daytime lightmaps already provide solar visibility on these surfaces.
     if g.debug.x==0.0 && baked.a>0.0 && baked.a<0.5 {return;}
 // @if canopy

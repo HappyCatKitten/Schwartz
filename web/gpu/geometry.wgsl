@@ -195,7 +195,7 @@ struct GBuffer {
     @location(0) base: vec4f,
     @location(1) normalMaterial: vec4f,
     @location(2) metadata: vec4f,
-// @if surfaces
+// @if layer_target
     @location(3) irradiance: vec4f,
 // @end
 }
@@ -282,6 +282,9 @@ fn shadeMaterial(v: Varyings,
     var metal = v.surface.y;
     var glow = v.surface.z;
     var ao = 1.0;
+// @if material_layers
+    var layerData = vec4f(0);
+// @end
 // @if texture_stream
     if (v.style==0.0 || v.style==8.0 || v.style==9.0) && v.surface.w == -6.0 && g.tiled.x>0.0 {
         base *= streamedColor(v.uv,stx,sty);
@@ -321,6 +324,13 @@ fn shadeMaterial(v: Varyings,
         let glass = v.style == 9.0;
         if glass && any(v.tint < vec3f(0.999)) { base = v.tint; }
         coatSurface(glass, v, dx, dy, localX, localY, &n, &base, &rough, &metal);
+// @if material_layers
+        var water = 0.0;
+// @if weather
+        water = g.weather.y*(0.69+0.31*g.weather.x);
+// @end
+        if !glass {layerData=encodeLayer(n,dx,vec4f(0.9,0.17,0,0),water,0.0);}
+// @end
     }
 // @end
 // @if terrain
@@ -413,9 +423,13 @@ fn shadeMaterial(v: Varyings,
 // @end
     return GBuffer(vec4f(base,ao),
         vec4f(packNormal(n),clamp(rough,0.045,1.0),metal),
-// @if surfaces
+// @if layer_target
         vec4f(f32(id & 255u)/255.0,f32(id >> 8u)/255.0,log2(1.0+max(glow,0.0))*0.125,materialClass/255.0),
+// @if material_layers
+        layerData);
+// @else
         vec4f(0));
+// @end
 // @else
         vec4f(f32(id & 255u)/255.0,f32(id >> 8u)/255.0,log2(1.0+max(glow,0.0))*0.125,materialClass/255.0));
 // @end

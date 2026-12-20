@@ -144,7 +144,11 @@ try{
     await page.keyboard.press("b");
     assert.equal(await pressed("#graph"),"true");
     assert.equal(await page.locator("#play").getAttribute("aria-label"),"Play");
-    for(const [w,h] of [[360,720],[558,310],[960,540]]){
+    if(await page.locator("#layers").count()){
+        await page.keyboard.press("c");
+        assert.equal(await pressed("#layers"),"true");
+    }
+    for(const [w,h] of [[320,600],[360,720],[558,310],[571,320],[711,450],[960,540],[971,546]]){
         await page.setViewportSize({width:w,height:h});
         await page.locator('[data-view="4"]').click();
         assert.ok(await page.evaluate(()=>[...document.querySelectorAll("nav button:not([hidden])")].every(el=>{

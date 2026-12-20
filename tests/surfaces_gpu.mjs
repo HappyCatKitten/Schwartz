@@ -1,6 +1,6 @@
 // Generate a UV mesh and two cutout panels. The actual Rust cooker writes
 // their cluster archive. No showcase media, server or CDN is required.
-//   node tests/surfaces_gpu.mjs [--hardware] [--batching] [--work PATH] [--sdk SDK]
+//   node tests/surfaces_gpu.mjs [--hardware] [--batching] [--layers] [--work PATH] [--sdk SDK]
 //   node tests/surfaces_gpu.mjs --before-sdk OLD --sdk NEW --panels OUTPUT
 import {execFileSync} from "node:child_process";
 import {createHash} from "node:crypto";
@@ -16,7 +16,7 @@ const {chromium}=await import(SCHWARTZ_PLAYWRIGHT?
     pathToFileURL(resolve(SCHWARTZ_PLAYWRIGHT)).href:"playwright");
 const root=fileURLToPath(new URL("../",import.meta.url));
 const {values:options}=parseArgs({options:{
-    hardware:{type:"boolean"},batching:{type:"boolean"},work:{type:"string"},sdk:{type:"string"},
+    hardware:{type:"boolean"},batching:{type:"boolean"},layers:{type:"boolean"},work:{type:"string"},sdk:{type:"string"},
     panels:{type:"string"},"before-sdk":{type:"string"}
 }});
 const {hardware=false,batching=false}=options;
@@ -82,7 +82,7 @@ function buildFixture(){
         "--out",join(scratch,"pages"),"--pages","all","--leaf","128"],{cwd:root});
 }
 
-async function exercise({hardware,real,batching,capture,legacy}){
+async function exercise({hardware,real,batching,capture,legacy,layered}){
     const sdk=await import("/sdk.mjs");
     const check=(test,msg)=>{if(!test)throw new Error(msg)};
     const bytes=async path=>{
@@ -274,6 +274,49 @@ async function exercise({hardware,real,batching,capture,legacy}){
             await e.mountSurfaces(control,read);
             snapshot("noEmission",await compare("noEmission"));
         }
+        if(layered&&!legacy){
+            const panels=structuredClone(signs);
+            panels.materials[0][7]=0;
+            panels.instances[0].refs=[0];
+            panels.decals[0][22]=.75;
+            panels.decals[0][23]=1;
+            await e.mountSurfaces(panels,read);
+            await settle();
+            const control=(await draw(false)).data;
+            panels.surfaceLayers=[{coat:.79,coatRoughness:.2,anisotropy:-.7,direction:.125,
+                detail:2,repeat:[3.75,2],detailStrength:.38,coverage:.29,contrast:.7,
+                baseHeight:.24,wetness:.38}];
+            const invalid=structuredClone(panels);
+            invalid.surfaceLayers[0].detail=4;
+            const mounted=d.textures[38].tex;
+            let reads=0,rejected=false;
+            try{await e.mountSurfaces(invalid,name=>{reads++;return read(name)});}
+            catch(err){rejected=/Invalid surface table/.test(err.message);}
+            check(rejected&&!reads&&d.textures[38].tex===mounted,"Invalid layer was not rejected atomically");
+            await e.mountSurfaces(panels,read);
+            await settle();
+            report.layers={};
+            for(const resolve of [false,true]){
+                const [,base,normals,ids,extra]=(await draw(resolve)).data;
+                let optical=0,atlas=0,painted=0,perturbed=0,wet=0;
+                for(let i=0;i<ids.length;i+=4){
+                    const id=ids[i]+256*ids[i+1];
+                    if(id===41){
+                        if(extra[i+3]>=2)atlas++;
+                        if(ids[i+2]>12&&base[i+2]>base[i])painted++;
+                    }
+                    if(id!==42)continue;
+                    const code=extra[i]|(extra[i+1]<<8)|(extra[i+2]<<16);
+                    if(extra[i+3]===1&&(code&31)&&((code>>10)&31)&&((code>>15)&3))optical++;
+                    if(Math.abs(normals[i]-control[2][i])+Math.abs(normals[i+1]-control[2][i+1])>2)perturbed++;
+                    if(base[i]+4<control[1][i])wet++;
+                }
+                check(optical>3000&&atlas>3000&&painted>500&&perturbed>1000&&wet>1000,
+                    "Missing layers, detail, decal or baked lighting "+[optical,atlas,painted,perturbed,wet]);
+                report.layers[resolve?"visibility":"raster"]={optical,atlas,painted,perturbed,wet};
+            }
+            e.setVisibilityBuffer(false);
+        }
         await e.mountSurfaces(signs,read);
         function checkSigns(data,moving){
             const [,base,,ids,light]=data;
@@ -342,7 +385,7 @@ async function exercise({hardware,real,batching,capture,legacy}){
 try {
     buildFixture();
     if(!provided)execFileSync(PYTHON||"python3",["build.py","--modules",
-        "levels,canopy,instancing,shadow_pages,upscale,indirect,reflections,"+(batching?"visibility_batching":"visibility_buffer"),
+        (options.layers?"material_layers,":"")+"levels,canopy,instancing,shadow_pages,upscale,indirect,reflections,"+(batching?"visibility_batching":"visibility_buffer"),
         "--compact","--sdk-only","--sdk",sdkPath],{cwd:root});
     const args=["--enable-unsafe-webgpu","--ignore-gpu-blocklist","--enable-gpu",
         "--use-angle=vulkan","--enable-features=Vulkan"];
@@ -373,7 +416,7 @@ try {
                 "text/javascript":"application/octet-stream"});
         });
         await page.goto("http://127.0.0.1/");
-        const result=await page.evaluate(exercise,{hardware,real:!!work&&!legacy,batching,capture:!!panels,legacy});
+        const result=await page.evaluate(exercise,{hardware,real:!!work&&!legacy,batching,capture:!!panels,legacy,layered:!!options.layers});
         if(panels)saveCapture(join(panels,legacy?"before":"after"),result,inputs,sdk);
         await page.close();
         return result.report;

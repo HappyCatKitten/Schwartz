@@ -22,7 +22,11 @@ SOURCES = {
 }
 OUTPUTS = {"base": (3, "base"), "roughness": (1, "rough"), "metallic": (1, "metal"),
            "emission": (1, "glow"), "ao": (1, "ao"), "height": (1, None)}
+LAYERS = {"coat": 1, "coatRoughness": 1, "anisotropy": 1, "direction": 1,
+          "wetness": 1, "dirt": 1, "dirtColor": 3, "detailNormal": 2}
+OUTPUTS.update({name: (size, None) for name, size in LAYERS.items()})
 ARITY = {
+    "heightBlend": 4,
     "add": 2, "sub": 2, "mul": 2, "div": 2, "min": 2, "max": 2, "dot": 2,
     "mix": 3, "smoothstep": 3, "sin": 1, "abs": 1, "fract": 1, "floor": 1,
     "length": 1, "saturate": 1, "linear": 1, "srgb": 1,
@@ -153,9 +157,9 @@ def parse(doc):
             try:
                 expr = ref(fields[label])
                 if expr.size != OUTPUTS[label][0]:
-                    raise ValueError("expected " + ("vec3" if label == "base" else "a scalar"))
-                if label == "height":
-                    expr.gradients("height")
+                    raise ValueError("expected " + {1: "a scalar", 2: "vec2", 3: "vec3"}[OUTPUTS[label][0]])
+                if label in ("height", "detailNormal"):
+                    expr.gradients(label)
                 outputs[key][label] = expr
             except ValueError as exc:
                 raise ValueError(f"styles.{key}.{label} — {exc}") from None
@@ -181,6 +185,9 @@ def operation(op, args):
         if width == 1 or min(sizes) != width:
             raise ValueError(f"{op} requires equally sized vectors")
         width = 1
+    elif op == "heightBlend":
+        if width != 1:
+            raise ValueError("heightBlend requires four scalar arguments")
     elif op == "mix":
         if sizes[0] != sizes[1] or sizes[2] != 1:
             raise ValueError("mix requires matching endpoints and a scalar weight")
@@ -271,6 +278,12 @@ class Emitter:
         if op in ("add", "sub", "mul", "div"):
             symbol = {"add": "+", "sub": "-", "mul": "*", "div": "/"}[op]
             result = symbol.join(values)
+        elif op == "heightBlend":
+            # Bias the odds of coverage by relative height. The endpoints
+            # remain exact and equal heights always reproduce the mask.
+            mask, low, high, gain = [self.let(1, self.clamp(1, v)) for v in values]
+            top = self.let(1, f"{mask}*exp2(4.0*{gain}*({high}-{low}))")
+            result = f"{top}/(1.0-{mask}+{top})"
         elif op in ("vec2", "vec3"):
             result = self.splat(dim, params)
         elif op == "saturate":
@@ -322,6 +335,25 @@ class Emitter:
             if target:
                 value = self.clamp(dim, rhs, high="255.0" if label == "emission" else "1.0")
                 self.lines.append(f"        {target} = {value};")
+        if args.keys() & LAYERS.keys():
+            self.uv_gradients = True
+            opt = ",".join(args.get(k, default) for k, default in (
+                ("coat", "0.0"), ("coatRoughness", "0.2"), ("anisotropy", "0.0"),
+                ("direction", "0.0")))
+            suffix = "f" if self.wgsl else ""
+            spread = "0.0"
+            if "detailNormal" in args:
+                gradient = self.footprint(outputs["detailNormal"])
+                spread = self.let(1, f"min(0.08,0.25*dot({gradient},{gradient}))")
+            fields = [
+                f"vec4{suffix}({opt})", args.get("wetness", "0.0"), args.get("dirt", "0.0"),
+                args.get("dirtColor", f"vec3{suffix}(0.20,0.145,0.105)"),
+                args.get("detailNormal", f"vec2{suffix}(0.0)"), spread, "dx", "dy",
+                "stx" if self.wgsl else "mgUVx", "sty" if self.wgsl else "mgUVy",
+                *[("&" if self.wgsl else "") + name for name in ("n", "base", "rough", "metal")],
+            ]
+            output = "layerData" if self.wgsl else "irradiance"
+            self.lines.append(f"        {output} = graphLayer({','.join(fields)});")
         return "\n".join(self.lines)
 
 
@@ -365,6 +397,8 @@ def compile_graph(doc):
                 raise ValueError(f"styles.{key} {roots} — expanded {language} exceeds 128 KiB per shader")
     glsl = prefix + glsl
     flags = {"material_graph"}
+    if any(fields.keys() & LAYERS.keys() for fields in styles.values()):
+        flags.update({"material_layers", "mesh_dx", "mesh_uv"})
     inputs = set().union(*(expr.sources for expr in wg.used))
     if "uv" in inputs:
         flags.add("mesh_uv")

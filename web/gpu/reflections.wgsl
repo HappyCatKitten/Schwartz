@@ -187,13 +187,24 @@ fn reflectionGather(s: Screen, hit: ScreenHit, relative: vec3f, n: vec3f, nv: f3
 fn reflectedLight(s: Screen, color: vec3f, point: vec3f, dist: f32, depth: f32) -> vec3f {
     let pixel = vec2i(s.pos.xy);
     let material = textureLoad(normalTex, pixel, 0);
-    let rough = material.b;
     let metal = material.a;
-    let cutoff = mix(0.43, 0.62, saturate(metal * 1.42));
-    if rough >= cutoff { return color; }
+// @if material_layers
     let n = unpackNormal(material.rg);
     let view = safeUnit(g.eye.xyz - point);
     let nv = dot(n, view);
+    let baked = readLayer(textureLoad(irradianceTex,pixel,0),n,max(nv,0.023));
+    let rough = layerFilter(material.b,metal);
+// @else
+    let rough = material.b;
+// @end
+    let cutoff = mix(0.43, 0.62, saturate(metal * 1.42));
+    if rough >= cutoff { return color; }
+// @if material_layers
+// @else
+    let n = unpackNormal(material.rg);
+    let view = safeUnit(g.eye.xyz - point);
+    let nv = dot(n, view);
+// @end
     let viewLimit = 1.0 - 0.088 * smoothstep(0.22, 0.4, rough);
 // @if surface_cache
     if nv < 0.025 || (nv >= viewLimit && g.cardFlags.y == 0.0) { return color; }
@@ -233,11 +244,18 @@ fn reflectedLight(s: Screen, color: vec3f, point: vec3f, dist: f32, depth: f32) 
     // Replace the same Fresnel-weighted environment term as lighting.
     let base = textureLoad(baseTex, pixel, 0);
     let f0 = mix(vec3f(0.04), linearize(base.rgb), metal);
+// @if material_layers
+    let fresnel = layerEnvironment(ggxEnergy(f0,material.b,nv).spec);
+// @else
     let fresnel = ggxEnergy(f0, rough, nv).spec;
+// @end
     let horizon = smoothstep(-0.14 - 0.68 * rough, 0.04 + 0.44 * rough, ray.y);
     let day = smoothstep(-0.2, 0.18, g.sun.y);
 // @if surfaces
+// @if material_layers
+// @else
     let baked = textureLoad(irradianceTex,pixel,0);
+// @end
     var sky = mix(vec3f(0.09, 0.097, 0.1) * day, skyColor(ray, 8.2 * rough), horizon) * skyLight();
 // @if radiance
     if baked.a == 0.0 && g.radiance.w > 0.0 {

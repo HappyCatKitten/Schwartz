@@ -17,13 +17,24 @@ vec3 encodeSurface(vec3 c) {
     return mix(12.92*c,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));
 }
 void addPaint(int first, int count,vec3 p,vec3 dx,vec3 dy,
+// @if material_layers
+    vec3 n,inout vec4 optics,inout float water,
+// @end
     inout vec3 albedo,inout vec3 radiance,inout float rough,inout float metal) {
     for(int i=0;i<count;++i) {
         int address=int(recordAt(first+(i>>2))[i&3]);
         vec4 row0=recordAt(address),row1=recordAt(address+1),row2=recordAt(address+2);
         vec4 w=vec4(p,1.);
         vec3 q=vec3(dot(w,row0),dot(w,row1),dot(w,row2));
+// @if material_layers
+        mat3 axes=mat3(row0.xyz,row1.xyz,row2.xyz);
+        vec3 width=max(vec3(.0001),abs(dx*axes)+abs(dy*axes));
+        vec3 span=clamp((1.-abs(q))/width+.5,vec3(0.),min(vec3(1.),2./width));
+        if(any(lessThanEqual(span,vec3(0.))))continue;
+        q=.5*(max(vec3(-1),q-.5*width)+min(vec3(1),q+.5*width));
+// @else
         if(any(greaterThan(abs(q),vec3(1.))))continue;
+// @end
         vec4 tint=recordAt(address+3),emission=recordAt(address+4);
         vec2 uv=vec2(.5)+vec2(.5,-.5)*q.yz;
         vec2 sx=vec2(.5,-.5)*vec2(dot(dx,row1.xyz),dot(dx,row2.xyz));
@@ -34,6 +45,14 @@ void addPaint(int first, int count,vec3 p,vec3 dx,vec3 dy,
         // edges were premultiplied in linear light for texture filtering.
         vec3 ink=options.y>0.?min(vec3(1.),paint.rgb/max(paint.a,1./255.)):paint.rgb;
         if(options.x>0.)paint.a*=sat((1.-abs(q.x))*options.x);
+// @if material_layers
+        vec2 face=recordAt(address+5).zw;
+        paint.a*=span.x*span.y*span.z;
+        if(face.x>0.)paint.a*=smoothstep(0.,face.x,abs(dot(n,unit(row0.xyz))));
+        float preserve=1.-paint.a*sat(face.y);
+        optics*=vec4(preserve,1.,preserve,1.);
+        water*=preserve;
+// @end
         albedo=mix(albedo,tint.rgb*ink,paint.a);
         radiance+=emission.rgb*ink*paint.a;
         rough=mix(rough,emission.a<0.?ink.r:emission.a,paint.a);
@@ -119,6 +138,9 @@ vec3 canopyTransfer(int mode,vec3 pigment,vec3 map) {
 #endif
 // @end
 void uvMaterial(int index,int id,vec3 p,vec2 uv,vec2 uv1,vec3 tint,vec3 dx,vec3 dy,
+// @if material_layers
+    vec2 ux,vec2 uy,
+// @end
     inout vec3 base,inout vec3 n,inout float rough,inout float metal,
     inout float glow,inout float ao,inout float kind) {
     vec4 header=recordAt(0);
@@ -145,9 +167,16 @@ void uvMaterial(int index,int id,vec3 p,vec2 uv,vec2 uv1,vec3 tint,vec3 dx,vec3 
 // @end
     if(color.w>=0.) {
         vec3 coord=vec3(uv*flags.zw,color.w);
+// @if material_layers
+        vec2 tx=ux*flags.zw,ty=uy*flags.zw;
+        vec4 a=textureGrad(t33,coord,tx*.840896415,ty*.840896415);
+        vec4 b=textureGrad(t34,coord,tx,ty);
+        vec4 c=textureGrad(t35,coord,tx*.840896415,ty*.840896415);
+// @else
         vec4 a=texture(t33,coord,-.25);
         vec4 b=texture(t34,coord);
         vec4 c=texture(t35,coord,-.25);
+// @end
         cutout=(mode&1)!=0 && c.a<flags.y;
 // @if canopy
 #ifdef SC_LANDSCAPES
@@ -175,6 +204,35 @@ void uvMaterial(int index,int id,vec3 p,vec2 uv,vec2 uv1,vec3 tint,vec3 dx,vec3 
         metal*=b.w;
         n=surfaceNormal(n,b.xy*2.-1.,props.x);
     }
+// @if material_layers
+    vec4 optics=vec4(0.);
+    float water=0.;
+    int extra=int(recordAt(int(header.y)).x);
+    if(extra>0) {
+        int start=extra+3*index;
+        optics=recordAt(start);
+        vec4 detail=recordAt(start+1),blend=recordAt(start+2);
+        water=blend.w;
+        if(detail.x>=0.) {
+            vec3 at=vec3(uv*detail.yz,detail.x);
+            vec2 tx=ux*detail.yz,ty=uy*detail.yz;
+            vec4 relief=textureGrad(t34,at,tx,ty);
+            if(detail.w>0.)n=surfaceNormal(n,relief.xy*2.-1.,detail.w);
+            if(blend.x>0.) {
+                vec4 top=textureGrad(t33,at,tx,ty);
+                float height=textureGrad(t35,at,tx,ty).a;
+                float w=blend.x*exp2(4.*blend.y*(height-blend.z));
+                float mask=w/(1.-blend.x+w);
+                albedo=mix(albedo,top.rgb,mask);
+                ao=mix(ao,top.a,mask);
+                rough=sqrt(sqrt(mix(sq(sq(sat(rough))),sq(sq(relief.z)),mask)));
+                metal=mix(metal,relief.w,mask);
+                optics*=vec4(1.-mask,1.,1.-mask,1.);
+            }
+        }
+        albedo*=1.-.29*water*(1.-sat(metal));
+    }
+// @end
     albedo*=tint;
     bool twoSided=(mode&68)!=0;
 // @if canopy
@@ -205,7 +263,11 @@ void uvMaterial(int index,int id,vec3 p,vec2 uv,vec2 uv1,vec3 tint,vec3 dx,vec3 
         int i=int(header.y)+2*id;
         vec4 rect=recordAt(i),refs=recordAt(i+1);
         if(refs.w>0.) {
-            if(refs.y>0.)addPaint(int(refs.x),int(refs.y),p,dx,dy,albedo,light,rough,metal);
+            if(refs.y>0.)addPaint(int(refs.x),int(refs.y),p,dx,dy,
+// @if material_layers
+                n,optics,water,
+// @end
+                albedo,light,rough,metal);
             if(refs.z>=0.) {
                 vec2 at=rect.xy+uv1*rect.zw;
                 vec4 atlas=textureLod(t37,vec3(at,refs.z),0.);
@@ -231,6 +293,9 @@ void uvMaterial(int index,int id,vec3 p,vec2 uv,vec2 uv1,vec3 tint,vec3 dx,vec3 
         float puddle=noise(s*.53+v*.85)*.65+.24*noise(s*1.52)+.11*noise(s*6.51);
         float wet=sat(header.w)*smoothstep(.2,.8,n.y);
         float still=smoothstep(.45,.56,puddle)*wet;
+// @if material_layers
+        water=max(water,still);
+// @end
         rough=mix(rough,mix(.32,.08,still),wet);
         albedo*=1.-.33*wet;
         n=unit(mix(n,vec3(0.,1.,0.),.91*still));
@@ -250,6 +315,9 @@ void uvMaterial(int index,int id,vec3 p,vec2 uv,vec2 uv1,vec3 tint,vec3 dx,vec3 
 #endif
 // @end
     // Derivatives require the entire fragment quad, including cutout edges.
+// @if material_layers
+    float before=sq(sq(sat(rough)));
+// @end
     rough=filteredRoughness(n,rough);
     if(cutout)discard;
     float strength=max(max(light.r,light.g),light.b);
@@ -277,6 +345,12 @@ void uvMaterial(int index,int id,vec3 p,vec2 uv,vec2 uv1,vec3 tint,vec3 dx,vec3 
             albedo=mix(albedo,chroma,min(1.,strength*3.));
         }
     }
+// @if material_layers
+    if(all(equal(irradiance,vec4(0.))) && kind!=1.) {
+        float variance=max(0.,sq(sq(rough))-before);
+        irradiance=encodeLayer(n,tangentSign.xyz,optics,water,variance);
+    }
+// @end
     base=encodeSurface(albedo);
     glow=strength;
 }

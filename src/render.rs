@@ -84,6 +84,10 @@ fn setup_programs() {
     let lighting = probenv.as_str();
     #[cfg(not(feature = "probes"))]
     let lighting = environment;
+    #[cfg(feature = "material_layers")]
+    let layer_light = [lighting, "\n", shader!("layer_light.glsl"), "\n"].concat();
+    #[cfg(feature = "material_layers")]
+    let lighting = layer_light.as_str();
     #[cfg(feature = "reflection_maps")]
     let captured = [lighting, "\n", shader!("captures.glsl"), "\n"].concat();
     #[cfg(feature = "reflection_maps")]
@@ -135,6 +139,10 @@ fn setup_programs() {
     let surfaced = [shader!("surfaces.glsl"), "\n", material].concat();
     #[cfg(feature = "surfaces")]
     let material = surfaced.as_str();
+    #[cfg(feature = "material_layers")]
+    let layered = [shader!("layer_geometry.glsl"), "\n", material].concat();
+    #[cfg(feature = "material_layers")]
+    let material = layered.as_str();
     #[cfg(feature = "coatings")]
     let coated = [shader!("coatings.glsl"), "\n", material].concat();
     #[cfg(feature = "coatings")]

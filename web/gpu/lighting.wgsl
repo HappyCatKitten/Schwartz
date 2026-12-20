@@ -273,7 +273,14 @@ fn directLight(m: Surface, light: vec3f) -> vec3f {
         m.nv * sqrt(square(nl) * (1.0 - m.alpha2) + m.alpha2));
     let fresnel = mix(m.f0, vec3f(1), fifthPower(1.0 - vh));
     let broad = ggxBroad(m.f0, m.energy, m.diffuse, nl);
+// @if material_layers
+    var dg = d*smith;
+    if optical.stretch>0.0 {dg=stretchDG(m,light,halfway,nh,nl);}
+    var lighted = (broad+dg*fresnel)*nl;
+    if optical.coverage>0.0 {lighted=filmDirect(lighted,m.nv,nl,nh,vh,dot(axis,axis));}
+// @else
     var lighted = (broad + d * smith * fresnel) * nl;
+// @end
     if (m.foliage) {
         let back = (saturate(-cosine) * 0.43 + 0.12) * square(saturate(dot(-m.view, light)));
         lighted += m.diffuse * back * vec3f(0.84, 0.78, 0.38);
@@ -309,7 +316,12 @@ fn localLighting(m: Surface, point: vec3f, uv: vec2f, mirror: bool) -> vec3f {
                 panel = panelLobe(m.normal,m.view,m.nv,sqrt(m.alpha2));
                 prepared = true;
             }
+// @if material_layers
+            result += panelLight(light,delta,receiverPlane,panel,m.diffuse*optical.throughput,
+                layerEnvironment(m.energy.spec),cutoff,pixel);
+// @else
             result += panelLight(light,delta,receiverPlane,panel,m.diffuse,m.energy.spec,cutoff,pixel);
+// @end
             continue;
         }
 // @end
@@ -325,7 +337,11 @@ fn localLighting(m: Surface, point: vec3f, uv: vec2f, mirror: bool) -> vec3f {
     }
     return result;
 }
+// @if material_layers
+fn environment(substrate: Surface, r: f32, metal: f32, point: vec3f, occlusion: f32,
+// @else
 fn environment(m: Surface, roughness: f32, metal: f32, point: vec3f, occlusion: f32,
+// @end
 // @if surfaces
     baked: vec4f,
 // @end
@@ -333,6 +349,12 @@ fn environment(m: Surface, roughness: f32, metal: f32, point: vec3f, occlusion: 
     gains: vec2f,
 // @end
 ) -> vec3f {
+// @if material_layers
+    var m = substrate;
+    m.diffuse *= optical.throughput;
+    m.energy.spec = layerEnvironment(substrate.energy.spec);
+    let roughness = layerFilter(r,metal);
+// @end
 // @if horizon_ao
     let ao=occlusion*gains.x;
     let specAO=glossyOcclusion(occlusion,m.nv,roughness)*gains.y;
@@ -500,8 +522,15 @@ fn lightScene(s: Screen, mirror: bool) -> vec4f {
     let n = unpackNormal(packed.rg);
     let roughness = packed.b;
     let metal = packed.a;
+// @if material_layers
+    let view = safeUnit(eye - point);
+    let baked = readLayer(textureLoad(irradianceTex,pixel,0),n,max(0.023,dot(n,view)));
+// @else
 // @if surfaces
     let baked = textureLoad(irradianceTex,pixel,0);
+// @end
+// @end
+// @if surfaces
     var receiver = n;
 // @if canopy
     let through = baked.rgb*g.canopy.x;
@@ -538,7 +567,10 @@ fn lightScene(s: Screen, mirror: bool) -> vec4f {
 // @end
         default: {}
     }
+// @if material_layers
+// @else
     let view = safeUnit(eye - point);
+// @end
 // @if horizon_ao
     var gains=vec2f(1);
     if !mirror && g.horizon.x>0.0 {
@@ -546,7 +578,11 @@ fn lightScene(s: Screen, mirror: bool) -> vec4f {
 // @if surfaces
         if baked.a>0.0 { openMaterial*=specularVisibility(baked); }
 // @end
+// @if material_layers
+        gains=horizonTerms(horizonFilter(s.uv,point,n),n,view,layerFilter(roughness,metal),openMaterial);
+// @else
         gains=horizonTerms(horizonFilter(s.uv,point,n),n,view,roughness,openMaterial);
+// @end
     }
 // @end
     let nv = clamp(dot(n, view), 0.023, 1.0);

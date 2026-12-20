@@ -243,3 +243,10 @@ Keep the generated `physics/` folder when refreshing the rest of the site. Publi
 Use the [Dynamo checks](../../benchmarks/Materials/README.md) to create the standalone player and the 1080p WebGPU captures. Put `Dynamo.html` beside the gallery folder. Copy `after.png` there as `Dynamo.png` for the demo thumbnail. In the gallery's `Upgrades` directory, use names of the form `23-assembly-before.png` and `23-assembly-after.png`. The other camera names are `windings`, `manifold` and `baseplate`. The packer emits the same two states at every stop.
 
 Upgrade 22 shares four material sheets with the quality report. Reproduce the [input diagnostics](../../benchmarks/Import/materials.md) and put the WebPs in the gallery's `media` directory. The assembler exposes a comparison only when both sides exist. The hosted catalogue and offline edition can use the same rendered frames.
+
+The public Dynamo now includes all three finishes. Use `python3 examples/materials/pack.py --showcase Dynamo.html` to build it. Select **A** for vertex colours, **B** for the material graph or **C** for the layered finish. Links such as `#demo/dynamo/2/layers` hold a specific view. Upgrade 26 uses the [moving comparisons](../../benchmarks/Surface/layers.md). Each 60 Hz clip stacks the graph above the layered render so that pausing or seeking keeps the two views together.
+
+```sh
+node tests/showcase/dynamo.mjs dist/site --hardware --layers
+node tests/showcase/upgrade_images.mjs dist/site 26 --motion
+```

@@ -604,5 +604,38 @@
         "note": "This close-up uses the generated metal and ceramic finishes in both frames. The specular shading changes. The model, materials and light rig stay fixed."
       }
     ]
+  },
+  {
+    "id": 26,
+    "title": "Layered metal and lacquer",
+    "caption": "A single generator, camera and light rig. Compare the original graph with the layered finish. Press C in the live demo to turn on Layers.",
+    "scene": "Dynamo",
+    "slug": "dynamo",
+    "views": [
+      {
+        "key": "windings",
+        "title": "Windings",
+        "view": "2",
+        "finish": "layers",
+        "captureWidth": 1280,
+        "note": "Press Play. Look across the copper coils, then watch the highlight travel around the steel ring. The brushed finish stretches the reflection along the machining direction."
+      },
+      {
+        "key": "manifold",
+        "title": "Manifold",
+        "view": "3",
+        "finish": "layers",
+        "captureWidth": 1280,
+        "note": "Watch the copper pipes as the camera rises. The new surface combines directional highlights, fine normal detail and patches of oxidation. Play runs both halves from the same video."
+      },
+      {
+        "key": "assembly",
+        "title": "Assembly",
+        "view": "1",
+        "finish": "layers",
+        "captureWidth": 1280,
+        "note": "Compare the pale ceramic case and the dark footing. A thin clear coat and a patchy wet film catch the light while the rotor and the studio stay fixed."
+      }
+    ]
   }
 ]

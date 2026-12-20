@@ -81,6 +81,12 @@ Use 1–40 ASCII letters, digits or underscores for names, starting with a lette
 | `emission` | scalar linear multiplier for the decoded base colour | both |
 | `ao` | scalar ambient visibility, 1 fully open | output |
 | `height` | scalar surface relief in metres | output |
+| `coat`, `coatRoughness`, `wetness` | scalar film coverage, roughness and water coverage | output |
+| `anisotropy`, `direction` | signed stretch and orientation in half turns | output |
+| `detailNormal` | vec2 signed tangent slopes | output |
+| `dirt`, `dirtColor` | scalar coverage and vec3 sRGB pigment | output |
+
+The last four rows opt a graph into [layered surfaces](material_layers.md), including the optional fourth attachment. Graphs that only use the original outputs retain the original renderer.
 
 Each input reads the original value regardless of output order. Colour, metallic and ambient visibility outputs clamp to 0–1. Roughness is stored in 0.045–1. Emission clamps to 0–255 before logarithmic encoding in the existing G-buffer. For a physically meaningful colour mix, use `linear` on both endpoints, then `mix`, then `srgb` before assigning `base`. A direct mix of sRGB values matches the numbers of authored paint swatches.
 
@@ -96,6 +102,7 @@ Use the operation name as the first array item followed by its arguments.
 | `dot`, `length` | Two matching vectors or one vector, respectively. Return a scalar. |
 | `vec2`, `vec3` | Two or three scalar components. |
 | `mix` | Two same-type endpoints and a scalar weight. Weights outside 0–1 extrapolate. |
+| `heightBlend` | Mask, substrate height, top height and contrast. All four scalar inputs clamp to 0–1. Returns coverage biased toward the higher surface. |
 | `smoothstep` | Two distinct increasing constant scalar edges and a value. Smooth transition from 0 to 1 per component. |
 | `linear`, `srgb` | A vec3 colour. Use the engine's polynomial approximation to decode sRGB or the piecewise sRGB transfer to encode linear RGB. Inputs clamp to 0–1. |
 | `stripe` | Scalar coordinate in cycles and constant duty fraction in 0–1. Returns the bright fraction of a projected pixel interval. |
@@ -106,7 +113,7 @@ A constant argument may reference a named literal. Basic arithmetic, dot, length
 
 ### Filtering and performance
 
-Filtering and `height` use explicit pixel offsets of the mesh UVs and world position. Their varying inputs must come from `uv` or `world`. Actor constants such as `tint` are fine. Expressions derived from `normal`, `base` or `vertex` are rejected on these paths because those inputs lack portable gradients in the visibility resolve. Filter periodic patterns before taking `fract` to avoid jumps at seams.
+Filtering, `detailNormal` and `height` use explicit pixel offsets of the mesh UVs and world position. Their varying inputs must come from `uv` or `world`. Actor constants such as `tint` are fine. Expressions derived from `normal`, `base` or `vertex` are rejected on these paths because those inputs lack portable gradients in the visibility resolve. Filter periodic patterns before taking `fract` to avoid jumps at seams.
 
 The compiler reuses named subexpressions within each style. Only filtered and relief branches resample their varying inputs at adjacent positions. A stripe integrates its duty exactly when the projected width reaches one period. Height turns a local slope into a perturbed normal with a maximum tangent slope of two. It leaves geometry, silhouette, depth and shadow casters unchanged. Keep relief subtle. Deep stacks of filtered nodes and many styles visible in one wave can be expensive.
 

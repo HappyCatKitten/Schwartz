@@ -30,6 +30,25 @@ try{
                 await p.locator('#upgrades [data-show="'+position+'"]').click();
                 assert.equal(await p.locator("#upgrade-reveal").inputValue(),String(position));
             }
+            if(v.motion&&process.argv.includes("--motion")){
+                await p.locator("#upgrade-play").click();
+                await p.waitForFunction(()=>{
+                    const c=document.getElementById("upgrade-motion");
+                    return !c.hidden&&c.width>0&&c.width*9===c.height*16;
+                });
+                // file:// videos are opaque origins. Read the displayed pixels
+                // through the browser compositor, which also catches blank playback.
+                const sample=()=>p.locator("#upgrade-motion").screenshot();
+                const start=await sample();
+                let moving=false;
+                for(let attempt=0;attempt<6&&!moving;attempt++)moving=!start.equals(await sample());
+                assert.ok(moving,"Frozen comparison");
+                await p.locator("#upgrade-play").click();
+                assert.equal(await p.locator("#upgrade-play").getAttribute("aria-pressed"),"false");
+                const paused=await sample();
+                await p.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok()))));
+                assert.ok(paused.equals(await sample()),"Comparison did not pause");
+            }
             assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
         }
         assert.deepEqual(errors,[]);

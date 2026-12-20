@@ -198,6 +198,25 @@ Schwartz.prototype.mountSurfaces = async function(pack, read, progress) {
         record(rect,4);
         data.push(map,refs.length,+local,...refs);
     }
+    if(pack.surfaceLayers!==undefined) {
+// @if material_layers
+        const options=pack.surfaceLayers;
+        if(!Array.isArray(options)||options.length!==materials.length)
+            throw new Error("Provide one surfaceLayers entry per material.");
+        for (const layer of options) {
+            if(layer!==null && (typeof layer!=="object"||Array.isArray(layer)))
+                throw new Error("Expected an optical layer or null.");
+            const {coat=0,coatRoughness=.2,anisotropy=0,direction=0,detail=-1,repeat=[1,1],
+                detailStrength=1,coverage=0,contrast=0,baseHeight=.5,wetness=0}=layer??{};
+            if(!Array.isArray(repeat)||repeat.length!==2)
+                throw new Error("Detail repeat requires two scale factors.");
+            record([coat,coatRoughness,anisotropy,direction,detail,...repeat,
+                detailStrength,coverage,contrast,baseHeight,wetness],12);
+        }
+// @else
+        throw new Error("This build needs the material_layers module.");
+// @end
+    }
     this.buffer(data.length).set(data);
     const floats=api.surface_table(data.length);
     if(!floats) throw new Error("Invalid surface table or layer index.");
