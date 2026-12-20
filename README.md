@@ -18,7 +18,7 @@ Choose [Lower Sector](https://happycatkitten.github.io/Schwartz/#lower-sector), 
 
 Try [off-camera lighting](https://happycatkitten.github.io/Schwartz/#upgrades/9) in [Lightwell](https://happycatkitten.github.io/Schwartz/#demo/lightwell). Turn around to see the lights behind you, change the lamp and close the shutter. In Smuggler’s Cove, [compare coarse and streamed cliffs](https://happycatkitten.github.io/Schwartz/#upgrades/10) or [inspect the individual pages](https://happycatkitten.github.io/Schwartz/#run/smugglers-cove/compact/pages/3/11.5).
 
-[Compare renders](https://happycatkitten.github.io/Schwartz/#compare) shows two matched camera views of Lower Sector in Unreal Engine and Schwartz. Lighting, materials and exposure differ. These ports use CC0 art and layouts from [Michael Altuna](https://michaelaltuna.com/lowersector) and [Poly Haven](https://polyhaven.com/collections). The browser runs Schwartz in Rust, WebAssembly and WebGL 2. Unreal Editor is only used for offline extraction and reference captures.
+[Compare renders](https://happycatkitten.github.io/Schwartz/#compare) shows two matched camera views of Lower Sector in Unreal Engine and Schwartz. Lighting, materials and exposure differ. These ports use CC0 art and layouts from [Michael Altuna](https://michaelaltuna.com/lowersector) and [Poly Haven](https://polyhaven.com/collections). All five live tours offer WebGPU and WebGL 2 in the same Rust and WebAssembly player. See the [per-scene rendering comparisons](benchmarks/WebGPU/README.md). Unreal Editor is only used for offline extraction and reference captures.
 
 [Showcase source](examples/showcase/) · [Rebuild the scenes](examples/showcase/REBUILD.md) · [Generated site](https://github.com/HappyCatKitten/Schwartz/tree/gh-pages)
 
@@ -255,6 +255,6 @@ Full native tests need the Linux link libraries. The last two tests also use Nod
 
 ## Scope of this prototype
 
-The full renderer combines adaptive terrain, instanced scenery, distance-based geometry, deferred materials, a small tiled light list, shadow maps, water reflections, temporal filtering, bloom and atmospheric effects. It uses screen-space approximations for some secondary light and reflections. Those disappear or lose information outside the view. The base level stays resident. Geometry pages and scenery cells can use separate streaming budgets. Rendering requires WebGL 2 or desktop OpenGL.
+The full renderer combines adaptive terrain, instanced scenery, distance-based geometry, deferred materials, a small tiled light list, shadow maps, water reflections, temporal filtering, bloom and atmospheric effects. It uses screen-space approximations for some secondary light and reflections. Those disappear or lose information outside the view. The base level stays resident. Geometry pages and scenery cells can use separate streaming budgets. Browser games can include WebGPU alongside WebGL 2. Native builds use desktop OpenGL.
 
 Static GLB and OBJ import, programmatic skeletal clips and a sphere and oriented-box solver are available. The partition module streams static scenery, with limited support for game state. Large-scale network replication and deforming-mesh reprojection remain open work. The measurements describe specific workloads. They do not establish parity with any other engine.

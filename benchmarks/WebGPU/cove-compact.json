@@ -1,0 +1,724 @@
+{
+  "browser": "155.0.8059.40",
+  "gl": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+  "gpu": "WebGPU amd rdna-2",
+  "width": 960,
+  "height": 450,
+  "frames": 16,
+  "batches": 6,
+  "query": "quality=compact",
+  "views": [
+    {
+      "shot": 1,
+      "at": 1.68,
+      "end": 1.9467,
+      "static": {
+        "mae": 0.1596,
+        "rms": 0.6988,
+        "over12Pct": 0.0683
+      },
+      "moving": {
+        "mae": 0.1523,
+        "rms": 0.6589,
+        "over12Pct": 0.063
+      },
+      "gl": {
+        "triangles": 4607294,
+        "calls": 575,
+        "gpuGeometry": {
+          "enabled": false
+        },
+        "visibility": {
+          "enabled": false,
+          "active": false,
+          "workspaceBytes": 0,
+          "reason": "WebGPU required"
+        }
+      },
+      "gpu": {
+        "triangles": 4607294,
+        "calls": 575,
+        "gpuGeometry": {
+          "enabled": true,
+          "active": false,
+          "frame": null,
+          "views": 0,
+          "candidates": 0,
+          "indirectCalls": 0,
+          "triangleLimit": 0,
+          "uploadBytes": 0,
+          "hierarchicalZ": false,
+          "depthActive": false,
+          "depthSkip": null,
+          "earlyCalls": 0,
+          "earlyTriangleLimit": 0,
+          "depthBytes": 0,
+          "workspaceBytes": 0,
+          "rejected": 0,
+          "reason": null
+        },
+        "visibility": {
+          "enabled": false,
+          "active": false,
+          "frame": null,
+          "reason": null,
+          "indirectCalls": 0,
+          "resolveCalls": 0,
+          "candidatePages": 0,
+          "pageBytes": 0,
+          "copiedBytes": 0,
+          "uploadBytes": 0,
+          "width": 0,
+          "height": 0,
+          "idBytes": 0,
+          "rowBytes": 0,
+          "atlasBytes": 0,
+          "workspaceBytes": 0
+        }
+      },
+      "glMs": [
+        10.9688,
+        10.6437,
+        10.7312,
+        10.6875,
+        10.7563,
+        11.5188
+      ],
+      "gpuMs": [
+        10.4,
+        10.275,
+        10.2937,
+        10.2438,
+        10.6937,
+        10.425
+      ],
+      "medianMs": {
+        "gl": 10.7437,
+        "gpu": 10.3469
+      }
+    },
+    {
+      "shot": 2,
+      "at": 5.68,
+      "end": 5.9467,
+      "static": {
+        "mae": 0.0833,
+        "rms": 0.3061,
+        "over12Pct": 0.0016
+      },
+      "moving": {
+        "mae": 0.0882,
+        "rms": 0.3506,
+        "over12Pct": 0.0083
+      },
+      "gl": {
+        "triangles": 1533946,
+        "calls": 22,
+        "gpuGeometry": {
+          "enabled": false
+        },
+        "visibility": {
+          "enabled": false,
+          "active": false,
+          "workspaceBytes": 0,
+          "reason": "WebGPU required"
+        }
+      },
+      "gpu": {
+        "triangles": 1533946,
+        "calls": 22,
+        "gpuGeometry": {
+          "enabled": true,
+          "active": false,
+          "frame": null,
+          "views": 0,
+          "candidates": 0,
+          "indirectCalls": 0,
+          "triangleLimit": 0,
+          "uploadBytes": 0,
+          "hierarchicalZ": false,
+          "depthActive": false,
+          "depthSkip": null,
+          "earlyCalls": 0,
+          "earlyTriangleLimit": 0,
+          "depthBytes": 0,
+          "workspaceBytes": 0,
+          "rejected": 0,
+          "reason": null
+        },
+        "visibility": {
+          "enabled": false,
+          "active": false,
+          "frame": null,
+          "reason": null,
+          "indirectCalls": 0,
+          "resolveCalls": 0,
+          "candidatePages": 0,
+          "pageBytes": 0,
+          "copiedBytes": 0,
+          "uploadBytes": 0,
+          "width": 0,
+          "height": 0,
+          "idBytes": 0,
+          "rowBytes": 0,
+          "atlasBytes": 0,
+          "workspaceBytes": 0
+        }
+      },
+      "glMs": [
+        5.975,
+        5.9625,
+        6.1875,
+        5.7688,
+        5.7375,
+        5.775
+      ],
+      "gpuMs": [
+        7.1688,
+        6.0313,
+        6.0938,
+        5.8625,
+        5.975,
+        5.8813
+      ],
+      "medianMs": {
+        "gl": 5.8688,
+        "gpu": 6.0032
+      }
+    },
+    {
+      "shot": 3,
+      "at": 9.68,
+      "end": 9.9467,
+      "static": {
+        "mae": 0.2693,
+        "rms": 1.0899,
+        "over12Pct": 0.1738
+      },
+      "moving": {
+        "mae": 0.2399,
+        "rms": 0.9564,
+        "over12Pct": 0.1375
+      },
+      "gl": {
+        "triangles": 3926370,
+        "calls": 537,
+        "gpuGeometry": {
+          "enabled": false
+        },
+        "visibility": {
+          "enabled": false,
+          "active": false,
+          "workspaceBytes": 0,
+          "reason": "WebGPU required"
+        }
+      },
+      "gpu": {
+        "triangles": 3926370,
+        "calls": 537,
+        "gpuGeometry": {
+          "enabled": true,
+          "active": false,
+          "frame": null,
+          "views": 0,
+          "candidates": 0,
+          "indirectCalls": 0,
+          "triangleLimit": 0,
+          "uploadBytes": 0,
+          "hierarchicalZ": false,
+          "depthActive": false,
+          "depthSkip": null,
+          "earlyCalls": 0,
+          "earlyTriangleLimit": 0,
+          "depthBytes": 0,
+          "workspaceBytes": 0,
+          "rejected": 0,
+          "reason": null
+        },
+        "visibility": {
+          "enabled": false,
+          "active": false,
+          "frame": null,
+          "reason": null,
+          "indirectCalls": 0,
+          "resolveCalls": 0,
+          "candidatePages": 0,
+          "pageBytes": 0,
+          "copiedBytes": 0,
+          "uploadBytes": 0,
+          "width": 0,
+          "height": 0,
+          "idBytes": 0,
+          "rowBytes": 0,
+          "atlasBytes": 0,
+          "workspaceBytes": 0
+        }
+      },
+      "glMs": [
+        10.1937,
+        10.0062,
+        10.0563,
+        10.0375,
+        10.0313,
+        10.1438
+      ],
+      "gpuMs": [
+        10.0375,
+        10.15,
+        10.0188,
+        10,
+        10.0125,
+        10.0813
+      ],
+      "medianMs": {
+        "gl": 10.0469,
+        "gpu": 10.0282
+      }
+    },
+    {
+      "shot": 4,
+      "at": 13.68,
+      "end": 13.9467,
+      "static": {
+        "mae": 0.0956,
+        "rms": 0.3261,
+        "over12Pct": 0.0007
+      },
+      "moving": {
+        "mae": 0.0936,
+        "rms": 0.3217,
+        "over12Pct": 0
+      },
+      "gl": {
+        "triangles": 1291473,
+        "calls": 21,
+        "gpuGeometry": {
+          "enabled": false
+        },
+        "visibility": {
+          "enabled": false,
+          "active": false,
+          "workspaceBytes": 0,
+          "reason": "WebGPU required"
+        }
+      },
+      "gpu": {
+        "triangles": 1291473,
+        "calls": 21,
+        "gpuGeometry": {
+          "enabled": true,
+          "active": false,
+          "frame": null,
+          "views": 0,
+          "candidates": 0,
+          "indirectCalls": 0,
+          "triangleLimit": 0,
+          "uploadBytes": 0,
+          "hierarchicalZ": false,
+          "depthActive": false,
+          "depthSkip": null,
+          "earlyCalls": 0,
+          "earlyTriangleLimit": 0,
+          "depthBytes": 0,
+          "workspaceBytes": 0,
+          "rejected": 0,
+          "reason": null
+        },
+        "visibility": {
+          "enabled": false,
+          "active": false,
+          "frame": null,
+          "reason": null,
+          "indirectCalls": 0,
+          "resolveCalls": 0,
+          "candidatePages": 0,
+          "pageBytes": 0,
+          "copiedBytes": 0,
+          "uploadBytes": 0,
+          "width": 0,
+          "height": 0,
+          "idBytes": 0,
+          "rowBytes": 0,
+          "atlasBytes": 0,
+          "workspaceBytes": 0
+        }
+      },
+      "glMs": [
+        5.0687,
+        5.0437,
+        5.0625,
+        5.0437,
+        5.1813,
+        5.1437
+      ],
+      "gpuMs": [
+        5.2625,
+        5.225,
+        5.2375,
+        5.2313,
+        5.2562,
+        5.4875
+      ],
+      "medianMs": {
+        "gl": 5.0656,
+        "gpu": 5.2469
+      }
+    },
+    {
+      "shot": 5,
+      "at": 17.68,
+      "end": 17.9467,
+      "static": {
+        "mae": 0.1321,
+        "rms": 0.5618,
+        "over12Pct": 0.0419
+      },
+      "moving": {
+        "mae": 0.1283,
+        "rms": 0.5316,
+        "over12Pct": 0.0287
+      },
+      "gl": {
+        "triangles": 1783828,
+        "calls": 143,
+        "gpuGeometry": {
+          "enabled": false
+        },
+        "visibility": {
+          "enabled": false,
+          "active": false,
+          "workspaceBytes": 0,
+          "reason": "WebGPU required"
+        }
+      },
+      "gpu": {
+        "triangles": 1783828,
+        "calls": 143,
+        "gpuGeometry": {
+          "enabled": true,
+          "active": false,
+          "frame": null,
+          "views": 0,
+          "candidates": 0,
+          "indirectCalls": 0,
+          "triangleLimit": 0,
+          "uploadBytes": 0,
+          "hierarchicalZ": false,
+          "depthActive": false,
+          "depthSkip": null,
+          "earlyCalls": 0,
+          "earlyTriangleLimit": 0,
+          "depthBytes": 0,
+          "workspaceBytes": 0,
+          "rejected": 0,
+          "reason": null
+        },
+        "visibility": {
+          "enabled": false,
+          "active": false,
+          "frame": null,
+          "reason": null,
+          "indirectCalls": 0,
+          "resolveCalls": 0,
+          "candidatePages": 0,
+          "pageBytes": 0,
+          "copiedBytes": 0,
+          "uploadBytes": 0,
+          "width": 0,
+          "height": 0,
+          "idBytes": 0,
+          "rowBytes": 0,
+          "atlasBytes": 0,
+          "workspaceBytes": 0
+        }
+      },
+      "glMs": [
+        8.0125,
+        7.8375,
+        7.85,
+        7.8563,
+        7.85,
+        7.8875
+      ],
+      "gpuMs": [
+        8.1625,
+        8.1,
+        8.0437,
+        8.0812,
+        8.0875,
+        8.125
+      ],
+      "medianMs": {
+        "gl": 7.8532,
+        "gpu": 8.0938
+      }
+    },
+    {
+      "shot": 6,
+      "at": 21.68,
+      "end": 21.9467,
+      "static": {
+        "mae": 0.099,
+        "rms": 0.3311,
+        "over12Pct": 0.0009
+      },
+      "moving": {
+        "mae": 0.0963,
+        "rms": 0.3432,
+        "over12Pct": 0.0025
+      },
+      "gl": {
+        "triangles": 1282150,
+        "calls": 17,
+        "gpuGeometry": {
+          "enabled": false
+        },
+        "visibility": {
+          "enabled": false,
+          "active": false,
+          "workspaceBytes": 0,
+          "reason": "WebGPU required"
+        }
+      },
+      "gpu": {
+        "triangles": 1282150,
+        "calls": 17,
+        "gpuGeometry": {
+          "enabled": true,
+          "active": false,
+          "frame": null,
+          "views": 0,
+          "candidates": 0,
+          "indirectCalls": 0,
+          "triangleLimit": 0,
+          "uploadBytes": 0,
+          "hierarchicalZ": false,
+          "depthActive": false,
+          "depthSkip": null,
+          "earlyCalls": 0,
+          "earlyTriangleLimit": 0,
+          "depthBytes": 0,
+          "workspaceBytes": 0,
+          "rejected": 0,
+          "reason": null
+        },
+        "visibility": {
+          "enabled": false,
+          "active": false,
+          "frame": null,
+          "reason": null,
+          "indirectCalls": 0,
+          "resolveCalls": 0,
+          "candidatePages": 0,
+          "pageBytes": 0,
+          "copiedBytes": 0,
+          "uploadBytes": 0,
+          "width": 0,
+          "height": 0,
+          "idBytes": 0,
+          "rowBytes": 0,
+          "atlasBytes": 0,
+          "workspaceBytes": 0
+        }
+      },
+      "glMs": [
+        5.0687,
+        5.1063,
+        5.0938,
+        5.075,
+        5.0687,
+        5.2063
+      ],
+      "gpuMs": [
+        5.2875,
+        5.2938,
+        5.2688,
+        5.2875,
+        5.2313,
+        5.3
+      ],
+      "medianMs": {
+        "gl": 5.0844,
+        "gpu": 5.2875
+      }
+    },
+    {
+      "shot": 7,
+      "at": 25.68,
+      "end": 25.9467,
+      "static": {
+        "mae": 0.1293,
+        "rms": 0.5286,
+        "over12Pct": 0.0287
+      },
+      "moving": {
+        "mae": 0.119,
+        "rms": 0.4878,
+        "over12Pct": 0.0215
+      },
+      "gl": {
+        "triangles": 2478221,
+        "calls": 162,
+        "gpuGeometry": {
+          "enabled": false
+        },
+        "visibility": {
+          "enabled": false,
+          "active": false,
+          "workspaceBytes": 0,
+          "reason": "WebGPU required"
+        }
+      },
+      "gpu": {
+        "triangles": 2478221,
+        "calls": 162,
+        "gpuGeometry": {
+          "enabled": true,
+          "active": false,
+          "frame": null,
+          "views": 0,
+          "candidates": 0,
+          "indirectCalls": 0,
+          "triangleLimit": 0,
+          "uploadBytes": 0,
+          "hierarchicalZ": false,
+          "depthActive": false,
+          "depthSkip": null,
+          "earlyCalls": 0,
+          "earlyTriangleLimit": 0,
+          "depthBytes": 0,
+          "workspaceBytes": 0,
+          "rejected": 0,
+          "reason": null
+        },
+        "visibility": {
+          "enabled": false,
+          "active": false,
+          "frame": null,
+          "reason": null,
+          "indirectCalls": 0,
+          "resolveCalls": 0,
+          "candidatePages": 0,
+          "pageBytes": 0,
+          "copiedBytes": 0,
+          "uploadBytes": 0,
+          "width": 0,
+          "height": 0,
+          "idBytes": 0,
+          "rowBytes": 0,
+          "atlasBytes": 0,
+          "workspaceBytes": 0
+        }
+      },
+      "glMs": [
+        6.225,
+        6.225,
+        6.2875,
+        6.2813,
+        6.2875,
+        6.275
+      ],
+      "gpuMs": [
+        6.1375,
+        6.2312,
+        6.1812,
+        6.2188,
+        6.1813,
+        6.1438
+      ],
+      "medianMs": {
+        "gl": 6.2782,
+        "gpu": 6.1813
+      }
+    },
+    {
+      "shot": 8,
+      "at": 29.68,
+      "end": 29.9467,
+      "static": {
+        "mae": 0.1955,
+        "rms": 0.7741,
+        "over12Pct": 0.0933
+      },
+      "moving": {
+        "mae": 0.1807,
+        "rms": 0.6761,
+        "over12Pct": 0.0657
+      },
+      "gl": {
+        "triangles": 3955229,
+        "calls": 450,
+        "gpuGeometry": {
+          "enabled": false
+        },
+        "visibility": {
+          "enabled": false,
+          "active": false,
+          "workspaceBytes": 0,
+          "reason": "WebGPU required"
+        }
+      },
+      "gpu": {
+        "triangles": 3955229,
+        "calls": 450,
+        "gpuGeometry": {
+          "enabled": true,
+          "active": false,
+          "frame": null,
+          "views": 0,
+          "candidates": 0,
+          "indirectCalls": 0,
+          "triangleLimit": 0,
+          "uploadBytes": 0,
+          "hierarchicalZ": false,
+          "depthActive": false,
+          "depthSkip": null,
+          "earlyCalls": 0,
+          "earlyTriangleLimit": 0,
+          "depthBytes": 0,
+          "workspaceBytes": 0,
+          "rejected": 0,
+          "reason": null
+        },
+        "visibility": {
+          "enabled": false,
+          "active": false,
+          "frame": null,
+          "reason": null,
+          "indirectCalls": 0,
+          "resolveCalls": 0,
+          "candidatePages": 0,
+          "pageBytes": 0,
+          "copiedBytes": 0,
+          "uploadBytes": 0,
+          "width": 0,
+          "height": 0,
+          "idBytes": 0,
+          "rowBytes": 0,
+          "atlasBytes": 0,
+          "workspaceBytes": 0
+        }
+      },
+      "glMs": [
+        9.8625,
+        9.8125,
+        9.7938,
+        9.8,
+        9.8,
+        9.8375
+      ],
+      "gpuMs": [
+        9.5062,
+        9.5688,
+        9.425,
+        9.4437,
+        9.425,
+        9.4313
+      ],
+      "medianMs": {
+        "gl": 9.8063,
+        "gpu": 9.4375
+      }
+    }
+  ]
+}

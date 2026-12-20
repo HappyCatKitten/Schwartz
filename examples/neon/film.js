@@ -24,7 +24,9 @@ const shots=[
     [[5.02,1.28,-4.05],[4.41,.822,-5.36],[-.03,.633,-.15],[-.36,.653,-.38],26.5,4.4,42],
 ];
 async function startFilm(){
-    const e=await createEngine(screenCanvas);
+    const requested=query.get("backend");
+    const backend=["webgpu","webgl2"].includes(requested)?requested:"auto";
+    const e=await createEngine(screenCanvas,0,{backend});
     const car=circuitRig(e,true),spray=createSpray(e),music=createNeonSound();
     e.quality=3;
     e.setRenderScale(100);
@@ -151,7 +153,7 @@ async function startFilm(){
     // before bringing up the first shot.
     for(let i=0;i<8;i++){draw(0);await new Promise(r=>setTimeout(r,0))}
     playState();loading.remove();
-    gallery("ready",{title:"Neon Run",duration});
+    gallery("ready",{title:"Neon Run",duration,backend:e.backend});
     if(offline){
         const step=duration/shots.length;
         const speedAt=time=>{
@@ -159,7 +161,22 @@ async function startFilm(){
             const i=Math.floor(shot);
             return shots[i][6]*(.84+.3*(shot-i));
         };
-        window.film={draw,e,car,get time(){return clock},next,duration,step,aspect:2.2,
+        // Replay the drive rig and tyre track for arbitrary stills. The fixed
+        // camera and wheel transforms follow the same 60 Hz trajectory as
+        // the recorded loop. GPU histories rebuild at the requested pose.
+        function seek(seconds){
+            if(!Number.isFinite(seconds))throw TypeError("Expected a time in seconds");
+            const at=(seconds%duration+duration)%duration;
+            car.reset();spray.reset?.();
+            for(let i=1;i<=Math.ceil(at*60);i++){
+                const t=Math.min(at,i/60),delta=t-(i-1)/60;
+                const speed=speedAt(t);
+                car.step(delta,speed,.4*Math.sin(t*.57));
+                spray.advance?.(delta,speed,1);
+            }
+            clock=at;lastShot=-1;e.api.rewind_effects();e.reset=true;draw(0);
+        }
+        window.film={draw,e,car,get time(){return clock},next,seek,duration,step,aspect:2.2,
             renderAudio:()=>createNeonSound().render(duration,speedAt,.57)};
     }
     else {requestAnimationFrame(frame);wake()}
@@ -168,6 +185,7 @@ function failure(err){
     gallery("error",{message:String(err.message||err)});
     document.body.append(loading);
     loading.textContent=String(err.message||err);
+    loading.dataset.failed="true";
     console.error(err);
 }
 startFilm().catch(failure);

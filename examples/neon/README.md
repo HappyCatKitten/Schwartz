@@ -4,7 +4,7 @@
 
 ![Neon Run captured in the browser](../../docs/media/neon-run.png)
 
-Open the HTML in a WebGL 2 browser. The camera follows the car through eight four-second shots and keeps cycling. Move the pointer or tap to reveal controls. Press **M** for the original synthesizer score and engine audio, **Space** to pause, **F** for fullscreen and the arrow keys to cut between shots. Reduced motion starts paused.
+Open the HTML in a browser with WebGPU or WebGL 2. Choose a renderer in the gallery or add `?backend=webgpu` or `?backend=webgl2` to the standalone URL. Auto mode prefers a hardware WebGPU adapter and falls back to WebGL 2. The camera follows the car through eight four-second shots and keeps cycling. Move the pointer or tap to reveal controls. Press **M** for the original synthesizer score and engine audio, **Space** to pause, **F** for fullscreen and the arrow keys to cut between shots. Reduced motion starts paused.
 
 Every frame in the HTML is rendered locally. The car, rail cars and streets come from the [Nightshift circuit](../../docs/nightshift.md). The [film](film.js) changes the camera, vehicle speed, paint, focus and weather. It adds [soft spray from both rear tyres](spray.js) and an optional [Web Audio score](sound.js). There are no external files or network requests during playback.
 
@@ -23,7 +23,7 @@ mkdir -p dist/neon
 cargo run --release --example slipstream --features levels -- dist/night.scw --night
 cargo run --release --example neon --features clusters,levels -- dist/night.scw dist/neon
 python3 build.py --compact \
-  --modules finishes,weather,indirect,cinematic,reflections,contact_shadows,probes,coatings,spotlights \
+  --modules webgpu,finishes,weather,indirect,cinematic,reflections,contact_shadows,probes,coatings,spotlights \
   --level dist/neon/night.scw --virtual 0=dist/neon/slot0.scmesh \
   --virtual 3=dist/neon/slot3.scmesh --sdk-only --sdk dist/neon/film.mjs
 python3 examples/neon/pack.py dist/neon/film.mjs dist/Neon-Run.html
@@ -36,6 +36,8 @@ node examples/showcase/record.mjs dist/Neon-Run.html dist/Neon-Run.mp4 2640 60
 ```
 
 The recorder renders the same audio graph offline at 48 kHz. A loopback socket passes one RGBA frame at a time to the encoder. Fixed simulation time keeps the camera and score synchronized even when rendering takes longer than playback.
+
+In capture mode, `film.seek(seconds)` replays the car and tyre spray at 60 Hz to the requested point in the loop. It restarts weather and clears temporal history. Allow the renderer to settle with `film.draw(0)` before comparing stills. To reproduce the complete rain and motion history of the film, start at the beginning and advance in fixed time steps.
 
 For manual capture open `Neon-Run.html?capture`. In the console call `film.draw(1/60)` and `film.e.canvas.toDataURL()` in the same JavaScript turn to read the next frame. Use `film.e.geometryStats()` and `film.e.lightingStats()` to inspect geometry and motion. The recorded frame rate does not measure device performance.
 

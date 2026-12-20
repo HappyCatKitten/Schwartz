@@ -57,6 +57,10 @@ Three overlapping periodic rain volumes span 16, 32 and 64 m horizontally and 8,
 
 A 16 × 8 grid assigns a 32-bit mask of relevant mist lights to each tile. The CPU bounds each elongated light volume against the tile planes. The shader integrates the portion of a ray inside each volume up to the nearest visible surface. Weather adds 576 bytes to the frame uniform block, including 512 bytes of tile masks, and reuses the particle draw and existing render targets. Enabling the wet plane can also enable the planar reflection pass.
 
+On WebGPU, build with `--modules webgpu,weather` and pass `{backend:"webgpu"}` as the third argument to `createEngine`. The [WGSL particle pass](../web/gpu/particles.wgsl) draws the rain and active splashes together in one additive HDR draw. It reads opaque depth and preserves the depth stored in the destination alpha channel for temporal filtering. [Atmosphere and road shaders](../web/gpu/weather.wgsl) reuse the Rust tile masks and the water pass’s mirror. The smaller `webgpu,particles` build supports ambient motes and splashes alone.
+
+[Neon Run’s tyre spray](../examples/neon/spray.js) is a vehicle effect in the example. Both browser renderers reconstruct its wake from the last 18 rear axle samples, blend over the presented frame and test opaque scene depth at the active render scale. Seeking the camera replays the axle samples without submitting the intermediate draws.
+
 | Quality | Max rain strips | Local mist lights | Impact grids | Planar reflection |
 | --- | ---: | --- | ---: | --- |
 | 0 | 3,200 | No | 1 | No |
@@ -74,6 +78,15 @@ At nonzero intensity the draw budget scales with the square root of `rain`. Many
 - The controller uses simulation time. A zero time step freezes advection and transitions. `rewind_effects()` clears the previous view and restarts an in-progress fade at its origin.
 
 ## Check the result
+
+The [WebGPU browser test](../tests/weather_webgpu.mjs) uses Playwright and a small road scene. It reads linear HDR samples to verify additive blending, cloud shadows, illuminated mist, a reflective wet surface and the change in rain streaks across a camera cut. It also checks particle counts at every quality level, weather transitions and restoration of the level settings.
+
+```sh
+node tests/weather_webgpu.mjs
+node tests/weather_webgpu.mjs --hardware
+python3 build.py --compact --modules webgpu,particles --sdk-only --sdk target/particles.mjs
+node tests/weather_webgpu.mjs target/particles.mjs
+```
 
 Run the following from the repository root with an offline Rust installation and the Linux player’s EGL dependencies. The final flag takes rain, wetness, clouds, mist, X wind and Z wind, in that order.
 

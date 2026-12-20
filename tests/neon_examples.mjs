@@ -1,4 +1,4 @@
-// node tests/neon_examples.mjs <directory of packed car HTML files> [--hardware]
+// node tests/neon_examples.mjs <directory of packed car HTML files> [--hardware] [--webgpu]
 // Playwright is the only dependency. No network, screenshots or FFmpeg.
 import {resolve} from "node:path";
 import {pathToFileURL} from "node:url";
@@ -6,6 +6,7 @@ const {CHROME_BIN,SCHWARTZ_PLAYWRIGHT}=process.env;
 const {chromium}=await import(SCHWARTZ_PLAYWRIGHT?
     pathToFileURL(resolve(SCHWARTZ_PLAYWRIGHT)).href:"playwright");
 const dir=process.argv.slice(2).find(arg=>!arg.startsWith("--"));
+const webgpu=process.argv.includes("--webgpu");
 if(!dir)throw Error("Supply the directory containing Neon Run, Nightshift and Slipstream.");
 
 async function exercise(name){
@@ -19,9 +20,18 @@ async function exercise(name){
     const restored=()=>expect(pose().every((v,i)=>Math.abs(v-initial[i])<.001),"rig did not reset");
     function picture(){
         // Read during the same turn as a draw. The canvas is transient.
-        const pixels=new Uint8Array(gl.drawingBufferWidth*gl.drawingBufferHeight*4);
-        gl.readPixels(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
-        expect(!gl.getError()&&!gl.isContextLost(),"WebGL frame failed");
+        const {width:w,height:h}=e.canvas;
+        let pixels;
+        if(gl){
+            pixels=new Uint8Array(w*h*4);
+            gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+            expect(!gl.getError()&&!gl.isContextLost(),"WebGL frame failed");
+        }else{
+            const copy=new OffscreenCanvas(w,h).getContext("2d",{willReadFrequently:true});
+            copy.drawImage(e.canvas,0,0);
+            pixels=copy.getImageData(0,0,w,h).data;
+            expect(!e.device.error,"WebGPU frame failed");
+        }
         let sum=0,square=0,hash=1;
         for(let i=0;i<pixels.length;i+=4){
             const y=(pixels[i]+2*pixels[i+1]+pixels[i+2])/4;
@@ -42,6 +52,8 @@ async function exercise(name){
         expect(lamps().every((v,i)=>v===glow[i]),"lamp intensity changed");
     }
     if(f){
+        const backend=new URLSearchParams(location.search).get("backend");
+        expect((e.backend??"webgl2")===backend,"wrong rendering backend");
         expect(f.duration===32&&f.step===4&&f.aspect===2.2,"capture timing");
         const frames=new Set();
         let stats,peakMesh=0;
@@ -72,6 +84,11 @@ async function exercise(name){
             f.next();
         }
         expect(frames.size===8&&f.time===0,"missing shot or broken loop");
+        f.seek(9.5);
+        const moving=pose();
+        f.draw(.05);f.seek(9.5);
+        expect(moving.every((v,i)=>Math.abs(v-pose()[i])<.001),"car pose changed on seek");
+        f.seek(0);
         await checkLights(on=>{f.car.lights(on);f.draw(0)});
         f.draw(.05);
         expect(f.car.distance>0&&e.actors[3][6]!==0,"stationary drive rig");
@@ -115,18 +132,21 @@ async function exercise(name){
     return {triangles:e.stats[1],actors:e.actors.length};
 }
 const browser=await chromium.launch({executablePath:CHROME_BIN,headless:true,
-    args:process.argv.includes("--hardware")?
-        ["--ignore-gpu-blocklist","--enable-gpu","--use-angle=vulkan","--enable-features=Vulkan","--disable-vulkan-surface"]:
-        ["--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
+    args:[...(webgpu?["--enable-unsafe-webgpu"]:[]),...(process.argv.includes("--hardware")?
+        ["--ignore-gpu-blocklist","--enable-gpu","--use-angle=vulkan","--enable-features=Vulkan","--use-vulkan=native"]:
+        webgpu?["--use-angle=vulkan","--enable-features=Vulkan","--enable-unsafe-swiftshader",
+            "--use-vulkan=swiftshader","--use-webgpu-adapter=swiftshader"]:["--use-angle=swiftshader","--enable-unsafe-swiftshader"])]});
 try{
     for(const name of ["Neon Run","Nightshift","Slipstream"]){
         const page=await browser.newPage({viewport:{width:484,height:270}});
         const errors=[];
         page.on("pageerror",error=>errors.push(error.message));
         const url=pathToFileURL(resolve(dir,name+".html"));
-        if(name==="Neon Run")url.search="?capture";
+        if(name==="Neon Run")url.search="?capture&backend="+(webgpu?"webgpu":"webgl2");
         await page.goto(url.href);
-        await page.waitForFunction(()=>window.film||window.lab&&document.getElementById("boot").hidden);
+        await page.waitForFunction(()=>window.film||window.lab&&document.getElementById("boot").hidden||
+            document.querySelector("#wait")?.dataset.failed);
+        if(await page.locator("#wait[data-failed]").count())throw Error(await page.locator("#wait").textContent());
         const result=await page.evaluate(exercise,name);
         if(errors.length)throw Error(errors.join("\n"));
         console.log(name,result);

@@ -125,6 +125,23 @@ try{
         assert.deepEqual(state,[mode,time,true,0]);
     };
     await ready(fort,"stream",11.5);
+    if(arg.renderers&&!arg.software){
+        const stats=await fort.evaluate(async()=>{
+            const {e,inputs}=film;
+            const selector=inputs.get("geometry-raster");
+            if(!selector)throw Error("Missing page renderer selector for "+e.backend);
+            selector.value="combined";
+            selector.dispatchEvent(new Event("change"));
+            film.draw(0);
+            await e.device.gpu.queue.onSubmittedWorkDone();
+            if(e.device.error)throw Error(e.device.error);
+            const jobs=e.gpuGeometryStats(),vis=e.visibilityBufferStats();
+            return [e.backend,film.geometry.stats().path,jobs.active,jobs.depthActive,vis.active,
+                jobs.candidates>0,film.time,film.paused];
+        });
+        assert.deepEqual(stats,["webgpu","combined",true,true,true,true,11.5,true]);
+        console.log("OK WebGPU fort with hierarchical depth and visibility shading");
+    }
     await back("upgrades/10");
     await p.setViewportSize({width:390,height:809});
     const jetty=await play("upgrades/10/2","geometry=stream");
