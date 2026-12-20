@@ -229,7 +229,18 @@ def build(site, verify_media=True):
         gallery.append(f"""<a href="{LIVE}#upgrades/{row['id']}" target="_blank" rel="noopener" class="compare"><span class="num">{row['id']:02d}</span>
 <span><b>{html.escape(row['title'])}</b><small>{html.escape(row['scene'])} · {n} {label}</small></span><i>↗</i></a>""")
     count = sum(x["state"] == "Verified" for x in progress["items"].values())
-    js = (HERE / "compare.js").read_text().replace("@@PAIRS@@", json.dumps(progress["pairs"], allow_nan=False).replace("<", "\\u003c"))
+    for pair_info in progress["pairs"]:
+        if pair_info.get("trace"):
+            path = (REPO / pair_info["trace"]).resolve()
+            if not path.is_relative_to(REPO / "benchmarks/Frame"):
+                raise ValueError("Invalid trace path")
+            trace_nodes = json.loads(path.read_bytes())["graph"]["prefix"]
+            if not trace_nodes or any(type(d) is not int or d < 0 or d >= i
+                                 for i, stage in enumerate(trace_nodes) for d in stage["deps"]):
+                raise ValueError("Invalid stage dependency")
+            pair_info["trace"] = [{k: n[k] for k in ("stage", "deps", "inputs", "outputs")} for n in trace_nodes]
+    data = json.dumps(progress["pairs"], separators=(",", ":"), allow_nan=False).replace("<", "\\u003c")
+    js = (HERE / "compare.js").read_text().replace("@@PAIRS@@", data)
     pair = (HERE / "compare.html").read_text().replace("@@RUN@@", LIVE + "#run/lower-sector/full/1/day")
     values = dict(
         HEAD="../fonts/barlow-condensed-latin-700-normal.woff2",

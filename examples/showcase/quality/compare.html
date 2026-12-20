@@ -24,6 +24,15 @@
   <p class="hint" id="reel-status" role="status"></p>
 </div>
 <div id="pair-stats" aria-label="Measured comparison" hidden></div>
+<details id="trace" hidden>
+  <summary>Trace the frame</summary>
+  <div class="trace-body">
+    <p>Select a stage to see its inputs. Green marks its direct dependencies. Numbers show execution order.</p>
+    <div id="nodes" role="group" aria-label="Recorded stages"></div>
+    <div id="node" aria-live="polite"></div>
+    <p>Each write creates a new version. Version 0 comes from outside this frame. Box width does not indicate time.</p>
+  </div>
+</details>
 <div class="compare-frame" data-split style="--cut:50%">
 <img id="right" alt=""><img id="left" alt="">
 <span id="caption-left"></span><span id="caption-right"></span>

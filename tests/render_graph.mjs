@@ -1,7 +1,7 @@
 // Compare byte-for-byte output and independent live WebGPU texture counts.
-//   node tests/render_graph.mjs [--hardware] [--timings] [--lightwell] [--extended] [--lean] [path/to/sdk.mjs]
+//   node tests/render_graph.mjs [--hardware] [--timings] [--lightwell] [--extended] [--lean | --prefix] [path/to/sdk.mjs]
 import {execFileSync} from "node:child_process";
-import {mkdtempSync,rmSync} from "node:fs";
+import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join,resolve} from "node:path";
 import {fileURLToPath,pathToFileURL} from "node:url";
@@ -13,11 +13,14 @@ const hardware=process.argv.includes("--hardware");
 const timings=process.argv.includes("--timings");
 const lightwell=process.argv.includes("--lightwell");
 const lean=process.argv.includes("--lean");
-if(lean&&(lightwell||process.argv.includes("--extended")))throw Error("--lean is a separate minimal build.");
+const prefix=process.argv.includes("--prefix");
+const output=process.env.SCHWARTZ_GRAPH_EVIDENCE;
+if(lean&&(lightwell||prefix||process.argv.includes("--extended")))throw Error("--lean is a separate minimal build.");
+if(prefix&&lightwell)throw Error("--prefix and --lightwell use different scenes.");
 const supplied=process.argv.slice(2).find(arg=>!arg.startsWith("--"));
 const root=fileURLToPath(new URL("../",import.meta.url));
 
-async function graphTest({hardware,timings,lightwell,lean}){
+async function graphTest({hardware,timings,lightwell,lean,prefix,evidence}){
     const {createEngine}=await import("/sdk.mjs");
     const check=(ok,message)=>{if(!ok)throw new Error(message)};
     const canvas=()=>Object.assign(document.createElement("canvas"),{width:384,height:216});
@@ -99,7 +102,7 @@ async function graphTest({hardware,timings,lightwell,lean}){
             e.draw(0);
             const h=e.device,gpu=h.gpu;
             const slots=[0,8,17,18,19,47,48,...extra];
-            for(const id of [6,7,21,39,40,54,56,57,59,60])
+            for(const id of [6,7,21,31,39,40,54,56,57,59,60,62])
                 if(h.textures[id]?.tex.usage&GPUTextureUsage.COPY_SRC)slots.push(id);
             const encoder=gpu.createCommandEncoder();
             let bytes=0;
@@ -150,6 +153,22 @@ async function graphTest({hardware,timings,lightwell,lean}){
                 if(same)check(a.last<b.first||b.last<a.first,label+" read/write overlap");
             }
         }
+        // Only the display attachment goes into PNG. Byte comparison below
+        // covers the unmodified readback of *every* requested attachment.
+        const preview=(e,copy)=>{
+            const canvas=document.createElement("canvas");
+            const {width,height}=e.canvas;
+            canvas.width=width;canvas.height=height;
+            const ctx=canvas.getContext("2d"),im=ctx.createImageData(width,height);
+            check(copy.slot===0&&copy.value.length===im.data.length,"Unexpected presentation layout");
+            im.data.set(copy.value);
+            if(e.device.format==="bgra8unorm"){
+                const d=im.data;
+                for(let i=0;i<d.length;i+=4){const x=d[i];d[i]=d[i+2];d[i+2]=x}
+            }else check(e.device.format==="rgba8unorm","Unknown presentation format");
+            ctx.putImageData(im,0,0);
+            return canvas.toDataURL().split(",")[1];
+        };
         async function compare(label,extra=[]){
             const [a,b]=await Promise.all(engines.map(e=>capture(e,extra)));
             healthy();
@@ -163,6 +182,12 @@ async function graphTest({hardware,timings,lightwell,lean}){
             report.frames++;
             both(e=>accounting(e,label));
             const s=stats(),ref=reference.renderGraphStats();
+            if(evidence&&["shadow tiles, probes and primary geometry","four glass layers","camera cut"].includes(label)){
+                const key=label==="camera cut"?"cut":label==="four glass layers"?"glass":"prefix";
+                const pair={label,attachments:a.map(({slot,value})=>({slot,bytes:value.length})),
+                    before:preview(reference,a[0]),after:preview(trial,b[0]),graph:s};
+                (report.previews??={})[key]=pair;
+            }
             check(s.logicalBytes===ref.allocatedBytes,label+" incompatible equal-size reference");
             check(trial.device.calls===reference.device.calls-s.pruned,label+" incorrect physical draw count");
             for(const k of [0,5])check(trial.stats[k]===reference.stats[k]-s.pruned,label+" incorrect profiler counters");
@@ -173,6 +198,11 @@ async function graphTest({hardware,timings,lightwell,lean}){
             aliases:s.lifetimes.filter(r=>r.slot!==r.physical).map(r=>[r.slot,r.physical]),
             inactive:s.inactive,pruned:s.pruned,forwarded:s.forwarded});
         enable();
+        if(prefix){
+            const {verifyPrefix}=await import("/prefix.mjs");
+            report.prefix=await verifyPrefix({trial,reference,both,compare,check,timings,healthy});
+            return report;
+        }
         if(lean){
             // The same early-return decision must not accidentally remove
             // the spatial filter on non-temporal frames.
@@ -470,8 +500,9 @@ async function cardChecks(dir,browser){
 async function main(dir){
     const file=supplied?resolve(supplied):join(dir,"graph.mjs");
     let modules="render_graph,transmission,cinematic,volumetrics,exposure,reflections,indirect,water,particles,profiling";
-    if(process.argv.includes("--extended"))modules+=",visibility_buffer,geometry_traversal,radiosity,card_guides"+
+    if(prefix||process.argv.includes("--extended"))modules+=",visibility_buffer,geometry_traversal,radiosity,card_guides"+
         ",adaptive_probes,shadow_feedback,rect_lights,reflection_maps,surfaces,card_occluders,hierarchical_reflections,probes";
+    if(prefix)modules+=",horizon_ao,transport_links,flora,shadow_pages,levels";
     if(lean)modules="render_graph,upscale,exposure,profiling";
     if(lightwell){
         cookCards(dir);
@@ -490,12 +521,26 @@ async function main(dir){
             if(path==="/")return route.fulfill({contentType:"text/html",body:"<html/>",
                 headers:{"Cross-Origin-Opener-Policy":"same-origin","Cross-Origin-Embedder-Policy":"require-corp"}});
             if(path==="/sdk.mjs")return route.fulfill({contentType:"text/javascript",path:file});
+            if(prefix&&path==="/prefix.mjs")return route.fulfill({contentType:"text/javascript",
+                path:join(root,"tests/render_prefix.mjs")});
+            if(prefix&&path==="/outcrop.scmesh")return route.fulfill({contentType:"application/octet-stream",
+                path:join(root,"games/windward/outcrop.scmesh")});
             if(lightwell&&(path==="/open.bin"||path==="/open.scw"))
                 return route.fulfill({contentType:"application/octet-stream",path:join(dir,path)});
             return route.abort();
         });
         await page.goto("http://127.0.0.1/");
-        const report=await page.evaluate(graphTest,{hardware,timings,lightwell,lean});
+        const report=await page.evaluate(graphTest,{hardware,timings,lightwell,lean,prefix,evidence:!!output});
+        for(const [key,pair] of Object.entries(report.previews??{})){
+            mkdirSync(output,{recursive:true});
+            const base=join(output,"graph-"+key);
+            for(const side of ["before","after"]){
+                writeFileSync(base+"-"+side+".png",Buffer.from(pair[side],"base64"));
+                delete pair[side];
+            }
+            writeFileSync(base+".json",JSON.stringify({device:report.device,...pair},null,2)+"\n");
+        }
+        delete report.previews;
         await page.close();
         if(lightwell)report.lightwell=await cardChecks(dir,browser);
         console.log(JSON.stringify(report));

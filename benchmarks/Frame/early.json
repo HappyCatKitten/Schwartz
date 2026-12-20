@@ -1,0 +1,3257 @@
+{
+  "device": "WebGPU amd rdna-2",
+  "label": "shadow tiles, probes and primary geometry",
+  "attachments": [
+    {
+      "slot": 0,
+      "bytes": 331776
+    },
+    {
+      "slot": 8,
+      "bytes": 331776
+    },
+    {
+      "slot": 17,
+      "bytes": 663552
+    },
+    {
+      "slot": 18,
+      "bytes": 663552
+    },
+    {
+      "slot": 19,
+      "bytes": 663552
+    },
+    {
+      "slot": 47,
+      "bytes": 8
+    },
+    {
+      "slot": 48,
+      "bytes": 8
+    },
+    {
+      "slot": 6,
+      "bytes": 331776
+    },
+    {
+      "slot": 7,
+      "bytes": 331776
+    },
+    {
+      "slot": 21,
+      "bytes": 165888
+    },
+    {
+      "slot": 31,
+      "bytes": 1204224
+    },
+    {
+      "slot": 39,
+      "bytes": 331776
+    },
+    {
+      "slot": 40,
+      "bytes": 82944
+    },
+    {
+      "slot": 54,
+      "bytes": 4
+    },
+    {
+      "slot": 56,
+      "bytes": 8
+    },
+    {
+      "slot": 57,
+      "bytes": 8
+    },
+    {
+      "slot": 59,
+      "bytes": 4
+    },
+    {
+      "slot": 60,
+      "bytes": 4
+    },
+    {
+      "slot": 62,
+      "bytes": 82944
+    }
+  ],
+  "graph": {
+    "supported": true,
+    "enabled": true,
+    "active": true,
+    "reason": null,
+    "frames": 1,
+    "compiled": 1,
+    "reused": 0,
+    "copiedBytes": 0,
+    "logicalTargets": 38,
+    "physicalTargets": 35,
+    "logicalBytes": 71684668,
+    "allocatedBytes": 70979636,
+    "savedBytes": 705032,
+    "passes": 12,
+    "pruned": 0,
+    "prefix": [
+      {
+        "stage": "uploads",
+        "reads": [],
+        "writes": [
+          "frame",
+          "instances",
+          "meshes",
+          26
+        ],
+        "loads": [],
+        "deps": [],
+        "bytes": 85684,
+        "inputs": [],
+        "outputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": "instances",
+            "version": 1
+          },
+          {
+            "slot": "meshes",
+            "version": 1
+          },
+          {
+            "slot": 26,
+            "version": 1
+          }
+        ]
+      },
+      {
+        "stage": "tableUpload",
+        "reads": [],
+        "writes": [
+          "views",
+          "nodes",
+          "batches"
+        ],
+        "loads": [],
+        "deps": [],
+        "bytes": 96,
+        "inputs": [],
+        "outputs": [
+          {
+            "slot": "views",
+            "version": 1
+          },
+          {
+            "slot": "nodes",
+            "version": 1
+          },
+          {
+            "slot": "batches",
+            "version": 1
+          }
+        ]
+      },
+      {
+        "stage": "classify",
+        "reads": [
+          "frame",
+          "views",
+          "nodes",
+          "instances",
+          "priorState"
+        ],
+        "writes": [
+          "selection"
+        ],
+        "loads": [],
+        "deps": [
+          0,
+          1
+        ],
+        "inputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": "views",
+            "version": 1
+          },
+          {
+            "slot": "nodes",
+            "version": 1
+          },
+          {
+            "slot": "instances",
+            "version": 1
+          },
+          {
+            "slot": "priorState",
+            "version": 0
+          }
+        ],
+        "outputs": [
+          {
+            "slot": "selection",
+            "version": 1
+          }
+        ]
+      },
+      {
+        "stage": "indirect",
+        "reads": [
+          "views",
+          "nodes",
+          "batches",
+          "instances",
+          "selection"
+        ],
+        "writes": [
+          "commands",
+          "compacted"
+        ],
+        "loads": [],
+        "deps": [
+          1,
+          0,
+          2
+        ],
+        "inputs": [
+          {
+            "slot": "views",
+            "version": 1
+          },
+          {
+            "slot": "nodes",
+            "version": 1
+          },
+          {
+            "slot": "batches",
+            "version": 1
+          },
+          {
+            "slot": "instances",
+            "version": 1
+          },
+          {
+            "slot": "selection",
+            "version": 1
+          }
+        ],
+        "outputs": [
+          {
+            "slot": "commands",
+            "version": 1
+          },
+          {
+            "slot": "compacted",
+            "version": 1
+          }
+        ]
+      },
+      {
+        "stage": "panelUpload",
+        "reads": [],
+        "writes": [
+          "panel:0"
+        ],
+        "loads": [],
+        "deps": [],
+        "bytes": 16,
+        "inputs": [],
+        "outputs": [
+          {
+            "slot": "panel:0",
+            "version": 1
+          }
+        ]
+      },
+      {
+        "stage": "panel",
+        "reads": [
+          "frame",
+          "instances",
+          "meshes",
+          3,
+          35,
+          38,
+          "panel:0"
+        ],
+        "writes": [
+          43
+        ],
+        "loads": [
+          43
+        ],
+        "deps": [
+          0,
+          4
+        ],
+        "inputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": "instances",
+            "version": 1
+          },
+          {
+            "slot": "meshes",
+            "version": 1
+          },
+          {
+            "slot": 3,
+            "version": 0
+          },
+          {
+            "slot": 35,
+            "version": 0
+          },
+          {
+            "slot": 38,
+            "version": 0
+          },
+          {
+            "slot": "panel:0",
+            "version": 1
+          },
+          {
+            "slot": 43,
+            "version": 0
+          }
+        ],
+        "outputs": [
+          {
+            "slot": 43,
+            "version": 1
+          }
+        ]
+      },
+      {
+        "stage": "panelUpload",
+        "reads": [],
+        "writes": [
+          "panel:1"
+        ],
+        "loads": [],
+        "deps": [],
+        "bytes": 16,
+        "inputs": [],
+        "outputs": [
+          {
+            "slot": "panel:1",
+            "version": 1
+          }
+        ]
+      },
+      {
+        "stage": "panel",
+        "reads": [
+          "frame",
+          "instances",
+          "meshes",
+          3,
+          35,
+          38,
+          "panel:1"
+        ],
+        "writes": [
+          43
+        ],
+        "loads": [
+          43
+        ],
+        "deps": [
+          0,
+          6,
+          5
+        ],
+        "inputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": "instances",
+            "version": 1
+          },
+          {
+            "slot": "meshes",
+            "version": 1
+          },
+          {
+            "slot": 3,
+            "version": 0
+          },
+          {
+            "slot": 35,
+            "version": 0
+          },
+          {
+            "slot": 38,
+            "version": 0
+          },
+          {
+            "slot": "panel:1",
+            "version": 1
+          },
+          {
+            "slot": 43,
+            "version": 1
+          }
+        ],
+        "outputs": [
+          {
+            "slot": 43,
+            "version": 2
+          }
+        ]
+      },
+      {
+        "stage": "panelUpload",
+        "reads": [],
+        "writes": [
+          "panel:2"
+        ],
+        "loads": [],
+        "deps": [],
+        "bytes": 16,
+        "inputs": [],
+        "outputs": [
+          {
+            "slot": "panel:2",
+            "version": 1
+          }
+        ]
+      },
+      {
+        "stage": "panel",
+        "reads": [
+          "frame",
+          "instances",
+          "meshes",
+          3,
+          35,
+          38,
+          "panel:2"
+        ],
+        "writes": [
+          43
+        ],
+        "loads": [
+          43
+        ],
+        "deps": [
+          0,
+          8,
+          7
+        ],
+        "inputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": "instances",
+            "version": 1
+          },
+          {
+            "slot": "meshes",
+            "version": 1
+          },
+          {
+            "slot": 3,
+            "version": 0
+          },
+          {
+            "slot": 35,
+            "version": 0
+          },
+          {
+            "slot": 38,
+            "version": 0
+          },
+          {
+            "slot": "panel:2",
+            "version": 1
+          },
+          {
+            "slot": 43,
+            "version": 2
+          }
+        ],
+        "outputs": [
+          {
+            "slot": 43,
+            "version": 3
+          }
+        ]
+      },
+      {
+        "stage": "panelUpload",
+        "reads": [],
+        "writes": [
+          "panel:3"
+        ],
+        "loads": [],
+        "deps": [],
+        "bytes": 16,
+        "inputs": [],
+        "outputs": [
+          {
+            "slot": "panel:3",
+            "version": 1
+          }
+        ]
+      },
+      {
+        "stage": "panel",
+        "reads": [
+          "frame",
+          "instances",
+          "meshes",
+          3,
+          35,
+          38,
+          "panel:3"
+        ],
+        "writes": [
+          43
+        ],
+        "loads": [
+          43
+        ],
+        "deps": [
+          0,
+          10,
+          9
+        ],
+        "inputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": "instances",
+            "version": 1
+          },
+          {
+            "slot": "meshes",
+            "version": 1
+          },
+          {
+            "slot": 3,
+            "version": 0
+          },
+          {
+            "slot": 35,
+            "version": 0
+          },
+          {
+            "slot": 38,
+            "version": 0
+          },
+          {
+            "slot": "panel:3",
+            "version": 1
+          },
+          {
+            "slot": 43,
+            "version": 3
+          }
+        ],
+        "outputs": [
+          {
+            "slot": 43,
+            "version": 4
+          }
+        ]
+      },
+      {
+        "stage": "panelUpload",
+        "reads": [],
+        "writes": [
+          "panel:4"
+        ],
+        "loads": [],
+        "deps": [],
+        "bytes": 16,
+        "inputs": [],
+        "outputs": [
+          {
+            "slot": "panel:4",
+            "version": 1
+          }
+        ]
+      },
+      {
+        "stage": "panel",
+        "reads": [
+          "frame",
+          "instances",
+          "meshes",
+          3,
+          35,
+          38,
+          "panel:4"
+        ],
+        "writes": [
+          43
+        ],
+        "loads": [
+          43
+        ],
+        "deps": [
+          0,
+          12,
+          11
+        ],
+        "inputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": "instances",
+            "version": 1
+          },
+          {
+            "slot": "meshes",
+            "version": 1
+          },
+          {
+            "slot": 3,
+            "version": 0
+          },
+          {
+            "slot": 35,
+            "version": 0
+          },
+          {
+            "slot": 38,
+            "version": 0
+          },
+          {
+            "slot": "panel:4",
+            "version": 1
+          },
+          {
+            "slot": 43,
+            "version": 4
+          }
+        ],
+        "outputs": [
+          {
+            "slot": 43,
+            "version": 5
+          }
+        ]
+      },
+      {
+        "stage": "panelUpload",
+        "reads": [],
+        "writes": [
+          "panel:5"
+        ],
+        "loads": [],
+        "deps": [],
+        "bytes": 16,
+        "inputs": [],
+        "outputs": [
+          {
+            "slot": "panel:5",
+            "version": 1
+          }
+        ]
+      },
+      {
+        "stage": "panel",
+        "reads": [
+          "frame",
+          "instances",
+          "meshes",
+          3,
+          35,
+          38,
+          "panel:5"
+        ],
+        "writes": [
+          43
+        ],
+        "loads": [
+          43
+        ],
+        "deps": [
+          0,
+          14,
+          13
+        ],
+        "inputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": "instances",
+            "version": 1
+          },
+          {
+            "slot": "meshes",
+            "version": 1
+          },
+          {
+            "slot": 3,
+            "version": 0
+          },
+          {
+            "slot": 35,
+            "version": 0
+          },
+          {
+            "slot": 38,
+            "version": 0
+          },
+          {
+            "slot": "panel:5",
+            "version": 1
+          },
+          {
+            "slot": 43,
+            "version": 5
+          }
+        ],
+        "outputs": [
+          {
+            "slot": 43,
+            "version": 6
+          }
+        ]
+      },
+      {
+        "stage": "panelUpload",
+        "reads": [],
+        "writes": [
+          "panel:6"
+        ],
+        "loads": [],
+        "deps": [],
+        "bytes": 16,
+        "inputs": [],
+        "outputs": [
+          {
+            "slot": "panel:6",
+            "version": 1
+          }
+        ]
+      },
+      {
+        "stage": "panel",
+        "reads": [
+          "frame",
+          "instances",
+          "meshes",
+          3,
+          35,
+          38,
+          "panel:6"
+        ],
+        "writes": [
+          43
+        ],
+        "loads": [
+          43
+        ],
+        "deps": [
+          0,
+          16,
+          15
+        ],
+        "inputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": "instances",
+            "version": 1
+          },
+          {
+            "slot": "meshes",
+            "version": 1
+          },
+          {
+            "slot": 3,
+            "version": 0
+          },
+          {
+            "slot": 35,
+            "version": 0
+          },
+          {
+            "slot": 38,
+            "version": 0
+          },
+          {
+            "slot": "panel:6",
+            "version": 1
+          },
+          {
+            "slot": 43,
+            "version": 6
+          }
+        ],
+        "outputs": [
+          {
+            "slot": 43,
+            "version": 7
+          }
+        ]
+      },
+      {
+        "stage": "panelUpload",
+        "reads": [],
+        "writes": [
+          "panel:7"
+        ],
+        "loads": [],
+        "deps": [],
+        "bytes": 16,
+        "inputs": [],
+        "outputs": [
+          {
+            "slot": "panel:7",
+            "version": 1
+          }
+        ]
+      },
+      {
+        "stage": "panel",
+        "reads": [
+          "frame",
+          "instances",
+          "meshes",
+          3,
+          35,
+          38,
+          "panel:7"
+        ],
+        "writes": [
+          43
+        ],
+        "loads": [
+          43
+        ],
+        "deps": [
+          0,
+          18,
+          17
+        ],
+        "inputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": "instances",
+            "version": 1
+          },
+          {
+            "slot": "meshes",
+            "version": 1
+          },
+          {
+            "slot": 3,
+            "version": 0
+          },
+          {
+            "slot": 35,
+            "version": 0
+          },
+          {
+            "slot": 38,
+            "version": 0
+          },
+          {
+            "slot": "panel:7",
+            "version": 1
+          },
+          {
+            "slot": 43,
+            "version": 7
+          }
+        ],
+        "outputs": [
+          {
+            "slot": 43,
+            "version": 8
+          }
+        ]
+      },
+      {
+        "stage": "panelUpload",
+        "reads": [],
+        "writes": [
+          "panel:8"
+        ],
+        "loads": [],
+        "deps": [],
+        "bytes": 16,
+        "inputs": [],
+        "outputs": [
+          {
+            "slot": "panel:8",
+            "version": 1
+          }
+        ]
+      },
+      {
+        "stage": "panel",
+        "reads": [
+          "frame",
+          "instances",
+          "meshes",
+          3,
+          35,
+          38,
+          "panel:8"
+        ],
+        "writes": [
+          43
+        ],
+        "loads": [
+          43
+        ],
+        "deps": [
+          0,
+          20,
+          19
+        ],
+        "inputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": "instances",
+            "version": 1
+          },
+          {
+            "slot": "meshes",
+            "version": 1
+          },
+          {
+            "slot": 3,
+            "version": 0
+          },
+          {
+            "slot": 35,
+            "version": 0
+          },
+          {
+            "slot": 38,
+            "version": 0
+          },
+          {
+            "slot": "panel:8",
+            "version": 1
+          },
+          {
+            "slot": 43,
+            "version": 8
+          }
+        ],
+        "outputs": [
+          {
+            "slot": 43,
+            "version": 9
+          }
+        ]
+      },
+      {
+        "stage": "probe",
+        "reads": [
+          "frame",
+          "instances",
+          "meshes",
+          "probeIndices"
+        ],
+        "writes": [
+          31,
+          32
+        ],
+        "loads": [
+          31,
+          32
+        ],
+        "deps": [
+          0
+        ],
+        "inputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": "instances",
+            "version": 1
+          },
+          {
+            "slot": "meshes",
+            "version": 1
+          },
+          {
+            "slot": "probeIndices",
+            "version": 0
+          },
+          {
+            "slot": 31,
+            "version": 0
+          },
+          {
+            "slot": 32,
+            "version": 0
+          }
+        ],
+        "outputs": [
+          {
+            "slot": 31,
+            "version": 1
+          },
+          {
+            "slot": 32,
+            "version": 1
+          }
+        ]
+      },
+      {
+        "stage": "probe",
+        "reads": [
+          "frame",
+          "instances",
+          "meshes",
+          "probeIndices"
+        ],
+        "writes": [
+          31,
+          32
+        ],
+        "loads": [
+          31,
+          32
+        ],
+        "deps": [
+          0,
+          22
+        ],
+        "inputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": "instances",
+            "version": 1
+          },
+          {
+            "slot": "meshes",
+            "version": 1
+          },
+          {
+            "slot": "probeIndices",
+            "version": 0
+          },
+          {
+            "slot": 31,
+            "version": 1
+          },
+          {
+            "slot": 32,
+            "version": 1
+          }
+        ],
+        "outputs": [
+          {
+            "slot": 31,
+            "version": 2
+          },
+          {
+            "slot": 32,
+            "version": 2
+          }
+        ]
+      },
+      {
+        "stage": "probe",
+        "reads": [
+          "frame",
+          "instances",
+          "meshes",
+          "probeIndices"
+        ],
+        "writes": [
+          31,
+          32
+        ],
+        "loads": [
+          31,
+          32
+        ],
+        "deps": [
+          0,
+          23
+        ],
+        "inputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": "instances",
+            "version": 1
+          },
+          {
+            "slot": "meshes",
+            "version": 1
+          },
+          {
+            "slot": "probeIndices",
+            "version": 0
+          },
+          {
+            "slot": 31,
+            "version": 2
+          },
+          {
+            "slot": 32,
+            "version": 2
+          }
+        ],
+        "outputs": [
+          {
+            "slot": 31,
+            "version": 3
+          },
+          {
+            "slot": 32,
+            "version": 3
+          }
+        ]
+      },
+      {
+        "stage": "probe",
+        "reads": [
+          "frame",
+          "instances",
+          "meshes",
+          "probeIndices"
+        ],
+        "writes": [
+          31,
+          32
+        ],
+        "loads": [
+          31,
+          32
+        ],
+        "deps": [
+          0,
+          24
+        ],
+        "inputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": "instances",
+            "version": 1
+          },
+          {
+            "slot": "meshes",
+            "version": 1
+          },
+          {
+            "slot": "probeIndices",
+            "version": 0
+          },
+          {
+            "slot": 31,
+            "version": 3
+          },
+          {
+            "slot": 32,
+            "version": 3
+          }
+        ],
+        "outputs": [
+          {
+            "slot": 31,
+            "version": 4
+          },
+          {
+            "slot": 32,
+            "version": 4
+          }
+        ]
+      },
+      {
+        "stage": "probe",
+        "reads": [
+          "frame",
+          "instances",
+          "meshes",
+          "probeIndices"
+        ],
+        "writes": [
+          31,
+          32
+        ],
+        "loads": [
+          31,
+          32
+        ],
+        "deps": [
+          0,
+          25
+        ],
+        "inputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": "instances",
+            "version": 1
+          },
+          {
+            "slot": "meshes",
+            "version": 1
+          },
+          {
+            "slot": "probeIndices",
+            "version": 0
+          },
+          {
+            "slot": 31,
+            "version": 4
+          },
+          {
+            "slot": 32,
+            "version": 4
+          }
+        ],
+        "outputs": [
+          {
+            "slot": 31,
+            "version": 5
+          },
+          {
+            "slot": 32,
+            "version": 5
+          }
+        ]
+      },
+      {
+        "stage": "probe",
+        "reads": [
+          "frame",
+          "instances",
+          "meshes",
+          "probeIndices"
+        ],
+        "writes": [
+          31,
+          32
+        ],
+        "loads": [
+          31,
+          32
+        ],
+        "deps": [
+          0,
+          26
+        ],
+        "inputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": "instances",
+            "version": 1
+          },
+          {
+            "slot": "meshes",
+            "version": 1
+          },
+          {
+            "slot": "probeIndices",
+            "version": 0
+          },
+          {
+            "slot": 31,
+            "version": 5
+          },
+          {
+            "slot": 32,
+            "version": 5
+          }
+        ],
+        "outputs": [
+          {
+            "slot": 31,
+            "version": 6
+          },
+          {
+            "slot": 32,
+            "version": 6
+          }
+        ]
+      },
+      {
+        "stage": "shadow",
+        "reads": [
+          "frame",
+          "instances",
+          "meshes",
+          3,
+          35,
+          38
+        ],
+        "writes": [
+          4
+        ],
+        "loads": [],
+        "deps": [
+          0
+        ],
+        "inputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": "instances",
+            "version": 1
+          },
+          {
+            "slot": "meshes",
+            "version": 1
+          },
+          {
+            "slot": 3,
+            "version": 0
+          },
+          {
+            "slot": 35,
+            "version": 0
+          },
+          {
+            "slot": 38,
+            "version": 0
+          }
+        ],
+        "outputs": [
+          {
+            "slot": 4,
+            "version": 1
+          }
+        ]
+      },
+      {
+        "stage": "shadow",
+        "reads": [
+          "frame",
+          "instances",
+          "meshes",
+          3,
+          35,
+          38
+        ],
+        "writes": [
+          5
+        ],
+        "loads": [],
+        "deps": [
+          0
+        ],
+        "inputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": "instances",
+            "version": 1
+          },
+          {
+            "slot": "meshes",
+            "version": 1
+          },
+          {
+            "slot": 3,
+            "version": 0
+          },
+          {
+            "slot": 35,
+            "version": 0
+          },
+          {
+            "slot": 38,
+            "version": 0
+          }
+        ],
+        "outputs": [
+          {
+            "slot": 5,
+            "version": 1
+          }
+        ]
+      },
+      {
+        "stage": "pageUpload",
+        "reads": [],
+        "writes": [
+          "page:0"
+        ],
+        "loads": [],
+        "deps": [],
+        "bytes": 16,
+        "inputs": [],
+        "outputs": [
+          {
+            "slot": "page:0",
+            "version": 1
+          }
+        ]
+      },
+      {
+        "stage": "page",
+        "reads": [
+          "frame",
+          "instances",
+          "meshes",
+          3,
+          35,
+          38,
+          "page:0"
+        ],
+        "writes": [
+          27
+        ],
+        "loads": [
+          27
+        ],
+        "deps": [
+          0,
+          30
+        ],
+        "inputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": "instances",
+            "version": 1
+          },
+          {
+            "slot": "meshes",
+            "version": 1
+          },
+          {
+            "slot": 3,
+            "version": 0
+          },
+          {
+            "slot": 35,
+            "version": 0
+          },
+          {
+            "slot": 38,
+            "version": 0
+          },
+          {
+            "slot": "page:0",
+            "version": 1
+          },
+          {
+            "slot": 27,
+            "version": 0
+          }
+        ],
+        "outputs": [
+          {
+            "slot": 27,
+            "version": 1
+          }
+        ]
+      },
+      {
+        "stage": "pageUpload",
+        "reads": [],
+        "writes": [
+          "page:1"
+        ],
+        "loads": [],
+        "deps": [],
+        "bytes": 16,
+        "inputs": [],
+        "outputs": [
+          {
+            "slot": "page:1",
+            "version": 1
+          }
+        ]
+      },
+      {
+        "stage": "page",
+        "reads": [
+          "frame",
+          "instances",
+          "meshes",
+          3,
+          35,
+          38,
+          "page:1"
+        ],
+        "writes": [
+          27
+        ],
+        "loads": [
+          27
+        ],
+        "deps": [
+          0,
+          32,
+          31
+        ],
+        "inputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": "instances",
+            "version": 1
+          },
+          {
+            "slot": "meshes",
+            "version": 1
+          },
+          {
+            "slot": 3,
+            "version": 0
+          },
+          {
+            "slot": 35,
+            "version": 0
+          },
+          {
+            "slot": 38,
+            "version": 0
+          },
+          {
+            "slot": "page:1",
+            "version": 1
+          },
+          {
+            "slot": 27,
+            "version": 1
+          }
+        ],
+        "outputs": [
+          {
+            "slot": 27,
+            "version": 2
+          }
+        ]
+      },
+      {
+        "stage": "pageUpload",
+        "reads": [],
+        "writes": [
+          "page:2"
+        ],
+        "loads": [],
+        "deps": [],
+        "bytes": 16,
+        "inputs": [],
+        "outputs": [
+          {
+            "slot": "page:2",
+            "version": 1
+          }
+        ]
+      },
+      {
+        "stage": "page",
+        "reads": [
+          "frame",
+          "instances",
+          "meshes",
+          3,
+          35,
+          38,
+          "page:2"
+        ],
+        "writes": [
+          27
+        ],
+        "loads": [
+          27
+        ],
+        "deps": [
+          0,
+          34,
+          33
+        ],
+        "inputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": "instances",
+            "version": 1
+          },
+          {
+            "slot": "meshes",
+            "version": 1
+          },
+          {
+            "slot": 3,
+            "version": 0
+          },
+          {
+            "slot": 35,
+            "version": 0
+          },
+          {
+            "slot": 38,
+            "version": 0
+          },
+          {
+            "slot": "page:2",
+            "version": 1
+          },
+          {
+            "slot": 27,
+            "version": 2
+          }
+        ],
+        "outputs": [
+          {
+            "slot": 27,
+            "version": 3
+          }
+        ]
+      },
+      {
+        "stage": "mirror",
+        "reads": [
+          "frame",
+          "instances",
+          "meshes",
+          3,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38
+        ],
+        "writes": [
+          22,
+          23,
+          24,
+          40,
+          25
+        ],
+        "loads": [],
+        "deps": [
+          0
+        ],
+        "inputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": "instances",
+            "version": 1
+          },
+          {
+            "slot": "meshes",
+            "version": 1
+          },
+          {
+            "slot": 3,
+            "version": 0
+          },
+          {
+            "slot": 33,
+            "version": 0
+          },
+          {
+            "slot": 34,
+            "version": 0
+          },
+          {
+            "slot": 35,
+            "version": 0
+          },
+          {
+            "slot": 36,
+            "version": 0
+          },
+          {
+            "slot": 37,
+            "version": 0
+          },
+          {
+            "slot": 38,
+            "version": 0
+          }
+        ],
+        "outputs": [
+          {
+            "slot": 22,
+            "version": 1
+          },
+          {
+            "slot": 23,
+            "version": 1
+          },
+          {
+            "slot": 24,
+            "version": 1
+          },
+          {
+            "slot": 40,
+            "version": 1
+          },
+          {
+            "slot": 25,
+            "version": 1
+          }
+        ]
+      },
+      {
+        "stage": "mirrorLighting",
+        "reads": [
+          "frame",
+          22,
+          23,
+          24,
+          40,
+          25,
+          4,
+          5,
+          20,
+          27,
+          31,
+          43,
+          26,
+          44
+        ],
+        "writes": [
+          21
+        ],
+        "loads": [],
+        "deps": [
+          0,
+          36,
+          28,
+          29,
+          35,
+          27,
+          21
+        ],
+        "inputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": 22,
+            "version": 1
+          },
+          {
+            "slot": 23,
+            "version": 1
+          },
+          {
+            "slot": 24,
+            "version": 1
+          },
+          {
+            "slot": 40,
+            "version": 1
+          },
+          {
+            "slot": 25,
+            "version": 1
+          },
+          {
+            "slot": 4,
+            "version": 1
+          },
+          {
+            "slot": 5,
+            "version": 1
+          },
+          {
+            "slot": 20,
+            "version": 0
+          },
+          {
+            "slot": 27,
+            "version": 3
+          },
+          {
+            "slot": 31,
+            "version": 6
+          },
+          {
+            "slot": 43,
+            "version": 9
+          },
+          {
+            "slot": 26,
+            "version": 1
+          },
+          {
+            "slot": 44,
+            "version": 0
+          }
+        ],
+        "outputs": [
+          {
+            "slot": 21,
+            "version": 1
+          }
+        ]
+      },
+      {
+        "stage": "earlyDepth",
+        "reads": [
+          "frame",
+          "instances",
+          "meshes",
+          3,
+          35,
+          38,
+          "commands",
+          "compacted"
+        ],
+        "writes": [
+          9
+        ],
+        "loads": [],
+        "deps": [
+          0,
+          3
+        ],
+        "inputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": "instances",
+            "version": 1
+          },
+          {
+            "slot": "meshes",
+            "version": 1
+          },
+          {
+            "slot": 3,
+            "version": 0
+          },
+          {
+            "slot": 35,
+            "version": 0
+          },
+          {
+            "slot": 38,
+            "version": 0
+          },
+          {
+            "slot": "commands",
+            "version": 1
+          },
+          {
+            "slot": "compacted",
+            "version": 1
+          }
+        ],
+        "outputs": [
+          {
+            "slot": 9,
+            "version": 1
+          }
+        ]
+      },
+      {
+        "stage": "hierarchicalZ",
+        "reads": [
+          9
+        ],
+        "writes": [
+          "pyramid"
+        ],
+        "loads": [],
+        "deps": [
+          38
+        ],
+        "inputs": [
+          {
+            "slot": 9,
+            "version": 1
+          }
+        ],
+        "outputs": [
+          {
+            "slot": "pyramid",
+            "version": 1
+          }
+        ]
+      },
+      {
+        "stage": "occlusion",
+        "reads": [
+          "frame",
+          "pyramid",
+          "nodes",
+          "batches"
+        ],
+        "writes": [
+          "commands",
+          "selection",
+          "compacted"
+        ],
+        "loads": [
+          "commands",
+          "selection",
+          "compacted"
+        ],
+        "deps": [
+          0,
+          39,
+          1,
+          3,
+          2
+        ],
+        "inputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": "pyramid",
+            "version": 1
+          },
+          {
+            "slot": "nodes",
+            "version": 1
+          },
+          {
+            "slot": "batches",
+            "version": 1
+          },
+          {
+            "slot": "commands",
+            "version": 1
+          },
+          {
+            "slot": "selection",
+            "version": 1
+          },
+          {
+            "slot": "compacted",
+            "version": 1
+          }
+        ],
+        "outputs": [
+          {
+            "slot": "commands",
+            "version": 2
+          },
+          {
+            "slot": "selection",
+            "version": 2
+          },
+          {
+            "slot": "compacted",
+            "version": 2
+          }
+        ]
+      },
+      {
+        "stage": "visibilityUpload",
+        "reads": [
+          "meshes"
+        ],
+        "writes": [
+          "pageTable"
+        ],
+        "loads": [],
+        "deps": [
+          0
+        ],
+        "bytes": 23080,
+        "inputs": [
+          {
+            "slot": "meshes",
+            "version": 1
+          }
+        ],
+        "outputs": [
+          {
+            "slot": "pageTable",
+            "version": 1
+          }
+        ]
+      },
+      {
+        "stage": "visibility",
+        "reads": [
+          "frame",
+          "instances",
+          "meshes",
+          3,
+          35,
+          38,
+          "commands",
+          "compacted",
+          "pageTable"
+        ],
+        "writes": [
+          "ids",
+          9
+        ],
+        "loads": [],
+        "deps": [
+          0,
+          40,
+          41
+        ],
+        "inputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": "instances",
+            "version": 1
+          },
+          {
+            "slot": "meshes",
+            "version": 1
+          },
+          {
+            "slot": 3,
+            "version": 0
+          },
+          {
+            "slot": 35,
+            "version": 0
+          },
+          {
+            "slot": 38,
+            "version": 0
+          },
+          {
+            "slot": "commands",
+            "version": 2
+          },
+          {
+            "slot": "compacted",
+            "version": 2
+          },
+          {
+            "slot": "pageTable",
+            "version": 1
+          }
+        ],
+        "outputs": [
+          {
+            "slot": "ids",
+            "version": 1
+          },
+          {
+            "slot": 9,
+            "version": 2
+          }
+        ]
+      },
+      {
+        "stage": "solid",
+        "reads": [
+          "frame",
+          "instances",
+          "meshes",
+          3,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          "commands",
+          "compacted",
+          "ids",
+          "pageTable"
+        ],
+        "writes": [
+          6,
+          7,
+          8,
+          39,
+          9
+        ],
+        "loads": [
+          9
+        ],
+        "deps": [
+          0,
+          40,
+          42,
+          41
+        ],
+        "inputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": "instances",
+            "version": 1
+          },
+          {
+            "slot": "meshes",
+            "version": 1
+          },
+          {
+            "slot": 3,
+            "version": 0
+          },
+          {
+            "slot": 33,
+            "version": 0
+          },
+          {
+            "slot": 34,
+            "version": 0
+          },
+          {
+            "slot": 35,
+            "version": 0
+          },
+          {
+            "slot": 36,
+            "version": 0
+          },
+          {
+            "slot": 37,
+            "version": 0
+          },
+          {
+            "slot": 38,
+            "version": 0
+          },
+          {
+            "slot": "commands",
+            "version": 2
+          },
+          {
+            "slot": "compacted",
+            "version": 2
+          },
+          {
+            "slot": "ids",
+            "version": 1
+          },
+          {
+            "slot": "pageTable",
+            "version": 1
+          },
+          {
+            "slot": 9,
+            "version": 2
+          }
+        ],
+        "outputs": [
+          {
+            "slot": 6,
+            "version": 1
+          },
+          {
+            "slot": 7,
+            "version": 1
+          },
+          {
+            "slot": 8,
+            "version": 1
+          },
+          {
+            "slot": 39,
+            "version": 1
+          },
+          {
+            "slot": 9,
+            "version": 3
+          }
+        ]
+      },
+      {
+        "stage": "terrain",
+        "reads": [
+          "frame",
+          "instances",
+          "meshes",
+          3,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38
+        ],
+        "writes": [
+          6,
+          7,
+          8,
+          39,
+          9
+        ],
+        "loads": [
+          6,
+          7,
+          8,
+          39,
+          9
+        ],
+        "deps": [
+          0,
+          43
+        ],
+        "inputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": "instances",
+            "version": 1
+          },
+          {
+            "slot": "meshes",
+            "version": 1
+          },
+          {
+            "slot": 3,
+            "version": 0
+          },
+          {
+            "slot": 33,
+            "version": 0
+          },
+          {
+            "slot": 34,
+            "version": 0
+          },
+          {
+            "slot": 35,
+            "version": 0
+          },
+          {
+            "slot": 36,
+            "version": 0
+          },
+          {
+            "slot": 37,
+            "version": 0
+          },
+          {
+            "slot": 38,
+            "version": 0
+          },
+          {
+            "slot": 6,
+            "version": 1
+          },
+          {
+            "slot": 7,
+            "version": 1
+          },
+          {
+            "slot": 8,
+            "version": 1
+          },
+          {
+            "slot": 39,
+            "version": 1
+          },
+          {
+            "slot": 9,
+            "version": 3
+          }
+        ],
+        "outputs": [
+          {
+            "slot": 6,
+            "version": 2
+          },
+          {
+            "slot": 7,
+            "version": 2
+          },
+          {
+            "slot": 8,
+            "version": 2
+          },
+          {
+            "slot": 39,
+            "version": 2
+          },
+          {
+            "slot": 9,
+            "version": 4
+          }
+        ]
+      },
+      {
+        "stage": "plants",
+        "reads": [
+          "frame",
+          "instances",
+          "meshes",
+          3,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38
+        ],
+        "writes": [
+          6,
+          7,
+          8,
+          39,
+          9
+        ],
+        "loads": [
+          6,
+          7,
+          8,
+          39,
+          9
+        ],
+        "deps": [
+          0,
+          44
+        ],
+        "inputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": "instances",
+            "version": 1
+          },
+          {
+            "slot": "meshes",
+            "version": 1
+          },
+          {
+            "slot": 3,
+            "version": 0
+          },
+          {
+            "slot": 33,
+            "version": 0
+          },
+          {
+            "slot": 34,
+            "version": 0
+          },
+          {
+            "slot": 35,
+            "version": 0
+          },
+          {
+            "slot": 36,
+            "version": 0
+          },
+          {
+            "slot": 37,
+            "version": 0
+          },
+          {
+            "slot": 38,
+            "version": 0
+          },
+          {
+            "slot": 6,
+            "version": 2
+          },
+          {
+            "slot": 7,
+            "version": 2
+          },
+          {
+            "slot": 8,
+            "version": 2
+          },
+          {
+            "slot": 39,
+            "version": 2
+          },
+          {
+            "slot": 9,
+            "version": 4
+          }
+        ],
+        "outputs": [
+          {
+            "slot": 6,
+            "version": 3
+          },
+          {
+            "slot": 7,
+            "version": 3
+          },
+          {
+            "slot": 8,
+            "version": 3
+          },
+          {
+            "slot": 39,
+            "version": 3
+          },
+          {
+            "slot": 9,
+            "version": 5
+          }
+        ]
+      },
+      {
+        "stage": "horizon",
+        "reads": [
+          "frame",
+          7,
+          9
+        ],
+        "writes": [
+          62
+        ],
+        "loads": [],
+        "deps": [
+          0,
+          45
+        ],
+        "inputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": 7,
+            "version": 3
+          },
+          {
+            "slot": 9,
+            "version": 5
+          }
+        ],
+        "outputs": [
+          {
+            "slot": 62,
+            "version": 1
+          }
+        ]
+      },
+      {
+        "stage": "lighting",
+        "reads": [
+          "frame",
+          6,
+          7,
+          8,
+          39,
+          9,
+          4,
+          5,
+          20,
+          27,
+          31,
+          43,
+          26,
+          44,
+          62
+        ],
+        "writes": [
+          11
+        ],
+        "loads": [],
+        "deps": [
+          0,
+          45,
+          28,
+          29,
+          35,
+          27,
+          21,
+          46
+        ],
+        "inputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": 6,
+            "version": 3
+          },
+          {
+            "slot": 7,
+            "version": 3
+          },
+          {
+            "slot": 8,
+            "version": 3
+          },
+          {
+            "slot": 39,
+            "version": 3
+          },
+          {
+            "slot": 9,
+            "version": 5
+          },
+          {
+            "slot": 4,
+            "version": 1
+          },
+          {
+            "slot": 5,
+            "version": 1
+          },
+          {
+            "slot": 20,
+            "version": 0
+          },
+          {
+            "slot": 27,
+            "version": 3
+          },
+          {
+            "slot": 31,
+            "version": 6
+          },
+          {
+            "slot": 43,
+            "version": 9
+          },
+          {
+            "slot": 26,
+            "version": 1
+          },
+          {
+            "slot": 44,
+            "version": 0
+          },
+          {
+            "slot": 62,
+            "version": 1
+          }
+        ],
+        "outputs": [
+          {
+            "slot": 11,
+            "version": 1
+          }
+        ]
+      }
+    ],
+    "pinned": [],
+    "inactive": [
+      55,
+      58
+    ],
+    "forwarded": [],
+    "dependencies": [
+      {
+        "i": 0,
+        "program": 3,
+        "out": 11,
+        "reads": [],
+        "load": false,
+        "deps": [],
+        "keep": true,
+        "writes": [
+          11
+        ],
+        "loads": [],
+        "inputs": [],
+        "outputs": [
+          {
+            "slot": 11,
+            "version": 1
+          }
+        ],
+        "prefixDeps": [
+          0,
+          45,
+          28,
+          29,
+          35,
+          27,
+          21,
+          46
+        ],
+        "prefixInputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": 6,
+            "version": 3
+          },
+          {
+            "slot": 7,
+            "version": 3
+          },
+          {
+            "slot": 8,
+            "version": 3
+          },
+          {
+            "slot": 39,
+            "version": 3
+          },
+          {
+            "slot": 9,
+            "version": 5
+          },
+          {
+            "slot": 4,
+            "version": 1
+          },
+          {
+            "slot": 5,
+            "version": 1
+          },
+          {
+            "slot": 20,
+            "version": 0
+          },
+          {
+            "slot": 27,
+            "version": 3
+          },
+          {
+            "slot": 31,
+            "version": 6
+          },
+          {
+            "slot": 43,
+            "version": 9
+          },
+          {
+            "slot": 26,
+            "version": 1
+          },
+          {
+            "slot": 44,
+            "version": 0
+          },
+          {
+            "slot": 62,
+            "version": 1
+          }
+        ]
+      },
+      {
+        "i": 1,
+        "program": 4,
+        "out": 10,
+        "reads": [
+          11,
+          56
+        ],
+        "load": false,
+        "deps": [
+          0
+        ],
+        "keep": true,
+        "writes": [
+          10
+        ],
+        "loads": [],
+        "inputs": [
+          {
+            "slot": 11,
+            "version": 1
+          },
+          {
+            "slot": 56,
+            "version": 0
+          }
+        ],
+        "outputs": [
+          {
+            "slot": 10,
+            "version": 1
+          }
+        ],
+        "prefixDeps": [
+          0,
+          45
+        ],
+        "prefixInputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": 7,
+            "version": 3
+          },
+          {
+            "slot": 9,
+            "version": 5
+          }
+        ]
+      },
+      {
+        "i": 2,
+        "program": 5,
+        "out": 13,
+        "reads": [],
+        "load": false,
+        "deps": [],
+        "keep": true,
+        "writes": [
+          13
+        ],
+        "loads": [],
+        "inputs": [],
+        "outputs": [
+          {
+            "slot": 13,
+            "version": 1
+          }
+        ],
+        "prefixDeps": [
+          0,
+          45,
+          28,
+          29
+        ],
+        "prefixInputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": 9,
+            "version": 5
+          },
+          {
+            "slot": 4,
+            "version": 1
+          },
+          {
+            "slot": 5,
+            "version": 1
+          },
+          {
+            "slot": 20,
+            "version": 0
+          }
+        ]
+      },
+      {
+        "i": 3,
+        "program": 6,
+        "out": 19,
+        "reads": [
+          11,
+          10,
+          13
+        ],
+        "load": false,
+        "deps": [
+          0,
+          1,
+          2
+        ],
+        "keep": true,
+        "writes": [
+          19
+        ],
+        "loads": [],
+        "inputs": [
+          {
+            "slot": 11,
+            "version": 1
+          },
+          {
+            "slot": 10,
+            "version": 1
+          },
+          {
+            "slot": 13,
+            "version": 1
+          }
+        ],
+        "outputs": [
+          {
+            "slot": 19,
+            "version": 1
+          }
+        ],
+        "prefixDeps": [
+          0,
+          45,
+          37,
+          27,
+          46
+        ],
+        "prefixInputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": 6,
+            "version": 3
+          },
+          {
+            "slot": 7,
+            "version": 3
+          },
+          {
+            "slot": 9,
+            "version": 5
+          },
+          {
+            "slot": 21,
+            "version": 1
+          },
+          {
+            "slot": 31,
+            "version": 6
+          },
+          {
+            "slot": 37,
+            "version": 0
+          },
+          {
+            "slot": 39,
+            "version": 3
+          },
+          {
+            "slot": 44,
+            "version": 0
+          },
+          {
+            "slot": 62,
+            "version": 1
+          }
+        ]
+      },
+      {
+        "i": 4,
+        "program": 13,
+        "out": 19,
+        "reads": [],
+        "load": true,
+        "deps": [
+          3
+        ],
+        "keep": true,
+        "writes": [
+          19
+        ],
+        "loads": [
+          19
+        ],
+        "inputs": [
+          {
+            "slot": 19,
+            "version": 1
+          }
+        ],
+        "outputs": [
+          {
+            "slot": 19,
+            "version": 2
+          }
+        ],
+        "prefixDeps": [
+          0,
+          45
+        ],
+        "prefixInputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": 9,
+            "version": 5
+          }
+        ]
+      },
+      {
+        "i": 5,
+        "program": 7,
+        "out": 17,
+        "reads": [
+          19,
+          18
+        ],
+        "load": false,
+        "deps": [
+          4
+        ],
+        "keep": true,
+        "writes": [
+          17
+        ],
+        "loads": [],
+        "inputs": [
+          {
+            "slot": 19,
+            "version": 2
+          },
+          {
+            "slot": 18,
+            "version": 0
+          }
+        ],
+        "outputs": [
+          {
+            "slot": 17,
+            "version": 1
+          }
+        ],
+        "prefixDeps": [
+          0,
+          45
+        ],
+        "prefixInputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": 8,
+            "version": 3
+          }
+        ]
+      },
+      {
+        "i": 6,
+        "program": 8,
+        "out": 14,
+        "reads": [
+          17
+        ],
+        "load": false,
+        "deps": [
+          5
+        ],
+        "keep": true,
+        "writes": [
+          14
+        ],
+        "loads": [],
+        "inputs": [
+          {
+            "slot": 17,
+            "version": 1
+          }
+        ],
+        "outputs": [
+          {
+            "slot": 14,
+            "version": 1
+          }
+        ],
+        "prefixDeps": [],
+        "prefixInputs": []
+      },
+      {
+        "i": 7,
+        "program": 8,
+        "out": 15,
+        "reads": [
+          14
+        ],
+        "load": false,
+        "deps": [
+          6
+        ],
+        "keep": true,
+        "writes": [
+          15
+        ],
+        "loads": [],
+        "inputs": [
+          {
+            "slot": 14,
+            "version": 1
+          }
+        ],
+        "outputs": [
+          {
+            "slot": 15,
+            "version": 1
+          }
+        ],
+        "prefixDeps": [],
+        "prefixInputs": []
+      },
+      {
+        "i": 8,
+        "program": 8,
+        "out": 16,
+        "reads": [
+          15
+        ],
+        "load": false,
+        "deps": [
+          7
+        ],
+        "keep": true,
+        "writes": [
+          16
+        ],
+        "loads": [],
+        "inputs": [
+          {
+            "slot": 15,
+            "version": 1
+          }
+        ],
+        "outputs": [
+          {
+            "slot": 16,
+            "version": 1
+          }
+        ],
+        "prefixDeps": [],
+        "prefixInputs": []
+      },
+      {
+        "i": 9,
+        "program": 16,
+        "out": 46,
+        "reads": [
+          17
+        ],
+        "load": false,
+        "deps": [
+          5
+        ],
+        "keep": true,
+        "writes": [
+          46
+        ],
+        "loads": [],
+        "inputs": [
+          {
+            "slot": 17,
+            "version": 1
+          }
+        ],
+        "outputs": [
+          {
+            "slot": 46,
+            "version": 1
+          }
+        ],
+        "prefixDeps": [],
+        "prefixInputs": []
+      },
+      {
+        "i": 10,
+        "program": 17,
+        "out": 47,
+        "reads": [
+          46,
+          48
+        ],
+        "load": false,
+        "deps": [
+          9
+        ],
+        "keep": true,
+        "writes": [
+          47
+        ],
+        "loads": [],
+        "inputs": [
+          {
+            "slot": 46,
+            "version": 1
+          },
+          {
+            "slot": 48,
+            "version": 0
+          }
+        ],
+        "outputs": [
+          {
+            "slot": 47,
+            "version": 1
+          }
+        ],
+        "prefixDeps": [
+          0
+        ],
+        "prefixInputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          }
+        ]
+      },
+      {
+        "i": 11,
+        "program": 9,
+        "out": 0,
+        "reads": [
+          17,
+          14,
+          15,
+          16,
+          47
+        ],
+        "load": false,
+        "deps": [
+          5,
+          6,
+          7,
+          8,
+          10
+        ],
+        "keep": true,
+        "writes": [
+          0
+        ],
+        "loads": [],
+        "inputs": [
+          {
+            "slot": 17,
+            "version": 1
+          },
+          {
+            "slot": 14,
+            "version": 1
+          },
+          {
+            "slot": 15,
+            "version": 1
+          },
+          {
+            "slot": 16,
+            "version": 1
+          },
+          {
+            "slot": 47,
+            "version": 1
+          }
+        ],
+        "outputs": [
+          {
+            "slot": 0,
+            "version": 1
+          }
+        ],
+        "prefixDeps": [
+          0,
+          45
+        ],
+        "prefixInputs": [
+          {
+            "slot": "frame",
+            "version": 1
+          },
+          {
+            "slot": 8,
+            "version": 3
+          },
+          {
+            "slot": 9,
+            "version": 5
+          }
+        ]
+      }
+    ],
+    "lifetimes": [
+      {
+        "slot": 11,
+        "first": 0,
+        "last": 3,
+        "physical": 17
+      },
+      {
+        "slot": 10,
+        "first": 1,
+        "last": 3,
+        "physical": 10
+      },
+      {
+        "slot": 13,
+        "first": 2,
+        "last": 3,
+        "physical": 13
+      },
+      {
+        "slot": 19,
+        "first": 3,
+        "last": 12,
+        "physical": 19
+      },
+      {
+        "slot": 14,
+        "first": 6,
+        "last": 11,
+        "physical": 13
+      },
+      {
+        "slot": 15,
+        "first": 7,
+        "last": 11,
+        "physical": 15
+      },
+      {
+        "slot": 16,
+        "first": 8,
+        "last": 11,
+        "physical": 16
+      },
+      {
+        "slot": 46,
+        "first": 9,
+        "last": 10,
+        "physical": 46
+      }
+    ]
+  }
+}

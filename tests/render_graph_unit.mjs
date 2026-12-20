@@ -1,0 +1,124 @@
+// CPU-only failure injection for the same graph code that runs in the browser.
+// The unstripped feature blocks in this file's input include both optional
+// geometry stages. Browser tests separately exercise specialised SDK builds.
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {runInNewContext} from "node:vm";
+
+const source=name=>readFileSync(new URL("../web/"+name+".js",import.meta.url),"utf8");
+const {RenderPrefix,RenderGraph}=runInNewContext(source("render-graph")+
+    "\n({RenderPrefix,RenderGraph})",{GPUTextureUsage:{RENDER_ATTACHMENT:1,TEXTURE_BINDING:2,COPY_SRC:4,COPY_DST:8}});
+let failures=0;
+function reject(fn,message){ assert.throws(fn,message); failures++ }
+function host(){
+    const h={targets:[],textures:[],memory:{buffer:new ArrayBuffer(4096)},bindings:{},
+        reflectionDepth:{},shadowFeedback:{},geometryJobs:{},visibility:{},passes:[]};
+    const image=(width,height,format="rgba16float")=>({
+        width,height,format,createView(){return {texture:this}},
+        destroy(){assert(!this.dead,"Double release");this.dead=true}
+    });
+    h.gpu={createTexture:({size,format})=>image(...size,format)};
+    const target=(id,w=64,height=32,slots=[id],format=1)=>{
+        h.targets[id]={width:w,height,slots,format,colors:[]};
+        for(const slot of slots)h.textures[slot]={tex:image(w,height)};
+    };
+    target(6,64,32,[6,7,8,39,9],3);
+    target(22,32,16,[22,23,24,40,25],3);
+    target(43,128,128);target(27,128,128);target(31,96,64,[31,32]);
+    for(const slot of [4,5,20,21,17,18,47,48,54,56,57,59,60,62])target(slot);
+    for(const slot of RenderGraph.temporary)target(slot);
+    h.pass=(...args)=>{h.passes.push(args)};
+    h.draws=()=>{};
+    return h;
+}
+
+const h=host(),p=new RenderPrefix(h);
+reject(()=>p.add("invalid",[6],[6]),/sample its attachment/);
+reject(()=>p.add("invalid",[],[6,6]),/Conflicting write/);
+reject(()=>p.add("invalid",[],[6],[9]),/Load without/);
+reject(()=>p.add("invalid",["commands"],[],[],["commands"]),/Missing current/);
+reject(()=>p.record(10,6,17),/Missing current/);
+reject(()=>p.record(3,21,4),/Missing current/);
+reject(()=>p.record(24,62,0),/Missing current/);
+reject(()=>p.lighting(),/Missing primary/);
+reject(()=>p.record(14,31,1,6),/Invalid atlas tile/);
+reject(()=>p.record(2,27,3,7,0,0,32),/Invalid atlas tile/);
+reject(()=>p.record(2,43,3,32,1,32,-2),/Invalid panel index/);
+reject(()=>p.record(2,43,3,0,16,32,-2),/Invalid atlas tile/);
+p.record(2,43,3,0,1,32,-2);
+reject(()=>p.record(2,43,3,1,1,32,-2),/Duplicate atlas tile/);
+p.record(2,4,3);
+reject(()=>p.record(2,4,3),/Conflicting write/);
+p.record(11,6,1);
+reject(()=>p.record(11,6,1),/second G-buffer clear/);
+p.record(24,62,0);
+p.record(12,6,17);
+reject(()=>p.lighting(),/Stale resource version/);
+
+const q=new RenderPrefix(h);
+reject(()=>q.record(23,60,16,60,0,2,-1),/Invalid radiosity pair/);
+reject(()=>q.record(23,60,16,59,31,2,-1),/Invalid radiosity rows/);
+reject(()=>q.record(23,60,0,59,0,2,-1),/Missing radiosity load/);
+q.record(18,54,0);
+q.record(23,60,16,59,0,32,-1);
+q.record(23,60,0,59,0,32,1);
+reject(()=>q.record(23,59,0,60,0,32,4),/Stale transport/);
+assert.equal(q.nodes[2].deps.join(),"0,1");
+assert.equal(q.versions.get(60),2);
+
+const compile=ops=>RenderGraph.compile(ops,h.targets,0,new Set());
+const present=[9,0,0,19],light=[3,11],resolve=[6,19],glass=[15,19,65],layer=[15,19,81];
+reject(()=>compile([light,present]),/Missing transient/);
+reject(()=>compile([light,resolve,layer,present]),/Glass depth load/);
+reject(()=>compile([light,resolve,[8,14,0,14],present]),/sample its attachment/);
+reject(()=>compile([light,resolve,[7,17,0,18],glass,[9,0,0,17]]),/Stale HDR/);
+reject(()=>compile([light,resolve,[9,0,0,19,47]]),/stale exposure/);
+reject(()=>compile([light,[19,55],[20,56,0,57],[4,10,0,57],resolve,present]),/stale probes/);
+assert.equal(compile([light,[99,61],resolve,present]),null);
+const plan=compile([light,resolve,resolve,glass,layer,present]);
+assert.equal(plan.order.join(),"0,2,3,4,5");
+const versions=RenderPrefix.inspect(plan.nodes);
+assert.equal(versions.filter(n=>n.out===19).map(n=>n.outputs[0].version).join(),"1,2,3,4");
+assert.equal(versions.at(-1).inputs[0].version,4);
+
+const graph=new RenderGraph(h);
+graph.set(true,[]);
+new Float32Array(h.memory.buffer,320,49)[44]=1;
+graph.begin(0,512,80);
+reject(()=>graph.execute(),/Missing lighting pass/);
+function frame(update){
+    graph.upload(35,128);
+    graph.upload(35,64);
+    graph.begin(0,512,80);
+    const trace=graph.prefix;
+    const job=h.geometryJobs.current={views:2,candidates:32,batches:3,earlyCalls:1};
+    h.visibility={active:true,upload:512,copied:48};
+    trace.select(job);
+    if(update)trace.record(2,43,3,0,1,32,-2);
+    trace.record(11,6,1);
+    trace.record(10,6,17);
+    trace.record(24,62,0);
+    for(const cmd of [light,resolve,glass,layer,present])graph.record(...cmd);
+    graph.execute();
+    return graph.stats();
+}
+const a=frame(true),b=frame(false);
+assert.equal(a.prefix[0].bytes,512+80+128+64);
+assert.equal(a.prefix.find(n=>n.stage==="solid").inputs.find(u=>u.slot==="commands").version,2);
+assert.equal(a.prefix.find(n=>n.stage==="lighting").inputs.find(u=>u.slot===9).version,4);
+assert.equal(a.dependencies[0].prefixInputs.find(u=>u.slot===43).version,1);
+assert.equal(b.dependencies[0].prefixInputs.find(u=>u.slot===43).version,0);
+assert.equal(b.reused,1);
+assert(a.prefix.every((n,i)=>n.deps.every(j=>i>j)));
+a.dependencies[0].deps.push(123);
+assert(!graph.stats().dependencies[0].deps.includes(123));
+const alias=(id,source)=>{
+    const textures=h.textures.slice();
+    textures[id]=textures[source];
+    RenderGraph.validate(graph.last,h.targets,textures);
+};
+reject(()=>alias(5,4),/Aliased persistent/);
+reject(()=>alias(19,17),/Overwriting persistent/);
+reject(()=>alias(11,19),/Overlapping graph/);
+graph.dispose();
+console.log(JSON.stringify({injectedFailures:failures,stages:a.prefix.map(n=>n.stage),cacheHits:b.reused}));

@@ -85,11 +85,17 @@ class WebGpuDevice {
 // @if card_occluders
         this.imports.card_boxes=(ptr,size)=>{
             this.cardBoxes=this.write(this.cardBoxes,GPUBufferUsage.UNIFORM,ptr,size,"card occluders");
+// @if render_graph
+            this.renderGraph.upload("card occluders",size);
+// @end
         };
 // @end
 // @if card_guides
         this.imports.card_guides=(ptr,size)=>{
             this.cardGuides=this.write(this.cardGuides,GPUBufferUsage.UNIFORM,ptr,size,"emitter guides");
+// @if render_graph
+            this.renderGraph.upload("emitter guides",size);
+// @end
         };
 // @end
         for(const name of ["program","mesh","release","target","submit","pass","draws","finish"])
@@ -400,6 +406,9 @@ class WebGpuDevice {
     }
     mesh(id,vertices,bytes,indices,count){
         const m=this.meshes[id]??={};
+// @if render_graph
+        this.renderGraph.upload("meshes",bytes+count*4);
+// @end
 // @if gpu_geometry
         // Pinned roots use the normal custom mesh slots 1 + 3*(100..355).
         // Other streamed slots start at virtual_geometry::BASE. Catalog
@@ -483,6 +492,9 @@ class WebGpuDevice {
         d.queue.submit([encoder.finish()]);
         this.textures[slot]?.tex.destroy();
         this.textures[slot]={tex,view:tex.createView({dimension:"2d-array"})};
+// @if render_graph
+        this.renderGraph.upload(slot,width*height*layers.length*4);
+// @end
         this.bindings=Object.create(null);
     }
 // @end
@@ -496,12 +508,18 @@ class WebGpuDevice {
     }
     tile_upload(x,y,layer,data){
         const edge=132;
+// @if render_graph
+        this.renderGraph.upload(29,edge*edge*4);
+// @end
         this.gpu.queue.writeTexture({texture:this.textures[29].tex,origin:[x,y,layer]},
             this.bytes(data,edge*edge*4),{bytesPerRow:edge*4},[edge,edge,1]);
     }
 // @end
 // @if rgba_upload
     upload_rgba8(slot,width,height,data){
+// @if render_graph
+        if(data)this.renderGraph.upload(slot,width*height*4);
+// @end
         let t=this.textures[slot];
         if(!t||t.tex.width!==width||t.tex.height!==height){
             t?.tex.destroy();
@@ -612,12 +630,15 @@ class WebGpuDevice {
 // @end
         this.encoder=this.gpu.createCommandEncoder({label:"frame "+this.frames});
 // @if render_graph
-        this.renderGraph.begin(uniforms);
+        this.renderGraph.begin(uniforms,bytes,instanceBytes);
 // @end
         this.calls=0;
         this.triangles=0;
 // @if gpu_geometry
         this.geometryJobs.encode();
+// @if render_graph
+        this.renderGraph.prefix?.select(this.geometryJobs.current);
+// @end
 // @end
 // @if visibility_buffer
         this.visibility.reset();
@@ -947,6 +968,9 @@ class WebGpuDevice {
         this.beginPass(id,out,flags,x,y,z,w);
     }
     beginPass(id,out,flags,x,y,z,w){
+// @end
+// @if render_graph
+        if(!this.renderGraph.executing)this.renderGraph.prefix?.record(id,out,flags,x,y,z,w);
 // @end
         const t=this.targets[out];
         let key;

@@ -1,6 +1,6 @@
 {
   "lede": "Two cameras, two real-time renderers. Inspect the first 1080p reference frames and track 65 tests for lighting, geometry, materials and frame delivery.",
-  "latest": "Check how much a fixed build saves on three games and a two-slot material test. The Packaging tab compares identical images and measured file sizes.",
+  "latest": "Trace a real WebGPU frame. Select any of the 48 early stages to see which resources it reads and writes.",
   "items": {
     "01.1": {
       "state": "Verified",
@@ -38,8 +38,10 @@
       "pair": "dynamo-assembly"
     },
     "04.1": {
-      "state": "Local",
-      "note": "Coverage for earlier render passes has local tests."
+      "state": "Verified",
+      "note": "The graph caught 30 invalid command sequences and 18 errors against live layouts. The five-frame test compared 22,233,656 bytes without a difference. Follow a resource through the 48 recorded steps.",
+      "path": "benchmarks/Frame/early.md",
+      "pair": "early"
     },
     "04.3": {
       "state": "Local",
@@ -682,6 +684,41 @@
       "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Surface/variant_build.py",
       "author": "Build scripts ↗",
       "help": "Sizes include Wasm, code, the level and embedded assets. Gzip uses level 6. WebP counts include sky images. WebGPU and WebGL 2 each produced identical before and after colour and material hashes at the test pose."
+    },
+    {
+      "id": "early",
+      "title": "Early passes",
+      "group": "Frame graph",
+      "scene": "WebGPU · Early passes",
+      "description": "The same draw calls run with and without the dependency checks. Open Trace the frame to follow lighting inputs back through visibility, shadows and uploads.",
+      "left": "Graph off",
+      "right": "Graph on",
+      "a": "upgrade-28-prefix-before",
+      "b": "upgrade-28-prefix-after",
+      "note": "The two 384 × 216 frames match. Stage 48 reads version 9 of texture 43. Select stages 6 and 8 to see the first two updates to this shadow atlas.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Frame/early.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Frame/early.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/tests/render_graph.mjs",
+      "author": "Test harness ↗",
+      "help": "The preview shows the same pose on both sides. The settings change how the engine schedules work, so a correct result keeps the pixels identical.",
+      "trace": "benchmarks/Frame/early.json",
+      "stats": [
+        {
+          "name": "Early stages in the graph",
+          "values": [
+            0,
+            48
+          ]
+        },
+        {
+          "name": "Local shadow passes",
+          "values": [
+            9,
+            9
+          ]
+        }
+      ]
     }
   ]
 }

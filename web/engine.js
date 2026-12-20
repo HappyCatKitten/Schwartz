@@ -536,7 +536,7 @@ class Schwartz {
         return this.device.renderGraph?.stats()??{supported:false,enabled:false,active:false,
             reason:"WebGPU required",frames:0,compiled:0,reused:0,copiedBytes:0,logicalTargets:0,
             physicalTargets:0,logicalBytes:0,allocatedBytes:0,savedBytes:0,passes:0,pruned:0,
-            pinned:[],inactive:[],lifetimes:[],forwarded:[],dependencies:[]};
+            pinned:[],inactive:[],lifetimes:[],forwarded:[],dependencies:[],prefix:[]};
     }
 // @end
 // @if hierarchical_reflections

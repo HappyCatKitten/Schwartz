@@ -223,10 +223,17 @@ class GpuSurfaces {
             if(h.error)throw h.error;
 // @if landscapes
             d.queue.writeBuffer(this.land,0,land);
+// @if render_graph
+            h.renderGraph.upload("landscape",land.byteLength);
+// @end
 // @end
             temp.forEach((value,i)=>{
                 h.textures[i]?.tex.destroy();
                 h.textures[i]=value;
+// @if render_graph
+                const t=value.tex;
+                h.renderGraph.upload(i,t.width*t.height*t.depthOrArrayLayers*(i===38?16:4));
+// @end
             });
             temp.length=0;
             h.bindings=Object.create(null);

@@ -60,6 +60,15 @@ try {
                             left.naturalHeight===right.naturalHeight&&
                             left.parentNode.getAttribute('aria-busy')==='false';
                     },title);
+                    if(hash==='#pair/early'){
+                        await p.click('#trace summary');
+                        assert.equal(await p.locator('#nodes button').count(),48);
+                        assert.equal(await p.locator('#nodes button.dep').count(),8);
+                        assert.match(await p.locator('#node').textContent(),/t43 v9/);
+                        await p.locator('#nodes button').nth(7).click();
+                        assert.equal(await p.locator('#nodes button.dep').count(),3);
+                        assert.match(await p.locator('#node').textContent(),/Writes t43 v2/);
+                    }
                     if(hash==='#pair/fixed-highline'){
                         const values=await p.locator('#pair-stats b').allTextContents();
                         assert.deepEqual(values,[
@@ -72,7 +81,7 @@ try {
                     await fit();
                 }
             }
-            for(const name of ['region','material-id','palette','player','fixed-highline'])assert.ok(seen.has('#pair/'+name),name);
+            for(const name of ['region','material-id','palette','player','fixed-highline','early'])assert.ok(seen.has('#pair/'+name),name);
         }
         await p.click('nav [href="#plan"]');
         await p.click('#open');

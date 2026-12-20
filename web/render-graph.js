@@ -1,8 +1,300 @@
-// The WebGPU tail graph starts at main lighting. Earlier geometry, light
-// captures, and persistent shadow/card updates remain in command order.
+// Immediate GPU commands and the delayed screen passes share one ordered graph.
+// A slot is a texture number or a named buffer. Version zero is an import.
+// Passes can load an attachment but cannot also sample it in the same pass.
+class RenderPrefix {
+    constructor(host){
+        this.host=host;
+        this.nodes=[];
+        this.latest=new Map();
+        this.versions=new Map();
+        this.tiles=new Set();
+        this.supported=true;
+    }
+    add(stage,reads,writes,loads=[],fresh=[],discard=[],expected=null){
+        const index=this.nodes.length,deps=[];
+        for(const slot of reads)if(writes.includes(slot))throw Error("Render graph would sample its attachment "+slot);
+        for(const slot of loads)if(!writes.includes(slot))throw Error("Load without a write to "+slot);
+        for(let i=0;i<writes.length;i++){
+            const slot=writes[i];
+            if(writes.indexOf(slot)!==i||this.latest.has(slot)&&!loads.includes(slot)&&!discard.includes(slot))
+                throw Error("Conflicting write to "+slot);
+        }
+        for(const slot of fresh)if(!this.latest.has(slot))throw Error("Missing current producer for "+slot);
+        for(const slot of [...reads,...loads]){
+            const prior=this.latest.get(slot);
+            if(expected?.has(slot)&&expected.get(slot)!==(this.versions.get(slot)??0))
+                throw Error("Stale resource version for "+slot);
+            if(prior!==undefined&&!deps.includes(prior))deps.push(prior);
+        }
+        const node={stage,reads,writes,loads,deps};
+        this.nodes.push(node);
+        for(const slot of writes){
+            this.latest.set(slot,index);
+            this.versions.set(slot,(this.versions.get(slot)??0)+1);
+        }
+        return node;
+    }
+    // Materialise detailed version records only when diagnostics are requested.
+    // Always return copies so changes to a report cannot modify the next plan.
+    static inspect(nodes){
+        const versions=new Map();
+        return nodes.map(n=>{
+            const reads=n.reads.slice(),writes=n.writes?.slice()??[n.out];
+            const loads=n.loads?.slice()??(n.load?[n.out]:[]);
+            const input=slot=>({slot,version:versions.get(slot)??0});
+            const inputs=[...reads,...loads].map(input);
+            const outputs=writes.map(slot=>{
+                const version=(versions.get(slot)??0)+1;
+                versions.set(slot,version);
+                return {slot,version};
+            });
+            return {...n,reads,writes,loads,deps:n.deps.slice(),inputs,outputs};
+        });
+    }
+    // Queue writes for material arrays and tiles happen before the command buffer.
+    // Aggregate by logical destination, including several uploads to one atlas.
+    uploads(pending,bytes,instances){
+        const writes=["frame","instances",...pending.keys()];
+        const n=this.add("uploads",[],writes);
+        n.bytes=bytes+instances;
+        for(const count of pending.values())n.bytes+=count;
+        pending.clear();
+    }
+    textures(ids){
+        return ids.filter(id=>this.host.textures?.[id]);
+    }
+    mesh(depth=false){
+        return ["frame","instances","meshes",...this.textures(depth?[3,35,38]:
+            [0,1,3,28,29,33,34,35,36,37,38,42]),...(!depth&&this.host.surfaces?.land?["landscape"]:[])];
+    }
+    lights(){
+        return [4,5,20,27,31,43].filter(id=>this.host.targets[id]).concat(this.textures([2,26,41,44]),
+            this.host.surfaces?.land?["landscape"]:[]);
+    }
+    tile(out,index,columns,rows,size){
+        const t=this.host.targets[out],key=out*64+index;
+        if(!Number.isInteger(index)||index<0||index>=columns*rows||!Number.isInteger(size)||
+            size<1||t.width!==size*columns||t.height!==size*rows)
+            throw Error("Invalid atlas tile for "+out);
+        // Rewriting one dynamic offset would change both draws in the submission.
+        if(this.tiles.has(key))throw Error("Duplicate atlas tile for "+out);
+        this.tiles.add(key);
+    }
+// @if gpu_geometry
+    select(job){
+        if(!job)return;
+        const table=["views","nodes","batches"];
+        const upload=this.add("tableUpload",[],table);
+        upload.bytes=job.views*32+job.candidates*48+job.batches*16;
+        this.add("classify",["frame","views","nodes","instances","priorState"],["selection"],[],
+            ["frame","instances",...table]);
+        this.add("indirect",["views","nodes","batches","instances","selection"],
+            ["commands","compacted"],[],["selection"]);
+    }
+    geometry(){
+        const h=this.host,job=h.geometryJobs?.current;
+        if(!job)return;
+        const draws=["commands","compacted"];
+        if(job.earlyCalls){
+            this.add("earlyDepth",[...this.mesh(true),...draws],[9],[],draws);
+            this.add("hierarchicalZ",[9],["pyramid"],[],[9]);
+            const changed=["commands","selection","compacted"];
+            this.add("occlusion",["frame","pyramid","nodes","batches"],changed,changed,["pyramid",...changed]);
+        }
+// @if visibility_buffer
+        if(h.visibility?.active){
+            const v=h.visibility;
+            if(v.upload||v.copied)this.add("visibilityUpload",["meshes"],["pageTable"]).bytes=(v.upload||0)+(v.copied||0);
+            this.add("visibility",[...this.mesh(true),...draws,"pageTable"],["ids",9],[],draws,[9]);
+        }
+// @end
+    }
+// @end
+    record(id,out,flags,x,y,z,w){
+        if(!this.supported)return;
+        const h=this.host,t=h.targets[out];
+        const unknown=()=>{this.supported=false};
+        if(!t)return unknown();
+        let kind,reads=["frame"],loads=[],fresh=[],discard=[];
+        const writes=t.slots.slice();
+        switch(id){
+            case 1:
+                if(out!==22||flags!==5)return unknown();
+                kind="mirror";reads=this.mesh();break;
+            case 2:{
+                if(flags!==3)return unknown();
+                reads=this.mesh(true);
+                if(out===27){
+                    this.tile(out,x-2,8,8,w);
+                    kind="page";loads=writes;
+                }else if(out===43){
+                    if(!Number.isInteger(x)||x<0||x>=32||w!==-2)throw Error("Invalid panel index");
+                    this.tile(out,y,4,4,z);
+                    kind="panel";loads=writes;
+                }else if(out===4||out===5||out===20)kind="shadow";
+                else return unknown();
+                if(loads.length){
+                    const slot=kind+":"+(out===27?x-2:y);
+                    this.add(kind+"Upload",[],[slot]).bytes=16;
+                    reads.push(slot);
+                    fresh=[slot];
+                }
+                break;
+            }
+            case 3:
+                if(out!==21||flags!==4)return unknown();
+                kind="mirrorLighting";
+                fresh=h.targets[22]?.slots??[22,23,24,25];
+                reads.push(...fresh,...this.lights());
+                break;
+            case 10:case 11:case 12:
+                if(out!==6||flags!==1&&flags!==17)return unknown();
+                kind=id===10?"terrain":id===11?"solid":"plants";
+                reads=this.mesh();
+                if(flags===17)loads=fresh=writes;
+                else{
+                    if(this.primary)throw Error("Unexpected second G-buffer clear");
+                    this.primary=true;
+// @if gpu_geometry
+                    if(id===11){
+                        this.geometry();
+                        if(h.geometryJobs?.current){
+                            fresh=["commands","compacted"];
+                            reads.push(...fresh);
+                            discard=[9];
+                        }
+// @if visibility_buffer
+                        if(h.visibility?.active){
+                            reads.push("ids","pageTable");
+                            loads=[9];
+                            fresh.push("ids",9);
+                        }
+// @end
+                    }
+// @end
+                }
+                break;
+            case 14:
+                if(out!==31||flags!==1)return unknown();
+                this.tile(out,x,3,2,t.width/3);
+                kind="probe";reads.push("instances","meshes","probeIndices");loads=writes;break;
+            case 18:
+                if(out!==54||flags)return unknown();
+                kind="cardLight";reads.push(49,50,51,52,53);loads=writes;
+                if(h.cardBoxes)reads.push("card occluders");
+                break;
+            case 23:{
+                if(out!==59&&out!==60)return unknown();
+                const input=h.targets[x];
+                if(x!==119-out||!input||t.width!==input.width||t.height!==input.height)
+                    throw Error("Invalid radiosity pair");
+                if(!Number.isInteger(y)||!Number.isInteger(z)||y<0||z<1||y+z>t.height)
+                    throw Error("Invalid radiosity rows");
+                if(!Number.isInteger(w))throw Error("Invalid radiosity step");
+                if(w>0){
+                    if(flags||y!==0||z!==t.height||x!==59+(w-1)%2)
+                        throw Error("Invalid transport replay");
+                    if(this.replay&&w!==this.replay+1)throw Error("Stale transport replay");
+                    this.replay=w;
+                    kind="replay";reads.push(54,x,"links");discard=[out];
+                }else{
+                    if(flags!==16)throw Error("Missing radiosity load");
+                    kind=w<0?"recordLinks":"bounce";
+                    reads.push(49,50,51,52,54,x);loads=[out];
+                    if(h.cardBoxes)reads.push("card occluders");
+                    if(h.cardGuides)reads.push("emitter guides");
+                    if(w<0)writes.push("links");
+                }
+                break;
+            }
+            case 24:
+                if(out!==62||flags)return unknown();
+                kind="horizon";reads.push(7,9);fresh=[7,9];
+                this.horizon=new Map(fresh.map(slot=>[slot,this.versions.get(slot)]));
+                break;
+            default:return unknown();
+        }
+        this.add(kind,reads,writes,loads,fresh,discard);
+    }
+    lighting(){
+        if(!this.supported)return;
+        if(!this.primary)throw Error("Missing primary geometry");
+        const g=this.host.targets[6].slots;
+        this.add("lighting",["frame",...g,...this.lights(),...(this.latest.has(62)?[62]:[])],[11],[],g,[],this.horizon);
+    }
+    // Cross-boundary access lists use this frame's versions even on a tail-plan cache hit.
+    inputs(n){
+        const h=this.host;
+        let slots=[];
+        switch(n.program){
+            case 3:slots=this.nodes[this.latest.get(11)].reads.slice();break;
+            case 4:case 20:slots=["frame",7,9];break;
+            case 19:case 21:
+                slots=["frame",7,9,49,50,51,52];
+                if(h.cardBoxes)slots.push("card occluders");
+                if(h.cardGuides&&n.program===19)slots.push("emitter guides");
+                break;
+            case 5:slots=["frame",9,4,5,20];break;
+            case 6:slots=["frame",6,7,9,21,31,37,39,41,44,62];break;
+            case 7:slots=["frame",8];break;
+            case 9:slots=["frame",8,9];break;
+            case 13:slots=["frame",9];break;
+            case 22:slots=["frame",9,49,50,51,52];break;
+            case 15:slots=["frame","instances","meshes",9,4,5,20,27,31,41,44];break;
+            case 17:slots=["frame"];break;
+        }
+        for(const slot of n.reads)if(slot===54||slot===59||slot===60)slots.push(slot);
+        const deps=new Set(),inputs=[];
+        for(const slot of slots){
+            const producer=this.latest.get(slot);
+            if(producer!==undefined)deps.add(producer);
+            else if(typeof slot==="number"&&!h.textures?.[slot])continue;
+            inputs.push({slot,version:this.versions.get(slot)??0});
+        }
+        return {prefixDeps:[...deps],prefixInputs:inputs};
+    }
+}
+
+
+// The tail is compiled only after main lighting and delayed commands are known.
 // Explicit allowlist: an unknown target or a future history stays dedicated.
 class RenderGraph {
     static temporary=new Set([10,11,13,14,15,16,19,45,46,55,58]);
+
+    // Validate the actual images after allocation, independently of the
+    // logical interval planner. Persistent targets are never scratch except
+    // for the temporal destination strictly before its overwrite.
+    static validate(plan,targets,textures){
+        const dedicated=new Map(),busy=new Map();
+        const reserve=(target,slot,image)=>{
+            if(!image||dedicated.has(image))throw Error("Aliased persistent target "+slot);
+            if(image.width!==target.width||image.height!==target.height)
+                throw Error("Incompatible persistent image "+slot);
+            dedicated.set(image,slot);
+        };
+        for(const target of targets)if(target){
+            for(const slot of target.slots)if(!RenderGraph.temporary.has(slot))
+                reserve(target,slot,textures[slot]?.tex);
+            if(target.glassDepth)reserve(target,"glass depth",target.glassDepth);
+        }
+        const history=plan.history,until=history?plan.nodes.findIndex(n=>n.out===history):-1;
+        for(const r of plan.intervals){
+            const id=r.slot,descriptor=targets[id],image=textures[id]?.tex;
+            if(!image||image.width!==descriptor.width||image.height!==descriptor.height||
+                image.format!=="rgba16float")throw Error("Incompatible graph image "+id);
+            const owner=dedicated.get(image);
+            if(owner!==undefined&&(owner!==history||r.physical!==owner||r.last>=until||r.first<0))
+                throw Error("Overwriting persistent target "+owner);
+            if(busy.get(image)>=r.first)throw Error("Overlapping graph images at "+id);
+            if(image!==textures[r.physical]?.tex)throw Error("Mismatched graph allocation "+id);
+            busy.set(image,r.last);
+        }
+        for(const id of plan.inactive){
+            const image=textures[id]?.tex;
+            if(!image||dedicated.has(image)||busy.has(image))throw Error("Aliased inactive target "+id);
+        }
+        if(plan.forward&&textures[11].tex!==textures[19].tex)throw Error("Invalid forwarded HDR");
+    }
 
     // Build a producer graph in submission order. A slot can have multiple
     // versions (for example one per glass layer). A pin roots only the last
@@ -48,6 +340,7 @@ class RenderGraph {
         for(let i=0;i<commands.length;i++){
             const [program,out,flags=0,x=0,y=0,z=0,w=0]=commands[i];
             if(z||w||program!==13&&program!==15&&flags)return null;
+            if(history&&out===19)throw Error("Stale HDR after temporal resolve");
             let reads=[],load=false;
             switch(program){
                 case 3:if(i||out!==11)return null;break;
@@ -181,6 +474,7 @@ class RenderGraph {
         this.plans=new Map();
         this.pool=new Set();
         this.epoch=0;
+        this.pending=new Map();
         this.frames=this.compiled=this.reused=this.copied=0;
     }
     get pruned(){return this.last?this.last.passes-this.last.order.length:0}
@@ -189,9 +483,11 @@ class RenderGraph {
         if(enabled===this.enabled&&next.size===this.pins.size&&pins.every(p=>this.pins.has(p)))return;
         this.host.bindings=Object.create(null);
         this.enabled=enabled;
+        if(!enabled)this.pending.clear();
         this.pins=next;
         this.plans.clear();
         this.last=null;
+        this.prefix=null;
         if(!enabled)this.provision(null);
     }
     // Logical descriptors outlive the Rust target() calls, which only run
@@ -275,7 +571,12 @@ class RenderGraph {
         }
     }
 
-    begin(uniforms){
+    upload(slot,bytes){
+        if(this.enabled&&bytes)this.pending.set(slot,(this.pending.get(slot)??0)+bytes);
+    }
+    begin(uniforms,bytes=0,instances=0){
+        this.prefix=this.enabled?new RenderPrefix(this.host):null;
+        this.prefix?.uploads(this.pending,bytes,instances);
         // Fixed Frame prefix, shared by every optional shader combination.
         if(this.enabled){
             const f=new Float32Array(this.host.memory.buffer,uniforms+320,49);
@@ -303,6 +604,7 @@ class RenderGraph {
         if(!this.enabled||this.executing)return false;
         if(!this.commands){
             if(id!==3||out!==11)return false;
+            this.prefix.lighting();
             this.commands=[];
         }
         this.commands.push([id,out,flags,x,y,z,w]);
@@ -317,7 +619,10 @@ class RenderGraph {
     }
     execute(){
         const commands=this.commands;
-        if(!commands)return;
+        if(!commands){
+            if(this.prefix?.supported)throw Error("Missing lighting pass");
+            return;
+        }
         this.commands=null;
         const h=this.host;
         // Reuse compiled topology across particle count and animation changes.
@@ -328,9 +633,9 @@ class RenderGraph {
             if(id!==13)key+=","+x+","+y;
             if(z||w)key+="!";
         }
-        let plan=this.plans.get(key);
+        let plan=this.prefix.supported?this.plans.get(key):null;
         if(plan){this.reused++}
-        else{
+        else if(this.prefix.supported){
             plan=RenderGraph.compile(commands,h.targets,this.debug,this.pins,this.identity,this.submerged);
             this.compiled++;
             if(plan){
@@ -344,6 +649,10 @@ class RenderGraph {
         if(plan&&this.submerged&&!h.reflectionDepth.reason)h.reflectionDepth.release("below water");
 // @end
         this.provision(plan);
+        if(plan&&(!plan.bindings||plan.validated!==h.bindings)){
+            RenderGraph.validate(plan,h.targets,h.textures);
+            plan.validated=h.bindings;
+        }
         this.last=plan;
         this.frames++;
         // Keep tail groups local to each physical layout, including the
@@ -409,16 +718,18 @@ class RenderGraph {
             logicalTargets,physicalTargets:seen.size,logicalBytes,allocatedBytes,
             savedBytes:logicalBytes-allocatedBytes,
             passes:plan?.passes??0,pruned:this.pruned,
+            prefix:RenderPrefix.inspect(this.prefix?.nodes??[]),
             pinned:[...this.pins],inactive:plan?.inactive.slice()??[],
             forwarded:plan?.forward?[{source:11,target:19}]:[],
-            dependencies:plan?.nodes.map(n=>({...n,reads:n.reads.slice(),deps:n.deps.slice()}))??[],
+            dependencies:RenderPrefix.inspect(plan?.nodes??[]).map(n=>({...n,...this.prefix.inputs(n)})),
             lifetimes:plan?.intervals.map(i=>({...i}))??[]};
     }
     dispose(){
         for(const item of this.pool)item.tex.destroy();
         for(const slot of RenderGraph.temporary)this.host.textures[slot]=null;
         this.pool.clear();
+        this.pending.clear();
         this.plans.clear();
-        this.last=this.base=null;
+        this.prefix=this.last=this.base=null;
     }
 }

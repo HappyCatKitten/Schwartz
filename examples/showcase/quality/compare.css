@@ -29,6 +29,19 @@
 .pair-reading i:after{content:"";display:block;width:var(--n);height:100%;background:#a1acb9}
 .pair-reading:last-child i:after{background:var(--green)}
 .pair-reading:last-child b{color:var(--green)}
+#trace{width:min(100%,150vh);margin:14px auto 20px;text-align:left;border:1px solid var(--line);border-radius:8px}
+#trace summary{display:list-item;padding:12px 14px;cursor:pointer;font:650 14px/1.35 Body,sans-serif}
+#trace summary::marker{color:var(--amber)}
+#trace .trace-body{padding:0 14px 12px}
+#trace p{font-size:13px;line-height:1.55;color:#bbc4cd;margin:0 0 12px}
+#trace p:last-child{margin:10px 0 0}
+#nodes{display:grid;grid-template-columns:repeat(auto-fit,minmax(32px,1fr));gap:4px}
+#nodes button{padding:0;height:34px;background:#232932;color:#c5cbd2;border-radius:4px;font:600 12px var(--mono)}
+#nodes button.dep{color:var(--green);box-shadow:inset 0 -3px var(--green)}
+#nodes [aria-pressed=true]{color:#150b07;background:var(--amber)}
+#node{margin-top:14px;font:13px/1.7 var(--mono);overflow-wrap:anywhere}
+#node strong{color:var(--amber)}
+#node b{color:var(--green);font-weight:500}
 #compare-note{margin:20px auto;text-align:center;min-height:3em}
 @media(max-width:550px){nav{gap:4px}nav a{font-size:11.5px}#pair h2{font-size:24px}.pair-choices button{padding:7px 11px}.eyebrow b{font-size:10px}.eyebrow{letter-spacing:0}}
 @media(max-width:370px){nav a{font-size:10.4px}}
