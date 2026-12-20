@@ -13,6 +13,14 @@
          credit:"https://polyhaven.com/collections",focus:72,mobile:82,
          description:"Drift past tall ships and timber piers, then climb to a hilltop fort overlooking the bay."}
     ];
+    const originals=[
+        {slug:"neon-run",name:"Neon Run",dir:"Neon Run",artist:"Schwartz",
+         credit:"https://github.com/HappyCatKitten/Schwartz/tree/main/examples/neon",focus:68,mobile:57,
+         description:"Chase a custom coupe through a rain-soaked neon district, from the tread on the tyres to the monorail overhead."}
+    ];
+    for(const story of originals)
+        if(window.libraryData.originals?.includes(story.slug))scenes.push({...story,single:true});
+    $("cards").style.setProperty("--count",scenes.length);
     const hasFilm=s=>!window.libraryData.films||window.libraryData.films.includes(s.slug);
     const others=extras.map(([slug,name,description,bytes])=>({slug,name,description,bytes,extra:true}));
     const two=i=>String(i).padStart(2,"0");
@@ -33,6 +41,13 @@
     function setQuality(q){
         quality=q==="full"?"full":"compact";
         const s=sizes[scenes[selected].slug];
+        $("quality").hidden=!!s.single;
+        $("single-size").hidden=!s.single;
+        if(s.single){
+            qualityMenu(false);
+            $("single-size").textContent="WebGL 2 · "+mb(s.single);
+            return;
+        }
         $("quality-label").textContent=quality==="full"?"Full detail":"Compact";
         $("transfer").textContent=mb(s[quality]);
         document.querySelectorAll("[data-quality]").forEach(b=>{
@@ -81,26 +96,41 @@
             next.src=path;
         }
         $("title").textContent=s.name;
-        $("title").classList.toggle("long",selected===2);
+        $("title").classList.toggle("long",s.name.length>12);
         $("blurb").textContent=s.description;
         $("watch").hidden=!hasFilm(s);
         $("source").href=s.credit;
         $("source").textContent=s.artist;
         $("index").textContent=two(selected+1)+" / "+two(scenes.length);
         for(let k=0;k<cards.length;k++)cards[k].setAttribute("aria-pressed",k===selected);
+        revealCard();
         document.title=s.name+" · Schwartz Engine";
         setQuality(quality);
     }
+    function revealCard(){
+        const shelf=$("cards");
+        if(shelf.scrollWidth>shelf.clientWidth){
+            const rect=cards[selected].getBoundingClientRect();
+            const area=shelf.getBoundingClientRect();
+            if(rect.left<area.left||rect.right>area.right)
+                shelf.scrollLeft+=rect.left-area.left+(rect.width-area.width)/2;
+        }
+    }
+    window.addEventListener("resize",revealCard);
     $("forward").onclick=()=>select(selected+1,true);
     $("backward").onclick=()=>select(selected-1,true);
     const livePath=(s,q,options)=>{
-        const base=offline?s.dir+"/"+s.dir+(q==="compact"?" Compact":"")+".html":"scenes/"+s.slug+"/index.html";
-        const query=new URLSearchParams({quality:q,...options});
+        const base=offline?s.dir+"/"+s.dir+(!s.single&&q==="compact"?" Compact":"")+".html":
+            s.single?"extras/"+s.slug+".html":"scenes/"+s.slug+"/index.html";
+        const query=new URLSearchParams(s.single?{}:{quality:q,...options});
         const build=window.libraryData.builds?.[s.slug];
         if(build)query.set("v",build);
-        return base+"?"+query;
+        return query.size?base+"?"+query:base;
     };
-    const moviePath=s=>offline?s.dir+"/"+s.dir+".mp4":"films/"+s.slug+".mp4";
+    const moviePath=s=>{
+        const v=window.libraryData.filmVersions?.[s.slug];
+        return offline?s.dir+"/"+s.dir+".mp4":"films/"+s.slug+".mp4"+(v?"?v="+v:"");
+    };
     function stop(){
         const current=active;
         active=null;
@@ -153,7 +183,7 @@
         $("reason").textContent=message;
         $("fallback").hidden=active.scene.extra||!hasFilm(active.scene);
         $("fallback").textContent=active.mode==="watch"?"Run scene":"Watch film";
-        $("retry").textContent=quality==="full"&&active.mode==="run"?"Try compact":"Try again";
+        $("retry").textContent=quality==="full"&&active.mode==="run"&&!active.scene.single?"Try compact":"Try again";
     }
     function launch(scene,mode,options={},replace=false,update=true){
         if(mode==="watch"&&!hasFilm(scene))mode="run";
@@ -162,7 +192,7 @@
         const isFilm=mode==="watch";
         if(update){
             const suffix=options.camera?"/"+options.camera+"/"+options.light:"";
-            writeHash(mode+"/"+slug+(mode==="run"?"/"+quality+suffix:""),replace);
+            writeHash(mode+"/"+slug+(mode==="run"&&!scene.single?"/"+quality+suffix:""),replace);
         }
         $("problem").hidden=true;
         $("playing").textContent=name;
@@ -195,7 +225,7 @@
                 }catch{}
             };
             el.src=scene.url||(extra?(offline?"../"+name+".html":"extras/"+slug+".html"):livePath(scene,quality,options));
-            item.startup=setTimeout(()=>{if(active===item)problem("The scene took too long to start. Try compact mode or watch the film.")},160000);
+            item.startup=setTimeout(()=>{if(active===item)problem("The scene took too long to start. Check the connection and try again.")},160000);
         }
         $("screen").replaceChildren(el);
         if(isFilm)el.play().catch(()=>{
@@ -495,15 +525,15 @@
             stop();showDialog($("library"));document.title="More demos · Schwartz Engine";
         }else if(view==="demo"&&others.some(s=>s.slug===id)){
             returnTo="demos";launch(others.find(s=>s.slug===id),view,{},false,false);
-        }else if(["run","watch"].includes(view)&&scenes.some(s=>s.slug===id)){
+        }else if(["run","watch","demo"].includes(view)&&scenes.some(s=>s.slug===id)){
             const at=scenes.findIndex(s=>s.slug===id);
-            select(at);if(view==="run")setQuality(detail);
+            select(at);if(view==="run"&&!scenes[at].single)setQuality(detail);
             const opts={};
             if(at===0&&["1","2"].includes(cam)){
                 opts.camera=cam;opts.light=lighting==="day"?"day":"rain";
                 returnTo="compare/"+(cam==="1"?"street":"bridge")+"/"+opts.light;
             }
-            launch(scenes[at],view,opts,false,false);
+            launch(scenes[at],view==="demo"?"run":view,opts,false,false);
         }else{
             hideDialogs();
             select(Math.max(0,scenes.findIndex(s=>s.slug===view)));

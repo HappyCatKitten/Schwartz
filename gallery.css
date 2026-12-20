@@ -79,7 +79,15 @@ h1.long{font-size:clamp(69px,min(8.35vw,13.3vh),166px)}
 .switchers button,.circle{width:36px;height:36px;border-radius:50%;border:1px solid #ffffff40;background:#0b101424}
 .switchers button:hover,.circle:hover{background:#fff2;border-color:#fff9}
 .switchers svg{width:17px;height:17px}
-.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,1.4vw,24px)}
+.cards{display:grid;grid-template-columns:repeat(var(--count,3),minmax(0,1fr));gap:clamp(10px,1.4vw,24px)}
+#single-size{min-height:36px;font:550 12px/36px var(--mono);color:#e3e7ea}
+#single-size:not([hidden]){display:inline-block}
+@media(max-width:850px){
+  .cards{overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;grid-template-columns:repeat(var(--count,3),minmax(125px,1fr))}
+  .cards::-webkit-scrollbar{display:none}
+  .card{scroll-snap-align:start}
+  .card:focus-visible{outline-offset:-4px}
+}
 .card{position:relative;width:100%;height:clamp(105px,min(12vw,16vh),210px);display:flex;align-items:flex-end;text-align:left;justify-content:flex-start;background:#111720;overflow:hidden;isolation:isolate;border-radius:10px;padding:clamp(12px,1.45vw,23px)}
 .card img,.card:before,.card:after{position:absolute;inset:0;width:100%;height:100%;z-index:-1;object-fit:cover}
 .card img{z-index:-2;opacity:.8;transition:transform .5s ease,opacity .28s}
@@ -185,7 +193,7 @@ dialog::backdrop{background:#020408c9;backdrop-filter:blur(15px)}
   .ghost span{display:none}
   .options{margin-top:4px}.shelf{padding-bottom:max(24px,env(safe-area-inset-bottom))}
   .shelf-head h2{gap:9px}#index{font-size:10px}.shelf-head .line{opacity:0}
-  .cards{gap:8px}.card{height:clamp(92px,27.5vw,133px);border-radius:8px;padding:9px 7px}
+  .cards{gap:8px;grid-template-columns:repeat(var(--count,3),minmax(31%,1fr))}.card{height:clamp(92px,27.5vw,133px);border-radius:8px;padding:9px 7px}
   .num{font-size:10px;top:8px;left:8px}.card b{font-size:clamp(10px,2.79vw,15px);line-height:1.18}
   .indicator{width:16px;height:16px;top:8px;right:8px}.indicator svg{width:11px}
   .card:before{background:linear-gradient(0deg,#03060beb,#060a1088 36%,transparent 69%)}
