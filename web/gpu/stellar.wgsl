@@ -10,8 +10,18 @@ fn starEntry(eye: vec3f, ray: vec3f) -> f32 {
     return select(-1.0,axis-sqrt(max(0.0,d)),d>=0.0);
 }
 fn stellarFill(n:vec3f) -> vec3f {
-    let hemi=mix(vec3f(0.098,0.091,0.087),vec3f(0.212,0.317,0.412),0.5+0.5*n.y);
-    return hemi+vec3f(0.23,0.369,0.461)*square(saturate(dot(n,vec3f(-0.801,0.281,0.526))));
+    let hemi=mix(vec3f(0.035,0.030,0.029),vec3f(0.095,0.163,0.26),0.5+0.5*n.y);
+    return hemi+vec3f(0.16,0.34,0.57)*square(saturate(dot(n,vec3f(-0.801,0.281,0.526))));
+}
+// A pair of distant service strips reflected in a metal surface. Broaden
+// their solid angles with the specular cone, preserving integrated power.
+// The gaps between luminaires disappear before the full strip does.
+fn bankReflection(side:f32, along:f32, width:f32, blur:f32) -> f32 {
+    let cone=width+blur;
+    let gap=1.0-smoothstep(0.025,0.18,blur);
+    let lamp=0.76+gap*0.24*cos(43.0*along);
+    let beam=1.0/(1.0+square(side/cone));
+    return lamp*beam*(width/cone);
 }
 fn stellarSpecular(p:vec3f, ray:vec3f, rough:f32, vis:f32) -> vec3f {
     let d=g.star.xyz-p;
@@ -19,14 +29,18 @@ fn stellarSpecular(p:vec3f, ray:vec3f, rough:f32, vis:f32) -> vec3f {
     let separation=length(ray-safeUnit(d));
     let spread=0.004+1.6*rough*rough;
     let disk=1.0-smoothstep(radius-spread,radius+spread,separation);
-    let power=20.0*disk*square(radius/(radius+spread*0.55))
-        +0.68*exp(-abs(separation-radius)/(spread+0.072));
-    let hot=vec3f(1,0.605,0.296)*power*g.plasma.x*vis;
-    let band=abs(dot(ray,vec3f(0.345,0.901,-0.264))+0.22);
-    let bank=exp(-band/(0.025+rough*0.25))/(1.0+5.0*rough);
+    let center=saturate(1.0-square(separation/(radius+spread)));
+    let power=(13.0+16.0*center)*disk*square(radius/(radius+spread*0.55));
+    let limb=1.72*exp(-abs(separation-radius)/(spread+0.082))*(radius/(radius+spread));
+    let hot=(vec3f(1,0.63,0.32)*power+vec3f(1,0.26,0.056)*limb)*g.plasma.x*vis;
+    let blur=0.022+0.66*rough*rough;
+    let band=dot(ray,vec3f(0.345,0.901,-0.264))+0.22;
+    let dock=dot(ray,vec3f(-0.712,0.321,0.624))-0.46;
+    let bank=bankReflection(band,ray.x,0.041,blur)*(0.49+0.46*ray.z);
+    let rail=bankReflection(dock,ray.y,0.029,blur)*(0.65-0.58*ray.x);
     let light=square(saturate(dot(ray,vec3f(-0.62,0.52,0.587))));
-    let cool=stellarFill(ray)*(0.51+0.57*rough)+vec3f(1,1.38,1.77)*bank+
-        vec3f(0.85,1.14,1.52)*light*light;
+    let cool=stellarFill(ray)*(0.46+0.46*rough)+vec3f(1.15,2.85,4.81)*bank+
+        vec3f(3.47,1.39,0.45)*rail+vec3f(0.56,1.37,2.05)*square(square(light));
 // @if surfaces
     return hot+cool*skyLight();
 // @else
@@ -43,12 +57,12 @@ fn collectorLighting(m: Surface, p:vec3f, rough:f32, ao:f32, envelope:vec3f, sha
     let nl=dot(m.normal,light);
     let cosine=select(max(0.0,nl),square(max(0.0,nl+radius))/max(0.0001,4.0*radius),abs(nl)<=radius);
     let vis=mix(1.0,shadow,smoothstep(0.90,0.99,dot(light,g.sun.xyz)));
-    let power=vec3f(1,0.59,0.31)*g.plasma.x*(5.2*min(3.0,square(3.0*radius)));
+    let power=vec3f(1,0.475,0.179)*g.plasma.x*(6.55*min(3.0,square(3.0*radius)));
     let limb=0.15+0.85*saturate(-nl+0.18);
     var cool=m;
     cool.alpha2=max(m.alpha2,0.0049);
     cool.foliage=false;
-    let rim=directLight(cool,safeUnit(vec3f(-0.62,0.52,0.587)))*vec3f(0.57,0.861,1.21)*limb*g.plasma.z;
+    let rim=directLight(cool,safeUnit(vec3f(-0.62,0.52,0.587)))*vec3f(0.38,0.82,1.39)*limb*g.plasma.z;
     let ray=reflect(-m.view,m.normal);
     var reflected=stellarSpecular(p,ray,rough,vis);
 // @if probes
@@ -65,8 +79,8 @@ fn collectorLighting(m: Surface, p:vec3f, rough:f32, ao:f32, envelope:vec3f, sha
 // @end
     // Radiator fins and metal edges catch the extended source even at
     // grazing incidence. The unlit face stays dark behind the rim.
-    let grazing=pow(1.0-m.nv,5.0)*smoothstep(-0.15,0.32,nl)*vis*(1.0-0.94*max(0.0,nl));
-    let edge=grazing*vec3f(1,0.48,0.17)*g.plasma.x*min(2.5,radius*6.0);
+    let grazing=pow(1.0-m.nv,4.0)*smoothstep(-0.19,0.30,nl)*vis*(1.0-0.94*max(0.0,nl));
+    let edge=grazing*vec3f(1,0.414,0.11)*g.plasma.x*min(3.4,radius*8.0);
     return envelope+edge+power*m.diffuse*(cosine*vis/PI)+rim+ambient+
         m.energy.spec*reflected*glossyOcclusion(ao,m.nv,rough);
 }
@@ -184,14 +198,22 @@ fn photosphere(n:vec3f,cosine:f32,clock:f32,footprint:f32) -> vec3f {
     let strand=exp(-abs(r-0.411+0.21*billow)/bank)*(0.019/bank);
     let trench=exp(-abs(r-0.34+0.082*(eddy-0.5))/bank)*(0.019/bank);
     let lane=exp(-abs(braid+0.13*(eddy-0.5)+0.18*billow-0.47)/bank)*(0.019/bank);
-    let heat=max(0.08,0.734+1.24*(braid-0.5)+1.16*(flux-0.5)+0.95*billow+0.88*knots);
+    // Granules in the same flow as the magnetic lanes. Fade narrow
+    // folds with their projected width to avoid twinkling at the limb.
+    let cellsAt=twisted*68.0+1.26*curl+flow*3.1-drift*2.0;
+    let granules=fieldNoise(cellsAt+vec3f(eddy,grain,braid));
+    let convect=(smoothstep(0.21,0.72,granules)-0.55)*fibrils;
+    let fold=abs(eddy-0.45+0.19*billow+0.071*convect);
+    let filament=exp(-fold/bank)*(0.019/bank);
+    let heat=max(0.08,0.69+1.31*(braid-0.5)+1.35*(flux-0.5)+1.15*billow+
+        0.76*knots+0.48*convect);
     let limb=0.16+0.96*square(cosine);
     let radiant=heat*limb;
     let core=square(radiant);
     let fire=vec3f(1.32,0.046,0.001)*limb+vec3f(2.96,0.28,0.009)*radiant+
         vec3f(1.45,1.67,0.42)*core+vec3f(2.54,2.38,1.03)*square(core)/(1.0+0.39*core);
-    let bankLight=vec3f(7.6,2.4,0.51)*strand;
-    return (fire+bankLight)*(0.081+0.919*umbra)*(1.0-0.7*trench)*(1.0-0.58*lane);
+    let bankLight=vec3f(7.6,2.4,0.51)*strand+vec3f(3.83,1.34,0.23)*filament*(0.4+heat);
+    return (fire+bankLight)*(0.075+0.925*umbra)*(1.0-0.81*trench)*(1.0-0.76*lane);
 }
 
 // Intersect the magnetic sheets explicitly. A sparse ray march misses
@@ -225,9 +247,11 @@ fn prominence(eye:vec3f,ray:vec3f,end:f32,pole:vec3f,axis:vec3f,span:f32,clock:f
     let width=0.008+0.82*stepSize;
     let knot=mix(0.51,fifthPower(drift)*6.5+0.13,resolved);
     let twist=0.056*sin(phase*8.0+clock*2.9)+0.039*wind;
-    let line=exp(-abs(outer)/width)+0.68*exp(-abs(inner)/width)+
+    var line=exp(-abs(outer)/width)+0.68*exp(-abs(inner)/width)+
         0.52*exp(-abs(outer-0.093+twist)/width)+0.31*exp(-abs(outer+0.115-twist)/width);
-    let dust=exp(-12.2*abs(outer))+0.48*exp(-12.0*abs(inner));
+    let strands=stream-0.876+0.129*sin(phase*6.4-clock*1.7)+0.095*wind;
+    line+=0.57*exp(-abs(strands)/width)+0.36*exp(-abs(strands-0.049+twist)/width);
+    let dust=exp(-12.2*abs(outer))+0.44*exp(-12.0*abs(inner));
     var mask=smoothstep(0.85,0.94,high)*smoothstep(0.08,0.33,abs(incidence));
     mask*=smoothstep(0.26,0.55,r/span)*(1.0-smoothstep(1.15,1.6,r/span));
     return mask*(line*knot*0.024/width+dust*(0.012+0.87*mix(0.27,square(drift),resolved)));
@@ -236,6 +260,7 @@ fn prominence(eye:vec3f,ray:vec3f,end:f32,pole:vec3f,axis:vec3f,span:f32,clock:f
 fn magnetosphere(eye:vec3f,ray:vec3f,end:f32,b:f32,clock:f32,pixel:f32) -> vec3f {
     var arcs=0.87*prominence(eye,ray,end,vec3f(0.6,0.8,0.0),vec3f(-0.8,0.6,0.0),0.146,clock,pixel);
     arcs+=0.53*prominence(eye,ray,end,vec3f(0.36,0.933,0.0),vec3f(-0.933,0.36,0.0),0.132,-clock,pixel);
+    arcs+=0.52*prominence(eye,ray,end,vec3f(-0.84,0.5426,0.0),vec3f(0.5426,0.84,0.0),0.13,clock,pixel);
     let rise=0.244+0.017*smoothstep(0.22,5.63,g.plasma.w);
     arcs+=prominence(eye,ray,end,vec3f(-0.96,0.28,0.0),vec3f(0.28,0.96,0.0),rise,-clock,pixel);
     arcs+=0.42*prominence(eye,ray,end,vec3f(-0.996,0.086,0.0),vec3f(0.084,0.972,0.219),0.192,clock,pixel);

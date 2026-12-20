@@ -315,7 +315,7 @@ void main() {
     float type=0.;
 // @if stellar
 #ifdef SOLID_ONLY
-    vec2 cellFootprint=fwidth(st);
+    vec2 cellX=dFdx(st),cellY=dFdy(st);
     vec3 surfaceFootprint=fwidth(localSurface);
 #endif
 // @end
@@ -480,8 +480,8 @@ void main() {
 // @if stellar
 #ifdef SOLID_ONLY
     if(uStar.w>0. && style>0. && style<=16.) {
-        solarFinish(style,localSurface,surfaceFootprint,st,cellFootprint,
-                    dot(n,unit(uEye.xyz-p)),base,rough,metal,glow,ao);
+        solarFinish(style,localSurface,surfaceFootprint,st,abs(cellX)+abs(cellY),
+                    dot(n,unit(uEye.xyz-p)),cellX,cellY,dx,dy,n,base,rough,metal,glow,ao);
     }
 #endif
 // @end

@@ -102,8 +102,17 @@ vec3 moonHit(vec3 eye,vec3 ray){
 }
 // @end
 vec3 stellarFill(vec3 n) {
-    vec3 fill=mix(vec3(.098,.091,.087),vec3(.212,.317,.412),.5+.5*n.y);
-    return fill+vec3(.23,.369,.461)*sq(sat(dot(n,vec3(-.801,.281,.526))));
+    vec3 fill=mix(vec3(.035,.030,.029),vec3(.095,.163,.26),.5+.5*n.y);
+    return fill+vec3(.16,.34,.57)*sq(sat(dot(n,vec3(-.801,.281,.526))));
+}
+// Broaden reflected service strips with the specular cone. Merge the
+// gaps first, then spread the remaining energy over the wider lobe.
+float bankReflection(float side,float along,float width,float blur) {
+    float cone=width+blur;
+    float gap=1.-smoothstep(.025,.18,blur);
+    float lamp=.76+gap*.24*cos(43.*along);
+    float beam=1./(1.+sq(side/cone));
+    return lamp*beam*(width/cone);
 }
 vec3 stellarSpecular(vec3 p,vec3 r,float rough,float sunlit) {
     vec3 d=uStar.xyz-p;
@@ -111,15 +120,18 @@ vec3 stellarSpecular(vec3 p,vec3 r,float rough,float sunlit) {
     float sep=length(r-unit(d));
     float spread=.004+1.6*rough*rough;
     float disk=1.-smoothstep(radius-spread,radius+spread,sep);
-    float radiance=20.*disk*sq(radius/(radius+spread*.55));
-    radiance+=.68*exp(-abs(sep-radius)/(spread+.072));
-    vec3 reflection=vec3(1.,.605,.296)*radiance*uPlasma.x*sunlit;
-    // Broad sky fill and narrow streaks from distant blue collector banks.
-    float band=abs(dot(r,vec3(.345,.901,-.264))+.22);
-    float bank=exp(-band/(.025+rough*.25))/(1.+5.*rough);
+    float center=sat(1.-sq(sep/(radius+spread)));
+    float power=(13.+16.*center)*disk*sq(radius/(radius+spread*.55));
+    float limb=1.72*exp(-abs(sep-radius)/(spread+.082))*(radius/(radius+spread));
+    vec3 reflection=(vec3(1.,.63,.32)*power+vec3(1.,.26,.056)*limb)*uPlasma.x*sunlit;
+    float blur=.022+.66*rough*rough;
+    float band=dot(r,vec3(.345,.901,-.264))+.22;
+    float dock=dot(r,vec3(-.712,.321,.624))-.46;
+    float bank=bankReflection(band,r.x,.041,blur)*(.49+.46*r.z);
+    float rail=bankReflection(dock,r.y,.029,blur)*(.65-.58*r.x);
     float light=sq(sat(dot(r,vec3(-.62,.52,.587))));
-    return reflection+(stellarFill(r)*(.51+.57*rough)+vec3(1.,1.38,1.77)*bank+
-        vec3(.85,1.14,1.52)*light*light)*skyLight();
+    return reflection+(stellarFill(r)*(.46+.46*rough)+vec3(1.15,2.85,4.81)*bank+
+        vec3(3.47,1.39,.45)*rail+vec3(.56,1.37,2.05)*sq(sq(light)))*skyLight();
 }
 // @end
 // @if landscapes

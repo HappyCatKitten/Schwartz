@@ -46,10 +46,18 @@ function capture(){
     const shots=[],convoy=()=>e.actors.filter(a=>a[0]>=210&&a[0]<=214).flatMap(a=>a.slice(3,9));
     const sails=e.actors.find(a=>a[0]===3001);
     const jets=e.actors.filter(a=>a[0]>=220&&a[0]<230);
+    const spill=e.actors.filter(a=>a[0]===230||a[0]===231);
+    const wave=e.actors.filter(a=>a[0]>=240&&a[0]<252);
+    expect(spill.length===2&&wave.length===12,"missing reflected drive or rail lights");
     expect(sails&&jets.length===10,"missing solar sails or drive lamps");
     // Project the nozzles back into the hull's local frame. Both emitters
     // must follow the banked ship, including when a cut changes mesh LOD.
     function formation(active){
+        for(const [j,lamp] of spill.entries()){
+            expect((lamp[17]>0)===active,"hull lighting leaked across a cut");
+            const distance=Math.hypot(...lamp.slice(3,6).map((v,k)=>v-jets[j][3+k]));
+            expect(Math.abs(distance-.52)<.0001,"detached drive light");
+        }
         for(const [j,lamp] of jets.entries()){
             expect((lamp[17]>0)===active,"exhaust state leaked across a cut");
             const ship=e.actors.find(a=>a[0]===210+(j>>1));
@@ -92,6 +100,40 @@ function capture(){
     expect(delta(parked,convoy())<.001,"convoy leaked into another shot");
 
     expect(sails[7]===startAngle,"sail phase changed on loop");
+    // A moving light must not flush the temporal filter on every frame.
+    // Probe a ramp on the relay as well as a simultaneous two-way launch.
+    const history=()=>e.lightingStats().motion.history;
+    f.seek(25.54);
+    f.draw(0);
+    const intensity=e.actors[3][17];
+    f.draw(1/60);
+    expect(e.actors[3][17]>intensity&&history(),"ignition reset temporal history");
+    f.seek(27.95);
+    expect(wave.some(a=>a[17]>0),"no launch at the end of ignition");
+    f.seek(26.5);
+    expect(wave.every(a=>a[17]===0),"power front leaked across a seek within a shot");
+    f.seek(28.53);
+    f.draw(0);
+    const front=wave.find(a=>a[0]===242);
+    const light=front[17],position=front.slice(3,6);
+    f.draw(1/60);
+    expect(front[17]>light&&delta(position,front.slice(3,6))>.1&&history(),"power front stalled or reset history");
+    for(const a of wave.filter(a=>a[17]>0)){
+        const span=e.actors.find(s=>s[0]===1000+100*Math.floor((a[0]-240)/2));
+        const radius=v=>Math.hypot(...v.slice(3,6));
+        expect(Math.abs(radius(a)/radius(span)-1.057)<.0001,"light detached from powered rail");
+    }
+    front[17]=0;
+    e.updateActors();e.draw(0);
+    expect(history(),"batched emitter update reset history");
+    const mesh=e.actors[0],rough=mesh[15];
+    mesh[15]=.76;
+    e.updateActors();e.draw(0);
+    expect(!history(),"mesh material change retained stale history");
+    mesh[15]=rough;
+    e.updateActors();
+    f.seek(0);
+    expect(wave.every(a=>a[17]===0),"power front leaked across rewind");
     // Bypass the film's per-frame setter and exercise the real Wasm binding.
     // Rewind camera jitter before every comparison, without advancing time.
     const options={center:[0,0,0],time:0,radius:39};

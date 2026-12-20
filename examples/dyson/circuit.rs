@@ -3,11 +3,13 @@
 //! draw feeds all six rings, including the decaying light behind the pulse.
 use super::{COUNT, HUB, ORBITS, WIDTHS};
 use schwartz::{
+    level::Level,
     math::*,
     mesh::{Finish, Mesh},
+    scene::{kind::POINT, Actor},
 };
 
-pub(super) fn make() -> Mesh {
+pub(super) fn make(level: &mut Level) -> Result<Mesh, String> {
     let mut mesh = Mesh::default();
     let pitch = TAU / COUNT as f32;
     for (i, [scale, incline, node, roll]) in ORBITS.into_iter().enumerate() {
@@ -22,6 +24,20 @@ pub(super) fn make() -> Mesh {
         } else {
             v(1., 0.594, 0.202)
         };
+        // Carry the same timing and plane into the runtime as the two
+        // counter-propagating light fronts. The cut can seek in either
+        // direction without stepping a simulation to reach this instant.
+        for j in 0..2 {
+            let mut a = Actor::new(POINT, ZERO);
+            a.id = 240 + 2 * i as u32 + j;
+            a.phase = start;
+            a.amplitude = delay;
+            a.speed = if j == 0 { 1. } else { -1. } / (scale * 0.68);
+            a.range = 24. * scale;
+            a.mat.color = tint;
+            a.mat.glow = 0.;
+            level.scene.spawn(a)?;
+        }
         let rail = Finish(tint, 16.);
         let y = if i % 2 == 0 { 1. } else { -1. };
         let up = q.rotate(Y) * y;
@@ -40,9 +56,14 @@ pub(super) fn make() -> Mesh {
                 let t = |x: f32| arrival(angle + x / 120.);
                 let l = p + axis * (a * scale);
                 let r = p + axis * (b * scale);
-                let side = up * (0.206 * scale * WIDTHS[i]);
-                let lip = n * (0.245 * scale);
-                for (u, v) in [(side, -side), (side - lip, side), (-side, -side - lip)] {
+                let side = up * (0.255 * scale * WIDTHS[i]);
+                let lip = n * (0.54 * scale);
+                for (u, v) in [
+                    (side, -side),
+                    (side - lip, side),
+                    (-side, -side - lip),
+                    (-side - lip, side - lip),
+                ] {
                     let normal = axis.cross(v - u).norm() * -y;
                     let k = mesh.verts.len() as u32;
                     mesh.vertex(l + u, normal, [t(a), 0.], rail);
@@ -58,5 +79,5 @@ pub(super) fn make() -> Mesh {
             }
         }
     }
-    mesh
+    Ok(mesh)
 }

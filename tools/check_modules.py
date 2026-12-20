@@ -366,7 +366,7 @@ def check_packages(path, args):
         "webgpu-exposure": "webgpu,exposure",
         "webgpu-cinematic": "webgpu,cinematic,exposure,shadows,reflections,indirect",
         "webgpu-stellar": "webgpu,stellar,shadows,cinematic,reflections,indirect",
-        "webgpu-satellite": "webgpu,satellite,plumes,shadows,cinematic,reflections,indirect",
+        "webgpu-satellite": "webgpu,satellite,plumes,rect_lights,cinematic,reflections,indirect",
         "webgpu-surfaces": "webgpu,surfaces",
         "webgpu-swell": "webgpu,swell,weather,shadows,cinematic,aerial",
         "buoyancy": "webgpu,buoyancy",

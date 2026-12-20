@@ -52,6 +52,9 @@ pub(super) fn tender(detail: u8) -> Mesh {
             }
         }
     }
+    if high {
+        super::occlusion::bake(&mut m, 0.047);
+    }
     m
 }
 

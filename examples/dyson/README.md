@@ -18,7 +18,7 @@ engine.setSatellite({center:[-48.8,92.67,160.91], radius:13});
 // Remove just the moon with engine.setSatellite(null).
 ```
 
-The surface uses procedural coastlines, ocean reflections, cloud shadows and clusters of lights below the terminator. The atmosphere approximates scattering at the limb. This model is for exterior views. It does not cast shadows onto the surrounding station.
+A rotating storm and high cloud deck cast shadows on ocean and land. The night side shows coastal lights through breaks in the clouds. A thin blue layer gives way to amber scattering near the sun. This model is for exterior views. It does not cast shadows onto the surrounding station.
 
 ## Inside the array
 
@@ -34,6 +34,14 @@ The [Rust level builder](../dyson.rs) constructs a cutaway model in one coordina
 - Each [service ship](tender.rs) has two representations. The close formation uses one detailed lead ship and four lower-detail escorts. All five use full geometry as they pass in front of the star.
 
 ![Work ships flying above the collector bays in Schwartz](../../docs/media/dyson-convoy.webp)
+
+## Lighting the hardware
+
+Four rectangular emitters cast shadows on the machinery. At [the receiver](https://happycatkitten.github.io/Schwartz/extras/dyson-sphere.html?shot=2) a blue service strip reflects in the turbine blades while low amber light catches the copper tubes. The fourth lamp lights the convoy as it passes under a gantry. Two short-range lights behind the lead ship illuminate the exhaust shields.
+
+The [level builder](occlusion.rs) estimates how much nearby metal blocks light at each vertex. It bakes the shading and a subtle colour tint into each moving assembly separately. This keeps the shadow under a lip attached as a blade rotates. The bake does not model changing occlusion between separate assemblies. It adds about 584 kB to the packed level without another rendering pass.
+
+At ignition two moving lights follow the power wave in opposite directions on each ring. They use the same start angle and travel time as the emissive strips. When temporal upscaling is enabled, changing an emitter's colour or power preserves history elsewhere in the image. Changing a mesh material or cutting the camera still resets it.
 
 ## The stellar module
 
@@ -54,7 +62,7 @@ The center and radius use world units. `rotation` is in radians. Omit `time` to 
 
 [The lighting shader](../../shaders/stellar.glsl) intersects camera rays with the photosphere, shades a moving noise field on its surface and models the convection cells, darker active regions and braided loops of the corona. Opaque depth clips the plasma so a nearby wing silhouettes against the star while a distant ring passes behind it. The model approximates illumination from a finite disk. The first ring uses local directional shadow maps. Distant illumination, reflections and shadows are approximate.
 
-[Surface finishes](../../shaders/solar_cells.glsl) include ceramic (style 1), metal (2), indicator (3), rubber (5), copper (10), polished metal (11), photovoltaic cells (12), painted metal (13), power emitter (14) optics (15) and a timed power bus (16). A panel's UV square spans 12 × 16 cells. The shader averages conductor widths over a pixel footprint to limit shimmer.
+[Surface finishes](../../shaders/solar_cells.glsl) include ceramic (style 1), metal (2), indicator (3), rubber (5), copper (10), polished metal (11), photovoltaic cells (12), painted metal (13), power emitter (14), optics (15) and a timed power bus (16). A panel's UV square spans 12 × 16 cells. The shader averages conductor widths over a pixel footprint to limit shimmer. Close to the camera, scratches and brush marks change the roughness and normal of the surface. Recessed fasteners and seams appear on broad painted and ceramic panels. Copper develops an oxide tint. These details fade as the pixel footprint grows.
 
 ## Checking shimmer in motion
 
@@ -66,12 +74,14 @@ At long range a narrow rail can occupy only a fraction of a pixel. The lattice n
 
 [The stability test](../../tests/dyson_stability.mjs) measures an uncompressed central crop of the 1280 × 600 pullback, using 16 successive three-frame windows after warmup. A spike means the centre frame is more than 48 luma levels brighter than **both** neighbours on a 0–255 scale. This motion test includes true movement across pixels. The held-camera test isolates variation while the simulation clock is fixed.
 
-| Backend on AMD RDNA 2 | Held, previous → current | Moving at 60 steps/s, previous → current |
-| --- | ---: | ---: |
-| WebGPU | 796 → 32 | 6,530 → 805 |
-| WebGL 2 | 755 → 29 | 6,398 → 798 |
+| Backend on AMD RDNA 2 | Resolution | Held, previous → current | Moving at 60 steps/s, previous → current |
+| --- | --- | ---: | ---: |
+| WebGPU | 1280 × 600 | 32 → 35 | 805 → 709 |
+| WebGL 2 | 1280 × 600 | 29 → 32 | 798 → 693 |
+| WebGPU | 1920 × 900 | 38 → 41 | 876 → 802 |
+| WebGL 2 | 1920 × 900 | 36 → 38 | 833 → 761 |
 
-Values are spikes per million sampled pixels, rounded. The reference is the [previously published HTML](https://github.com/HappyCatKitten/Schwartz/blob/6f1a436eec83f2a8bd6bd3243500f183369f98e3/extras/dyson-sphere.html). Both the materials and geometry changed along with filtering. The moving WebGPU crop's mean absolute horizontal luma gradient fell from 8.04 to 5.52. Unresolved highlights look softer. The comparison clip is compressed separately and is never the source of the measurements.
+Values are spikes per million sampled pixels, rounded. The reference is the [previously published HTML](https://github.com/HappyCatKitten/Schwartz/blob/5b8ca86c69c54bee829fe992f9120b8bc42a66cf/extras/dyson-sphere.html) with the moon and convoy. At 1280 × 600 the moving WebGPU crop's mean absolute horizontal luma gradient changed from 5.52 to 5.39. The moving measurements improved while the held view recorded a few more isolated peaks. The comparison clip is compressed separately and is never the source of the measurements.
 
 ## Engine exhaust
 
@@ -86,7 +96,7 @@ From the repository root, with Rust, the `wasm32-unknown-unknown` target and Pyt
 ```sh
 mkdir -p dist/dyson
 cargo run --release --example dyson --features levels -- dist/dyson/array.scw
-python3 build.py --compact --modules webgpu,satellite,plumes,shadows,cinematic,reflections,indirect \
+python3 build.py --compact --modules webgpu,satellite,plumes,rect_lights,cinematic,reflections,indirect \
   --level dist/dyson/array.scw --sdk-only --sdk dist/dyson/scene.mjs
 python3 examples/dyson/pack.py dist/dyson/scene.mjs 'dist/dyson/Dyson Sphere.html'
 ```
@@ -100,7 +110,7 @@ node examples/showcase/record.mjs 'dist/dyson/Dyson Sphere.html' 'dist/dyson/Dys
 
 The [stills script](stills.mjs) writes a 2560 × 1200 PNG for each shot and an off-centre `Cover.png` for the gallery. On Linux with a compatible Vulkan driver, `SCHWARTZ_VULKAN=1` selects Vulkan for these captures. Set `SCHWARTZ_WEBGPU=1` for WebGPU recording.
 
-To generate the labelled motion clip, run `node examples/dyson/motion.mjs ../Previous/Dyson\ Sphere.html ../Current/Dyson\ Sphere.html ../Current/Motion.mp4` with WebGPU and FFmpeg's drawtext filter available. The comparison page links this clip when it exists. To measure a previous build, append `--baseline` to the stability test command.
+To generate the labelled motion clip, run `node examples/dyson/motion.mjs ../Previous/Dyson\ Sphere.html ../Current/Dyson\ Sphere.html ../Current/Motion.mp4` with WebGPU and FFmpeg's drawtext filter available. The clip shows the moon, receiver, convoy and pullback at half speed. The comparison page links this clip when it exists. To measure a previous build, append `--baseline` to the stability test command.
 
 To compare two sets of matching stills, run `python3 examples/dyson/compare.py ../Previous ../Current ../Current/Compare.html`. The gallery adds a **Before & after** link when it finds this file in the Dyson Sphere folder.
 
@@ -110,7 +120,7 @@ Open the HTML with `?capture` to control the timeline. Use `film.seek(16.15)`, `
 
 ```sh
 cargo test --features levels --example dyson
-cargo test --features satellite,plumes,cinematic --lib
+cargo test --features satellite,plumes,rect_lights,cinematic --lib
 node tests/dyson_sound.mjs
 # With Playwright and a Chromium browser installed
 node tests/dyson_examples.mjs 'dist/dyson/Dyson Sphere.html' --hardware
@@ -119,6 +129,6 @@ node tests/dyson_stability.mjs 'dist/dyson/Dyson Sphere.html' webgpu 1280
 node tests/dyson_stability.mjs 'dist/dyson/Dyson Sphere.html' webgl2 1280
 ```
 
-Omit `--hardware` to test with SwiftShader. The browser check visits all eight camera cuts, tests the live controls, checks thruster alignment and the orbiting sails, measures the light from the exhaust and receiver, and rejects unexpected network traffic.
+Omit `--hardware` to test with SwiftShader. The browser check visits all eight camera cuts, tests the live controls, checks thruster alignment, rail timing and temporal history, measures the light from the exhaust and receiver, and rejects unexpected network traffic.
 
 The [WebGPU and WebGL 2 comparison](../../benchmarks/WebGPU/README.md#dyson-sphere) documents the earlier tour and the commands for comparing moving and stationary frames at two display sizes.

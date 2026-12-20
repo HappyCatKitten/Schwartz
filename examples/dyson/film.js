@@ -60,6 +60,7 @@ async function launchDyson(){
     const craft=e.actors.flatMap((actor,i)=>actor[0]>=210&&actor[0]<215?[i]:[]);
     const models=craft.map(i=>e.actors[i][1]);
     const jets=e.actors.flatMap((actor,i)=>actor[0]>=220&&actor[0]<230?[i]:[]);
+    const spill=jets.slice(0,2).map((_,j)=>e.actors.findIndex(actor=>actor[0]===230+j));
     // Match the ship's Y-X-Z pose. Spotlights emit down local -Z,
     // while the engines face aft along local +Z.
     function exhaust(enabled,t){
@@ -76,6 +77,37 @@ async function launchDyson(){
             lamp[6]=-ship[6];lamp[7]=180+ship[7];
             lamp[17]=enabled?2.85:0;
             lamp[27]=3.4+.12*Math.sin(t*35+j)+.86*t;
+            applyPose(i);
+            if(j<spill.length){
+                const light=e.actors[spill[j]];
+                const distance=.52;
+                light[3]=lamp[3]+distance*Math.cos(a)*Math.sin(b);
+                light[4]=lamp[4]-distance*Math.sin(a);
+                light[5]=lamp[5]+distance*Math.cos(a)*Math.cos(b);
+                light[17]=enabled?1.86+.84*t:0;
+                applyPose(spill[j]);
+            }
+        }
+    }
+    // The first and quarter-turn bays give the two scaled orbital axes.
+    // The level stores signed angular speed, launch time and starting angle
+    // in the light's motion fields, shared with the mesh generator.
+    const pulses=e.actors.flatMap((actor,i)=>{
+        if(actor[0]<240||actor[0]>=252)return [];
+        const base=1000+100*Math.floor((actor[0]-240)/2);
+        const axis=id=>e.actors.find(a=>a[0]===id).slice(3,6);
+        return [{i,x:axis(base+24),z:axis(base)}];
+    });
+    function powerWave(){
+        for(const {i,x,z} of pulses){
+            const lamp=e.actors[i],age=time-lamp[25];
+            const travel=age*lamp[24],angle=lamp[26]+travel;
+            const envelope=Math.max(0,Math.min(1,age*9,(Math.PI-Math.abs(travel))*5));
+            if(!envelope&&!lamp[17])continue;
+            for(let k=0;k<3;k++){
+                lamp[3+k]=1.057*(z[k]*Math.cos(angle)+x[k]*Math.sin(angle));
+            }
+            lamp[17]=236*envelope*envelope*(3-2*envelope);
             applyPose(i);
         }
     }
@@ -133,8 +165,10 @@ async function launchDyson(){
         const [x,y,z]=at.map((a,i)=>a-eye[i]);
         e.camera=[...eye,Math.atan2(x,-z),Math.atan2(y,Math.hypot(x,z)),fov];
         // The unlit backs of the rings pick up more of the cool sky in the wides.
-        e.settings[6]=idx===7?2.36:idx===0?1.83:idx===2?1.61:1.04;
+        e.settings[6]=idx===7?3.11:idx===0?2.13:idx===2?1.61:1.04;
         e.settings[12]=ev;
+        // Longer glare tails when the power front reaches the outer rings.
+        e.settings[15]=idx===7?.38:idx===4?.305:.245;
         e.settings[35]=Math.max(.5,Math.hypot(x,y,z)-offset);
         // Pull focus from the service deck to the passing convoy.
         if(idx===2){
@@ -164,8 +198,10 @@ async function launchDyson(){
         rotate(shell,27.+5.*Math.sin(time*Math.PI/16));
         const lamp=e.actors[3];
         lamp[5]=118.14-.91*ramp-.46*pulse;
+        lamp[17]=1.64+14.2*ramp+35.5*pulse;
         lamp[27]=1.72+3.86*ramp+1.4*pulse;
         applyPose(3);
+        powerWave();
         if(idx===2)transit(t);
         else if(idx===4)flyBy(eye,[x,y,z].map(v=>v/Math.hypot(x,y,z)),t);
         else if(cut)flyBy([5,-8,-88],[-.98,.12,.159],.76);

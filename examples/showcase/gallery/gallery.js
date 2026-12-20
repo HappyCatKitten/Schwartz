@@ -19,7 +19,7 @@
          description:"Chase a custom coupe through a rain-soaked neon district, from the tread on the tyres to the monorail overhead."},
         {slug:"dyson-sphere",name:"Dyson Sphere",dir:"Dyson Sphere",artist:"Schwartz",
          credit:"https://github.com/HappyCatKitten/Schwartz/tree/main/examples/dyson",focus:54,mobile:71,
-         description:"Rise over a moon’s city lights, fly with the service fleet and watch six collector rings power up."},
+         description:"Fly over a moon’s swirling storm and city lights. Follow the service fleet through the array as Receiver 07 powers six orbital rings."},
         {slug:"ocean-research",name:"Ocean Research",dir:"Ocean Research",artist:"Avery Lanier · Schwartz",
          credit:"https://github.com/N3onNarwhal/OceanResearch",focus:63,mobile:67,duration:"0:48",
          description:"Take the helm of RV Sable as a squall rolls in. Switch between six weather presets or watch the crossing from seven cameras."}

@@ -7,6 +7,7 @@ fn conductor(phase: f32, span: f32, thickness: f32) -> f32 {
     return mix(amount,2.0*thickness,smoothstep(0.35,1.0,span));
 }
 fn solarFinish(kind: f32, point: vec3f, width: vec3f, st: vec2f, footprint: vec2f, nv: f32,
+               stx: vec2f, sty: vec2f, dx: vec3f, dy: vec3f, normal: ptr<function,vec3f>,
                base: ptr<function,vec3f>, rough: ptr<function,f32>, metal: ptr<function,f32>,
                glow: ptr<function,f32>, ao: ptr<function,f32>) {
     // Panel UVs span the face. Broaden narrow highlights as the pixel
@@ -82,24 +83,102 @@ fn solarFinish(kind: f32, point: vec3f, width: vec3f, st: vec2f, footprint: vec2
         case 13: { *metal = 0.4; *rough = 0.333; }
         default: {}
     }
-    if kind<8.0 || kind>=10.0 {
+    if(kind<8.0 || kind>=10.0) {
+        // Two projections in part space keep the heat tint and the scratches
+        // attached to the casting as the bearings turn beneath the lights.
         let plane = vec2f(dot(point,vec3f(0.376,0.881,-0.276)),dot(point,vec3f(0.91,-0.251,0.33)));
+        let stock = vec2f(dot(point,vec3f(-0.585,0.372,0.717)),dot(point,vec3f(0.652,0.727,-0.275)));
         let size = length(width);
-        // Filter each octave in noise cells per pixel. The long grooves
-        // remain visible at macro distance without random pinprick glints.
-        let wear = (valueNoise(plane*41.0)-0.5)*(1.0-smoothstep(0.35,1.25,41.0*size));
-        let stain = (valueNoise(plane*4.8)-0.5)*(1.0-smoothstep(0.35,1.25,4.8*size));
-        var grain = 0.0;
-        var etch = 0.0;
-        if size<0.012 {
-            grain = (valueNoise(plane*vec2f(24,320))-0.5)*(1.0-smoothstep(0.35,1.25,320.0*size));
-            let marks = valueNoise(plane*vec2f(8,104)+42.0);
-            etch = smoothstep(0.78,0.94,marks)*(1.0-smoothstep(0.25,1.0,104.0*size));
+        let dust = (valueNoise(plane*4.8)-0.5)*(1.0-smoothstep(0.35,1.25,4.8*size));
+        let grit = (valueNoise(plane*47.0)-0.5)*(1.0-smoothstep(0.35,1.15,47.0*size));
+        let fine = 1.0-smoothstep(0.008,0.048,size);
+        *base *= 1.0+0.208*grit+0.178*dust;
+        *rough += 0.083*grit+0.074*dust;
+        *ao *= 0.97+0.052*dust;
+
+        if(fine>0.0 && kind!=5.0) {
+            // Recover the physical span of the UV patch from its Jacobian.
+            // These derivatives also work for the visibility-buffer path.
+            let det = stx.x*sty.y-stx.y*sty.x;
+            let tu = (dx*sty.y-dy*stx.y)*sign(det);
+            let tv = (dy*stx.x-dx*sty.x)*sign(det);
+            var slope = vec2f(0.0);
+            let brushed = (valueNoise(stock*vec2f(8.0,110.0)+42.0)-0.5)*(1.0-smoothstep(0.29,1.1,110.0*size));
+            let scuff = valueNoise(stock*vec2f(89.0,5.0)+0.41*dust)-0.5;
+            let scratch = smoothstep(0.254,0.452,scuff+0.24*grit)*(1.0-smoothstep(0.29,1.0,89.0*size));
+            if(kind==1.0 || kind==13.0) {
+                // Inset service covers on broad painted and ceramic faces.
+                // Keep lettering, narrow trim, and unparameterized caps intact.
+                let span = vec2f(length(tu),length(tv))/max(abs(det),1.e-12);
+                let shortSide = min(span.x,span.y);
+                let scale = clamp(shortSide,0.1,0.66);
+                let clearance = min(st,1.0-st)*span/scale;
+                let px = max(footprint.x*span.x,footprint.y*span.y)/scale;
+                let coverage = smoothstep(0.12,0.27,shortSide)*(1.0-smoothstep(0.016,0.064,px));
+                let line = min(clearance.x,clearance.y);
+                // End caps are projected in local XY or ZY. Their UV origin
+                // can cross a stencil and does not identify a panel edge.
+                let mapped = smoothstep(0.002,0.012,min(length(st-point.xy),length(st-point.zy)));
+                let plate = coverage*mapped*fine;
+                if(plate>0.0 && line>0.0 && line<0.24) {
+                    // A chamfer across the corner leaves room for a flush
+                    // quarter-turn fastener. The channel sits just inside it.
+                    let bevel = (clearance.x+clearance.y-0.098)*0.7071;
+                    let edge = min(line,bevel);
+                    let gasket = (1.0-smoothstep(0.007,0.018+0.45*px,abs(edge-0.058)))*plate;
+                    let shoulder = (1.0-smoothstep(0.013,0.052,abs(edge-0.058)))*plate;
+                    let lip = (1.0-smoothstep(0.005,0.025+0.36*px,abs(edge-0.088)))*plate;
+                    let offset = clearance-0.153;
+                    let radius = length(offset);
+                    let countersink = (1.0-smoothstep(0.029,0.042+0.28*px,radius))*plate;
+                    let head = (1.0-smoothstep(0.016,0.026+0.21*px,radius))*plate;
+                    let notch = head*(1.0-smoothstep(0.003,0.008+0.4*px,abs(dot(offset,vec2f(0.8,0.6)))));
+                    let cut = smoothstep(0.092,0.275,grit+0.49*dust);
+                    let raw = clamp(lip*(0.29+0.71*cut)+head,0.0,1.0);
+                    *base = mix(*base,vec3f(0.62,0.645,0.653),raw);
+                    *base *= 1.0-0.65*gasket-0.21*shoulder-0.75*(countersink-head+notch);
+                    *metal = mix(*metal,0.84,raw);
+                    *rough += 0.15*(gasket+countersink-head)-0.116*raw;
+                    *ao *= 1.0-0.46*max(gasket,countersink-head);
+                    var side = vec2f(1.0,0.0);
+                    if(clearance.y<clearance.x) { side = vec2f(0.0,1.0); }
+                    if(bevel<line) { side = vec2f(0.7071); }
+                    let roll = shoulder*clamp((0.058-edge)*9.0,-0.23,0.23)-0.11*lip;
+                    slope += sign(0.5-st)*(side*roll+offset*(head*8.0-3.1*countersink));
+                }
+                // The small enamel markings and the flat ID plates have a
+                // clear coat, unlike the unprotected panels around them.
+                let exposed = 0.18+0.82*mapped*smoothstep(0.08,0.22,shortSide);
+                let ash = (valueNoise(stock*vec2f(8.0,19.5)+0.39*dust)-0.5)*(1.0-smoothstep(0.32,1.15,19.5*size))*fine;
+                let scrub = smoothstep(0.271,0.549,grit+0.63*ash+0.19*brushed)*fine*exposed;
+                *base *= 1.0+0.19*ash*exposed;
+                *rough += 0.101*ash*exposed;
+                *base = mix(*base,vec3f(0.236,0.188,0.127),scrub*0.78);
+                *rough += scrub*0.126;
+                slope += vec2f(grit,brushed)*(0.042*exposed);
+            } else {
+                // Brush along the tool pass. Fade along its narrow axis
+                // before the mark falls below a pixel.
+                let cycles = 103.0*footprint.x+3.0*footprint.y;
+                let tooling = (valueNoise(st*vec2f(103.0,3.0)+0.52*dust)-0.5)*(1.0-smoothstep(0.24,0.94,cycles))*fine;
+                var satin = 1.0;
+                if(kind==11.0) { satin = 0.32; }
+                if(kind==10.0) {
+                    let oxide = smoothstep(0.135,0.616,dust+0.48*grit)*fine;
+                    *base = mix(*base,vec3f(0.166,0.111,0.081),0.49*oxide);
+                    *rough += 0.143*oxide;
+                    *metal -= 0.19*oxide;
+                }
+                *base *= 1.0+satin*(0.15*tooling+0.09*brushed);
+                *rough += satin*(0.068*tooling+0.067*brushed);
+                slope += vec2f(0.038*tooling+0.007*grit,0.019*brushed)*satin;
+            }
+            *base += vec3f(0.128,0.128,0.132)*scratch;
+            *rough += 0.088*scratch;
+            let bump = safeUnit(tu)*slope.x+safeUnit(tv)*slope.y;
+            *normal = safeUnit(*normal+(bump-*normal*dot(*normal,bump))*fine);
         }
-        *base *= 1.0+0.31*wear+0.33*grain+0.25*stain;
-        *base += vec3f(0.058,0.059,0.063)*etch;
-        *rough += 0.143*wear+0.19*grain+0.098*stain+0.24*etch;
-        *ao *= 0.97+0.052*stain;
-        *rough = sqrt((*rough)*(*rough)+variance);
+        let finish = max(0.095,*rough);
+        *rough = sqrt(finish*finish+variance);
     }
 }

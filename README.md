@@ -56,9 +56,9 @@ The Agent Toolkit extracted the ocean map, weather presets, wave settings and hu
 
 [**Watch the 60 fps film**](https://happycatkitten.github.io/Schwartz/#watch/dyson-sphere) · [**Run in Schwartz**](https://happycatkitten.github.io/Schwartz/#run/dyson-sphere) · [Compare the two cuts](https://happycatkitten.github.io/Schwartz/extras/dyson-compare.html) · [Offline HTML](https://happycatkitten.github.io/Schwartz/extras/dyson-sphere.html) · [Source and build guide](examples/dyson/README.md)
 
-Fly over the city lights of an ocean moon as the star clears its horizon. Five service ships cross the solar disk before Receiver 07 fires and a wave of light runs around six collector rings. The same browser scene drives the 32-second film and the live player.
+Watch the sunrise over a storm on an ocean moon. Five service ships cross the solar disk, then pass beneath the gantry. Cool service lights and amber reflections sweep over the turbine as Receiver 07 powers six orbital rings. The same browser scene drives the 32-second film and the live player.
 
-[Jump to the ring ignition](https://happycatkitten.github.io/Schwartz/extras/dyson-sphere.html?shot=8) · [Compare the pullback at half speed](https://happycatkitten.github.io/Schwartz/extras/dyson-motion.mp4)
+[Jump to the ring ignition](https://happycatkitten.github.io/Schwartz/extras/dyson-sphere.html?shot=8) · [Compare four shots at half speed](https://happycatkitten.github.io/Schwartz/extras/dyson-motion.mp4)
 
 [![Dyson Sphere in Schwartz, a star rising over the city lights on a moon](docs/media/dyson-sphere.webp)](https://happycatkitten.github.io/Schwartz/#watch/dyson-sphere)
 

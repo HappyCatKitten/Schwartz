@@ -121,14 +121,22 @@ vec3 photosphere(vec3 n,float cosine,float clock,float footprint) {
     float strand=exp(-abs(r-.411+.21*billow)/bank)*(.019/bank);
     float trench=exp(-abs(r-.34+.082*(eddy-.5))/bank)*(.019/bank);
     float lane=exp(-abs(braid+.13*(eddy-.5)+.18*billow-.47)/bank)*(.019/bank);
-    float heat=max(.08,.734+1.24*(braid-.5)+1.16*(flux-.5)+.95*billow+.88*knots);
+    // Granules break up the surface between dark magnetic lanes. Distort
+    // both layers with the same flow, then remove subpixel contrast.
+    vec3 cellsAt=twisted*68.+1.26*curl+flow*3.1-drift*2.;
+    float granules=fieldNoise(cellsAt+vec3(eddy,grain,braid));
+    float convect=(smoothstep(.21,.72,granules)-.55)*fibrils;
+    float fold=abs(eddy-.45+.19*billow+.071*convect);
+    float filament=exp(-fold/bank)*(.019/bank);
+    float heat=max(.08,.69+1.31*(braid-.5)+1.35*(flux-.5)+1.15*billow+
+        .76*knots+.48*convect);
     float limb=.16+.96*sq(cosine);
     float radiant=heat*limb;
     float core=sq(radiant);
     vec3 fire=vec3(1.32,.046,.001)*limb+vec3(2.96,.28,.009)*radiant+
         vec3(1.45,1.67,.42)*core+vec3(2.54,2.38,1.03)*sq(core)/(1.+.39*core);
-    vec3 bankLight=vec3(7.6,2.4,.51)*strand;
-    return (fire+bankLight)*(.081+.919*umbra)*(1.-.7*trench)*(1.-.58*lane);
+    vec3 bankLight=vec3(7.6,2.4,.51)*strand+vec3(3.83,1.34,.23)*filament*(.4+heat);
+    return (fire+bankLight)*(.075+.925*umbra)*(1.-.81*trench)*(1.-.76*lane);
 }
 
 // Intersect the magnetic sheets explicitly. A sparse ray march misses
@@ -164,7 +172,9 @@ float prominence(vec3 eye,vec3 ray,float end,vec3 pole,vec3 axis,float span,floa
     float twist=.056*sin(phase*8.+clock*2.9)+.039*wind;
     float line=exp(-abs(outer)/width)+.68*exp(-abs(inner)/width)+
         .52*exp(-abs(outer-.093+twist)/width)+.31*exp(-abs(outer+.115-twist)/width);
-    float dust=exp(-12.2*abs(outer))+.48*exp(-12.*abs(inner));
+    float strands=stream-.876+.129*sin(phase*6.4-clock*1.7)+.095*wind;
+    line+=.57*exp(-abs(strands)/width)+.36*exp(-abs(strands-.049+twist)/width);
+    float dust=exp(-12.2*abs(outer))+.44*exp(-12.*abs(inner));
     float mask=smoothstep(.85,.94,high)*smoothstep(.08,.33,abs(incidence));
     mask*=smoothstep(.26,.55,r/span)*(1.-smoothstep(1.15,1.6,r/span));
     return mask*(line*knot*.024/width+dust*(.012+.87*mix(.27,sq(drift),resolved)));
@@ -173,6 +183,7 @@ float prominence(vec3 eye,vec3 ray,float end,vec3 pole,vec3 axis,float span,floa
 vec3 magnetosphere(vec3 eye,vec3 ray,float end,float b,float clock,float pixel) {
     float arcs=.87*prominence(eye,ray,end,vec3(.6,.8,0.),vec3(-.8,.6,0.),.146,clock,pixel);
     arcs+=.53*prominence(eye,ray,end,vec3(.36,.933,0.),vec3(-.933,.36,0.),.132,-clock,pixel);
+    arcs+=.52*prominence(eye,ray,end,vec3(-.84,.5426,0.),vec3(.5426,.84,0.),.13,clock,pixel);
     float rise=.244+.017*smoothstep(.22,5.63,uPlasma.w);
     arcs+=prominence(eye,ray,end,vec3(-.96,.28,0.),vec3(.28,.96,0.),rise,-clock,pixel);
     arcs+=.42*prominence(eye,ray,end,vec3(-.996,.086,0.),vec3(.084,.972,.219),.192,clock,pixel);

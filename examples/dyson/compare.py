@@ -13,9 +13,9 @@ import subprocess
 from pathlib import Path
 
 SHOTS = [
-    ("Eclipse", "Orbit", "02.15"),
-    ("Tenders", "Flyby", "16.56"),
     ("Frame", "Receiver", "05.48"),
+    ("Dawn", "Moon", "00.40"),
+    ("Departure", "Flyby", "16.12"),
     ("Plasma", "Flare", "22.43"),
     ("Array", "Array", "30.52"),
 ]
@@ -56,8 +56,13 @@ def main():
         parser.error("Choose an .html output file")
     folders = args.before, args.after
     views = SHOTS.copy()
+    # The first capture tool used slightly later instants for these shots.
+    # Always choose a time that both exports contain.
+    for index, fallback in ((1, ("Eclipse", "Orbit", "02.15")), (2, ("Tenders", "Flyby", "16.56"))):
+        if not all((folder / (views[index][0] + ".png")).is_file() for folder in folders):
+            views[index] = fallback
     if all((folder / "Pullback.png").is_file() for folder in folders):
-        views.insert(0, ("Pullback", "Pullback", "28.30"))
+        views.insert(4, ("Pullback", "Pullback", "28.30"))
     for stem, _, _ in views:
         for folder in folders:
             path = folder / (stem + ".png")
@@ -120,12 +125,12 @@ output{color:#bfc7d1;margin-right:10px}
     <nav>%MOTION%<a href="Dyson Sphere.mp4">Watch film ↗</a></nav>
 </header>
 <figure style="--x:39%">
-    <img id="new" alt="Schwartz · Dyson Sphere · New cut">
-    <img id="old" alt="Schwartz · Dyson Sphere · Original">
+    <img id="new" alt="Schwartz · Dyson Sphere · New lighting">
+    <img id="old" alt="Schwartz · Dyson Sphere · Previous cut">
     <i aria-hidden="true"></i>
-    <b id="before"><span>Schwartz</span> Original</b>
-    <b id="after"><span>Schwartz</span> New cut</b>
-    <input aria-label="Amount of original render shown" type="range" min="0" max="100" value="39">
+    <b id="before"><span>Schwartz</span> Previous cut</b>
+    <b id="after"><span>Schwartz</span> New lighting</b>
+    <input aria-label="Amount of previous render shown" type="range" min="0" max="100" value="39">
 </figure>
 <footer>
     <nav id="views" aria-label="Choose a view"></nav>
@@ -145,8 +150,8 @@ for(const [name,time,a,b] of shots){
     btn.textContent=name;
     btn.onclick=()=>{
         for(const item of q("#views").children)item.setAttribute("aria-pressed",String(btn===item));
-        q("#old").alt="Schwartz · Dyson Sphere · "+name+" · Original";
-        q("#new").alt="Schwartz · Dyson Sphere · "+name+" · New cut";
+        q("#old").alt="Schwartz · Dyson Sphere · "+name+" · Previous cut";
+        q("#new").alt="Schwartz · Dyson Sphere · "+name+" · New lighting";
         q("#old").src=a;
         q("#new").src=b;
         q("output").value="00:"+time;

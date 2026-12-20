@@ -169,6 +169,17 @@ pub extern "C" fn read_scene() -> usize {
 pub extern "C" fn make_actor(kind: u32) {
     buffer(|b| b[..ACTOR_SIZE].copy_from_slice(&Actor::new(kind, ZERO).encode()))
 }
+// A POINT is an emitter with no visible surface. Its colour and intensity
+// animate like its position. Rejecting global history on each light change
+// makes unrelated edges shimmer. Mesh material edits still invalidate it.
+#[cfg(feature = "upscale")]
+fn invalidates_history(a: &Actor, b: &Actor) -> bool {
+    a.id != b.id
+        || a.kind != b.kind
+        || a.flags != b.flags
+        || (a.kind != crate::scene::kind::POINT && a.mat != b.mat)
+}
+
 #[no_mangle]
 pub extern "C" fn set_actors(count: usize) -> u32 {
     if count > MAX_ACTORS {
@@ -195,9 +206,12 @@ pub extern "C" fn set_actors(count: usize) -> u32 {
             }
             #[cfg(feature = "upscale")]
             let reset = ctx.scene.actors.len() != actors.len()
-                || ctx.scene.actors.iter().zip(&actors).any(|(a, b)| {
-                    a.id != b.id || a.kind != b.kind || a.flags != b.flags || a.mat != b.mat
-                });
+                || ctx
+                    .scene
+                    .actors
+                    .iter()
+                    .zip(&actors)
+                    .any(|(a, b)| invalidates_history(a, b));
             #[cfg(not(feature = "upscale"))]
             let reset = true;
             ctx.scene.actors = actors;
@@ -230,10 +244,7 @@ pub extern "C" fn set_actor(index: usize) -> u32 {
                 return 0;
             };
             #[cfg(feature = "upscale")]
-            let reset = a.id != actor.id
-                || a.kind != actor.kind
-                || a.flags != actor.flags
-                || a.mat != actor.mat;
+            let reset = invalidates_history(a, &actor);
             #[cfg(not(feature = "upscale"))]
             let reset = true;
             *a = actor;

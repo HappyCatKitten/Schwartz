@@ -270,16 +270,16 @@ void main() {
         float form=mix(max(0.,nl),sq(max(0.,nl+radius))/max(.0001,4.*radius),step(abs(nl),radius));
         float cone=smoothstep(.90,.99,dot(l,uSun.xyz));
         vis=mix(1.,vis,cone);
-        vec3 irradiance=vec3(1.,.59,.31)*uPlasma.x*(5.2*min(3.,sq(3.*radius)));
+        vec3 irradiance=vec3(1.,.475,.179)*uPlasma.x*(6.55*min(3.,sq(3.*radius)));
         lit=diffuse*irradiance*(form*vis/PI)+envelope;
         // A cold, oblique key on the backs of the collectors. It follows
         // the bright limb of the nebula in the environment.
         vec3 blue=unit(vec3(-.62,.52,.587));
         float visibility=.15+.85*sat(-dot(l,n)+.18);
         lit+=direct(n,view,blue,diffuse,f0,energy,max(a2,.0049),nv,false)*
-             vec3(.57,.861,1.21)*visibility*uPlasma.z;
-        float grazing=pow(1.-nv,5.)*smoothstep(-.15,.32,nl)*vis*(1.-.94*max(0.,nl));
-        lit+=grazing*vec3(1.,.48,.17)*uPlasma.x*min(2.5,radius*6.);
+             vec3(.38,.82,1.39)*visibility*uPlasma.z;
+        float grazing=pow(1.-nv,4.)*smoothstep(-.19,.30,nl)*vis*(1.-.94*max(0.,nl));
+        lit+=grazing*vec3(1.,.414,.11)*uPlasma.x*min(3.4,radius*8.);
     }
 // @end
 // @if canopy

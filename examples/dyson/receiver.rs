@@ -37,6 +37,9 @@ pub(super) fn receiver() -> (Mesh, Mesh, Mesh) {
     yokes(&mut fixed);
     impeller(&mut fan);
     armature(&mut wheel);
+    for part in [&mut fixed, &mut fan, &mut wheel] {
+        super::occlusion::bake(part, 0.071);
+    }
     (fixed, fan, wheel)
 }
 
