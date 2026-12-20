@@ -50,6 +50,26 @@ def thumbnail(source,destination,width,q):
            "-c:v","libwebp","-compression_level","5","-q:v",str(q))
 
 
+def comparisons(captures,dest,media):
+    """Include only matched captures. A clean rebuild may have no historical images."""
+    for step in json.loads((HERE/"upgrades.json").read_text()):
+        views=[]
+        for view in step["views"]:
+            urls={}
+            for side in ("before","after"):
+                name=f'{step["id"]}-{view["key"]}-{side}'
+                source=captures/"Upgrades"/(name+".png")
+                output=dest/"media"/("upgrade-"+name+".webp")
+                if media and source.is_file():
+                    thumbnail(source,output,1920,98)
+                if output.is_file():
+                    urls[side]=output.relative_to(dest).as_posix()
+            if len(urls)==2:
+                views.append({**view,**urls})
+        if views:
+            yield {**step,"views":views}
+
+
 def assemble(captures,dest,media=True,films=True,extras=True):
     offline=dest==captures
     dest.mkdir(parents=True,exist_ok=True)
@@ -98,6 +118,7 @@ def assemble(captures,dest,media=True,films=True,extras=True):
                 if changed(file,target):
                     shutil.copy2(file,target)
             catalog["extras"].append([slug,name,desc,file.stat().st_size])
+    catalog["upgrades"]=list(comparisons(captures,dest,media))
     (dest/"catalog.js").write_text("window.libraryData="+json.dumps(catalog,ensure_ascii=True)+";\n")
     if not offline:
         # A long-lived gallery must load the manifest for this scene build.

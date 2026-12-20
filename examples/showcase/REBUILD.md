@@ -122,6 +122,12 @@ Keep the full material profile for tracing. Use `--stages bake,cook,sdk,pack` to
 
 Skipping the bake leaves existing lightmaps in place. To test a scene without them, use a fresh workspace or move its `bake/` directory aside before cooking. For lower-resolution previews, different sun directions and texture decoding, see the [Lower Sector baker](bake/lower/README.md) and [shared terrain baker](bake/landscapes/README.md). A changed sun direction must also match the runtime light.
 
+## Before and after
+
+The [upgrade viewer](https://happycatkitten.github.io/Schwartz/#upgrades/1) compares successive Schwartz builds. [Compare renders](https://happycatkitten.github.io/Schwartz/#compare) separately shows the reference Unreal cameras. The upgrade views use full-quality, fixed-camera captures at 1920 × 1080 with the same pose and frame time on each side. The garage lighting test places the same two lamps behind the camera in both builds.
+
+Store matched PNGs in the captures directory under `Upgrades/<id>-<key>-before.png` and `Upgrades/<id>-<key>-after.png`, using the IDs and view keys from [upgrades.json](upgrades.json). The gallery builder generates WebP copies. It skips missing pairs so historical builds are optional. Link to a specific step with `#upgrades/<id>`, or add the one-based view number as in `#upgrades/1/2`.
+
 ## What runs in the browser
 
 Each scene has its own `cook.py` and `film.js`. The driver selects only the following module roots. [build.py](../../build.py) resolves their dependencies and writes the result in `cooked/build.json`.

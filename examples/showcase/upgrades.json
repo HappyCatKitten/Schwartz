@@ -1,0 +1,21 @@
+[
+  {
+    "id": 1,
+    "title": "Indirect lighting",
+    "caption": "Light now bounces from textured surfaces outside the camera’s view.",
+    "slug": "lower-sector",
+    "scene": "Lower Sector",
+    "views": [
+      {
+        "key": "garage",
+        "title": "Garage",
+        "note": "Two test lamps sit behind the camera in both frames. Follow the orange spill across the curb and up the pipes."
+      },
+      {
+        "key": "street",
+        "title": "Daylight",
+        "note": "In the original daylight view, the bounce is subtle. Look beneath the walkway and around the loading bay."
+      }
+    ]
+  }
+]

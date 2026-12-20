@@ -26,6 +26,7 @@
 <symbol id="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
 <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
 <symbol id="compare" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M12 2v20M6 12h2m8 0h2"/></symbol>
+<symbol id="layers" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
 <symbol id="full" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m12-6v6h-6"/></symbol>
 <symbol id="shrink" viewBox="0 0 24 24"><path d="M9 3v6H3m12-6v6h6M9 21v-6H3m12 0h-6v6"/></symbol>
 <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
@@ -40,6 +41,7 @@
 <a href="#lower-sector" id="brand"><img src="mark.svg" width="36" height="34" alt=""><b>SCHWARTZ</b><span>ENGINE</span></a>
 <nav aria-label="Main navigation">
 <a href="#compare" aria-label="Compare renders"><svg><use href="#compare"/></svg><span>Compare<span class="wide"> renders</span></span></a>
+<a href="#upgrades" id="upgrade-link" hidden aria-label="Upgrades, before and after" title="Upgrades · Before and after"><svg><use href="#layers"/></svg><span>Upgrades</span></a>
 <a href="#demos" aria-label="More demos"><svg><use href="#grid"/></svg><span>More demos</span></a>
 <a class="repo" href="https://github.com/HappyCatKitten/Schwartz" target="_blank" rel="noopener" aria-label="Schwartz on GitHub"><svg><use href="#git"/></svg><span>GitHub</span><svg class="external"><use href="#external"/></svg></a>
 </nav>
@@ -108,6 +110,43 @@
 <p id="pair-note"></p>
 <button class="primary" id="run-angle"><svg><use href="#play"/></svg>Run this view</button>
 </div>
+</dialog>
+<dialog id="upgrades" class="overlay" aria-label="Engine upgrades, before and after">
+<header class="bar">
+<button class="exit" data-back><svg class="left"><use href="#arrow"/></svg>Gallery</button>
+<div class="upgrade-picker">
+<button id="step-prev" aria-label="Previous upgrade" title="Previous upgrade ["><svg class="left"><use href="#arrow"/></svg></button>
+<label class="step-select">
+<span id="step-number"></span><b id="step-title"></b><svg><use href="#chevron"/></svg>
+<select id="step-list" aria-label="Choose an upgrade"></select>
+</label>
+<button id="step-next" aria-label="Next upgrade" title="Next upgrade ]"><svg><use href="#arrow"/></svg></button>
+</div>
+<div class="pair-choices" id="upgrade-views" role="group" aria-label="Camera view"></div>
+</header>
+<div class="comparison">
+<div id="upgrade-stage" class="viewport">
+<div id="upgrade-images"></div>
+<b class="caption" id="before-label">Before</b><b class="caption sc" id="after-label">After</b>
+<span class="split" aria-hidden="true"><span><svg><use href="#grab"/></svg></span></span>
+<input id="upgrade-reveal" type="range" min="0" max="100" step="1" value="50" aria-label="Before and after divider" aria-describedby="upgrade-tip">
+</div>
+<div id="upgrade-wait" hidden><span role="status" id="upgrade-status"></span><button class="ghost" id="upgrade-retry" hidden>Try again</button></div>
+</div>
+<footer class="upgrade-foot">
+<div class="upgrade-copy" aria-live="polite" aria-atomic="true">
+<p class="kicker"><i></i><span id="upgrade-scene"></span></p>
+<p id="upgrade-caption"></p><p id="upgrade-note"></p>
+</div>
+<div class="upgrade-tools">
+<div class="pair-choices" role="group" aria-label="Image display">
+<button data-show="100">Before</button>
+<button data-show="50"><svg><use href="#compare"/></svg>Split</button>
+<button data-show="0">After</button>
+</div>
+<p id="upgrade-tip">Drag across the image<span class="wide"> or use the arrow keys</span></p>
+</div>
+</footer>
 </dialog>
 <dialog id="library" aria-labelledby="demos-title">
 <div class="splash"><div><div class="kicker"><i></i> Schwartz Engine</div><h2 id="demos-title">More demos</h2></div>

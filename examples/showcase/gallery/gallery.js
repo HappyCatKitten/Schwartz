@@ -26,7 +26,7 @@
     };
     let selected=0,quality="compact",active=null,previousFocus=null,serial=0;
     let angle="street",light="day",returnTo="";
-    const dialogs=[$("pair"),$("library"),$("player")];
+    const dialogs=[$("pair"),$("library"),$("player"),$("upgrades")];
     const open=()=>dialogs.find(e=>e.open);
     const buttonFocus=()=>document.activeElement?.matches("button,a")?document.activeElement:null;
     const galleryURL=()=>scenes[selected].slug;
@@ -284,6 +284,109 @@
         returnTo="compare/"+angle+"/"+light;
         select(0);launch(scenes[0],"run",{camera:angle==="street"?"1":"2",light});
     };
+    // Do not request comparison frames until someone opens this upgrade.
+    const upgrades=(Array.isArray(window.libraryData.upgrades)?window.libraryData.upgrades:[])
+        .filter(s=>Number.isInteger(s?.id)&&s.title&&Array.isArray(s.views))
+        .map(s=>({...s,views:s.views.filter(v=>v?.before&&v.after&&v.title)}))
+        .filter(s=>s.views.length).sort((a,b)=>a.id-b.id);
+    let step=null,viewIndex=0,request=0;
+    const divider=$("upgrade-reveal"), picker=$("step-list");
+    const display=document.querySelectorAll("[data-show]");
+    if(upgrades.length){
+        $("upgrade-link").hidden=false;
+        $("upgrade-link").href="#upgrades/"+upgrades[0].id;
+        for(const s of upgrades)picker.add(new Option(two(s.id)+" · "+s.title,s.id));
+        picker.disabled=upgrades.length===1;
+        $("step-prev").hidden=$("step-next").hidden=picker.disabled;
+    }
+    function split(value){
+        divider.value=value;
+        const pos=Number(divider.value);
+        $("upgrade-stage").style.setProperty("--pos",pos+"%");
+        divider.setAttribute("aria-valuetext",pos+"% before, "+(100-pos)+"% after");
+        $("upgrade-stage").querySelector(".split").hidden=pos===0||pos===100;
+        $("before-label").hidden=pos<23;
+        $("after-label").hidden=pos>77;
+        for(const button of display){
+            const selected=button.dataset.show==="50"?pos>0&&pos<100:pos===Number(button.dataset.show);
+            button.setAttribute("aria-pressed",selected);
+        }
+    }
+    for(const button of display)button.onclick=()=>split(button.dataset.show);
+    divider.oninput=()=>split(divider.value);
+    const drag=e=>{
+        const rect=divider.getBoundingClientRect();
+        split(Math.round((e.clientX-rect.left)*100/rect.width));
+    };
+    divider.onpointerdown=e=>{
+        if(!e.isPrimary||e.button!==0)return;
+        e.preventDefault();divider.focus({preventScroll:true});
+        divider.setPointerCapture(e.pointerId);drag(e);
+    };
+    divider.onpointermove=e=>{if(divider.hasPointerCapture(e.pointerId))drag(e)};
+    function frame(src,alt){
+        const image=new Image();
+        image.alt=alt;
+        image.src=src;
+        return image.decode().then(()=>image);
+    }
+    async function readFrames(){
+        const ticket=++request;
+        const view=step.views[viewIndex],label=step.scene+" · "+view.title+" · "+step.title;
+        $("upgrade-stage").hidden=true;
+        $("upgrade-wait").hidden=false;
+        $("upgrade-retry").hidden=true;
+        $("upgrade-status").textContent="Loading both frames…";
+        try{
+            const pair=await Promise.all([frame(view.before,"Before · "+label),frame(view.after,"After · "+label)]);
+            if(ticket!==request)return;
+            $("upgrade-images").replaceChildren(...pair);
+            $("upgrade-stage").hidden=false;
+            $("upgrade-wait").hidden=true;
+        }catch{
+            if(ticket!==request)return;
+            $("upgrade-status").textContent="The comparison couldn’t load.";
+            $("upgrade-retry").hidden=false;
+        }
+    }
+    $("upgrade-retry").onclick=readFrames;
+    $("upgrades").addEventListener("close",()=>{
+        if($("upgrades").open)return;
+        ++request;
+        $("upgrade-images").replaceChildren();
+    });
+    function inspect(item,index=0){
+        if(step!==item){
+            step=item;
+            picker.value=step.id;
+            $("step-number").textContent=two(step.id);
+            $("step-title").textContent=step.title;
+            $("upgrade-caption").textContent=step.caption||"";
+            const views=$("upgrade-views");
+            views.hidden=step.views.length===1;
+            views.replaceChildren(...step.views.map((v,i)=>{
+                const b=document.createElement("button");
+                b.textContent=v.title;
+                b.onclick=()=>inspect(step,i);
+                return b;
+            }));
+        }
+        viewIndex=index;
+        const view=step.views[index];
+        Array.from($("upgrade-views").children).forEach((b,i)=>b.setAttribute("aria-pressed",i===index));
+        $("upgrade-note").textContent=view.note||"";
+        $("upgrade-scene").textContent=step.scene+" · "+view.title;
+        document.title=step.title+" · Upgrades · Schwartz";
+        writeHash("upgrades/"+step.id+(index?"/"+(index+1):""),true);
+        split(50);readFrames();
+    }
+    picker.onchange=()=>inspect(upgrades[picker.selectedIndex]);
+    function changeStep(delta){
+        const i=(upgrades.indexOf(step)+delta+upgrades.length)%upgrades.length;
+        inspect(upgrades[i]);
+    }
+    $("step-prev").onclick=()=>changeStep(-1);
+    $("step-next").onclick=()=>changeStep(1);
     for(const g of others){
         const b=document.createElement("button");
         b.innerHTML='<img loading="lazy" src="media/'+g.slug+'-thumb.webp" alt=""><span><b>'+g.name+'</b><small>'+g.description+' · '+mb(g.bytes)+'</small></span>'+icon("play");
@@ -300,6 +403,12 @@
             light=detail==="rain"?"rain":"day";
             showDialog($("pair"));updatePair(true);
             document.title="Compare renders · Lower Sector";
+        }else if(view==="upgrades"&&upgrades.length){
+            stop();
+            const item=upgrades.find(s=>s.id===Number(id))||upgrades[0];
+            const index=Number(detail)-1;
+            inspect(item,item.views[index]?index:0);
+            showDialog($("upgrades"));
         }else if(view==="demos"&&others.length){
             stop();showDialog($("library"));document.title="More demos · Schwartz Engine";
         }else if(view==="demo"&&others.some(s=>s.slug===id)){
@@ -324,6 +433,10 @@
             if(e.code==="BracketLeft")advance(-1);
             if(e.code==="BracketRight")advance(1);
             return;
+        }
+        if($("upgrades").open&&upgrades.length>1){
+            if(e.code==="BracketLeft")changeStep(-1);
+            if(e.code==="BracketRight")changeStep(1);
         }
         if(open())return;
         if(e.code==="Escape")qualityMenu(false);
