@@ -240,7 +240,7 @@ Build the [five single-map projects](../agent/README.md) with the current releas
 python3 examples/showcase/physics.py /path/to/players /path/to/DriveLab site/physics
 ```
 
-The builder stages the compiled HTML players, captures six WebP covers with the HUD hidden, and writes `physics/demos.json`. Serve this directory alongside the gallery. The navigation item and the entry in More demos appear when the manifest loads. Test `#physics`, `#demo/physics-course` and `#demo/physics-ragdoll`. Next and Previous stay within the six simulations. The three-map launcher opens the game's default map separately.
+This command builds the original six simulations. To include Blueprint Lab, Rooftop run, Linear actuator and Flow Lab, [prepare the four additional players](PHYSICS.md) and add `--gameplay /path/to/labs` to the command. The builder stages the compiled HTML players, captures one WebP cover per demo with the HUD hidden, and writes `physics/demos.json`. Serve this directory alongside the gallery. The navigation item and the entry in More demos appear when the manifest loads. Test `#physics`, `#demo/physics-course` and `#demo/physics-ragdoll`. Next and Previous stay within Physics Lab. The three-map launcher opens the game's default map separately.
 
 Keep the generated `physics/` folder when refreshing the rest of the site. Publish only players you have rights to distribute. The public examples use converted Unreal Engine 5.9 template and tutorial content from Epic Games. The original source projects, editable assets, engine binaries, local paths and conversion diagnostics are excluded. The optional editor readers run at conversion time. See [Epic's Unreal Engine licence](https://www.unrealengine.com/eula/unreal).
 

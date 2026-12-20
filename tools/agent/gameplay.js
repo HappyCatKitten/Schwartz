@@ -43,6 +43,7 @@
                 state.rulesFired++;
                 run(chain);
             }
+            flow?.refresh?.();
         }
         let flow=null;
         /*%FLOW%*/
@@ -97,6 +98,7 @@
                 notice.textContent="";
                 state={rulesFired:0,actionsFired:0,lastMessage:"",nextLevel:"",gameplayErrors:0};
                 if(active)dispatch("begin_play");
+                flow?.refresh?.(active);
             },
             key(code,pressed){dispatch(pressed?"key_pressed":"key_released",code)},
             advance(){flow?.advance()},

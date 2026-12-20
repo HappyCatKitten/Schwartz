@@ -26,6 +26,7 @@ def gameplay_entries(projects, root):
         ("blueprint", "Blueprint Lab", "8 events", "E fires the launcher. Hold K to freeze the ball and press N to switch maps.", "BlueprintLab"),
         ("walk", "Rooftop run", "Character", "Walk with WASD. Jump the barrier with Space and reach the finish gate.", "WalkLab"),
         ("slider", "Linear actuator", "1.44 m travel", "Tap E to launch a 3 kg carriage. Watch it stop, fall and settle on the rail.", "SliderLab"),
+        ("flow", "Flow Lab", "2 variables", "Watch a one-second delay, then press K to flip a switch and count each press.", "FlowLab"),
     ):
         src = projects / folder / "dist"
         multi = key == "blueprint"
@@ -47,9 +48,10 @@ def gameplay_entries(projects, root):
             target.write_bytes(page)
             total += len(page)
             fingerprint.update(page)
+        options = "&variables=1" if key == "flow" else ""
         entries.append(dict(
             slug="physics-" + key, name=title, description=hint, stat=stat, new=True,
-            url=f"{target.relative_to(root).as_posix()}?play=1&v={fingerprint.hexdigest()[:12]}",
+            url=f"{target.relative_to(root).as_posix()}?play=1{options}&v={fingerprint.hexdigest()[:12]}",
             thumb=f"{key}.webp", bytes=total, project=multi,
         ))
     return entries
@@ -98,6 +100,6 @@ if __name__ == "__main__":
     cli.add_argument("projects", type=Path, help="Parent of the five single-scene conversions")
     cli.add_argument("drive", type=Path, help="DriveLab multi-map output")
     cli.add_argument("out", type=Path, help="Fresh gallery/physics directory")
-    cli.add_argument("--gameplay", type=Path, help="Parent of BlueprintLab, WalkLab and SliderLab release builds")
+    cli.add_argument("--gameplay", type=Path, help="Parent of BlueprintLab, WalkLab, SliderLab and FlowLab release builds")
     args = cli.parse_args()
     stage(args.projects.resolve(), args.drive.resolve(), args.out.resolve(), args.gameplay)

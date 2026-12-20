@@ -15,7 +15,7 @@ const {chromium}=require(process.env.SCHWARTZ_PLAYWRIGHT||"playwright"),assert=r
   const cards=page.locator('#physics[open] #lab-cards button');
   await cards.first().waitFor();
   console.log("cards",await cards.count());
-  assert.equal(await cards.count(),9);
+  assert.equal(await cards.count(),10);
   await page.waitForTimeout(600);
   for(const [width,height] of [[1090,710],[810,760],[390,810],[320,620]]){
    await page.setViewportSize({width,height});
@@ -50,6 +50,22 @@ const {chromium}=require(process.env.SCHWARTZ_PLAYWRIGHT||"playwright"),assert=r
   await page.keyboard.press('e');await page.waitForTimeout(270);
   await page.locator('#restart-lab').click();
   await check(lab,"Slider restart");
+  await page.locator('#playerNext').click();
+  await check(lab,"Flow");
+  const watch=lab.locator("#blueprint-watch");
+  const values=watch.locator("dd");
+  await watch.waitFor();
+  assert.deepEqual(await values.allTextContents(),["false","0"]);
+  await lab.locator("output").filter({hasText:"Later"}).waitFor();
+  await page.keyboard.press("k");
+  assert.deepEqual(await values.allTextContents(),["true","1"]);
+  await watch.getByRole("button",{name:"Press K"}).click();
+  assert.deepEqual(await values.allTextContents(),["false","2"]);
+  await lab.getByRole("button",{name:"Exit play",exact:true}).click();
+  await watch.waitFor({state:"hidden"});
+  await lab.getByRole("button",{name:"Play",exact:true}).click();
+  await watch.waitFor();
+  assert.deepEqual(await values.allTextContents(),["false","0"]);
   assert.deepEqual(errors,[]);
   console.log("PASS");
  }finally{await browser.close()}

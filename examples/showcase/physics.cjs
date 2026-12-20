@@ -47,7 +47,7 @@ async function capture(root) {
             await page.waitForTimeout(key==='cloth'?1150:key==='slider'?215:530);
             if(key==='course')await page.keyboard.up('w');
             if(errors.length||await player.locator('#state').isVisible())throw Error('Failed to render '+key+' '+errors.join(', '));
-            const input=await player.locator("canvas").screenshot({style:"output{visibility:hidden!important}"});
+            const input=await player.locator("canvas").screenshot({style:"output,#blueprint-watch{visibility:hidden!important}"});
             if(key==='blueprint')await page.keyboard.up("k");
             execFileSync(process.env.FFMPEG_BIN||'ffmpeg',[
                 '-v','error','-y','-i','pipe:0','-frames:v','1','-c:v','libwebp','-q:v','91',join(root,entry.thumb)

@@ -46,7 +46,11 @@ Custom game C++, actor graphs, Enhanced Input mapping contexts, custom functions
 
 ## Test variables and control flow
 
-[FlowLab](../examples/agent/blueprint_flow_fixture.py) creates a map in Unreal Editor, compiles its Level Blueprint, saves it and checks the graph after loading the map again. With `UE_EDITOR` set and the toolkit installed, choose fresh directories and run these commands from the repository root.
+[Try Flow Lab in your browser](https://happycatkitten.github.io/Schwartz/#demo/physics-flow). Watch the pending delay finish, then press **K** or tap **Press K**. The counter increases and the switch changes between true and false. The public scene keeps the saved Blueprint instructions and uses original Schwartz geometry.
+
+In any converted level with variables, add `?play=1&variables=1` to the single-map player URL to inspect current values. For levels with one bound key, the panel includes a button that sends one press and release.
+
+The [FlowLab generator](../examples/agent/blueprint_flow_fixture.py) creates a map in Unreal Editor, compiles its Level Blueprint, saves it and checks the graph after loading the map again. With `UE_EDITOR` set and the toolkit installed, choose fresh directories and run these commands from the repository root.
 
 ```sh
 python3 examples/agent/blueprint_flow_fixture.py ../FlowLab
