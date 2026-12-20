@@ -81,9 +81,6 @@ impl Solver {
         }
         let changed = self.stats.bounces != bounces;
         if changed {
-            if bounces == 0 {
-                Self::release();
-            }
             #[cfg(feature = "transport_links")]
             let links = self.links;
             *self = Self::default();
@@ -108,6 +105,18 @@ impl Solver {
     }
 
     pub(super) fn update(&mut self, cards: u32, quality: u32, dirty: bool) -> Batch {
+        let rows = self.stats.rows;
+        let batch = self.schedule(cards, quality, dirty);
+        if self.stats.rows != rows {
+            for slot in [FIRST, SECOND] {
+                gpu::target(slot, CARDS_PER_ROW, self.stats.rows, gpu::COLOR8);
+            }
+        }
+        batch
+    }
+
+    // Keep the scheduling tests independent of the desktop GL context.
+    fn schedule(&mut self, cards: u32, quality: u32, dirty: bool) -> Batch {
         let s = &mut self.stats;
         if s.bounces == 0 {
             return Batch {
@@ -119,9 +128,6 @@ impl Solver {
         let rays = [0, 6, 12, 20][quality as usize];
         let allocated = s.rows != 0;
         if rows != s.rows {
-            for slot in [FIRST, SECOND] {
-                gpu::target(slot, CARDS_PER_ROW, rows, gpu::COLOR8);
-            }
             s.rows = rows;
             s.bytes = 8 * CARDS_PER_ROW * rows;
         }
@@ -176,6 +182,9 @@ impl Engine {
             .solver
             .configure(bounces, budget.unwrap_or(DEFAULT_BUDGET))?
         {
+            if bounces == 0 {
+                Solver::release();
+            }
             self.renderer.reset = true;
         }
         Ok(())
@@ -199,7 +208,7 @@ mod tests {
                     let mut bounce = 0;
                     let mut row = 0;
                     for i in 0..4000 {
-                        let j = solver.update(cards, quality, i == 0);
+                        let j = solver.schedule(cards, quality, i == 0);
                         let s = solver.stats;
                         assert_eq!(s.visible, bounce);
                         assert_ne!(j.read, j.write);
@@ -228,23 +237,23 @@ mod tests {
     fn moving_lights_discard_unpublished_work_and_stop_drawing() {
         let mut solver = Solver::default();
         solver.configure(2, 16_384).unwrap();
-        assert_eq!(solver.update(1024, 3, true).rows, 1);
-        assert_eq!(solver.update(1024, 3, false).start, 1);
-        assert_eq!(solver.update(1024, 3, false).read, 60);
-        let moved = solver.update(1024, 3, true);
+        assert_eq!(solver.schedule(1024, 3, true).rows, 1);
+        assert_eq!(solver.schedule(1024, 3, false).start, 1);
+        assert_eq!(solver.schedule(1024, 3, false).read, 60);
+        let moved = solver.schedule(1024, 3, true);
         assert!(moved.changed);
         assert_eq!(solver.stats.visible, 0);
         let before = solver.stats;
         for _ in 0..32 {
-            assert_eq!(solver.update(1024, 3, true).rows, 0);
+            assert_eq!(solver.schedule(1024, 3, true).rows, 0);
         }
         assert_eq!(solver.stats, before);
         assert!(solver.configure(5, 16_384).is_err());
         assert!(solver.configure(1, 10_239).is_err());
         assert_eq!(solver.stats, before);
-        assert_eq!(solver.update(1024, 3, false).start, 0);
+        assert_eq!(solver.schedule(1024, 3, false).start, 0);
         assert!(!solver.configure(2, DEFAULT_BUDGET).unwrap());
-        assert_eq!(solver.update(1024, 3, false).start, 1);
-        assert_eq!(solver.update(1024, 1, false).read, FIRST);
+        assert_eq!(solver.schedule(1024, 3, false).start, 1);
+        assert_eq!(solver.schedule(1024, 1, false).read, FIRST);
     }
 }
