@@ -72,6 +72,7 @@ const exportsByModule = {
     weather: ["weather_control", "weather_state"], probes: ["set_probe", "probe_stats"],
     rect_lights: ["set_rect_lights"], reflection_maps: ["set_reflection_maps"],
     exposure: ["set_exposure"], canopy: ["set_canopy"], aerial: ["set_aerial"],
+    stellar: ["set_stellar"],
     contact_shadows:["set_contact_shadows"],
     checkpoint:["cp_buffer", "cp_apply", "cp_clear"],
     partition: ["wp_directory", "wp_mount", "wp_unmount", "wp_config", "wp_requests", "wp_pending",
@@ -513,7 +514,7 @@ async function checkRenderer() {
             assert(buffer.written <= buffer.size, "Upload exceeds GPU allocation");
             if (type === gl.UNIFORM_BUFFER) {
                 assert(buffer.written <= 16384 && buffer.written % 16 === 0, "WebGL 2 uniform block size");
-                if (has("canopy") || has("aerial"))
+                if (has("canopy") || has("aerial") || has("stellar"))
                     buffer.values = new Float32Array(data.slice().buffer);
             }
         },
@@ -620,6 +621,7 @@ async function checkRenderer() {
         setProbe: "probes", probeStats: "probes", setContactShadows: "contact_shadows",
         setRectLights: "rect_lights", setReflectionMaps: "reflection_maps",
         setExposure: "exposure", setCanopy: "canopy", setAerial: "aerial",
+        setStellar: "stellar",
     })) assert.equal(typeof engine[name] === "function", has(module), "SDK " + name);
 
     assert.equal(typeof engine.lightingStats === "function", advanced, "SDK lightingStats");
@@ -655,6 +657,7 @@ async function checkRenderer() {
         rect_lights: "sampler2D t43;", reflection_maps: "sampler2D t44;",
         transmission: "sampler2D t45;", exposure: "sampler2D t46;",
         canopy: "vec4 uCanopy;", aerial: "vec4 uAerial, uAerialWind;",
+        stellar: "vec4 uStar, uPlasma;",
     })) {
         assert.equal(sources.includes(needle), has(module), "Submitted GLSL for " + module);
         assert.equal(wasm.includes(needle), has(module), "Embedded GLSL for " + module);
@@ -967,6 +970,27 @@ async function checkRenderer() {
             assert(engine.actors.length, "Empty world " + index);
             frame();
         }
+    }
+    if (has("stellar")) {
+        const checkStar = values => {
+            frame();
+            const following = (has("canopy") ? 4 : 0) + (has("aerial") ? 8 : 0);
+            const block = buffers[gl.UNIFORM_BUFFER].values;
+            const start = block.length - following - 12;
+            assert.deepEqual([...block.slice(start, start + 12)], values.map(Math.fround));
+        };
+        checkStar(Array(12).fill(0));
+        engine.setStellar({});
+        checkStar([0,0,0,1,1,1,1,1,-1,1,0,1]);
+        for (const bad of [false, 0, "sky", [], {size:4}]) assert.throws(() => engine.setStellar(bad), TypeError);
+        for (const bad of [{center:[]}, {center:[1,,3]}, {radius:0}, {dust:9}, {time:-.01}, {time:NaN},
+            {rotation:-Infinity}, {output:-2}]) assert.throws(() => engine.setStellar(bad), RangeError);
+        checkStar([0,0,0,1,1,1,1,1,-1,1,0,1]);
+        engine.setStellar({center:[5,-7,.6],radius:39,brightness:.9,corona:0,stars:.5,
+            activity:5,time:1.75,output:.15,rotation:-.07,dust:.28});
+        checkStar([5,-7,.6,39,.9,0,.5,5,1.75,.15,-.07,.28]);
+        engine.setStellar(null);
+        checkStar(Array(12).fill(0));
     }
     if (has("canopy") || has("aerial")) {
         const [shafts, mist] = [engine.settings[19], engine.settings[37]];

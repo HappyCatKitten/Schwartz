@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#030405">
+<title>Dyson Sphere · A real-time short by Schwartz</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 39'%3E%3Cpath fill='%23ff9132' d='M12 1H42L34 10H15L11 14H30L22 23H0V15ZM30 38H0L8 29H27L31 25H24L33 15H42V24Z'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#030405;color:#fff;display:grid;place-items:center;height:100dvh;overflow:hidden;font:14px system-ui}
+canvas{display:block;width:100%;height:auto;max-height:100dvh;object-fit:contain;touch-action:manipulation}
+#wait{position:fixed;inset:0;display:grid;place-items:center;text-align:center;background:#030405;padding:24px}
+#wait svg{width:53px;fill:#fff;animation:spark .9s infinite alternate}
+@keyframes spark{from{opacity:.42}to{opacity:1}}
+nav{position:fixed;bottom:max(4vh,env(safe-area-inset-bottom));display:flex;align-items:center;gap:4px;
+background:rgba(7,11,17,.74);padding:4px;border:1px solid #fff3;border-radius:33px;backdrop-filter:blur(16px);
+opacity:0;transition:opacity .25s;pointer-events:none}
+nav.on,nav:focus-within,.paused nav{opacity:1;pointer-events:auto}
+button{color:white;border:0;background:transparent;cursor:pointer;line-height:0;padding:12px;border-radius:50%}
+button:hover,button:focus-visible{background:#ffffff25}
+svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#wait svg{height:auto;stroke:none}
+.paused .pause,body:not(.paused) .play,[aria-pressed=true] .muted,[aria-pressed=false] .sound{display:none}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas aria-label="Dyson Sphere. The orbital collectors and the star they surround. Press Space to pause, M for sound and the arrow keys to change shots."></canvas>
+<nav aria-label="Playback">
+<button id="play" title="Play or pause (Space)" aria-label="Pause"><svg viewBox="0 0 24 24"><path class="play" fill="currentColor" d="M7 4L20 12 7 20Z"/><path class="pause" stroke-width="4" d="M8 5V19M16 5V19"/></svg></button>
+<button id="next" title="Next shot (→)" aria-label="Next shot"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M5 5L15 12 5 19Z"/><path d="M19 5V19"/></svg></button>
+<button id="audio" aria-pressed="false" title="Sound (M)" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path class="sound" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/><path class="muted" d="M16 10L21 15M21 10L16 15"/></svg></button>
+<button id="full" title="Fullscreen (F)" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
+</nav>
+<div id="wait" role="status"><svg aria-label="Loading Dyson Sphere" viewBox="0 0 42 39"><path d="M12 1H42L34 10H15L11 14H30L22 23H0V15Z"/><path fill="#ff892b" d="M30 38H0L8 29H27L31 25H24L33 15H42V24Z"/></svg></div>
+<noscript>Dyson Sphere needs JavaScript and WebGL 2.</noscript>
+<script type="module">
+%FILM%
+</script>
+</body>
+</html>

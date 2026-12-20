@@ -216,6 +216,32 @@ class Schwartz {
         if(!this.api.set_canopy(+(options!==null)))throw new RangeError("Invalid canopy settings.");
     }
 // @end
+// @if stellar
+    setStellar(options){
+        this.assertActive();
+        if(options!==null){
+            const fields=[
+                ["radius",1,.01,1e5],["brightness",1,0,8],["corona",1,0,8],["stars",1,0,8],
+                ["activity",1,0,8],["time",-1,-1,1e6],["output",1,0,8],
+                ["rotation",0,-1e5,1e5],["dust",1,0,8]
+            ];
+            if(Object.prototype.toString.call(options)!=="[object Object]"||
+               Object.keys(options).some(name=>name!=="center"&&!fields.some(([key])=>key===name)))
+                throw new TypeError("Expected stellar settings or null.");
+            const center=Object.hasOwn(options,"center")?options.center:[0,0,0];
+            if(!Array.isArray(center)||center.length!==3||!Array.from(center).every(n=>Number.isFinite(n)&&Math.abs(n)<=1e6))
+                throw new RangeError("Expected three finite world coordinates within ±1,000,000.");
+            const values=fields.map(([key,initial,low,high])=>{
+                const value=Object.hasOwn(options,key)?options[key]:initial;
+                if(!Number.isFinite(value)||value<low||value>high||(key==="time"&&value<0&&value!==-1))
+                    throw new RangeError("Invalid stellar "+key+".");
+                return value;
+            });
+            this.buffer().set([...center,...values]);
+        }
+        if(!this.api.set_stellar(+(options!==null)))throw new RangeError("Invalid stellar settings.");
+    }
+// @end
 // @if aerial
     setAerial(options){
         this.assertActive();

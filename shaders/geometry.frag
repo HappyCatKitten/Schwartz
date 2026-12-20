@@ -1,4 +1,9 @@
 in vec3 worldPos;
+// @if stellar
+#ifdef SOLID_ONLY
+in vec3 localSurface;
+#endif
+// @end
 in vec3 geometricNormal;
 in vec2 st;
 in vec3 vertexColor;
@@ -245,6 +250,12 @@ void main() {
     float dist=length(uEye.xyz-p);
     float ao=1.;
     float type=0.;
+// @if stellar
+#ifdef SOLID_ONLY
+    vec2 cellFootprint=fwidth(st);
+    vec3 surfaceFootprint=fwidth(localSurface);
+#endif
+// @end
 // @if terrain
 #if defined(LAND_ONLY) || defined(MIRROR_PASS)
     if(style==-1.) {
@@ -381,6 +392,14 @@ void main() {
         }
     }
 #endif
+// @if stellar
+#ifdef SOLID_ONLY
+    if(uStar.w>0. && style>0. && style<=15.) {
+        solarFinish(style,localSurface,surfaceFootprint,st,cellFootprint,
+                    dot(n,unit(uEye.xyz-p)),base,rough,metal,glow,ao);
+    }
+#endif
+// @end
     if(length(n)<0.1) n=vec3(0,1,0);
     baseColor=vec4(clamp(base,0.,1.),ao);
     normalMaterial=vec4(packNormal(n),clamp(rough,0.045,1.),metal);

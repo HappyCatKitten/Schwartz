@@ -189,6 +189,40 @@ impl Engine {
         Ok(())
     }
 
+    /// Origin and radius, brightness, corona, starlight, magnetic activity,
+    /// seconds (-1 for engine time), collector output, rotation in radians
+    /// and dust density. None restores the terrestrial sky.
+    #[cfg(feature = "stellar")]
+    pub fn set_stellar(&mut self, settings: Option<[f32; 12]>) -> Result<(), &'static str> {
+        let next = if let Some(
+            [x, y, z, r, power, corona, stars, activity, time, output, rotation, dust],
+        ) = settings
+        {
+            if ![x, y, z].iter().all(|v| (-1e6..=1e6).contains(v))
+                || !(0.01..=1e5).contains(&r)
+                || !(time == -1. || (0.0..=1e6).contains(&time))
+                || !(-1e5..=1e5).contains(&rotation)
+                || ![power, corona, stars, activity, output, dust]
+                    .iter()
+                    .all(|v| (0.0..=8.).contains(v))
+            {
+                return Err("Invalid stellar settings");
+            }
+            [
+                [x, y, z, r],
+                [power, corona, stars, activity],
+                [time, output, rotation, dust],
+            ]
+        } else {
+            [[0.; 4]; 3]
+        };
+        if self.renderer.stellar != next {
+            self.renderer.reset |= self.renderer.stellar[0] != next[0];
+            self.renderer.stellar = next;
+        }
+        Ok(())
+    }
+
     /// Scattering strength, aerosol, anisotropy, layer height in metres,
     /// XZ wind in m/s, turbulence and shadow density. Zero strength or
     /// `None` leaves the original shafts and mist unchanged.
@@ -379,6 +413,37 @@ fn canopy_updates_preserve_valid_state_and_refresh_shadows() {
     e.set_canopy(Some(values)).unwrap();
     e.set_canopy(None).unwrap();
     assert_eq!(e.renderer.canopy, [0.; 4]);
+}
+
+#[cfg(all(test, feature = "stellar", not(feature = "desktop")))]
+#[test]
+fn stellar_updates_validate_and_keep_lens_history_between_frames() {
+    let mut e = Engine::new(Scene::blank(crate::terrain::VOID, 0));
+    let values = [42., -0.3, 0., 39., 1., 2., 3., 1., -1., 1., 5., 1.];
+    e.renderer.reset = false;
+    e.set_stellar(Some(values)).unwrap();
+    assert!(e.renderer.reset);
+    e.renderer.reset = false;
+    for (i, bad) in [
+        1.01e6, -1.01e6, 1.01e6, 0., 8.001, -1., 10., 20., -0.5, -1., -1.1e5, 9.,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut invalid = values;
+        invalid[i] = bad;
+        assert!(e.set_stellar(Some(invalid)).is_err());
+        invalid[i] = f32::NAN;
+        assert!(e.set_stellar(Some(invalid)).is_err());
+    }
+    assert_eq!(e.renderer.stellar.as_flattened(), &values);
+    let mut changed = values;
+    changed[8] = 0.06;
+    e.set_stellar(Some(changed)).unwrap();
+    assert!(!e.renderer.reset);
+    e.set_stellar(None).unwrap();
+    assert!(e.renderer.reset);
+    assert_eq!(e.renderer.stellar, [[0.; 4]; 3]);
 }
 
 #[cfg(all(test, feature = "aerial", not(feature = "desktop")))]

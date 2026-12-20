@@ -23,6 +23,7 @@ SCENES=[
 # valid when promoting them to the main scene carousel.
 ORIGINALS=[
     ("neon-run","Neon Run"),
+    ("dyson-sphere","Dyson Sphere"),
 ]
 EXTRAS=[
     ("neon-run","Neon Run","Night drive film","Neon Run"),

@@ -12,13 +12,21 @@ Schwartz is an experimental, editor-free runtime. The WebAssembly, Linux and Win
 
 [![Schwartz real-time gallery](docs/media/showcase.webp)](https://happycatkitten.github.io/Schwartz/)
 
-Choose [Lower Sector](https://happycatkitten.github.io/Schwartz/#lower-sector), [Namaqualand](https://happycatkitten.github.io/Schwartz/#namaqualand), [Smuggler’s Cove](https://happycatkitten.github.io/Schwartz/#smugglers-cove) or [Neon Run](https://happycatkitten.github.io/Schwartz/#neon-run). Use **Next scene** or **Auto-advance** to play them in sequence. **Run scene** renders locally. **Watch film** plays a 60 fps recording with stereo sound. [More demos](https://happycatkitten.github.io/Schwartz/#demos) includes Orbiter, Relay Arena, a converted Unreal level and the Relay starter alongside earlier projects.
+Choose [Lower Sector](https://happycatkitten.github.io/Schwartz/#lower-sector), [Namaqualand](https://happycatkitten.github.io/Schwartz/#namaqualand), [Smuggler’s Cove](https://happycatkitten.github.io/Schwartz/#smugglers-cove), [Neon Run](https://happycatkitten.github.io/Schwartz/#neon-run) or [Dyson Sphere](https://happycatkitten.github.io/Schwartz/#dyson-sphere). Use **Next scene** or **Auto-advance** to play them in sequence. **Run scene** renders locally. **Watch film** plays a 60 fps recording with stereo sound. [More demos](https://happycatkitten.github.io/Schwartz/#demos) includes Orbiter, Relay Arena, a converted Unreal level and the Relay starter alongside earlier projects.
 
 [Explore eight rendering upgrades](https://happycatkitten.github.io/Schwartz/#upgrades/1) using the same camera before and after each change. Step seven includes synchronized footage so you can judge shimmer in motion.
 
 [Compare renders](https://happycatkitten.github.io/Schwartz/#compare) shows two matched camera views of Lower Sector in Unreal Engine and Schwartz. Lighting, materials and exposure differ. These ports use CC0 art and layouts from [Michael Altuna](https://michaelaltuna.com/lowersector) and [Poly Haven](https://polyhaven.com/collections). The browser runs Schwartz in Rust, WebAssembly and WebGL 2. Unreal Editor is only used for offline extraction and reference captures.
 
 [Showcase source](examples/showcase/) · [Rebuild the scenes](examples/showcase/REBUILD.md) · [Generated site](https://github.com/HappyCatKitten/Schwartz/tree/gh-pages)
+
+## Dyson Sphere
+
+[**Watch the 60 fps film**](https://happycatkitten.github.io/Schwartz/#watch/dyson-sphere) · [**Run in Schwartz**](https://happycatkitten.github.io/Schwartz/#run/dyson-sphere) · [Offline HTML](https://happycatkitten.github.io/Schwartz/extras/dyson-sphere.html) · [Source and build guide](examples/dyson/README.md)
+
+Follow five service ships between six rings of solar collectors. The camera moves from the copper windings of a single receiver to the full array. Rust generates every piece of hardware. A shader draws the star, including the plasma rising off its surface.
+
+[![Dyson Sphere, a view from inside receiver 07](docs/media/dyson-receiver.webp)](https://happycatkitten.github.io/Schwartz/#watch/dyson-sphere)
 
 ## Build with an agent
 

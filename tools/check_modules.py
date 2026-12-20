@@ -90,6 +90,7 @@ def check_plans(path):
     for feature, dependencies in {"virtual_geometry": {"clusters"}, "radiance": set(),
                                   "reflection_maps": {"reflections"}, "transmission": set(), "exposure": set(),
                                   "canopy": {"landscapes", "surfaces"}, "aerial": {"volumetrics"},
+                                  "stellar": set(),
                                   "shadow_pages": {"shadows"}, "upscale": {"taa"},
                                   "occlusion": set(), "cinematic": {"upscale", "taa", "bloom"},
                                   "gpu_geometry": {"webgpu", "virtual_geometry", "clusters"}}.items():
@@ -319,6 +320,7 @@ def check_packages(path, args):
         "exposure": "exposure",
         "canopy": "canopy",
         "aerial": "aerial",
+        "stellar": "stellar",
         "virtual_geometry": "virtual_geometry",
         "pages+embedded": "",
         "hybrid": "gameplay,radiance,upscale,shadow_pages,indirect,water,bloom,volumetrics,reflections",

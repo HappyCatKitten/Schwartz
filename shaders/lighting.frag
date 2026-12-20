@@ -79,6 +79,19 @@ void main() {
 // @end
         return;
     }
+// @if stellar
+    vec3 envelope=vec3(0.);
+    if(uStar.w>0.) {
+        vec3 ray=viewRay(uv);
+        if(mirror)ray.y=-ray.y;
+        bool sky=depth>=.9999999;
+        bool covered=stellarSky(eye,ray,sky ? 1e15:length(p-uEye.xyz),sky,envelope);
+        if(covered) {
+            fragColor=vec4(min(envelope,vec3(120.)),waterSun);
+            return;
+        }
+    }
+// @end
     if(depth>=0.9999999) {
         vec3 ray=viewRay(uv);
         if(mirror)ray.y=-ray.y;
@@ -141,6 +154,27 @@ void main() {
 // @end
     vec3 sun=solar();
     vec3 lit=direct(n,view,uSun.xyz,diffuse,f0,energy.gain,a2,nv,foliage)*sun*vis;
+// @if stellar
+    if(uStar.w>0.) {
+        // The photosphere is an extended light source. Its glossy disk
+        // also appears in the specular environment, so omit the delta lobe.
+        vec3 toSun=uStar.xyz-p;
+        vec3 l=unit(toSun);
+        float radius=min(1.,uStar.w*inversesqrt(max(dot(toSun,toSun),1.e-6)));
+        float nl=dot(n,l);
+        float form=mix(max(0.,nl),sq(max(0.,nl+radius))/max(.0001,4.*radius),step(abs(nl),radius));
+        float cone=smoothstep(.90,.99,dot(l,uSun.xyz));
+        vis=mix(1.,vis,cone);
+        vec3 irradiance=vec3(1.,.51,.19)*uPlasma.x*(3.92*min(3.,sq(3.*radius)));
+        lit=diffuse*irradiance*(form*vis/PI)+envelope;
+        // A cold, oblique key on the backs of the collectors. It follows
+        // the bright limb of the nebula in the environment.
+        vec3 blue=unit(vec3(-.62,.52,.587));
+        float visibility=.15+.85*sat(-dot(l,n)+.18);
+        lit+=direct(n,view,blue,diffuse,f0,energy.gain,max(a2,.0049),nv,false)*
+             vec3(.61,1.12,2.1)*visibility*uPlasma.z;
+    }
+// @end
 // @if canopy
 #ifdef SC_LANDSCAPES
     if(plant)lit+=through*sun*(canopySun(n,view)*vis);
@@ -166,6 +200,12 @@ void main() {
         vec3 upper=skyColor(refl,rough*8.2);
         specEnv=mix(vec3(0.09,0.097,0.1)*day,upper,horizon)*skyLight();
     }
+// @if stellar
+    if(uStar.w>0.) {
+        ambient=diffuse*stellarFill(n)*skyLight();
+        specEnv=stellarSpecular(p,refl,rough,vis);
+    }
+// @end
 // @if radiance
     vec3 liveReturn=vec3(0.);
     float liveConfidence=0.;

@@ -1,0 +1,209 @@
+// Eight continuous camera moves. One coordinate system is used throughout,
+// from the conductor banks to the opposite side of the nested rings.
+const shots=[
+    // eye, eye, target, target, vertical FOV, aperture, focal offset, EV
+    [[-48,123,185],[-6,103,170],[-7,2,0],[-13,0,0],37,.07,0,-.51],
+    [[5.38,.88,113.86],[2.12,-.28,114.06],[.35,.2,119.35],[.48,.06,119.51],36,3.8,.34,.03],
+    [[-14.9,11.38,127.6],[-4.5,13.41,125.3],[1.3,8.95,107],[5.3,10.45,99],41,2.,2,-.4],
+    [[3.71,1.85,116.8],[1.87,2.18,116.98],[1.46,1.77,119.11],[.61,1.94,118.88],29,5.1,.19,.09],
+    [[59,-13,97],[21,1,103],[3,0,120],[-24,0,113],46,2.4,1,-.08],
+    [[-43,16,56],[-35,10,42],[-37,11,2],[-38,11,0],37,.2,0,-.77],
+    [[-2.27,-1.62,116.1],[-.04,-.015,114.65],[-.15,0,118.91],[0,0,119.03],36,3.62,.08,.04],
+    [[91,94,339],[172,144,504],[1,1,0],[0,0,0],42,.13,0,-.20],
+];
+const step=4,duration=step*shots.length,aspect=32/15;
+const canvas=document.querySelector("canvas");
+const loading=document.getElementById("wait");
+const embedded=window.parent!==window,disk=location.protocol==="file:";
+const offline=new URLSearchParams(location.search).has("capture");
+function gallery(name,data={}){
+    if(embedded)parent.postMessage({type:"schwartz:"+name,...data},disk?"*":location.origin);
+}
+function blend(a,b,t){return a.map((v,i)=>v+(b[i]-v)*t)}
+async function launchDyson(){
+    const e=await createEngine(canvas),score=createDysonSound();
+    e.quality=3;
+    const control=document.querySelector("nav"),button=id=>document.getElementById(id);
+    let time=0,last=-1,previous=0,stopped=false,audio=false,idle;
+    let paused=!offline&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function resize(){
+        const width=Math.min(4096,innerWidth*devicePixelRatio,innerHeight*devicePixelRatio*aspect);
+        const scale=Math.min(1,Math.sqrt((offline?8300000:2260000)*aspect/(width*width)));
+        canvas.width=Math.max(2,Math.round(width*scale/2)*2);
+        canvas.height=Math.max(2,Math.round(width*scale/aspect/2)*2);
+        e.reset=true;
+    }
+    function rotate(index,angle){
+        const a=e.actors[index];
+        a[8]=angle;
+        applyPose(index);
+    }
+    function applyPose(index){
+        e.buffer().set(e.actors[index]);
+        if(!e.api.set_actor(index))throw new Error("Invalid orbital assembly");
+    }
+    const craft=e.actors.flatMap((actor,i)=>actor[0]>=210&&actor[0]<215?[i]:[]);
+    const models=craft.map(i=>e.actors[i][1]);
+    const shell=e.actors.findIndex(actor=>actor[0]===3000);
+    // Bank into the equator. The camera tracks a formation with the nearest
+    // service ship in the foreground, then falls behind as it accelerates.
+    function flyBy(eye,forward,progress){
+        const [fx,fy,fz]=forward;
+        const d=Math.hypot(fx,fz);
+        const right=[-fz/d,0,fx/d],up=[-fx*fy/d,d,-fz*fy/d];
+        const formation=[
+            [6.25+progress*8.6+10.7*progress**2,1.71+6.8*progress,-.36+3.46*progress],
+            [24+14*progress,-.81+1.94*progress,4.2],
+            [37+8*progress,6.+2.7*progress,-3.1],
+            [46+7*progress,33.-1.52*progress,3.6+1.9*progress],
+            [57+6*progress,10.74,16.3-2.1*progress],
+        ];
+        for(const [j,i] of craft.entries()){
+            const a=e.actors[i],[z,x,y]=formation[j];
+            a[1]=models[j];
+            for(let k=0;k<3;k++)a[k+3]=eye[k]+z*forward[k]+x*right[k]+y*up[k];
+            a[6]=Math.asin(fy)*180/Math.PI-3;
+            a[7]=Math.atan2(-fx,-fz)*180/Math.PI+(j?2:18-25*progress);
+            a[8]=(j?3*j:22)-31*progress;
+            applyPose(i);
+        }
+    }
+    function transit(progress){
+        for(const [j,i] of craft.entries()){
+            // A second view of the convoy, crossing the stellar disk
+            // before joining the service ring. Yaw follows the orbit.
+            const a=e.actors[i],radius=88.3+j*3.1;
+            a[1]=models[0];
+            const theta=.086-1.42*progress+j*.138;
+            a[3]=radius*Math.sin(theta);a[4]=6.6+j*1.32-progress*6.82;
+            a[5]=radius*Math.cos(theta);
+            a[6]=-3.;
+            a[7]=90+theta*180/Math.PI;
+            a[8]=-13+j*3.3;
+            applyPose(i);
+        }
+    }
+    function draw(dt){
+        if(stopped)return;
+        time+=dt;
+        if(time+1e-8>=duration){
+            time=Math.max(0,time-duration);
+            gallery("loop");
+        }
+        const idx=Math.floor((time+1e-8)/step),t=time/step-idx;
+        const [p0,p1,q0,q1,fov,aperture,offset,ev]=shots[idx];
+        const eye=blend(p0,p1,t),at=blend(q0,q1,t);
+        const [x,y,z]=at.map((a,i)=>a-eye[i]);
+        e.camera=[...eye,Math.atan2(x,-z),Math.atan2(y,Math.hypot(x,z)),fov];
+        e.settings[12]=ev;
+        e.settings[35]=Math.max(.5,Math.hypot(x,y,z)-offset);
+        if(idx===4)e.settings[35]=5.16+8.6*t+12*t*t+26*t**6;
+        e.settings[36]=aperture*canvas.height/800;
+        e.updateSettings();
+        const cut=idx!==last;
+        if(cut){e.reset=true;last=idx}
+        const ignition=Math.max(0,Math.min(1,(time-24.76)/2.16));
+        const ramp=ignition*ignition*(3-2*ignition);
+        const pulse=Math.exp(-((time-27.12)**2)*14.);
+        const eruption=Math.exp(-((time-22.38)**2)*1.3);
+        e.setStellar({time,radius:39,brightness:1,corona:1.62,stars:.91,dust:.66,
+            rotation:.041*Math.sin(time*.25),activity:1.91+3.08*eruption,
+            output:.16+2.6*ramp+5.1*pulse});
+        rotate(1,360*(time/duration)*3+169*ignition*ignition);
+        rotate(2,-360*(time/duration)-47*ignition*ignition);
+        rotate(shell,27.+5.*Math.sin(time*Math.PI/16));
+        const lamp=e.actors[3];
+        lamp[5]=118.14-.91*ramp-.46*pulse;
+        lamp[27]=1.72+3.86*ramp+1.4*pulse;
+        applyPose(3);
+        if(idx===2)transit(t);
+        else if(idx===4)flyBy(eye,[x,y,z].map(v=>v/Math.hypot(x,y,z)),t);
+        else if(cut)flyBy([51,-4,105],[-.98,.12,.159],.76);
+        e.draw(dt);
+        if(audio)score.sync(time);
+    }
+    function seek(t){
+        time=(t%duration+duration)%duration;
+        previous=0;e.reset=true;draw(0);
+    }
+    function next(by=1){seek((Math.floor((time+1e-8)/step)+by)*step)}
+    function frame(ms){
+        if(stopped)return;
+        const dt=previous?Math.min(.125,(ms-previous)*.001):0;
+        previous=ms;
+        try{if(!paused)draw(dt)}catch(err){dispose();failure(err);return}
+        requestAnimationFrame(frame);
+    }
+    function wake(){
+        control.classList.add("on");
+        clearTimeout(idle);
+        idle=setTimeout(()=>control.classList.remove("on"),1900);
+    }
+    async function applySound(){
+        button("audio").setAttribute("aria-pressed",String(audio));
+        if(!audio||paused||document.hidden){score.pause();return}
+        try{await score.play(time)}catch(_){
+            audio=false;
+            button("audio").setAttribute("aria-pressed","false");
+        }
+    }
+    function playState(){
+        document.body.classList.toggle("paused",paused);
+        button("play").setAttribute("aria-label",paused?"Play":"Pause");
+    }
+    button("play").onclick=()=>{paused=!paused;previous=0;playState();applySound();wake()};
+    button("next").onclick=()=>next();
+    button("audio").onclick=()=>{audio=!audio;applySound()};
+    button("full").hidden=!document.fullscreenEnabled;
+    button("full").onclick=async()=>{
+        if(embedded)return gallery("full");
+        if(document.fullscreenElement)await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen();
+    };
+    window.addEventListener("keydown",ev=>{
+        if(ev.ctrlKey||ev.metaKey||ev.altKey||ev.target.tagName==="BUTTON"&&ev.key===" ")return;
+        switch(ev.code){
+            case "Space":button("play").click();break;
+            case "ArrowRight":next();break;
+            case "ArrowLeft":next(-1);break;
+            case "KeyM":button("audio").click();break;
+            case "KeyF":button("full").click();break;
+            case "Escape":if(!embedded)return;gallery("back");break;
+            case "BracketRight":if(!embedded)return;gallery("next");break;
+            case "BracketLeft":if(!embedded)return;gallery("prev");break;
+            default:return;
+        }
+        ev.preventDefault();wake();
+    });
+    function dispose(){
+        if(stopped)return;
+        stopped=true;clearTimeout(idle);score.dispose();e.dispose();
+    }
+    canvas.addEventListener("click",wake);
+    window.addEventListener("pointermove",wake);
+    window.addEventListener("resize",()=>{if(!stopped){resize();draw(0)}});
+    window.addEventListener("pagehide",ev=>{if(!ev.persisted)dispose()});
+    document.addEventListener("visibilitychange",()=>{
+        if(stopped)return;
+        previous=0;e.reset=true;applySound();
+    });
+    if(embedded)window.addEventListener("message",ev=>{
+        if(ev.source===parent&&(disk||ev.origin===location.origin)&&ev.data?.type==="schwartz:dispose")dispose();
+    });
+    resize();
+    for(let i=0;i<5;i++){draw(0);await new Promise(r=>setTimeout(r,0))}
+    playState();loading.remove();
+    gallery("ready",{title:"Dyson Sphere",duration});
+    if(offline)window.film={e,draw,seek,next,get time(){return time},duration,step,aspect,
+        renderAudio:score.renderAudio};
+    else {requestAnimationFrame(frame);wake()}
+}
+function failure(err){
+    const message=String(err.message||err);
+    gallery("error",{message});
+    document.body.append(loading);
+    loading.textContent=message;
+    loading.dataset.failed="true";
+    console.error(err);
+}
+launchDyson().catch(failure);

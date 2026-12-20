@@ -8,6 +8,11 @@ layout(location=6) in vec4 row2;
 layout(location=7) in vec4 tintId;
 layout(location=8) in vec4 params;
 out vec3 worldPos;
+// @if stellar
+#ifdef SOLID_ONLY
+out vec3 localSurface;
+#endif
+// @end
 // @if surfaces
 #ifdef SC_SURFACES
 out vec4 tangentSign;
@@ -47,6 +52,11 @@ vec3 canopySlope(vec3 p,vec2 origin,vec3 axis,float height) {
 #endif
 // @end
 void main() {
+// @if stellar
+#ifdef SOLID_ONLY
+    localSurface=position;
+#endif
+// @end
 #ifdef LAND_ONLY
     worldPos=position;
     geometricNormal=normal;

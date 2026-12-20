@@ -55,6 +55,10 @@ layout(std140) uniform Globals {
 // @if exposure
     vec4 uMeter, uAdapt, uFilm, uShadows, uMidtones, uHighlights;
 // @end
+// @if stellar
+    vec4 uStar, uPlasma;
+    vec4 uStellarCycle;
+// @end
 // @if canopy
     vec4 uCanopy;
 // @end

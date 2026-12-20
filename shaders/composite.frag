@@ -313,6 +313,9 @@ vec3 reflectedLight(vec3 color,vec3 p,vec3 ray,float dist,float depth) {
     float horizon=smoothstep(-0.14-rough*0.68,0.04+rough*0.44,r.y);
     float day=smoothstep(-0.2,0.18,uSun.y);
     vec3 specEnv=mix(vec3(0.09,0.097,0.1)*day,skyColor(r,rough*8.2),horizon)*skyLight();
+// @if stellar
+    if(uStar.w>0.)specEnv=stellarSpecular(p,r,rough,1.);
+// @end
 // @if surfaces
 #ifdef SC_SURFACES
     vec4 baked=textureLod(t39,uv,0.);
@@ -392,6 +395,15 @@ void main() {
     vec3 ray=unit(p-uEye.xyz);
     float dist=length(p-uEye.xyz);
     bool background=depth>=0.9999999;
+// @if stellar
+    if(uStar.w>0.) {
+        vec2 disk=starInterval(uEye.xyz,ray);
+        if(disk.x>0. && disk.x<dist) {
+            dist=disk.x;
+            background=true;
+        }
+    }
+// @end
     vec3 color=texture(t11,uv).rgb;
     vec4 indirect=vec4(0.);
 // @if water

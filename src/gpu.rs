@@ -151,6 +151,8 @@ pub struct Frame {
     pub captures: crate::render::captures::Uniforms,
     #[cfg(feature = "exposure")]
     pub exposure: [[f32; 4]; 6],
+    #[cfg(feature = "stellar")]
+    pub stellar: [[f32; 4]; 3],
     #[cfg(feature = "canopy")]
     pub canopy: [f32; 4],
     #[cfg(feature = "aerial")]

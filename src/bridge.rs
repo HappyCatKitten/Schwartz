@@ -477,7 +477,7 @@ pub extern "C" fn modules_len() -> usize {
 pub extern "C" fn set_render_scale(percent: u32) {
     with(|ctx| ctx.renderer.set_scale(percent));
 }
-#[cfg(any(feature = "canopy", feature = "aerial"))]
+#[cfg(any(feature = "canopy", feature = "aerial", feature = "stellar"))]
 fn effect<const N: usize>(
     enabled: u32,
     set: fn(&mut Engine, Option<[f32; N]>) -> Result<(), &'static str>,
@@ -493,6 +493,11 @@ fn effect<const N: usize>(
         _ => return 0,
     };
     with(|ctx| set(ctx, values).is_ok() as u32)
+}
+#[cfg(feature = "stellar")]
+#[no_mangle]
+pub extern "C" fn set_stellar(enabled: u32) -> u32 {
+    effect(enabled, Engine::set_stellar)
 }
 #[cfg(feature = "canopy")]
 #[no_mangle]

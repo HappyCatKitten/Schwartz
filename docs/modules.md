@@ -112,6 +112,7 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `reflection_maps` | reflections | Up to eight box-projected HDR captures. Load SCRE bytes with `setReflectionMaps(bytes, gain = 1)` or `--reflection-maps file.scre`. Pass `null` to clear. |
 | `volumetrics` | renderer | Light shafts and atmospheric scattering |
 | `aerial` | volumetrics | [Height-dependent molecular and aerosol scattering](air_and_foliage.md#light-in-the-atmosphere) |
+| `stellar` | renderer | [Finite stars, plasma, photovoltaic coatings and a deep-space sky](../examples/dyson/README.md#the-stellar-module) |
 | `particles` | renderer | GPU particle pass |
 | `bloom` | renderer | Bright-pass bloom |
 | `exposure` | renderer | [GPU metering, camera adaptation and three-band film colour](exposure.md) |

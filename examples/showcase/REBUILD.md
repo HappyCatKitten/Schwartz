@@ -140,7 +140,7 @@ node examples/showcase/record.mjs "Lower Sector.html" "Lower Sector.mp4" 2560 60
 
 For publishing, place each master in the same folder as the full and compact HTML files, using the full title for both folder and filename. The hosted builder scales movies to 1,920 pixels wide and keeps the original cadence and aspect ratio. Captures used for the gallery run at 60 fps. Live performance depends on the device.
 
-The optional [Neon Run](../neon/README.md) folder contains `Neon Run.html`, `Cover.png`, `Frame.png` and optionally `Neon Run.mp4`. Its single HTML file already bundles the car, wheel archives and all street assets. The gallery offers a live run without the imported scenes’ texture-quality selector.
+The [Neon Run](../neon/README.md) and [Dyson Sphere](../dyson/README.md) folders are optional. Each uses one HTML file, two in-engine captures named `Cover.png` and `Frame.png`, and an optional MP4. Use the exact folder name for both the HTML and the movie, for example `Dyson Sphere/Dyson Sphere.html`. The real-time version works without the video.
 
 Use the directory with the scene folders and `Compare/` as the first argument of `python3 examples/showcase/gallery.py`. Pass the same directory as the second argument to build for local playback. To build for deployment, pass the site directory where `host.py` wrote the scene folders. The script preserves the optional independent `toolkit/` bundle. Rebuild your hosted and offline catalogs after replacing captures.
 

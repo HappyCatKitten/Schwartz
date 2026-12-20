@@ -111,6 +111,10 @@ fn setup_programs() {
     );
     let mesh = shader!("mesh.vert");
     let material = shader!("geometry.frag");
+    #[cfg(feature = "stellar")]
+    let photovoltaic = [shader!("solar_cells.glsl"), "\n", material].concat();
+    #[cfg(feature = "stellar")]
+    let material = photovoltaic.as_str();
     #[cfg(feature = "surfaces")]
     let surfaced = [shader!("surfaces.glsl"), "\n", material].concat();
     #[cfg(feature = "surfaces")]
@@ -143,6 +147,10 @@ fn setup_programs() {
     let panel_source = [lighting, "\n", shader!("rect_lights.glsl"), "\n"].concat();
     #[cfg(feature = "rect_lights")]
     let lighting = panel_source.as_str();
+    #[cfg(feature = "stellar")]
+    let stellar_light = [lighting, "\n", shader!("stellar.glsl"), "\n"].concat();
+    #[cfg(feature = "stellar")]
+    let lighting = stellar_light.as_str();
     for (id, extra, src) in [
         (LIGHTING, lighting, shader!("lighting.frag")),
         #[cfg(feature = "indirect")]
@@ -226,6 +234,8 @@ pub struct Renderer {
     pub exposure: exposure::Config,
     #[cfg(feature = "exposure")]
     metering: exposure::History,
+    #[cfg(feature = "stellar")]
+    pub(crate) stellar: [[f32; 4]; 3],
     #[cfg(feature = "canopy")]
     pub(crate) canopy: [f32; 4],
     #[cfg(feature = "aerial")]
@@ -441,6 +451,8 @@ impl Renderer {
             exposure: Default::default(),
             #[cfg(feature = "exposure")]
             metering: Default::default(),
+            #[cfg(feature = "stellar")]
+            stellar: [[0.; 4]; 3],
             #[cfg(feature = "canopy")]
             canopy: [0.; 4],
             #[cfg(feature = "aerial")]
@@ -744,6 +756,8 @@ impl Renderer {
                 .step(self.exposure, time, self.reset, o.debug != 0),
             #[cfg(feature = "canopy")]
             canopy: self.canopy,
+            #[cfg(feature = "stellar")]
+            stellar: self.stellar,
             #[cfg(feature = "aerial")]
             aerial: self.aerial,
             ..Frame::default()
