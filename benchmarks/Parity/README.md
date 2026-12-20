@@ -12,6 +12,8 @@ Both runtimes now render Michael Altuna’s [original map](../../examples/showca
 
 ## Moving cameras
 
+[Watch both renderers on Street](https://happycatkitten.github.io/Schwartz/extras/quality.html#pair/reel-street) · [Check the capture method and repeat errors](paired.md)
+
 Both 20-second routes reached the end in both runtimes. [Check the sampled poses](motion.md) or [recreate the sequences](sequences.md). Compare the [light at the truck](https://happycatkitten.github.io/Schwartz/extras/quality.html#pair/truck) and step from the [last frame before the cut](https://happycatkitten.github.io/Schwartz/extras/quality.html#pair/street-end) to the [first frame after the cut](https://happycatkitten.github.io/Schwartz/extras/quality.html#pair/street-cut). The [still-image report](still-errors.md) quantifies the remaining window and shadow differences.
 
 The paths and lamp positions are benchmark data. The camera conversion, frame validation and [pass counters](ue_csv.md) can be reused on other scenes. None of these measurements changes how the engine renders imported assets.

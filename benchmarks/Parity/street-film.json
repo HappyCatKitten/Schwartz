@@ -1,0 +1,141 @@
+{
+  "route": "street",
+  "referenceRepeat": {
+    "rawFrames": 1200,
+    "distinct": 1200,
+    "closestAmongNeighbors": 9,
+    "rawRGBMeanAbsoluteError": 1.6756389853395062,
+    "worstControl": 12.191821630658437,
+    "samples": [
+      {
+        "frame": 0,
+        "neighbors": {
+          "1": 19.494238522376545
+        },
+        "rgbMAE": 12.191821630658437,
+        "maxChannelError": 254,
+        "changedPixels": 1992272,
+        "referenceRGB": "f44e93ec3cf3d050b2a4e61c1377db1e54e9a1a7eb5edced5ff9f45b82bdd01d",
+        "actualRGB": "4f1b89415ecc9e2e4368fd8683de17ac4e2a351c0d755e33170c14bfc7dc0a80"
+      },
+      {
+        "frame": 430,
+        "neighbors": {
+          "429": 6.131057741769547,
+          "431": 21.663414191100824
+        },
+        "rgbMAE": 0.4980344971707819,
+        "maxChannelError": 105,
+        "changedPixels": 1357815,
+        "referenceRGB": "1c4fa8790920b88ee6dba9d453771132ddcf32861874b907ddd442af0d1e5246",
+        "actualRGB": "2fc81d533f5c4d6d914eed17dec5c1eb54ce8844e50ae8405be9704575a4d9cc"
+      },
+      {
+        "frame": 431,
+        "neighbors": {
+          "430": 21.625815329218106,
+          "432": 7.542807516718107
+        },
+        "rgbMAE": 0.4470016718106996,
+        "maxChannelError": 133,
+        "changedPixels": 1259008,
+        "referenceRGB": "77dc2aa2841e4df18422ed43166d01d56eefbe3d141547f8847e6cd3958c7e39",
+        "actualRGB": "6959ebd2679971e396cf0d82aaf46ae4bc9095cf5180d0b000f07ba557fb3787"
+      },
+      {
+        "frame": 510,
+        "neighbors": {
+          "509": 11.91903951260288,
+          "511": 11.759903227880658
+        },
+        "rgbMAE": 0.3477128343621399,
+        "maxChannelError": 218,
+        "changedPixels": 1203317,
+        "referenceRGB": "40ff44b845dce4f7b02159dc97774a02ec5b613588260c17a0265fe112772eca",
+        "actualRGB": "05a68762a1528f161d78950059b2a5cd12e1e08b78f3cdeb1841d5cc104d5e8a"
+      },
+      {
+        "frame": 718,
+        "neighbors": {
+          "717": 12.974787969393004,
+          "719": 12.786368955761317
+        },
+        "rgbMAE": 0.29084844393004117,
+        "maxChannelError": 60,
+        "changedPixels": 1052466,
+        "referenceRGB": "dfafa7ea8044658c40ab5f6a282d03fa6bd6a9c625a3d1a38adc7fb21cdd798a",
+        "actualRGB": "afd01d215284e21829c54378429961f745c6bf99d6e2575b51220b30ee2a713f"
+      },
+      {
+        "frame": 719,
+        "neighbors": {
+          "718": 12.797757683899176,
+          "720": 65.46167036394033
+        },
+        "rgbMAE": 0.347631333590535,
+        "maxChannelError": 117,
+        "changedPixels": 1081905,
+        "referenceRGB": "7df3d58f3e51a97d33cb17b92af774b24eec58b433752cdcf3b4e86fc00aae9e",
+        "actualRGB": "430097740932ea4beb0c470ee50e54ab21e99affca45ef5d76ee240abc972573"
+      },
+      {
+        "frame": 720,
+        "neighbors": {
+          "719": 65.4867623135288,
+          "721": 20.50703784079218
+        },
+        "rgbMAE": 0.2785620820473251,
+        "maxChannelError": 167,
+        "changedPixels": 939121,
+        "referenceRGB": "7a517503578d8c5863b7b645b8aee2635de44e16603cd5d9bda235f75c2e35e9",
+        "actualRGB": "b600655e6c074bb99c1fee6989667077c227747dabfd53d3dce68df410cc7abf"
+      },
+      {
+        "frame": 721,
+        "neighbors": {
+          "720": 20.477455150462962,
+          "722": 13.730733185442388
+        },
+        "rgbMAE": 0.2551377636316872,
+        "maxChannelError": 42,
+        "changedPixels": 941288,
+        "referenceRGB": "e4ccd939366d234a2dd93d4fae9e83e9561ef73852d8df6b132ebe2b9006e47d",
+        "actualRGB": "3268258cb1f2b760a4297d0d71815ec5074a67e90e25660236bdd7645959a418"
+      },
+      {
+        "frame": 1199,
+        "neighbors": {
+          "1198": 13.61682114840535
+        },
+        "rgbMAE": 0.42400061085390944,
+        "maxChannelError": 122,
+        "changedPixels": 1218925,
+        "referenceRGB": "7bef08434f8903786f0cc7a161a3aef5db4cd571c26ac4f2d84270d5908bcf1d",
+        "actualRGB": "ff62af89e3acb51d1a7c4f85ae973a8415f05b5576973c6c695eecee8c7b647e"
+      }
+    ]
+  },
+  "stream": {
+    "codec_name": "h264",
+    "width": 1920,
+    "height": 540,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "60/1",
+    "avg_frame_rate": "60/1",
+    "time_base": "1/15360",
+    "duration": "20.000000",
+    "nb_frames": "1200"
+  },
+  "decoded": {
+    "frames": 1200,
+    "minimumGrayRange": 211,
+    "repeatedAdjacentThumbnails": 0,
+    "largestMeanChangeAt": 720
+  },
+  "bytes": 10556278,
+  "sha256": "376b5df11de063f7962b3ee653f724520efe071c6bd2d54539c7b707a037741b",
+  "sources": [
+    "19bf9b2f826e35ec0b63dcb00342a5976b9df4975ca22bcb6a6198b8e6a28bea",
+    "3b1b30ce88c9169f47eedf466405b30114761a60a76de0a7865f5bf54aadd273"
+  ]
+}

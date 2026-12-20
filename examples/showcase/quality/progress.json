@@ -1,6 +1,6 @@
 {
   "lede": "Two cameras, two real-time renderers. Inspect the first 1080p reference frames and track 65 tests for lighting, geometry, materials and frame delivery.",
-  "latest": "Inspect the two 1,200-frame routes under Performance. Comparison 21 separates paint colour from glow on imported signs and two independent panels.",
+  "latest": "Watch the same 20-second Street drive from both renderers. Jump to the lamp switch or camera cut and step through the frames.",
   "items": {
     "01.1": {
       "state": "Verified",
@@ -52,9 +52,9 @@
     },
     "01.5": {
       "state": "Testing",
-      "note": "Mean RGB errors for Street and Bridge are 23.16 and 23.13 codes out of 255. The browser averaged 31.59 and 31.51 animation callbacks per second. Inspect the timing traces under Performance. Motion capture repeats are in progress.",
-      "path": "benchmarks/Parity/README.md",
-      "pair": "bridge"
+      "note": "Street and Bridge repeat checks matched all 120 selected browser frames. Unreal Street aligned at nine control frames, but its opening draw varied by 12.19 RGB codes across runs. The paired Bridge film is still recording.",
+      "path": "benchmarks/Parity/paired.md",
+      "pair": "reel-street"
     },
     "02.3": {
       "state": "Testing",
@@ -180,6 +180,18 @@
       "note": "The validation route jumps 13.12 m. Both players switch views on the same frame. Look for differences in shadows, reflections and the first frame after the cut.",
       "description": "Bridge · frame 600 / 1,200 · 10.00 s. Both 1080p cameras follow the same recorded path. The game uses streamed textures and a spectator camera.",
       "run": "https://happycatkitten.github.io/Schwartz/#run/lower-sector/full/2/day"
+    },
+    {
+      "id": "reel-street",
+      "group": "Films",
+      "title": "Street",
+      "description": "The same 20-second path, rendered independently and packed into a single video. Choose Both or switch renderers without losing your place.",
+      "scene": "Lower Sector · matched films",
+      "film": "quality-01-street",
+      "cut": 720,
+      "lamp": 431,
+      "run": "https://happycatkitten.github.io/Schwartz/#run/lower-sector/full/1/day",
+      "note": "Each source ran at 1920 × 1080 with a fixed simulation step. This is a reduced-size offline capture at 60 ticks per second. See Performance for actual frame intervals."
     }
   ]
 }

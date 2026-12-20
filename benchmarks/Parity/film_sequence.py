@@ -31,9 +31,20 @@ def command(name, first, stop, shift):
     return args
 
 
+def check_resources(folder):
+    game.require(shutil.disk_usage(folder).free > 200 * 2**20, "Less than 200 MiB free, stopping capture")
+    # Off-screen Vulkan and the OS can share RAM. Exit before starving the host.
+    meminfo = Path("/proc/meminfo")
+    if meminfo.is_file():
+        for line in meminfo.read_text().splitlines():
+            if line.startswith("MemAvailable:"):
+                game.require(int(line.split()[1]) >= 2509 * 1024, "Less than 2.45 GiB available")
+                break
+
+
 def wait_frame(path, task, deadline):
     while time.monotonic() < deadline:
-        game.require(shutil.disk_usage(path.parent).free > 200 * 2**20, 'Less than 200 MiB free, stopping capture')
+        check_resources(path.parent)
         if path.is_file() and not path.is_symlink() and path.stat().st_size > 32:
             with path.open("rb") as f:
                 f.seek(-8, 2)
@@ -53,7 +64,7 @@ def inspect_png(data):
         return hashlib.sha256(pixels.tobytes()).hexdigest()
 
 
-def encode(out, folder, count, task, deadline):
+def encode(out, folder, count, task, deadline, observer=None):
     stamps, consumed = [], []
     cmd = ["ffmpeg", "-nostdin", "-v", "error", "-n", "-threads", "1",
            "-f", "image2pipe", "-vcodec", "png", "-framerate", "60", "-i", "pipe:0",
@@ -63,8 +74,11 @@ def encode(out, folder, count, task, deadline):
         try:
             for i in range(count):
                 path = folder / f"ScreenShot{i:05d}.png"
-                data = wait_frame(path, task, deadline)
+                # First frame can include a deliberate, long pre-roll.
+                data = wait_frame(path, task, min(deadline, time.monotonic() + (180 if i == 0 else 45)))
                 digest = inspect_png(data)
+                if observer:
+                    observer(i, data)
                 encoder.stdin.write(data)
                 encoder.stdin.flush()
                 stamps.append(digest)
@@ -90,7 +104,7 @@ def encode(out, folder, count, task, deadline):
     return stamps
 
 
-def capture(work, engine, out, name, first, stop, shift, label, timeout):
+def capture(work, engine, out, name, first, stop, shift, label, timeout, reference=None):
     root, dest = work.resolve(), out.resolve()
     game.require(re.fullmatch(r"[a-z0-9-]+", label), "Use simple lowercase log names")
     info = game.version(engine.resolve())
@@ -111,15 +125,20 @@ def capture(work, engine, out, name, first, stop, shift, label, timeout):
                  "Use an isolated screenshot directory")
     dest.mkdir(parents=True, exist_ok=False)
     movie = dest/"replay.mp4"
+    check_resources(folder)
     deadline = time.monotonic()+timeout
     log = root / "logs" / (label + ".log")
+    observer = None
+    if reference is not None:
+        from frame_repeat import Reference
+        observer = Reference(reference, first, stop)
     args = [str(x) for x in args] + game.COMMON + [f"-AbsLog={log}"]
     game.write(log.with_suffix(".args.json"), args)
     with log.with_suffix(".stdout").open("xb") as outlog:
         with subprocess.Popen(args, cwd=root, env=game.isolated_env(root), stdin=subprocess.DEVNULL,
                               stdout=outlog, stderr=subprocess.STDOUT) as task:
             try:
-                hashes = encode(movie, folder, stop-first, task, deadline)
+                hashes = encode(movie, folder, stop-first, task, deadline, observer)
             finally:
                 # A failed encoder must not leave the runtime producing screenshots.
                 if task.poll() is None:
@@ -139,6 +158,8 @@ def capture(work, engine, out, name, first, stop, shift, label, timeout):
                 rgbSha256=hashes, movieSha256=game.sha(movie),
                 scope="Packaged Linux game. Offline screenshot sequence. No real-time rate inferred.")
     (dest/"replay.json").write_text(json.dumps(info, indent=2)+"\n")
+    if observer:
+        (dest/"repeat.json").write_text(json.dumps(observer.report(), indent=2)+"\n")
     print(measured, flush=True)
 
 
@@ -153,5 +174,6 @@ if __name__ == "__main__":
     p.add_argument("--shift", type=int, default=1)
     p.add_argument("--label", required=True)
     p.add_argument("--timeout", type=int, default=2400)
+    p.add_argument("--reference", type=Path, help="Compare against a folder of earlier frame-numbered PNGs")
     o = p.parse_args()
-    capture(o.work, o.engine, o.out, o.route, o.first, o.stop, o.shift, o.label, o.timeout)
+    capture(o.work, o.engine, o.out, o.route, o.first, o.stop, o.shift, o.label, o.timeout, o.reference)

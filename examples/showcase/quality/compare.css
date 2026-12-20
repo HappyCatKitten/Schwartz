@@ -25,3 +25,38 @@
 @media(max-width:550px){nav{gap:4px}nav a{font-size:11.5px}#pair h2{font-size:24px}.pair-choices button{padding:7px 11px}.eyebrow b{font-size:10px}.eyebrow{letter-spacing:0}}
 @media(max-width:370px){nav a{font-size:10.4px}}
 @media print{#pair{display:none!important}}
+
+#reel{position:relative;max-width:100%;margin:auto}
+.stereo{position:relative;display:grid;place-items:center;aspect-ratio:32/9;background:#08090b;overflow:hidden}
+.stereo video{display:block;width:100%;height:100%;object-fit:cover;position:absolute;inset:0;cursor:pointer}
+.stereo span{position:absolute;top:10px;padding:4px 10px;background:#070a0dd9;border-radius:4px;font-size:12px;pointer-events:none}
+.stereo span:first-of-type{left:10px}.stereo span:last-of-type{right:10px}
+.stereo:not([data-mode=both]){aspect-ratio:16/9}
+.stereo[data-mode=left] video{object-position:left}
+.stereo[data-mode=right] video{object-position:right}
+.stereo[data-mode=right] span:first-of-type,.stereo[data-mode=left] span:last-of-type{display:none}
+#overlay{position:relative;color:white;background:#08090bca;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;padding-left:4px;border:1px solid #ffffff85}
+#overlay:hover{background:#121419;color:var(--amber)}
+.transport{display:flex;align-items:center;gap:14px;background:#08090b;padding:6px 12px;font-size:13px;font-weight:650}
+.transport button{height:36px;min-width:36px}
+#transport{min-width:48px;color:var(--amber)}
+#seek{min-width:0;flex:1;accent-color:var(--amber);height:30px;cursor:pointer;margin:0}
+#frame,#ticker{font:500 13px var(--mono);white-space:nowrap}#frame{align-self:center;min-width:97px;text-align:center}
+#expand svg{vertical-align:middle}
+#reel-steps{margin:0}#reel-steps button{font-size:12px}
+#reel-status:empty{display:none}
+#reel:fullscreen{background:#08090b;display:flex;justify-content:center;flex-direction:column}
+#reel:fullscreen .stereo{max-height:calc(100vh - 166px);width:min(100vw,calc((100vh - 166px) * 32 / 9));margin:0 auto}
+#reel:fullscreen .stereo:not([data-mode=both]){width:min(100vw,calc((100vh - 166px) * 16 / 9))}
+@media(max-width:550px){
+ .transport{gap:7px;padding:4px 6px}
+ .stereo span{font-size:10px;top:4px;padding:3px 6px}
+ #reel-steps button{padding:7px 8px}#frame{min-width:79px;font-size:12px}
+ #overlay{width:42px;height:42px}
+ #pair .head .clear{white-space:nowrap;flex-shrink:0}
+ #reel-steps{display:grid;grid-template-columns:repeat(6,1fr);max-width:326px;margin:0 auto}
+ #reel-steps [data-jump]{grid-column:span 3}
+ #reel-steps [data-step],#frame{grid-column:span 2}
+ #reel:fullscreen .stereo{max-height:calc(100vh - 216px);width:min(100vw,calc((100vh - 216px) * 32 / 9))}
+ #reel:fullscreen .stereo:not([data-mode=both]){width:min(100vw,calc((100vh - 216px) * 16 / 9))}
+}

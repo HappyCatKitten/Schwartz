@@ -3,6 +3,26 @@
 <p class="intro">Standalone UnrealGame 5.9 High and Schwartz Full on WebGPU. The two cameras use the original lens and position. The lighting, exposure and surface shading still differ. These are visual references.</p>
 <div class="pair-choices" id="groups" role="group" aria-label="Comparison type"></div>
 <div class="pair-choices" id="views" role="group" aria-label="View"></div>
+<div id="reel" hidden>
+  <div class="stereo" data-mode="both">
+    <video muted playsinline preload="metadata" aria-label="Two synchronized renders of the same camera path"></video>
+    <span>UnrealGame</span><span>Schwartz</span>
+    <button id="overlay" aria-label="Play comparison"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2L22 12L5 22Z"/></svg></button>
+  </div>
+  <div class="transport">
+    <button id="transport" type="button">Play</button>
+    <input id="seek" type="range" min="0" max="1199" step="1" value="0" aria-label="Frame" disabled>
+    <output id="ticker" for="seek">00.00 s</output>
+    <button id="expand" type="button" aria-label="Full screen" title="Full screen"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button>
+  </div>
+  <div class="pair-choices" id="reel-modes" role="group" aria-label="Comparison layout">
+    <button data-mode="left">UnrealGame</button><button data-mode="both">Both</button><button data-mode="right">Schwartz</button>
+  </div>
+  <div class="pair-choices" id="reel-steps" role="group" aria-label="Timeline">
+    <button data-jump="lamp">Lamp on</button><button data-jump="cut">Camera cut</button><button data-step="-1" aria-label="Previous frame">−1</button><output id="frame" for="seek">Frame 0</output><button data-step="1" aria-label="Next frame">+1</button>
+  </div>
+  <p class="hint" id="reel-status" role="status"></p>
+</div>
 <div class="compare-frame" data-split style="--cut:50%">
 <img id="right" alt=""><img id="left" alt="">
 <span id="caption-left"></span><span id="caption-right"></span>
@@ -11,6 +31,6 @@
 </div>
 <div class="pair-choices" id="splits"><button data-split="100">Left</button><button data-split="50">Split</button><button data-split="0">Right</button></div>
 <p id="compare-note" class="intro"></p>
-<div class="links"><a href="https://github.com/HappyCatKitten/Schwartz/tree/main/benchmarks/Parity" target="_blank" rel="noopener">Measurements and reproduction</a><a href="https://michaelaltuna.com/lowersector" target="_blank" rel="noopener">Original CC0 scene · Michael Altuna</a></div>
+<div class="links"><a id="download-reel" hidden target="_blank" rel="noopener">Open MP4 ↗</a><a href="https://github.com/HappyCatKitten/Schwartz/tree/main/benchmarks/Parity" target="_blank" rel="noopener">Measurements and reproduction</a><a href="https://michaelaltuna.com/lowersector" target="_blank" rel="noopener">Original CC0 scene · Michael Altuna</a></div>
 <p class="hint">WebP previews use the original frame dimensions. The measurements use the lossless captures. Neither renderer’s frame rate can be inferred from this slider.</p>
 </section>

@@ -63,6 +63,11 @@ def validate(plan, progress):
         if "pair" in record and record["pair"] not in pair_ids:
             raise ValueError("Missing linked comparison")
     for pair in progress["pairs"]:
+        if "film" in pair:
+            if not re.fullmatch(r"[a-z0-9-]+", pair["film"]) or not all(
+                    type(pair.get(k)) is int and 0 <= pair[k] < 1200 for k in ("lamp", "cut")):
+                raise ValueError("Invalid comparison film")
+            continue
         for side in ("a", "b"):
             if not re.fullmatch(r"[a-z0-9-]+", pair[side]):
                 raise ValueError(f"Invalid comparison filename {side}")
@@ -194,6 +199,11 @@ def build(site, verify_media=True):
     validate(plan, progress)
     if verify_media:
         for item in progress["pairs"]:
+            if "film" in item:
+                movie = site / "films" / (item["film"] + ".mp4")
+                if not movie.is_file() or movie.stat().st_size < 4096:
+                    raise ValueError(f"Missing comparison film {movie}")
+                continue
             for side in ("a", "b"):
                 img = site / "media" / (item[side] + ".webp")
                 if not img.is_file() or img.stat().st_size == 0:

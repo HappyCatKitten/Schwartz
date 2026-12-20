@@ -37,6 +37,13 @@ class TestFilm(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "200 MiB"):
                     film.wait_frame(p, Mock(), time.monotonic()+1)
 
+    def test_available_ram(self):
+        with patch.object(film.Path, "is_file", return_value=True), \
+                patch.object(film.Path, "read_text", return_value="MemAvailable: 6000 kB\n"), \
+                patch.object(film.shutil, "disk_usage", return_value=Mock(free=2**31)):
+            with self.assertRaisesRegex(ValueError, "2.45 GiB"):
+                film.check_resources(pathlib.Path.cwd())
+
     @unittest.skipUnless(film.shutil.which("ffmpeg"), "Requires ffmpeg with libx264")
     def test_encode(self):
         with tempfile.TemporaryDirectory() as td:

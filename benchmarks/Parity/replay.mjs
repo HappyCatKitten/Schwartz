@@ -92,6 +92,14 @@ const server=createServer(async(req,res)=>{
             source=join(site,path);mime="application/octet-stream";
         }
         if(req.method!=="GET"||!source){res.writeHead(404);res.end();return}
+        // Browser interception serializes multi-megabyte request bodies through
+        // DevTools. Apply the local-only policy at the document for films.
+        if(film)res.setHeader("Content-Security-Policy",[
+            "default-src 'self' data: blob:","connect-src 'self'",
+            "script-src 'self' blob: 'unsafe-inline' 'wasm-unsafe-eval'",
+            "style-src 'self' 'unsafe-inline'","frame-ancestors 'none'",
+            "object-src 'none'","form-action 'none'","base-uri 'none'"
+        ].join("; "));
         res.writeHead(200,{"Content-Type":mime,"Content-Length":statSync(source).size,
             "Cache-Control":"no-store","Cross-Origin-Opener-Policy":"same-origin",
             "Cross-Origin-Embedder-Policy":"require-corp"});
@@ -177,6 +185,12 @@ async function play({sequence,width,height,until,warmup,backend,marks,images,sin
             return original.apply(this,arguments);
         };
     }
+    let sending=Promise.resolve();
+    let transferError=null;
+    const upload=async(bytes,i)=>{
+        const res=await fetch(sink,{method:"POST",headers:{"X-Frame":String(i)},body:new Blob([bytes])});
+        fail(res.ok,"Frame transfer failed at "+i);
+    };
     const start=performance.now();
     for(let i=0;i<=until;i++){
         const s=sequence.frames[i];
@@ -205,12 +219,16 @@ async function play({sequence,width,height,until,warmup,backend,marks,images,sin
             }
             if(film||save.has(i)){
                 const pixels=await readFrame(e);
-                const res=await fetch(sink,{method:"POST",headers:{"X-Frame":String(i)},body:pixels});
-                fail(res.ok,"Frame transfer failed at "+i);
+                // Keep one upload in flight, ordered, with one following readback.
+                await sending;
+                if(transferError)throw transferError;
+                sending=upload(pixels,i).catch(error=>{transferError=error});
             }else if(i%4===3)await wait();
         }
         if(queue)fail(!d.error,String(d.error));
     }
+    await sending;
+    if(transferError)throw transferError;
     await wait();
     if(!queue)fail(!d.gl.isContextLost()&&!d.gl.getError(),"Failed WebGL draw");
     const wall=performance.now()-start;
@@ -232,7 +250,7 @@ try{
     const p=await browser.newPage({viewport:{width,height},reducedMotion:"reduce"});
     p.setDefaultTimeout(90000);
     p.on("pageerror",err=>errors.push(String(err)));
-    await p.route("**/*",r=>{
+    if(!film)await p.route("**/*",r=>{
         const url=new URL(r.request().url());
         return url.origin===origin||["data:","blob:"].includes(url.protocol)?r.continue():r.abort();
     });

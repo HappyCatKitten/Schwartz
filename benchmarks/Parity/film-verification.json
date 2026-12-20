@@ -1,0 +1,112 @@
+{
+  "schema": 1,
+  "scope": "SHA-256 matches use the original RGBA8 readbacks before H.264. Each 60-frame prefix was rerun in a new browser and includes all frames 0 through 59.",
+  "routes": [
+    {
+      "route": "street",
+      "stream": {
+        "codec_name": "h264",
+        "width": 1920,
+        "height": 1080,
+        "pix_fmt": "yuv420p",
+        "r_frame_rate": "60/1",
+        "avg_frame_rate": "60/1",
+        "time_base": "1/15360",
+        "duration": "20.000000",
+        "nb_frames": "1200"
+      },
+      "decoded": {
+        "frames": 1200,
+        "minimumGrayRange": 203,
+        "repeatedAdjacentThumbnails": 0,
+        "largestMeanChangeAt": 720
+      },
+      "bytes": 35112072,
+      "mp4Sha256": "3b1b30ce88c9169f47eedf466405b30114761a60a76de0a7865f5bf54aadd273",
+      "replaySha256": "24c203b5fe666bfb91d0c9db888fbb2bee01b505d1c0f51d322b224bea395cad",
+      "distinctRawFrames": 1200,
+      "archivedReadbacks": {
+        "comparedFrames": 7,
+        "differentFrames": [],
+        "matchedFrames": 7,
+        "comparedTelemetry": 48,
+        "differentTelemetry": [],
+        "frameIndices": [
+          0,
+          430,
+          431,
+          510,
+          719,
+          720,
+          1199
+        ],
+        "recordSha256": "8d84f25b7e1d38c540f3f42ba6f0f47c9699e36beed686a4ff09eb3898aea13a"
+      },
+      "repeatReadbacks": {
+        "comparedFrames": 60,
+        "differentFrames": [],
+        "matchedFrames": 60,
+        "comparedTelemetry": 3,
+        "differentTelemetry": [],
+        "frameRangeInclusive": [
+          0,
+          59
+        ],
+        "recordSha256": "126cc517297cb204925ebfb2d39e0820f31b2f90d50a1e4e4ed117caba2dd297"
+      }
+    },
+    {
+      "route": "bridge",
+      "stream": {
+        "codec_name": "h264",
+        "width": 1920,
+        "height": 1080,
+        "pix_fmt": "yuv420p",
+        "r_frame_rate": "60/1",
+        "avg_frame_rate": "60/1",
+        "time_base": "1/15360",
+        "duration": "20.000000",
+        "nb_frames": "1200"
+      },
+      "decoded": {
+        "frames": 1200,
+        "minimumGrayRange": 200,
+        "repeatedAdjacentThumbnails": 0,
+        "largestMeanChangeAt": 600
+      },
+      "bytes": 31140483,
+      "mp4Sha256": "a00fbff37fcfd153adaacdcec50231e7531658be47ba680d587f80a3ca6f2e03",
+      "replaySha256": "ec0c09268df66b1faa9f3fcd79d39b1911afaa6a4537f448282c3ba7107fa3fc",
+      "distinctRawFrames": 1200,
+      "archivedReadbacks": {
+        "comparedFrames": 7,
+        "differentFrames": [],
+        "matchedFrames": 7,
+        "comparedTelemetry": 48,
+        "differentTelemetry": [],
+        "frameIndices": [
+          0,
+          599,
+          600,
+          733,
+          734,
+          785,
+          1199
+        ],
+        "recordSha256": "4ea7d415af79a9392402318f0a4d2e83eb8d0ec07ede7c9bbc4372344b909a61"
+      },
+      "repeatReadbacks": {
+        "comparedFrames": 60,
+        "differentFrames": [],
+        "matchedFrames": 60,
+        "comparedTelemetry": 3,
+        "differentTelemetry": [],
+        "frameRangeInclusive": [
+          0,
+          59
+        ],
+        "recordSha256": "fb8dd5ccbdc197a214bdc14a498552ef8ee4b9bfad6811aeff89f34c8bec144f"
+      }
+    }
+  ]
+}

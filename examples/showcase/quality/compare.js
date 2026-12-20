@@ -1,5 +1,99 @@
 const pairs=@@PAIRS@@, pairBox=one('.compare-frame'), split=one('.compare-frame input');
 let selected=0,request=0;
+const reel=one('#reel'), movie=one('.stereo video'), seek=one('#seek');
+const filmFrames=1200,filmRate=60;
+let currentReel=null, watchId=0;
+function reelLayout(mode){
+  one('.stereo').dataset.mode=mode;
+  all('#reel-modes button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));
+}
+function displayFrame(stamp){
+  const n=Math.max(0,Math.min(filmFrames-1,Math.floor(stamp*filmRate+1e-4)));
+  seek.value=String(n);
+  one('#ticker').textContent=(n/filmRate).toFixed(2).padStart(5,'0')+' s';
+  one('#frame').textContent='Frame '+n;
+}
+function tickReel(){
+  displayFrame(movie.currentTime);
+  if(!movie.paused)watchId=requestAnimationFrame(tickReel);
+}
+function stopReel(){
+  cancelAnimationFrame(watchId);
+  movie.pause();
+  one('#transport').textContent='Play';
+  one('#overlay').hidden=movie.currentTime>0;
+}
+function changeReel(row){
+  stopReel();
+  reel.hidden=!row.film;
+  pairBox.hidden=one('#splits').hidden=!!row.film;
+  one('#download-reel').hidden=!row.film;
+  one('#pair > .hint').hidden=!!row.film;
+  currentReel=row.film||null;
+  if(!currentReel){
+    if(movie.hasAttribute('src')){movie.removeAttribute('src');movie.load()}
+    return;
+  }
+  one('#reel-status').textContent='';
+  one('#overlay').hidden=false;
+  seek.disabled=true;
+  displayFrame(0);
+  movie.src='../films/'+currentReel+'.mp4';
+  movie.setAttribute('aria-label',row.title+' · UnrealGame on the left, Schwartz on the right');
+  one('#compare-note').textContent=row.note;
+  one('#pair .head a').href=row.run;
+  one('#download-reel').href=movie.src;
+  const cut=one('[data-jump="cut"]'),lamp=one('[data-jump="lamp"]');
+  if(row.cut<row.lamp)lamp.before(cut);else cut.before(lamp);
+}
+async function toggleReel(){
+  if(!movie.paused){stopReel();return}
+  const choice=currentReel;
+  try{
+    if(movie.ended)movie.currentTime=0;
+    await movie.play();
+  }catch(error){
+    if(currentReel===choice&&error.name!=='AbortError')one('#reel-status').textContent='Unable to play the comparison. Try the MP4 link below.';
+  }
+}
+function jumpReel(value){
+  if(seek.disabled)return;
+  stopReel();
+  const next=Math.min(filmFrames-1,Math.max(0,value));
+  movie.currentTime=(next+0.25)/filmRate;
+  one('#overlay').hidden=true;
+  displayFrame(movie.currentTime);
+}
+seek.oninput=()=>jumpReel(+seek.value);
+movie.onloadedmetadata=()=>{
+  if(currentReel){
+    seek.disabled=false;
+    one('#reel-status').textContent='';
+  }
+};
+movie.onerror=()=>{
+  if(currentReel)one('#reel-status').textContent='This browser could not load the comparison. Try the MP4 link below.';
+};
+movie.onplay=()=>{
+  one('#transport').textContent='Pause';
+  one('#overlay').hidden=true;
+  cancelAnimationFrame(watchId);tickReel();
+};
+movie.onpause=()=>{if(movie.paused)stopReel()};
+movie.onended=()=>displayFrame(movie.duration);
+one('#transport').onclick=movie.onclick=one('#overlay').onclick=toggleReel;
+all('#reel-modes button').forEach(b=>b.onclick=()=>reelLayout(b.dataset.mode));
+all('[data-step]').forEach(b=>b.onclick=()=>jumpReel(+seek.value+(+b.dataset.step)));
+all('[data-jump]').forEach(b=>b.onclick=()=>jumpReel(pairs[selected][b.dataset.jump]));
+one('#expand').hidden=!document.fullscreenEnabled||!reel.requestFullscreen;
+one('#expand').onclick=async()=>{
+  try{
+    if(document.fullscreenElement)await document.exitFullscreen();
+    else await reel.requestFullscreen();
+  }catch{one('#reel-status').textContent='Full screen is unavailable in this window.'}
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopReel()});
+reelLayout(matchMedia('(max-width:650px)').matches?'left':'both');
 function divide(pos){
   const pair=pairs[selected];
   split.value=String(pos);
@@ -24,6 +118,8 @@ async function selectPair(id){
     Motion:'The same route runs twice in Schwartz. The control disables the animated lamp. Both passes use identical camera motion, simulation time and temporal jitter.'
   })[row.group]||'Drag the divider across the same shot to compare the original frame and the change.';
   one('#pair h2').textContent=row.scene||'Lower Sector · 1080p';
+  changeReel(row);
+  if(row.film)return;
   pairBox.setAttribute('aria-busy','true');
   one('#compare-note').textContent='Loading '+row.title+'…';
   let imgs=[one('#left'),one('#right')];
@@ -62,7 +158,7 @@ for(const [k,row] of pairs.entries()){
 all('#splits button').forEach(el=>el.onclick=()=>divide(+el.dataset.split));
 split.addEventListener('input',()=>divide(+split.value));
 const pairVisible=()=>{
-  if(one('#pair').hidden)return;
+  if(one('#pair').hidden){stopReel();return}
   const id=Math.max(0,pairs.findIndex(r=>r.id===location.hash.split('/')[1]));
   if(!request||selected!==id)selectPair(id);
 };
