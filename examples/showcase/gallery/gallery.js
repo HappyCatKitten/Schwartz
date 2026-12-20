@@ -147,6 +147,7 @@
         if(!current)return;
         const {el}=current;
         clearTimeout(current.startup);
+        clearTimeout(current.switchTimer);
         if(el.tagName==="VIDEO"){
             el.pause();el.removeAttribute("src");el.load();
         }else{
@@ -220,6 +221,7 @@
                 if(options.view==="globe"){
                     suffix+="/globe/"+(options.bounces??4);
                     if(options.mode==="detail")suffix+="/detail";
+                    else if(options.mode==="motion")suffix+="/motion"+(options.links==="0"?"/standard":"");
                 }else if(options.view==="rails"){
                     suffix+="/rails/"+(options.probes||"adaptive");
                     if(options.mode==="tilt")suffix+="/tilt";
@@ -297,9 +299,18 @@
     $("watch").onclick=()=>{returnTo="";launch(scenes[selected],"watch")};
     $("playerNext").onclick=()=>advance(1);
     $("playerPrev").onclick=()=>advance(-1);
+    function switchRenderer(item){
+        if(item===active&&canSwitch(item))launch(item.scene,item.mode,item.options,true,false);
+    }
     renderer.onchange=()=>{
-        if(canSwitch(active))
-            launch(active.scene,active.mode,active.options,true,false);
+        const item=active;
+        if(!canSwitch(item))return;
+        // A final control change may still be queued across the iframe
+        // boundary, especially for file:// players in a separate process.
+        if(item.scene.slug!=="lightwell"||!item.ready)return switchRenderer(item);
+        clearTimeout(item.switchTimer);
+        item.switchTimer=setTimeout(()=>switchRenderer(item),500);
+        item.el.contentWindow.postMessage({type:"schwartz:controls"},offline?"*":location.origin);
     };
     $("retry").onclick=()=>{
         if(!active)return;
@@ -343,9 +354,13 @@
                     if(["mirror","globe","rails"].includes(e.data.view))item.options.view=e.data.view;
                     if([0,1,2,4].includes(e.data.bounces))item.options.bounces=e.data.bounces;
                     if(["regular","adaptive","reference"].includes(e.data.probes))item.options.probes=e.data.probes;
-                    if(e.data.detail===true)item.options.mode="detail";
+                    if(e.data.moving===true){
+                        item.options.mode="motion";
+                        item.options.links=e.data.reuse?"1":"0";
+                    }else if(e.data.detail===true)item.options.mode="detail";
                     else if(e.data.tilt===true)item.options.mode="tilt";
                     else delete item.options.mode;
+                    if(e.data.snapshot===true&&item.switchTimer)switchRenderer(item);
                 }
                 break;
             case "schwartz:error":
@@ -637,6 +652,10 @@
                     options.view=cam;
                     if(["0","1","2","4"].includes(lighting))options.bounces=Number(lighting);
                     if(option==="detail")options.mode=option;
+                    if(option==="motion"){
+                        options.mode=option;
+                        options.links=demand==="standard"?"0":"1";
+                    }
                 }else if(cam==="rails"){
                     options.view=cam;
                     if(["regular","adaptive","reference"].includes(lighting))options.probes=lighting;

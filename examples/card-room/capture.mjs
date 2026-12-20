@@ -1,6 +1,7 @@
 // Paired GPU captures. Freeze time and start the temporal sequence again
 // after the final world transfer. Use 48 samples, except in the 24-frame
 // thin-surface benchmark where resolution and shot length are fixed.
+// The moving lamp uses a real 60-step run-in instead of static settling.
 // node examples/card-room/capture.mjs path/to/Lightwell.html path/to/Upgrades [webgpu|webgl2]
 import {mkdirSync,writeFileSync} from "node:fs";
 import {join,resolve} from "node:path";
@@ -66,5 +67,43 @@ try{
         }
         assert(!frames[0].equals(frames[1]),"No lighting change in "+name);
         await page.close();
+    }
+    if(backend==="webgpu"){
+        const frames=[];
+        for(const enabled of [false,true]){
+            const page=await browser.newPage({viewport:{width:1600,height:960}});
+            url.search="?capture&backend=webgpu&view=globe&mode=motion&bounces=2&links="+Number(enabled);
+            await page.goto(url.href);
+            await page.waitForFunction(()=>window.film||document.querySelector("#boot[data-failed]"));
+            const frame=await page.evaluate(async ()=>{
+                const f=window.film;
+                if(!f)throw Error(document.querySelector("#message").textContent);
+                const {e}=f;
+                e.canvas.width=1920;
+                e.canvas.height=1080;
+                await f.prime(60);
+                f.draw(0);
+                const png=e.canvas.toDataURL();
+                await e.device.gpu.queue.onSubmittedWorkDone();
+                if(e.device.error)throw Error(e.device.error);
+                const {surfaceCache:cards,radiosity:r,transportLinks:links}=e.lightingStats();
+                return {png,visible:r.visible,requested:r.bounces,ready:links.ready,bytes:links.allocatedBytes,
+                    variant:f.variant,clock:f.time,cards:cards.cards};
+            });
+            const data=Buffer.from(frame.png.split(",")[1],"base64");
+            assert(data.length>10000);
+            assert.equal(frame.clock,0);
+            assert.equal(frame.variant,enabled?"cached":"ordinary");
+            assert.equal(frame.requested,2);
+            assert.equal(frame.visible,enabled?2:0);
+            assert.equal(frame.ready,enabled);
+            assert.equal(frame.bytes>0,enabled);
+            assert(frame.cards>130000);
+            writeFileSync(join(dest,"16-sweep-"+(enabled?"after":"before")+".png"),data);
+            frames.push(data);
+            console.log("16-sweep",backend,frame.cards,frame.visible,"bounces",frame.bytes,"cache bytes",data.length);
+            await page.close();
+        }
+        assert(!frames[0].equals(frames[1]),"Missing light in motion");
     }
 }finally{await browser.close();}

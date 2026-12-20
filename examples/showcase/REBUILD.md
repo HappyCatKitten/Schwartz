@@ -174,6 +174,25 @@ The [recorder](record.mjs) renders a self-contained tour at fixed simulation int
 node examples/showcase/record.mjs "Lower Sector.html" "Lower Sector.mp4" 2560 60
 ```
 
+For [the moving lamp comparison](../../docs/transport_links.md#compare-the-moving-lamp), run the following with a WebGPU adapter. The recorder runs both paths for a second before frame zero, checks that their cameras agree on every frame, and packs the two views vertically in one video. The gallery decodes a single frame for both sides of the divider.
+
+```sh
+node examples/card-room/capture.mjs Lightwell.html Showcase/Upgrades webgpu
+SCHWARTZ_WEBGPU=1 node examples/showcase/record.mjs Lightwell.html Showcase/Upgrades/16-sweep.mp4 1280 60 \
+  "view=globe&mode=motion&backend=webgpu&bounces=2&links=0" \
+  "view=globe&mode=motion&backend=webgpu&bounces=2&links=1"
+```
+
+On Linux with a supported Vulkan driver, set `SCHWARTZ_VULKAN=1` for the recorder if the browser picks a software adapter.
+
+The hosted copy uses a smaller encode of the same 480 frames. After building the site, run
+
+```sh
+ffmpeg -y -i Showcase/Upgrades/16-sweep.mp4 -threads:v 5 -preset medium -crf 18 -c:v libx264 \
+  -movflags +faststart -g 240 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 \
+  dist/site/films/upgrade-16-sweep.mp4
+```
+
 For publishing, place each master in the same folder as the full and compact HTML files, using the full title for both folder and filename. The hosted builder scales movies to 1,920 pixels wide and keeps the original cadence and aspect ratio. Captures used for the gallery run at 60 fps. Live performance depends on the device.
 
 The [Neon Run](../neon/README.md) and [Dyson Sphere](../dyson/README.md) folders are optional. Each uses one HTML file, two in-engine captures named `Cover.png` and `Frame.png`, and an optional MP4. Use the exact folder name for both the HTML and the movie, for example `Dyson Sphere/Dyson Sphere.html`. The real-time version works without the video.

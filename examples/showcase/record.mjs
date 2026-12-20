@@ -46,7 +46,7 @@ const worker=(async function run(w,rate,root,pair){
         for(let i=0;i<1800&&views.some(v=>!v.film);i++){
             if(document.querySelector("#progress")?.hidden)throw Error(document.querySelector("#state").textContent);
             for(const view of views){
-                const error=view.document.querySelector("#wait[data-failed]");
+                const error=view.document.querySelector("#wait[data-failed],#boot[data-failed]");
                 if(error)throw Error(error.textContent);
             }
             await new Promise(resolve=>setTimeout(resolve,50));
@@ -55,7 +55,8 @@ const worker=(async function run(w,rate,root,pair){
         const canvas=e?.canvas??f?.canvas,gl=e?.device?.gl??f?.gl;
         if(!canvas||(!gl&&e?.backend!=="webgpu")||!f.draw||(!pair&&!f.renderAudio))throw Error("Missing film capture interface");
         if(pair&&(e?.backend!=="webgpu"||other?.e?.backend!=="webgpu"||!other.draw||f.step!==other.step||
-            f.time!==other.time||f.trace===other.trace))throw Error("Expected matched WebGPU shots with distinct tracing modes");
+            f.time!==other.time||(f.variant??f.trace)===(other.variant??other.trace)||
+            typeof f.prime!==typeof other.prime))throw Error("Expected matched WebGPU shots with distinct modes");
         const {duration,step=duration,aspect=32/15}=pair?{duration:f.step,aspect:8/9}:f;
         const total=Math.round(duration*rate);
         async function prepare(){
@@ -86,6 +87,12 @@ const worker=(async function run(w,rate,root,pair){
             other.e.reset=true;
         }
         if(e)e.reset=true;
+        // Moving-light shots need the actual path leading into frame zero.
+        // Holding the source still for pre-roll would change what is tested.
+        if(pair&&f.prime){
+            for(const view of [f,other])await view.prime(rate);
+            if(f.time!==other.time||f.time!==0)throw Error("Pre-roll did not end at zero");
+        }
         // Chromium can retain a separate fetch request body per frame.
         // Transfer one frame at a time through the same binary socket.
         const sink=new WebSocket("ws://"+location.host+root+"/frames");
@@ -110,7 +117,7 @@ const worker=(async function run(w,rate,root,pair){
             other?.draw(dt);
             // After a cut, fill temporal history with subpixel samples
             // of the exact same instant. This never advances the clock.
-            if(cut)for(let k=0;k<(pair?23:8);k++){
+            if(cut&&!(pair&&f.prime))for(let k=0;k<(pair?23:8);k++){
                 f.draw(0);other?.draw(0);
             }
             if(canvas.width!==w||canvas.height!==viewHeight)throw Error("Unexpected canvas size");

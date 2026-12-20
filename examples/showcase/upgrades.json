@@ -322,5 +322,23 @@
         "note": "These slats sit close to the back wall at a 48° angle. Look for stripes that pick up light meant for the wall. The adaptive grid checks the surface angle as well as depth."
       }
     ]
+  },
+  {
+    "id": 16,
+    "title": "Bounced light in motion",
+    "caption": "Both views request two extra light bounces. On the left the solver waits for the lamp to stop. On the right the GPU remembers where the rays hit the room and updates the lighting on every move.",
+    "slug": "lightwell",
+    "scene": "Lightwell",
+    "views": [
+      {
+        "key": "sweep",
+        "title": "Orbit",
+        "opening": 100,
+        "view": "globe",
+        "mode": "motion",
+        "bounces": 2,
+        "note": "Press Play and watch the engraved scales as the lamp passes behind the globe. Both halves share one 60 fps recording. In the live scene, switch Reuse hits on and off on WebGPU."
+      }
+    ]
   }
 ]

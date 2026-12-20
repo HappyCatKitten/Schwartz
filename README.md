@@ -20,6 +20,8 @@ Choose [Lower Sector](https://happycatkitten.github.io/Schwartz/#lower-sector), 
 
 Watch the [clock reflection in Afterimage](https://happycatkitten.github.io/Schwartz/#upgrades/14) as the camera moves. [Run the station](https://happycatkitten.github.io/Schwartz/#demo/afterimage/1) and press **A** or **B** on WebGPU to compare the two traces from any of four angles. [Build the scene](examples/afterimage/).
 
+Watch [a lamp orbit the globe](https://happycatkitten.github.io/Schwartz/#upgrades/16). In the [live WebGPU scene](https://happycatkitten.github.io/Schwartz/#demo/lightwell/100/globe/2/motion), toggle **Reuse hits** while the lamp is moving to see what the extra bounces contribute.
+
 Try [the combined lighting test](https://happycatkitten.github.io/Schwartz/#run/lower-sector/compact/1/day/combined/2) in Lower Sector. Press **R** to change the lamp and see the cost of caching ray hits and sharing render targets. Read the [lighting measurements](benchmarks/Surface/transfers.md) and [Cove streaming results](benchmarks/Hierarchy/README.md#combined-delivery-results).
 
 See how [visible surfaces guide shadow detail](https://happycatkitten.github.io/Schwartz/#upgrades/12) in Sundial. In Lightwell, compare [extra light bounces](https://happycatkitten.github.io/Schwartz/#upgrades/13) on an engraved globe or [adaptive sampling](https://happycatkitten.github.io/Schwartz/#upgrades/15) on twenty narrow rails. [Run the experiment](https://happycatkitten.github.io/Schwartz/#demo/lightwell/100/rails/adaptive) to check both grids against a higher-resolution reference.

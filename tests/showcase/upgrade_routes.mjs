@@ -270,6 +270,37 @@ try{
     assert.equal(await slats.locator("#probe-group").isHidden(),true);
     await back("upgrades/15/2");
 
+    const orbit=await play("upgrades/16","mode=motion");
+    const moving=async(frame,count)=>{
+        await frame.waitForFunction(count=>document.querySelector("#boot")?.hidden&&
+            document.querySelector("#stats").textContent.includes(count+" / 2 bounces"), count);
+        assert.equal(await frame.locator("#swing").getAttribute("aria-pressed"),"true");
+        assert.equal(await frame.locator("#compare").isHidden(),true);
+    };
+    if(arg.renderers&&!arg.software){
+        const select=p.locator("#renderer");
+        await moving(orbit,2);
+        await orbit.locator("#reuse").click();
+        await moving(orbit,0);
+        await select.selectOption("webgl2");
+        const fallback=await screen("backend=webgl2");
+        await moving(fallback,0);
+        assert.equal(await fallback.locator("#reuse").isHidden(),true);
+        await select.selectOption("auto");
+        const again=await screen("links=0");
+        await moving(again,0);
+        await again.locator("#reuse").click();
+        await moving(again,2);
+        await again.locator("#swing").click();
+        await again.waitForFunction(()=>document.querySelector("#stats").textContent.includes("2 / 2 bounces"));
+        assert.equal(await again.locator("#swing").getAttribute("aria-pressed"),"false");
+        assert.equal(await again.locator("#reuse").isHidden(),true);
+    }else{
+        await orbit.waitForFunction(()=>document.querySelector("#boot")?.hidden);
+        assert.equal(await orbit.locator("#swing").getAttribute("aria-pressed"),"true");
+    }
+    await back("upgrades/16");
+
     const street=await play("upgrades/9/2","camera=1");
     await street.waitForFunction(()=>window.film?.e.lightingStats().surfaceCache?.history);
     assert.deepEqual(await street.evaluate(()=>[film.mode,film.inputs.get("cache-view").value,

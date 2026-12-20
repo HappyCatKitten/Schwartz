@@ -6,19 +6,26 @@ const offline = location.protocol === "file:";
 function gallery(event, extra={}) {
     if (embedded) parent.postMessage({type:"schwartz:"+event,...extra},offline?"*":location.origin);
 }
+function reportControls(snapshot=false) {
+    const {opening,view,bounces,reverse,probes,moving,reuse}=state;
+    gallery("opening",{opening,view,bounces:Number(bounces),detail:view==="globe"&&reverse,
+        tilt:view==="rails"&&reverse,probes,moving,reuse,snapshot});
+}
 
 const presets = {
     white:{color:[1,1,1],glow:4.4}, amber:{color:[1,.34,.045],glow:7},
     cyan:{color:[.02,.72,1],glow:7}, off:{color:[1,1,1],glow:0}
 };
 const defaults = {lamp:"white",mix:"both",opening:100,reverse:false,compare:false,
-    view:"mirror",bounces:"4",probes:"adaptive"};
+    view:"mirror",bounces:"4",probes:"adaptive",moving:false,reuse:true};
 const query = new URLSearchParams(location.search);
 const opening = query.get("opening");
 let state = {...defaults};
 if (query.get("view")==="globe") {
     state.view = "globe";
     state.reverse = query.get("mode")==="detail";
+    state.moving = query.get("mode")==="motion";
+    state.reuse = query.get("links")!=="0";
 } else if (query.get("view")==="rails") {
     state.view = "rails";
     state.reverse = query.get("mode")==="tilt";
@@ -26,11 +33,12 @@ if (query.get("view")==="globe") {
 }
 if (["0","1","2","4"].includes(query.get("bounces"))) state.bounces = query.get("bounces");
 if (/^\d{1,3}$/.test(opening) && Number(opening)<=100) state.opening = Number(opening);
-if (!state.opening) state.reverse = false;
+if (!state.opening) state.reverse = state.moving = false;
 let engine, rooms, animation, observer, testSignal;
 let shutter, slideFrame, lastOpening, lastLamp;
 let disposed = false, remaining = 0;
 let exhibit, installed, beforeFrames = 0;
+let elapsed = 0, lastTick = 0;
 const canvas = $("live");
 
 function dispose() {
@@ -45,6 +53,7 @@ function dispose() {
 function problem(error) {
     if (disposed) return;
     const message = String(error?.message ?? error);
+    $("boot").dataset.failed = "";
     $("boot").hidden = false;
     $("boot").firstElementChild.textContent = "Lightwell could not start";
     $("message").textContent = message;
@@ -58,10 +67,17 @@ function freezeBefore() {
     before.getContext("2d").drawImage(canvas,0,0);
     $("pair").hidden = false;
 }
-function render() {
+function render(tick=0) {
     if (disposed || remaining === 0 || document.hidden) return;
+    if (state.moving) {
+        if (tick && lastTick) elapsed = (elapsed+Math.min(.1,(tick-lastTick)*.001))%8;
+        lastTick = tick;
+        sweepLamp(actors(engine),elapsed,presets[state.lamp],canvas.width/canvas.height);
+        lastLamp = null;
+        remaining = 2;
+    }
     engine.draw(0);
-    const {surfaceCache:cards,radiosity:r,adaptiveProbes:extra} = engine.lightingStats();
+    const {surfaceCache:cards,radiosity:r,adaptiveProbes:extra,transportLinks:links} = engine.lightingStats();
     const globe = state.view==="globe", rails = state.view==="rails";
     if (beforeFrames && --beforeFrames===0) {
         freezeBefore();
@@ -76,11 +92,12 @@ function render() {
         remaining = 49;
     }
     const status = (engine.backend==="webgpu"?"WebGPU":"WebGL 2")+" · "+
-        (rails ? canvas.width+" × "+canvas.height+(extra.active?" · "+extra.extraBytes/1024+" KiB extra":"") :
+        (state.moving && links?.state==="recording" ? "Saving ray hits" :
+            rails ? canvas.width+" × "+canvas.height+(extra.active?" · "+extra.extraBytes/1024+" KiB extra":"") :
             globe && state.opening ? (beforeFrames ? "Baseline" : r.visible+" / "+state.bounces+" bounces") :
             cards.cards.toLocaleString("en-US")+" cards");
     if ($("stats").textContent!==status) $("stats").textContent = status;
-    if (--remaining > 0) animation = requestAnimationFrame(render);
+    if (--remaining > 0 && !(state.moving && query.has("capture"))) animation = requestAnimationFrame(render);
 }
 function doorPosition(opening) {
     // At 50% the edge crosses the optical axis. The near face is
@@ -104,6 +121,7 @@ function refresh(install=false) {
         const layout = rails && reverse ? "tilt" : view;
         const closed = opening===0;
         beforeFrames = 0;
+        lastTick = 0;
         if (install || installed!==layout) {
             const room = globe ? rooms.globe : rooms.open;
             if (installed || globe) engine.loadLevel(room.level);
@@ -120,7 +138,7 @@ function refresh(install=false) {
         }
         const scene = actors(engine);
         if (lastLamp!==lamp) {
-            scene.set(42001, {material:presets[lamp]});
+            scene.set(42001, {position:[0,1.62,2.82],material:presets[lamp]});
             lastLamp = lamp;
         }
         if (lastOpening!==opening) {
@@ -131,6 +149,7 @@ function refresh(install=false) {
         // A wider vertical angle keeps the receivers in frame on phones.
         const fov = 2*Math.atan(Math.tan(29*Math.PI/180)*Math.max(1,16/9/aspect))*180/Math.PI;
         $("pair").hidden = true;
+        engine.setTransportLinks?.(state.moving&&state.reuse,{maxLookups:12<<20});
         if (rails) {
             engine.camera = [0,1.64,2.14,0,0,58];
             engine.configureSurfaceCache({specular:0});
@@ -165,6 +184,9 @@ function refresh(install=false) {
         remaining = closed ? 2 : rails ? 24 : 48;
         render();
         $("hint").textContent = closed ? "The shutter blocks all nine lights. No direct light reaches the walls." :
+            state.moving ? (engine.backend!=="webgpu" ? "Stop the lamp to let the extra bounces settle. Reusing ray hits requires WebGPU." :
+                state.reuse ? "Turn off Reuse hits to see which light disappears while the lamp moves." :
+                "The full trace waits for a still lamp. Reuse hits updates the bounced light on every move.") :
             rails ? (compare ? "Drag the divider. Both grids sample the same twenty rails at 640 × 360." :
                 probes==="reference" ? "This regular grid uses three times the width and height. The rails and lighting are unchanged." :
                 "The regular grid can miss thin surfaces. Adaptive adds samples where the rails would stay dark. Both run at 640 × 360.") :
@@ -187,6 +209,14 @@ function refresh(install=false) {
         $("aperture").value = opening+"%";
         $("shutter").textContent = closed ? "Open" : "Close";
         $("shutter").setAttribute("aria-label",closed ? "Open shutter" : "Close shutter");
+        $("swing").hidden = !globe;
+        $("swing").textContent = state.moving ? "Reset lamp" : "Move lamp";
+        $("swing").disabled = closed || lamp==="off";
+        $("swing").setAttribute("aria-pressed",String(state.moving));
+        $("reuse").hidden = !state.moving || engine.backend!=="webgpu";
+        $("reuse").disabled = bounces==="0";
+        $("reuse").setAttribute("aria-pressed",String(state.reuse && bounces!=="0"));
+        $("reverse").hidden = $("compare").hidden = state.moving;
         $("reverse").lastElementChild.textContent = rails ? (reverse?"Front":"Tilt") :
             globe ? (reverse?"Overview":"Detail") : (reverse?"See mirror":"See lights");
         for (const id of ["reverse","compare"]) {
@@ -199,7 +229,7 @@ function refresh(install=false) {
                 button.disabled = id!=="room" && (closed || (id==="mix" && reverse));
             }
         }
-        gallery("opening",{opening,view,bounces:Number(bounces),detail:globe&&reverse,tilt:rails&&reverse,probes});
+        reportControls();
         $("tests").disabled = $("reset").disabled = false;
     } catch (error) {
         problem(error);
@@ -221,7 +251,7 @@ function resize(install=false) {
 }
 function slide(opening) {
     state.opening = opening;
-    if (opening===0) state.reverse = state.compare = false;
+    if (opening===0) state.reverse = state.compare = state.moving = false;
     refresh();
 }
 function toggleShutter() {
@@ -241,6 +271,7 @@ function choose(event) {
     const button = event.target.closest("button");
     if (button && !button.disabled) {
         state[event.currentTarget.id] = button.dataset.value;
+        if (state.lamp==="off") state.moving = false;
         if (state.view==="globe" && state.bounces==="0") state.compare = false;
         if (event.currentTarget.id==="probes") {
             if (state.probes!=="adaptive") state.compare = false;
@@ -269,7 +300,7 @@ $("room").onclick = async event => {
             await loadGlobe();
         }
         if (disposed) return;
-        Object.assign(state,{view,reverse:false,compare:false,opening:100});
+        Object.assign(state,{view,reverse:false,compare:false,opening:100,moving:false});
         resize(true);
         if (!disposed) $("boot").hidden = true;
     } catch (error) { problem(error); }
@@ -281,6 +312,14 @@ $("slide").oninput = event => {
     slideFrame = requestAnimationFrame(()=>slide(opening));
 };
 $("reverse").onclick = () => { state.reverse=!state.reverse;refresh(); };
+$("swing").onclick = () => {
+    state.moving=!state.moving;
+    if (state.moving && state.bounces==="0") state.bounces="2";
+    state.compare=false;
+    elapsed=0;
+    refresh();
+};
+$("reuse").onclick = () => { state.reuse=!state.reuse;refresh(); };
 $("compare").onclick = () => { state.compare=!state.compare;refresh(); };
 $("reset").onclick = () => {
     cancelAnimationFrame(slideFrame);
@@ -297,6 +336,7 @@ $("full").onclick = async () => {
 $("full").hidden = !embedded && !document.fullscreenEnabled;
 
 async function verify() {
+    if (state.moving) $("swing").click();
     const dialog = $("results");
     const controller = testSignal = new AbortController();
     $("report").hidden = true;
@@ -336,10 +376,13 @@ document.addEventListener("visibilitychange",() => {
 window.addEventListener("message",event => {
     if (!embedded || event.source!==parent || (!offline && event.origin!==location.origin)) return;
     if (event.data?.type==="schwartz:dispose") dispose();
+    if (event.data?.type==="schwartz:controls" && !disposed) reportControls(true);
 });
 window.addEventListener("keydown",event => {
     if (event.key!=="Escape" || $("results").open || document.fullscreenElement) return;
-    if (state.compare) $("compare").click();
+    event.preventDefault();
+    if (state.moving) $("swing").click();
+    else if (state.compare) $("compare").click();
     else if (state.reverse) $("reverse").click();
     else gallery("back");
 });
@@ -360,10 +403,15 @@ async function start() {
     if (disposed) return;
     resize(true);
     if (disposed) return;
-    observer = new ResizeObserver(() => resize());
-    observer.observe($("stage"));
+    // Capture clients set the canvas dimensions for each view themselves.
+    if (!query.has("capture")) {
+        observer = new ResizeObserver(() => resize());
+        observer.observe($("stage"));
+    }
     $("boot").hidden = true;
     gallery("ready",{backend:engine.backend});
+    if (query.has("capture") && state.moving && engine.backend==="webgpu")
+        window.film = sweepCapture(engine,actors(engine),presets[state.lamp],state.reuse?"cached":"ordinary");
     if (query.has("capture")) window.lightwell = {
         engine, slide,
         probes(enabled) {

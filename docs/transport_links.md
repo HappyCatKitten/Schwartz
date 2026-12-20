@@ -2,6 +2,12 @@
 
 When a lamp moves, the ordinary [radiosity solver](radiosity.md) discards the old indirect solution and waits for a quiet frame to start a new one. In a room with fixed walls, the same rays still hit the same walls. The optional `transport_links` module records where those rays land. After the initial recording it can publish one or more complete, updated transfers **on the frame of the lighting edit**.
 
+## Compare the moving lamp
+
+[Play the split recording](https://happycatkitten.github.io/Schwartz/#upgrades/16) or open the [interactive globe](https://happycatkitten.github.io/Schwartz/#demo/lightwell/100/globe/2/motion). Toggle **Reuse hits** on WebGPU. Watch the illuminated side of the engraved rings as the lamp passes behind the sphere. Both views request two additional bounces. During continuous motion, the ordinary path keeps direct lighting and screen probes but cannot finish either additional bounce. **Reset lamp** restores the original position and lets it settle. WebGL 2 uses this ordinary path. The synchronized video works on either renderer.
+
+The globe has 131,244 surface samples. The test allows up to 12,582,912 lookups per edit and uses 23,158,784 bytes of link storage. Moving the shutter changes visibility and requires recording new paths. See the [city measurements](../benchmarks/Surface/transfers.md) for a larger scene.
+
 ## Use it
 
 ```sh

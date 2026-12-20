@@ -19,7 +19,7 @@ In Schwartz, a screen probe first searches visible pixels. On a miss, the GPU fo
 
 The [adaptive gather](adaptive_probes.md) adds a probe in a tile when a thin foreground receiver falls between samples. [Try the rails](https://happycatkitten.github.io/Schwartz/#upgrades/15). It recovered ten unlit rails in the test. In two imported street views the mean error relative to a denser gather fell about 5%, with more bright outliers.
 
-For stationary geometry and changing lamps, [cached ray hits](transport_links.md) can update several diffuse transfers in the same frame. Open [Lower Sector with cached lighting](https://happycatkitten.github.io/Schwartz/#run/lower-sector/compact/1/day/links/2), press **R** and switch **Test light** between amber and cyan. WebGPU shows the cache status and allocated memory. WebGL 2 recomputes the transfers over multiple frames.
+For stationary geometry and changing lamps, [cached ray hits](transport_links.md) can update several diffuse transfers in the same frame. [Compare an orbiting lamp in motion](https://happycatkitten.github.io/Schwartz/#upgrades/16) or open [Lower Sector with cached lighting](https://happycatkitten.github.io/Schwartz/#run/lower-sector/compact/1/day/links/2), press **R** and switch **Test light** between amber and cyan. WebGPU shows the cache status and allocated memory. WebGL 2 recomputes the transfers over multiple frames.
 
 **Scope.** The surface capture covers a bounded volume. One projection per cell can miss thin edges and overlapping geometry. Dynamic occluders are limited to eight opaque boxes. Changes to visibility can invalidate the ray hits. There is no hardware triangle-ray path or continuously rebuilt city-scale lighting scene.
 

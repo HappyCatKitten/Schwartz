@@ -118,6 +118,9 @@ th:first-child,td:first-child{text-align:left}
 }
 @media (max-width:440px){
   header h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .tools button svg{display:none}
+  .tools{gap:4px}
+  .tools button{padding-inline:7px}
 }
 @media (max-width:380px){
   header{gap:7px}

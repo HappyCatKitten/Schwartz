@@ -78,7 +78,9 @@ Open the resulting file directly or copy it to a static host. It contains the en
 
 **Globe** shows a backlit [armillary sphere](../examples/card-room/armillary.rs). None of its five meshes emit light. Set **Extra bounces** to zero, one, two or four to change how many times the GPU [transfers diffuse light](radiosity.md) within the captured world before the screen gather. **Compare** keeps direct light and the surface cache active on both sides and disables extra transfers on the left. **Detail** turns towards the globe from one side. Both cameras are available as [matched comparisons](https://happycatkitten.github.io/Schwartz/#upgrades/13).
 
-The [capture script](../examples/card-room/capture.mjs) records the moving shutter and both globe cameras at 1920 × 1080. It waits for the requested world solve, then resets the temporal sequence and draws 48 equal-time frames on each side.
+**Move lamp** sends the central lamp behind the globe on an eight-second loop. With WebGPU, toggle **Reuse hits** to see how [cached ray hits](transport_links.md) keep both transfers visible while it moves. **Reset lamp** returns to the fixed exhibit. [Play the split comparison](https://happycatkitten.github.io/Schwartz/#upgrades/16).
+
+The [capture script](../examples/card-room/capture.mjs) records the shutter and both fixed globe cameras at 1920 × 1080. It waits for the requested world solve, then resets the temporal sequence and draws 48 equal-time frames on each side. The WebGPU motion capture instead draws 60 preceding poses on each side so the solver sees a continuous path.
 
 ```sh
 node examples/card-room/capture.mjs dist/card-room/index.html dist/Upgrades webgpu
