@@ -36,7 +36,7 @@ Try [off-camera lighting](https://happycatkitten.github.io/Schwartz/#upgrades/9)
 
 ## Ocean Research
 
-[**Take the helm**](https://happycatkitten.github.io/Schwartz/#run/ocean-research) · [**Start in heavy weather**](https://happycatkitten.github.io/Schwartz/#run/ocean-research/heavy-storm) · [Compare three effects](https://happycatkitten.github.io/Schwartz/#upgrades/20) · [Agent import and build guide](examples/ocean_research/)
+[**Take the helm**](https://happycatkitten.github.io/Schwartz/#run/ocean-research) · [**Start in heavy weather**](https://happycatkitten.github.io/Schwartz/#run/ocean-research/heavy-storm) · [Watch the film](https://happycatkitten.github.io/Schwartz/#watch/ocean-research) · [Compare three effects](https://happycatkitten.github.io/Schwartz/#upgrades/20) · [Agent import and build guide](examples/ocean_research/)
 
 [![RV Sable sailing through a lightning storm in Schwartz](docs/media/ocean-research.webp)](https://happycatkitten.github.io/Schwartz/#run/ocean-research)
 

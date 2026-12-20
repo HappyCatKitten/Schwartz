@@ -23,8 +23,20 @@ def report_page(directory: Path, report: dict):
         ("spawns", "Spawns"),
         ("skipped", "Skipped"),
     ]
+    if "waves" in stats:
+        counts.extend([
+            ("waves", "Wave trains"),
+            ("weather_presets", "Weather presets"),
+            ("buoyancy_points", "Buoyancy points"),
+        ])
     metrics = "".join(
         f"<div><dt>{label}</dt><dd>{stats.get(key, 0):,}</dd></div>" for key, label in counts
+    )
+    scope = (
+        "Schwartz uses the wave, weather and hull data to simulate this crossing. "
+        "Check water height, steering and the wake. Unreal scripts, UI and Niagara do not run."
+        if "waves" in stats else
+        "Blueprint logic, C++, Niagara effects, UI and skeletal animation require separate porting."
     )
     project = escape(report["project"])
     level = escape(report["level"])
@@ -63,7 +75,7 @@ def report_page(directory: Path, report: dict):
 <section class="notes">
 <h2>What to review</h2>
 <p>Supported GLB textures and PBR values carry over. Missing or unsupported material graphs can leave plain surfaces. Check lighting and collision in the converted scene. Both are approximate.</p>
-<p>Blueprint logic, C++, Niagara effects, UI, animation, landscapes and decals are outside this static conversion.</p>
+<p>{scope}</p>
 </section>
 </div>
 </section>

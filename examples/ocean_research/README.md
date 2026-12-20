@@ -1,6 +1,6 @@
 # Ocean Research
 
-[Run the crossing](https://happycatkitten.github.io/Schwartz/#run/ocean-research) · [Start in heavy weather](https://happycatkitten.github.io/Schwartz/#run/ocean-research/heavy-storm) · [Compare effects](https://happycatkitten.github.io/Schwartz/#upgrades/20) · [Standalone player](https://happycatkitten.github.io/Schwartz/extras/ocean-research.html)
+[Run the crossing](https://happycatkitten.github.io/Schwartz/#run/ocean-research) · [Start in heavy weather](https://happycatkitten.github.io/Schwartz/#run/ocean-research/heavy-storm) · [Watch the 60 fps film](https://happycatkitten.github.io/Schwartz/#watch/ocean-research) · [Compare effects](https://happycatkitten.github.io/Schwartz/#upgrades/20) · [Standalone player](https://happycatkitten.github.io/Schwartz/extras/ocean-research.html)
 
 [![RV Sable in heavy weather in the Schwartz WebGPU player](../../docs/media/ocean-research.webp)](https://happycatkitten.github.io/Schwartz/#run/ocean-research)
 
@@ -70,7 +70,7 @@ node "$SCHWARTZ_HOME/tests/showcase/ocean_research.mjs" --player sable/dist/inde
 node "$SCHWARTZ_HOME/tests/showcase/ocean_research.mjs" --player original/dist/index.html --original
 node "$SCHWARTZ_HOME/examples/ocean_research/capture.mjs" sable/dist/index.html "Ocean Research" 2560
 cp sable/dist/index.html "Ocean Research/Ocean Research.html"
-SCHWARTZ_WEBGPU=1 node "$SCHWARTZ_HOME/examples/showcase/record.mjs" sable/dist/index.html "Ocean Research/Ocean Research.mp4" 2560 60
+SCHWARTZ_WEBGPU=1 node "$SCHWARTZ_HOME/examples/showcase/record.mjs" sable/dist/index.html "Ocean Research/Ocean Research.mp4" 1920 60
 ```
 
 ## Credits

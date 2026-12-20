@@ -60,6 +60,16 @@ class ReportTests(unittest.TestCase):
         report_page(self.directory, self.report)
         return (self.directory / "index.html").read_text(encoding="utf-8")
 
+    def test_ocean_summary(self):
+        self.report["stats"].update(waves=2, weather_presets=6, buoyancy_points=6)
+        markup = self.generate()
+        self.assertIn("OceanResearch · Schwartz simulation", markup)
+        self.assertIn("Wave trains</dt><dd>2", markup)
+        self.assertIn("Weather presets</dt><dd>6", markup)
+        self.assertIn("Buoyancy points</dt><dd>6", markup)
+        self.assertIn("Check water height", markup)
+        self.assertNotIn("outside this static conversion", markup)
+
     def test_links_and_plain_surfaces(self):
         Image.new("RGB", (160, 90), "#135786").save(self.directory / "preview.png")
         markup = self.generate()
