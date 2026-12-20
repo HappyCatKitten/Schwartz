@@ -13,7 +13,17 @@ function divide(pos){
 async function selectPair(id){
   const turn=++request, row=pairs[id];
   selected=id;
-  all('#views button').forEach((el,k)=>el.setAttribute('aria-pressed',String(k===id)));
+  all('#views button').forEach((el,k)=>{
+    el.hidden=pairs[k].group!==row.group;
+    el.setAttribute('aria-pressed',String(k===id));
+  });
+  all('#groups button').forEach(el=>el.setAttribute('aria-pressed',String(el.textContent===row.group)));
+  one('#pair .intro').textContent=row.description||({
+    Reference:'Standalone UnrealGame 5.9 High and Schwartz Full on WebGPU. The two cameras use the original lens and position. The lighting, exposure and surface shading still differ.',
+    'Surface tests':'Isolate one property at a time. Both renderers use a fixed camera without temporal jitter. Measurements come from full-resolution buffer data.',
+    Motion:'The same route runs twice in Schwartz. The control disables the animated lamp. Both passes use identical camera motion, simulation time and temporal jitter.'
+  })[row.group]||'Drag the divider across the same shot to compare the original frame and the change.';
+  one('#pair h2').textContent=row.scene||'Lower Sector · 1080p';
   pairBox.setAttribute('aria-busy','true');
   one('#compare-note').textContent='Loading '+row.title+'…';
   let imgs=[one('#left'),one('#right')];
@@ -31,15 +41,31 @@ async function selectPair(id){
     pairBox.setAttribute('aria-busy','false');
     one('#pair .head a').href=row.run||'https://happycatkitten.github.io/Schwartz/#run/lower-sector/full/'+(id===1?'2':'1')+'/day';
   }catch{
-    if(request===turn)one('#compare-note').textContent='The capture could not load. Select the view again to retry.';
+    if(request===turn){
+      pairBox.setAttribute('aria-busy','false');
+      one('#compare-note').textContent='The capture could not load. Select the view again to retry.';
+    }
   }
+}
+function goPair(id){
+  history.replaceState(null,'','#pair/'+pairs[id].id);
+  selectPair(id);
+}
+for(const group of new Set(pairs.map(r=>r.group))){
+  const b=document.createElement('button');b.textContent=group;
+  b.onclick=()=>goPair(pairs.findIndex(r=>r.group===group));one('#groups').append(b);
 }
 for(const [k,row] of pairs.entries()){
   const b=document.createElement('button');b.textContent=row.title;
-  b.onclick=()=>selectPair(k);one('#views').append(b);
+  b.onclick=()=>goPair(k);one('#views').append(b);
 }
 all('#splits button').forEach(el=>el.onclick=()=>divide(+el.dataset.split));
 split.addEventListener('input',()=>divide(+split.value));
-const pairVisible=()=>{if(!one('#pair').hidden && !request) selectPair(0)};
+const pairVisible=()=>{
+  if(one('#pair').hidden)return;
+  const id=Math.max(0,pairs.findIndex(r=>r.id===location.hash.split('/')[1]));
+  if(!request||selected!==id)selectPair(id);
+};
+window.addEventListener('hashchange',pairVisible);
 new MutationObserver(pairVisible).observe(one('#pair'),{attributes:true,attributeFilter:['hidden']});
 pairVisible();

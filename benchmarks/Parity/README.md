@@ -4,6 +4,8 @@
 
 Both runtimes now render Michael Altuna’s [original map](../../examples/showcase/export/lower/README.md) from its Street and Bridge cameras. Both are 1920 × 1080. The left image is a standalone Linux Development UnrealGame with cooked content. The right image is the Full Schwartz WebGPU player. The cameras agree. The two scenes still differ in sky, light response, reflections, exposure and some materials.
 
+[Replay both 20-second routes](route.md) · [Check the lamp switch](https://happycatkitten.github.io/Schwartz/extras/quality.html#pair/lamp) · [Compare surface properties](https://happycatkitten.github.io/Schwartz/extras/quality.html#pair/base)
+
 ## What was measured
 
 | Observation | Evidence | Important limit |

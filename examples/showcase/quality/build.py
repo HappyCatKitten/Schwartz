@@ -54,6 +54,12 @@ def validate(plan, progress):
             f = (REPO / row["path"]).resolve()
             if not f.is_file() or not f.is_relative_to(REPO):
                 raise ValueError(f"Invalid evidence path for {key}")
+    pair_ids = [pair["id"] for pair in progress["pairs"]]
+    if len(set(pair_ids)) != len(pair_ids) or not all(re.fullmatch(r"[a-z0-9-]+", k) for k in pair_ids):
+        raise ValueError("Invalid or duplicate comparison")
+    for record in progress["items"].values():
+        if "pair" in record and record["pair"] not in pair_ids:
+            raise ValueError("Missing linked comparison")
     for pair in progress["pairs"]:
         for side in ("a", "b"):
             if not re.fullmatch(r"[a-z0-9-]+", pair[side]):
@@ -79,6 +85,8 @@ def stages(plan, progress):
                 note = rec["note"]
                 proof = SRC + rec["path"] if rec.get("path") else None
                 more = link("Evidence", proof) if proof else ""
+                if rec.get("pair"):
+                    more += f' <a href="#pair/{rec["pair"]}">Compare</a>'
                 observation = f'<p class="proofnote {state.lower()}"><b>{state}</b> {html.escape(note)} {more}</p>'
                 checklist.append(f'  - {note}' + (f' [Evidence]({proof})' if proof else ''))
             rows.append(f"""<div class="task" id="task-{t['id']}"><a href="#task-{t['id']}" class="code">{t['id']}</a>

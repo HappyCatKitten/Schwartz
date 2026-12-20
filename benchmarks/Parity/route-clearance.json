@@ -1,0 +1,59 @@
+{
+  "stage_sha256": "458fba7a76beeb7155c06696113a30ebb6816bbf14a15ca03d4c3697eab8792a",
+  "actors": 1348,
+  "triangles": 312566,
+  "frames": 1200,
+  "fps": 60,
+  "near_m": 0.115,
+  "certified_clearance_m": 0.27,
+  "projection_px": [
+    1920,
+    1080
+  ],
+  "routes": {
+    "street": {
+      "cuts": [
+        0,
+        720
+      ],
+      "peak_m_s": 12.4993,
+      "peak_yaw_pitch_deg_s": 50.68002,
+      "length_m": 81.46416,
+      "near_corner_m": 0.170766,
+      "lamp_frames": 158,
+      "blocked_frames": 0,
+      "lamp_bounds_px": [
+        [
+          857.56,
+          599.37
+        ],
+        [
+          913.02,
+          805.0
+        ]
+      ]
+    },
+    "bridge": {
+      "cuts": [
+        0,
+        600
+      ],
+      "peak_m_s": 6.47874,
+      "peak_yaw_pitch_deg_s": 37.55925,
+      "length_m": 64.38596,
+      "near_corner_m": 0.170766,
+      "lamp_frames": 186,
+      "blocked_frames": 0,
+      "lamp_bounds_px": [
+        [
+          1091.17,
+          619.51
+        ],
+        [
+          1373.35,
+          772.65
+        ]
+      ]
+    }
+  }
+}

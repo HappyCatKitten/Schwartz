@@ -1,0 +1,30 @@
+{
+  "route_sha256": "d7a39235948304414c0e1c6f9b75926517e64f3f6c8b4c76195390c625078fe3",
+  "size": [
+    1920,
+    1080
+  ],
+  "pairs": [
+    {
+      "frame": 430,
+      "normal": "0222297068762e2c6924ad1388d4571cf0cb6873a74a6cc16d9e8d5d295b601b",
+      "control": "0222297068762e2c6924ad1388d4571cf0cb6873a74a6cc16d9e8d5d295b601b",
+      "mean_abs_rgb": 0.0,
+      "fraction_max_channel_gt_16": 0.0
+    },
+    {
+      "frame": 431,
+      "normal": "4b16ed104cc28608e85d70a9938ab77955112c848c0b4e2361ed80493f279701",
+      "control": "5e6c77183dfd793b0f44438a99c6ec3bc2853382304e0ffe31091cb61d43d45c",
+      "mean_abs_rgb": 19.67944,
+      "fraction_max_channel_gt_16": 0.2735113
+    },
+    {
+      "frame": 510,
+      "normal": "3540521a310126e15f145cc62e709e450084e08c52d509e1f3b0e4afffa66468",
+      "control": "69d7b5e054f5be20af20123fe7adf43ac3e56ba751492b5ab629e24930a13fba",
+      "mean_abs_rgb": 33.87792,
+      "fraction_max_channel_gt_16": 0.4558782
+    }
+  ]
+}

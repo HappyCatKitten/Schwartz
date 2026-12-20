@@ -13,8 +13,10 @@
       "path": "benchmarks/Parity/lower-comparison-static.json"
     },
     "01.3": {
-      "state": "Local",
-      "note": "The camera and lamp tracks are in local testing."
+      "state": "Testing",
+      "note": "Both 20-second routes replay in the browser with a cut, 1,200 frames and 48 camera samples. The lamp control reproduces the view exactly before the light turns on. The packaged game motion check is pending.",
+      "path": "benchmarks/Parity/route.md",
+      "pair": "lamp"
     },
     "01.4": {
       "state": "Local",
@@ -43,6 +45,11 @@
     "11.1": {
       "state": "Local",
       "note": "Wave sampling, weather and hull motion have been tested locally."
+    },
+    "01.5": {
+      "state": "Testing",
+      "note": "Preliminary Schwartz medians were 40.49 ms on Street and 42.82 ms on Bridge. These runs wait for each frame to finish and exclude presentation. The host was shared. They do not measure throughput against UE.",
+      "path": "benchmarks/Parity/street-timing.json"
     }
   },
   "pairs": [
@@ -52,7 +59,9 @@
       "right": "Schwartz",
       "a": "quality-01-street-ue",
       "b": "quality-01-street-sc",
-      "note": "Look at the grid of luminous squares on the left and the light around signs on the right. The building edges agree, but the surfaces and highlights differ."
+      "note": "Look at the grid of luminous squares on the left and the light around signs on the right. The building edges agree, but the surfaces and highlights differ.",
+      "id": "street",
+      "group": "Reference"
     },
     {
       "title": "Bridge",
@@ -60,7 +69,59 @@
       "right": "Schwartz",
       "a": "quality-01-bridge-ue",
       "b": "quality-01-bridge-sc",
-      "note": "Trace the hanging cables across the frame. Compare the reflections on the near wall, the shadow under the canopy and the ground beneath the bridge."
+      "note": "Trace the hanging cables across the frame. Compare the reflections on the near wall, the shadow under the canopy and the ground beneath the bridge.",
+      "id": "bridge",
+      "group": "Reference"
+    },
+    {
+      "title": "Lamp",
+      "left": "Control · off",
+      "right": "Sequence · on",
+      "id": "lamp",
+      "group": "Motion",
+      "a": "quality-01-lamp-off",
+      "b": "quality-01-lamp-on",
+      "note": "Street, frame 510 of 1,200. Both images come from Schwartz. The same moving camera passes the truck. Only the cyan light is disabled in the control run. Look at the floor, tyre edges and the wall on the right."
+    },
+    {
+      "title": "Base colour",
+      "left": "UE · game mode",
+      "right": "Schwartz",
+      "id": "base",
+      "group": "Surface tests",
+      "a": "quality-01-base-ue",
+      "b": "quality-01-base-sc",
+      "note": "Compare the three rows of lit windows. The colour stored under the emission differs in the original player. Unjittered, 1080p. UE diagnostics use the editor in game mode. The Reference tab uses the packaged game."
+    },
+    {
+      "title": "Roughness",
+      "left": "UE · game mode",
+      "right": "Schwartz",
+      "id": "roughness",
+      "group": "Surface tests",
+      "a": "quality-01-roughness-ue",
+      "b": "quality-01-roughness-sc",
+      "note": "Light pixels represent rough surfaces. Compare the floor, near walls and truck. Unjittered, 1080p. UE diagnostics use the editor in game mode. The Reference tab uses the packaged game."
+    },
+    {
+      "title": "Normals",
+      "left": "UE · game mode",
+      "right": "Schwartz",
+      "id": "normal",
+      "group": "Surface tests",
+      "a": "quality-01-normal-ue",
+      "b": "quality-01-normal-sc",
+      "note": "Surface directions are shown in the same world coordinates. Most edge differences are subpixel. Unjittered, 1080p. UE diagnostics use the editor in game mode. The Reference tab uses the packaged game."
+    },
+    {
+      "title": "Depth",
+      "left": "UE · game mode",
+      "right": "Schwartz",
+      "id": "radialm",
+      "group": "Surface tests",
+      "a": "quality-01-radialm-ue",
+      "b": "quality-01-radialm-sc",
+      "note": "Both cameras look down the same street. The tiny differences around the player start prompted a follow-up camera test. Unjittered, 1080p. UE diagnostics use the editor in game mode. The Reference tab uses the packaged game."
     }
   ]
 }

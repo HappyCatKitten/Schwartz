@@ -30,6 +30,16 @@ try {
                 assert.equal(await p.locator('.compare-frame input').inputValue(),String(percent));
             }
         }
+        await p.getByRole('button',{name:'Motion',exact:true}).click();
+        await p.waitForFunction(()=>document.querySelector('.compare-frame[aria-busy="false"] #left')?.alt.startsWith('Lamp'));
+        assert.equal(new URL(p.url()).hash,'#pair/lamp');
+        await fit();
+        await p.getByRole('button',{name:'Surface tests',exact:true}).click();
+        await p.getByRole('button',{name:'Depth',exact:true}).click();
+        await p.waitForFunction(()=>document.querySelector('.compare-frame[aria-busy="false"] #left')?.alt.startsWith('Depth'));
+        await p.reload();
+        await p.waitForFunction(()=>document.querySelector('.compare-frame[aria-busy="false"] #right')?.alt.startsWith('Depth'));
+        await fit();
         await p.click('nav [href="#plan"]');
         await p.click('#open');
         assert.equal(await p.locator('.task:visible').count(),65);
