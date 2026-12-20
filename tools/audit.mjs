@@ -69,7 +69,7 @@ const exportsByModule = {
     multiplayer: ["net_host", "net_connect", "net_predict", "net_receive", "net_reconcile", "net_snapshot", "net_drop"],
     navigation: ["nav_new", "nav_node", "nav_link", "nav_find", "nav_advance", "nav_drop"],
     occlusion: ["set_occlusion", "occlusion_stats"],
-    horizon_ao: ["set_horizon_ao"],
+    horizon_ao: ["set_horizon_ao"], storm_sky: ["set_lightning"],
     weather: ["weather_control", "weather_state"], probes: ["set_probe", "probe_stats"],
     rect_lights: ["set_rect_lights"], reflection_maps: ["set_reflection_maps"],
     surface_cache: ["set_surface_cache", "configure_surface_cache"],
@@ -78,7 +78,8 @@ const exportsByModule = {
     radiosity: ["set_radiosity"],
     transport_links: ["set_transport_links"],
     exposure: ["set_exposure"], canopy: ["set_canopy"], aerial: ["set_aerial"],
-    stellar: ["set_stellar"],
+    stellar: ["set_stellar"], swell: ["set_swell", "sample_swell"],
+    buoyancy: ["boat_init", "boat_step"],
     contact_shadows:["set_contact_shadows"],
     checkpoint:["cp_buffer", "cp_apply", "cp_clear"],
     partition: ["wp_directory", "wp_mount", "wp_unmount", "wp_config", "wp_requests", "wp_pending",
@@ -587,10 +588,10 @@ async function checkRenderer() {
         transport_links:"@fragment fn recordLinks(",
         exposure:"fn adapt(@builtin(local_invocation_index)", cinematic:"fn shutter(s: Screen,",
         stellar:"fn stellarSky(", surfaces:"class GpuSurfaces", landscapes:"fn skyIrradiance(",
-        volumetrics:"@fragment fn scatter(", aerial:"fn marchAir(", water:"fn lakeColor(", ocean:"fn seaHit(",
+        volumetrics:"@fragment fn scatter(", aerial:"fn marchAir(", water:"fn lakeColor(", ocean:"fn seaHit(", swell:"fn swellHit(",
         transmission:"@fragment fn glass(", finishes:"fn finishSurface(", coatings:"fn coatSurface(",
         contact_shadows:"fn contactVisibility(", horizon_ao:"@fragment fn horizonAO(",
-        particles:"@vertex fn particleVertex(", weather:"fn weatherSky(",
+        particles:"@vertex fn particleVertex(", weather:"fn weatherSky(", storm_sky:"fn stormFlash(",
         flora:"fn shadePlant(", worlds:"fn polarSky(",
         hierarchical_reflections:"fn walkReflection(",
         shadow_feedback:"fn shadowReceivers(",
@@ -721,7 +722,7 @@ async function checkRenderer() {
         play: "gameplay", setReducedMotion:"gameplay", loadLevel: "levels", importModel: "models", preset: "worlds",
         mountGeometry: "virtual_geometry", geometryStats: "virtual_geometry", setGeometryBudget: "virtual_geometry",
         setGeometryMode: "virtual_geometry", setRenderScale: "upscale", setRadiance: "radiance",
-        setShadowPages: "shadow_pages", setShadowFeedback: "shadow_feedback", setWeather: "weather", weatherState: "weather",
+        setShadowPages: "shadow_pages", setShadowFeedback: "shadow_feedback", setWeather: "weather", weatherState: "weather", setLightning: "storm_sky",
         setProbe: "probes", probeStats: "probes", setContactShadows: "contact_shadows",
         setRectLights: "rect_lights", setReflectionMaps: "reflection_maps",
         setSurfaceCache: "surface_cache", configureSurfaceCache: "surface_cache",
@@ -731,7 +732,8 @@ async function checkRenderer() {
         setTransportLinks: "transport_links",
         setHierarchicalReflections: "hierarchical_reflections", hierarchicalReflectionStats: "hierarchical_reflections",
         setExposure: "exposure", setCanopy: "canopy", setAerial: "aerial",
-        setStellar: "stellar",
+        setStellar: "stellar", setSwell: "swell", sampleSwell: "swell",
+        createBoat: "buoyancy",
     })) assert.equal(typeof engine[name] === "function", has(module), "SDK " + name);
 
     assert.equal(typeof engine.lightingStats === "function", advanced, "SDK lightingStats");
@@ -770,7 +772,7 @@ async function checkRenderer() {
         flora: "sampler2DArray t3;", terrain: "#define LAND_ONLY", shadows: "float compareShadow(",
         water: "vec3 waterNormal(", reflections: "vec4 traceReflection(", indirect: "vec4 filterIndirect(",
         volumetrics: "sampler2D t13;", bloom: "sampler2D t16;", taa: "sampler2D t19;", particles: "flat out vec4 vEnergy;",
-        weather: "float pool=", probes: "sampler2D t31;", contact_shadows: "float contactVisibility(", coatings: "void coatSurface(", spotlights: "float coneGain(",
+        weather: "float pool=", storm_sky: "vec3 stormFlash(", probes: "sampler2D t31;", contact_shadows: "float contactVisibility(", coatings: "void coatSurface(", spotlights: "float coneGain(",
         rect_lights: "sampler2D t43;", reflection_maps: "sampler2D t44;",
         transmission: "sampler2D t45;", exposure: "sampler2D t46;",
         horizon_ao: "vec4 uHorizon;",
@@ -779,7 +781,7 @@ async function checkRenderer() {
         radiosity: "vec4 uCardBounce;",
         layered_cards: "ivec2 pairedCard(",
         canopy: "vec4 uCanopy;", aerial: "vec4 uAerial, uAerialWind;",
-        stellar: "vec4 uStar, uPlasma;",
+        stellar: "vec4 uStar, uPlasma;", swell: "uvec4 uSwell;",
     })) {
         assert.equal(sources.includes(needle), has(module), "Submitted GLSL for " + module);
         assert.equal(wasm.includes(needle), has(module), "Embedded GLSL for " + module);
@@ -993,6 +995,13 @@ async function checkRenderer() {
         assert(submissions.at(-1)?.[0] === programs[9].handle, "Frame did not reach the canvas");
     }
     if (exercisePages) await checkPages(engine, frame);
+    if(has("storm_sky")){
+        assert.throws(()=>engine.setLightning(false),TypeError);
+        assert.throws(()=>engine.setLightning({azimuth:0,age:NaN}),RangeError);
+        assert.throws(()=>engine.setLightning({azimuth:0,age:0,strength:-1}),RangeError);
+        engine.setLightning({azimuth:-20,age:.05}); frame();
+        engine.setLightning(null);
+    }
     if(has("weather")){
         assert.throws(()=>engine.setWeather({rain:-.1}),RangeError);
         assert.throws(()=>engine.setWeather({wind:[0,Infinity]}),RangeError);
@@ -1367,6 +1376,47 @@ async function checkRenderer() {
         if ((id === 10 || id === 12) && !has("worlds")) continue; // stage has no trees or landscape
         assert(used.has(id), "Unused pass " + id);
     }
+    const boat = has("buoyancy") ? engine.createBoat() : null;
+    if (boat) {
+        assert.deepEqual(boat.forward,[1,0,0]);
+        assert.equal(boat.rotation[1],90);
+        const home = boat.position.slice();
+        const near = (a,b) => assert(Math.abs(a-b) < 1e-4, a + " vs " + b);
+        home.forEach((v,i) => near(v,[-16.2,4,23.8][i]));
+        assert.throws(() => engine.createBoat({points:[]}), RangeError);
+        assert.throws(() => engine.createBoat({inertia:[0,1,1]}), RangeError);
+        assert.throws(() => engine.createBoat({drag:0}), TypeError);
+        assert.throws(() => boat.step(-1), RangeError);
+        assert.throws(() => boat.step(0,0,Number.NaN), RangeError);
+        assert.deepEqual(boat.position,home);
+        const other = engine.createBoat({seaLevel:12,heading:Math.PI/2,engineForce:0,
+            points:[[-2,0,1],[-2,0,-1],[2,0,1],[2,0,-1]]});
+        near(other.forward[2],1);
+        near(other.position[1],12);
+        engine.setSwell(null);
+        engine.api.memory.grow(0); // invalidate cached views between steps
+        for(let i=1;i<=240;i++){
+            boat.step(1/60,i/60,1,1);
+            other.step(1/60,i/60,1,0);
+        }
+        assert(boat.speed>2 && boat.heading>0.4);
+        near(other.velocity[2],0);
+        assert(other.position[1]>11 && other.position[1]<11.8);
+        boat.position[0]=5;
+        boat.velocity=[-1,2,-3];
+        boat.heading=0;
+        boat.step(0,4);
+        assert.equal(boat.position[0],5);
+        assert.deepEqual(boat.velocity,[-1,2,-3]);
+        assert.deepEqual(boat.reset().position,home);
+        engine.setSwell({amplitude:2,time:12});
+        const twin = engine.createBoat();
+        boat.step(0.25);
+        twin.step(0.25,12);
+        assert.deepEqual(boat.position,twin.position);
+        assert(Math.abs(boat.roll)>1e-4);
+        engine.setSwell(null);
+    }
     const info = engine.resources();
     assert.equal(info.programs, programIds.length);
     assert.equal(info.targets, targetIds.length);
@@ -1377,6 +1427,7 @@ async function checkRenderer() {
     assert.equal(live.size, 0, "Driver resources still live after dispose()");
     assert.equal(engine.resources().wasmMemoryBytes, 0);
     assert.throws(() => engine.draw(0), /disposed/);
+    if (boat) assert.throws(() => boat.step(0), /disposed/);
     const cancelled = new api.Schwartz(canvas);
     const pending = cancelled.init(0, payload, project);
     cancelled.dispose();

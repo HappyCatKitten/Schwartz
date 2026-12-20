@@ -477,7 +477,12 @@ pub extern "C" fn modules_len() -> usize {
 pub extern "C" fn set_render_scale(percent: u32) {
     with(|ctx| ctx.renderer.set_scale(percent));
 }
-#[cfg(any(feature = "canopy", feature = "aerial", feature = "stellar"))]
+#[cfg(any(
+    feature = "canopy",
+    feature = "aerial",
+    feature = "stellar",
+    feature = "swell"
+))]
 fn effect<const N: usize>(
     enabled: u32,
     set: fn(&mut Engine, Option<[f32; N]>) -> Result<(), &'static str>,
@@ -493,6 +498,26 @@ fn effect<const N: usize>(
         _ => return 0,
     };
     with(|ctx| set(ctx, values).is_ok() as u32)
+}
+#[cfg(feature = "swell")]
+#[no_mangle]
+pub extern "C" fn set_swell(enabled: u32) -> u32 {
+    effect(enabled, Engine::set_swell)
+}
+#[cfg(feature = "swell")]
+#[no_mangle]
+pub extern "C" fn sample_swell(x: f32, z: f32, seconds: f32) -> u32 {
+    let Some(s) = with(|ctx| ctx.sample_swell(x, z, seconds)) else {
+        return 0;
+    };
+    buffer(|b| {
+        let Some(out) = b.get_mut(..8) else { return 0 };
+        out[0] = s.height;
+        out[1..4].copy_from_slice(&s.normal.array());
+        out[4..7].copy_from_slice(&s.velocity.array());
+        out[7] = s.compression;
+        1
+    })
 }
 #[cfg(feature = "stellar")]
 #[no_mangle]
@@ -833,6 +858,8 @@ pub extern "C" fn lighting_stats() {
         })
     });
 }
+#[cfg(feature = "buoyancy")]
+mod boat;
 #[cfg(feature = "checkpoint")]
 mod checkpoint;
 #[cfg(feature = "virtual_geometry")]
@@ -891,6 +918,12 @@ pub extern "C" fn weather_control(manual: u32, seconds: f32) {
         }
         ctx.renderer.reset |= manual == 0 || seconds <= 0.;
     })
+}
+
+#[cfg(feature = "storm_sky")]
+#[no_mangle]
+pub extern "C" fn set_lightning(azimuth: f32, age: f32, strength: f32) {
+    with(|ctx| ctx.renderer.weather.set_lightning(azimuth, age, strength));
 }
 
 #[cfg(feature = "weather")]

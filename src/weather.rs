@@ -89,7 +89,8 @@ pub struct Uniforms {
     pub weather: [f32; 4],
     /// Wind velocity XZ and accumulated rain displacement XZ, modulo 128 m.
     pub weather_wind: [f32; 4],
-    /// Cloud travel XZ, periodic clock, streak brightness compensation.
+    /// Cloud travel XZ, periodic clock, then either streak gain or the
+    /// optional packed strike. Storm shaders recover gain from quality.
     pub weather_flow: [f32; 4],
     /// Camera velocity XYZ and valid time since the previous frame.
     pub weather_motion: [f32; 4],
@@ -151,6 +152,8 @@ pub struct Weather {
     blend: Option<Blend>,
     previous: Option<(f32, V3)>,
     wind_travel: [f64; 2],
+    #[cfg(feature = "storm_sky")]
+    lightning: u32,
 }
 
 impl Weather {
@@ -178,6 +181,25 @@ impl Weather {
         if let Some(blend) = &mut self.blend {
             self.current = blend.from;
             blend.elapsed = 0.;
+        }
+    }
+
+    /// Display a scripted bolt. Azimuth in degrees from -Z toward +X.
+    /// The caller sets its age in seconds for each frame, so seeking and
+    /// pausing give a reproducible result. A zero strength clears it.
+    #[cfg(feature = "storm_sky")]
+    pub fn set_lightning(&mut self, azimuth: f32, age: f32, strength: f32) {
+        self.lightning = 0;
+        if !azimuth.is_finite() || !(0.0..1.2).contains(&age) || !strength.is_finite() {
+            return;
+        }
+        // Exactly representable as f32. 12 bits of heading, 7 bits of
+        // centiseconds and 5 bits of energy. No growth of the frame block.
+        let power = (strength.clamp(0., 1.) * 31.).round() as u32;
+        if power != 0 {
+            let yaw = (azimuth.rem_euclid(360.) * (4096. / 360.)).round() as u32;
+            let tick = (age * 100.).round() as u32;
+            self.lightning = (power << 19) | (tick << 12) | (yaw & 4095);
         }
     }
 
@@ -298,6 +320,10 @@ impl Weather {
         } else {
             None
         };
+        #[cfg(feature = "storm_sky")]
+        let auxiliary = self.lightning as f32;
+        #[cfg(not(feature = "storm_sky"))]
+        let auxiliary = [1.85, 1.28, 1., 0.81][q];
         Sample {
             water,
             rain_particles,
@@ -310,7 +336,7 @@ impl Weather {
                     ((3. * dx) % 4096.) as f32,
                     ((3. * dz) % 4096.) as f32,
                     now.rem_euclid(128.),
-                    [1.85, 1.28, 1., 0.81][q],
+                    auxiliary,
                 ],
                 weather_motion: motion,
                 mist_lights: [[0; 16]; 8],

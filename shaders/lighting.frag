@@ -192,6 +192,9 @@ void main() {
 #endif
 // @end
     hemisphere*=skyLight();
+// @if storm_sky
+    hemisphere=stormAmbient(hemisphere,up);
+// @end
     vec3 ambient=diffuse*hemisphere;
     vec3 refl=reflect(-view,n);
     float horizon=smoothstep(-0.14-rough*0.68,0.04+rough*0.44,refl.y);

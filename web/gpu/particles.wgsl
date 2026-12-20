@@ -90,7 +90,12 @@ fn weatherRain(id: u32, corner: vec2f, rnd: vec3f) -> Particle {
     let pixelScale = clamp(sqrt(g.size.y/900.0),0.86,1.4);
     let halfWidth = clamp(0.78+0.46*weight+1.32/head.w,0.83,2.3)*pixelScale;
     let endpoint = select(b,a,corner.y>0.0)+normal*corner.x*halfWidth*2.0*g.size.zw;
+// @if storm_sky
+    var gain = (0.21+1.59*square(square(weight)))*fade*sqrt(g.weather.x)*
+        vec4f(1.85,1.28,1.0,0.81)[u32(g.options.x)];
+// @else
     var gain = (0.21+1.59*square(square(weight)))*fade*sqrt(g.weather.x)*g.weatherFlow.w;
+// @end
     gain *= inverseSqrt(scale*(1.0+0.0026*pixels))*(1.0-0.36*motion);
     let depth = select(length(tailOffset),dist,corner.y>0.0);
     return Particle(vec4f(endpoint,0.5,1),corner,vec4f(weatherDropLight(offset,a)*gain,-1),depth);

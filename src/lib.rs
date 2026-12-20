@@ -6,6 +6,8 @@ pub mod animation;
 pub mod audio;
 #[cfg(all(feature = "renderer", target_arch = "wasm32"))]
 mod bridge;
+#[cfg(feature = "buoyancy")]
+pub mod buoyancy;
 #[cfg(feature = "physics")]
 pub mod colliders;
 #[cfg(feature = "constraints")]
@@ -46,6 +48,8 @@ pub mod scene;
 mod sim_bridge;
 #[cfg(feature = "surfaces")]
 pub mod surfaces;
+#[cfg(feature = "swell")]
+pub mod swell;
 #[cfg(all(feature = "scene", not(feature = "terrain")))]
 #[path = "flat.rs"]
 pub mod terrain;

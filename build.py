@@ -29,7 +29,7 @@ WEBGPU_MODULES = set(("webgpu render_graph horizon_ao gpu_geometry geometry_feed
                       "profiling partition clusters virtual_geometry occlusion spotlights "
                       "shadows bloom terrain skies textures scans animation radiance shadow_pages shadow_feedback indirect reflections hierarchical_reflections "
                       "taa upscale texture_stream surface_cache card_occluders card_guides layered_cards adaptive_probes radiosity transport_links cinematic exposure rect_lights reflection_maps probes "
-                      "transmission particles weather surfaces instancing landscapes canopy water ocean stellar volumetrics aerial "
+                      "transmission particles weather storm_sky surfaces instancing landscapes canopy water ocean swell buoyancy stellar volumetrics aerial "
                       "contact_shadows finishes coatings flora worlds wildlife showcase").split())
 
 
@@ -524,6 +524,8 @@ def package(args, project, enabled, catalog, assets, wasm, report):
         scripts.append("texture_stream.js")
     if "renderer" in enabled:
         scripts += ["device.js", "engine.js"]
+        if "buoyancy" in enabled:
+            scripts.append("boat.js")
         if "surfaces" in enabled:
             scripts.append("surfaces.js")
     if "audio" in enabled:
@@ -602,6 +604,8 @@ def package(args, project, enabled, catalog, assets, wasm, report):
             if "weather" in flags:
                 ripples = specialize(WEB / "gpu" / "ripples.wgsl", flags)
                 code["lighting"] += ripples + specialize(WEB / "gpu" / "weather.wgsl", flags)
+                if "storm_sky" in flags:
+                    code["lighting"] += specialize(WEB / "gpu" / "storm_sky.wgsl", flags)
                 if "surfaces" in flags:
                     code["geometry"] += ripples
             if "transmission" in flags:
@@ -615,7 +619,7 @@ def package(args, project, enabled, catalog, assets, wasm, report):
             if "hierarchical_reflections" in flags:
                 code["lighting"] += specialize(WEB / "gpu" / "reflection_trace.wgsl", flags)
             if "screen_effects" in flags:
-                for effect in ("horizon_ao", "indirect", "reflections", "water", "ocean", "volumetrics", "screen_light"):
+                for effect in ("horizon_ao", "indirect", "reflections", "water", "ocean", "swell", "volumetrics", "screen_light"):
                     if effect == "screen_light" or effect in flags:
                         code["lighting"] += specialize(WEB / "gpu" / (effect + ".wgsl"), flags)
                 code["lighting"] += code.pop("compose")

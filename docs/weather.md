@@ -4,6 +4,8 @@ The optional `weather` feature adds drifting clouds, cloud shadows, rain, illumi
 
 Enable `weather` in a [game manifest](modules.md), a `build.py --modules` list or Cargo features. It brings in `water` and `particles`. There is no dependency on volumetric lighting, temporal antialiasing, a sky texture or external assets.
 
+For a volumetric cloud layer and scripted lightning, select [`storm_sky`](storm_sky.md). It shares the weather controller and requires no additional textures.
+
 ## Change the weather
 
 Send a target once when the weather changes. Keep drawing with the simulation time step. A new target during a fade starts from the currently displayed values. A zero-duration change takes effect immediately.

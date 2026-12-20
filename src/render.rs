@@ -63,11 +63,15 @@ fn setup_programs() {
     #[cfg(feature = "weather")]
     let common = common_weather.as_str();
     let sky = [
+        #[cfg(feature = "storm_sky")]
+        shader!("storm_sky.glsl"),
         #[cfg(feature = "worlds")]
         shader!("aurora.glsl"),
         "\n",
         #[cfg(feature = "shadow_pages")]
         shader!("shadow_pages.glsl"),
+        #[cfg(feature = "swell")]
+        shader!("swell.glsl"),
         shader!("environment.glsl"),
         #[cfg(feature = "radiance")]
         shader!("radiance.glsl"),
@@ -97,7 +101,15 @@ fn setup_programs() {
         &[common, compose, shader!("glass.frag")].concat(),
     );
     #[cfg(feature = "ocean")]
-    let coastal = [compose, "\n", shader!("ocean.glsl"), "\n"].concat();
+    let coastal = [
+        compose,
+        "\n",
+        #[cfg(feature = "swell")]
+        shader!("swell_water.glsl"),
+        shader!("ocean.glsl"),
+        "\n",
+    ]
+    .concat();
     #[cfg(feature = "ocean")]
     let compose = coastal.as_str();
     let screen = [common, shader!("screen.vert")].concat();
@@ -303,6 +315,8 @@ pub struct Renderer {
     metering: exposure::History,
     #[cfg(feature = "stellar")]
     pub(crate) stellar: [[f32; 4]; 3],
+    #[cfg(feature = "swell")]
+    pub(crate) swell: Option<(crate::swell::Swell, f32, [f32; 3])>,
     #[cfg(feature = "canopy")]
     pub(crate) canopy: [f32; 4],
     #[cfg(feature = "aerial")]
@@ -346,6 +360,8 @@ pub struct Renderer {
     mirror_pose: [f32; 6],
     mirror_frame: u32,
     mirror_valid: bool,
+    #[cfg(feature = "storm_sky")]
+    mirror_lightning: u32,
     splashes: [[f32; 4]; crate::scene::SPLASH_COUNT],
     splash_count: usize,
 }
@@ -530,6 +546,8 @@ impl Renderer {
             metering: Default::default(),
             #[cfg(feature = "stellar")]
             stellar: [[0.; 4]; 3],
+            #[cfg(feature = "swell")]
+            swell: None,
             #[cfg(feature = "canopy")]
             canopy: [0.; 4],
             #[cfg(feature = "aerial")]
@@ -554,6 +572,8 @@ impl Renderer {
             mirror_pose: [0.; 6],
             mirror_frame: 0,
             mirror_valid: false,
+            #[cfg(feature = "storm_sky")]
+            mirror_lightning: 0,
             splashes: Default::default(),
             splash_count: 0,
         }
@@ -783,6 +803,9 @@ impl Renderer {
             0.
         };
         let reflect = water > 0.5 && q > 0 && eye.y > s[WATER] && ahead.y < 0.82;
+        let lake = [s[WATER], s[WAVES], water, reflect as u32 as f32];
+        #[cfg(feature = "swell")]
+        let (lake, swell) = crate::swell::uniforms(self.swell, time, eye, lake);
         let mut frame = Frame {
             clip,
             world,
@@ -798,7 +821,9 @@ impl Renderer {
             air: [s[FOG], s[FOG_HEIGHT], s[HAZE], s[MIST]],
             #[cfg(feature = "weather")]
             weather: weather.uniforms,
-            lake: [s[WATER], s[WAVES], water, reflect as u32 as f32],
+            lake,
+            #[cfg(feature = "swell")]
+            swell,
             water_color: [s[WATER_RED], s[WATER_GREEN], s[WATER_BLUE], s[MOTES]],
             grade: [s[EXPOSURE], s[CONTRAST], s[SATURATION], s[VIGNETTE]],
             lens: [s[BLOOM], s[SHARPEN], history, 0.],
@@ -965,6 +990,16 @@ impl Renderer {
         };
         frame.lens[3] = (!moving.calls.is_empty()) as u32 as f32;
         let pose = camera.encode();
+        // Lower qualities reuse the reflected view for several still frames.
+        // Match a scripted flash on both sides of the horizon, including expiry.
+        #[cfg(feature = "storm_sky")]
+        {
+            let lightning = frame.weather.weather_flow[3] as u32;
+            if self.mirror_lightning != lightning {
+                self.mirror_valid = false;
+                self.mirror_lightning = lightning;
+            }
+        }
         let refresh = !self.mirror_valid
             || self.reset
             || self.mirror_pose != pose

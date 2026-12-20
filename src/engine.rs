@@ -206,6 +206,79 @@ impl Engine {
         Ok(())
     }
 
+    /// Amplitude gain, heading rotation, speed gain, optional time (-1 for
+    /// the engine clock), then direction XZ and A, lambda, omega, steepness
+    /// for each wave train, followed by foam gain, roughness and clarity.
+    /// None restores the original ocean.
+    #[cfg(feature = "swell")]
+    pub fn set_swell(&mut self, settings: Option<[f32; 19]>) -> Result<(), &'static str> {
+        use crate::swell::{Swell, Wave};
+        let next = if let Some(p) = settings {
+            let wave = |i: usize| Wave {
+                direction: [p[i], p[i + 1]],
+                amplitude: p[i + 2],
+                wavelength: p[i + 3],
+                speed: p[i + 4],
+                steepness: p[i + 5],
+            };
+            let preset = Swell {
+                amplitude: p[0],
+                direction: p[1],
+                speed: p[2],
+                waves: [wave(4), wave(10)],
+            };
+            if !preset.valid()
+                || !(0.0..=2.54).contains(&p[16])
+                || !(0.0..=1.).contains(&p[17])
+                || !(0.0..=1.).contains(&p[18])
+                || !(p[3] == -1. || (0.0..=1e6).contains(&p[3]))
+            {
+                return Err("Invalid swell settings");
+            }
+            Some((preset, p[3], [p[16], p[17], p[18]]))
+        } else {
+            None
+        };
+        let old = self.renderer.swell;
+        if old != next {
+            self.renderer.reset |=
+                match (old, next) {
+                    (Some((a, t, _)), Some((b, s, _))) => {
+                        a.waves.iter().zip(b.waves).any(|(x, y)| {
+                            x.direction != y.direction || x.wavelength != y.wavelength
+                        }) || (a.amplitude - b.amplitude).abs() > 0.25
+                            || (a.direction - b.direction).abs() > 0.25
+                            || (t - s).abs() > 0.25
+                            || (t < 0.) != (s < 0.)
+                    }
+                    _ => true,
+                };
+            self.renderer.swell = next;
+        }
+        Ok(())
+    }
+
+    /// Relative elevation and water motion at a horizontal world point.
+    /// A time of -1 uses the same snapshot as the renderer.
+    #[cfg(feature = "swell")]
+    pub fn sample_swell(&self, x: f32, z: f32, seconds: f32) -> Option<crate::swell::Sample> {
+        if !(-1e6..=1e6).contains(&x)
+            || !(-1e6..=1e6).contains(&z)
+            || !(seconds == -1. || (0.0..=1e6).contains(&seconds))
+        {
+            return None;
+        }
+        let (preset, time, _) = self.renderer.swell?;
+        let clock = if seconds >= 0. {
+            seconds
+        } else if time >= 0. {
+            time
+        } else {
+            self.time
+        };
+        Some(preset.sample(x, z, clock))
+    }
+
     /// Origin and radius, brightness, corona, starlight, magnetic activity,
     /// seconds (-1 for engine time), collector output, rotation in radians
     /// and dust density. None restores the terrestrial sky.

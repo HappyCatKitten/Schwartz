@@ -287,3 +287,37 @@ fn masks_cover_every_sampled_mist_intersection() {
     assert!(marked < 40 * 32 * 16 * 8 / 2);
     eprintln!("{hits} valid ray/volume intersections, {marked} marked tile/light pairs");
 }
+
+#[test]
+#[cfg(feature = "storm_sky")]
+fn strikes_are_explicit_and_fit_one_existing_float() {
+    let s = street();
+    let mut w = Weather::from_settings(&s);
+    let sample =
+        |state: &mut Weather, q| state.sample(&s, 0., ZERO, q, false).uniforms.weather_flow[3];
+    assert_eq!(sample(&mut w, 3), 0.);
+    for (angle, expected) in [(0., 0), (90., 1024), (-90., 3072), (450., 1024)] {
+        w.set_lightning(angle, 0.187, 0.48);
+        for q in 0..4 {
+            let code = sample(&mut w, q) as u32;
+            assert_eq!(code & 4095, expected);
+            assert_eq!((code >> 12) & 127, 19);
+            assert_eq!(code >> 19, 15);
+        }
+    }
+    w.set_lightning(359.91, 1.199, 1.);
+    assert_eq!(w.lightning as f32 as u32, w.lightning);
+    assert!(w.lightning < 1 << 24);
+    let baseline = w.current();
+    for (azimuth, age, power) in [
+        (f32::NAN, 0.02, 1.),
+        (0., -0.5, 1.),
+        (0., 1.2, 1.),
+        (0., 0.04, 0.),
+        (0., 0.04, f32::INFINITY),
+    ] {
+        w.set_lightning(azimuth, age, power);
+        assert_eq!(sample(&mut w, 3), 0.);
+    }
+    assert_eq!(baseline, w.current());
+}

@@ -451,6 +451,10 @@ void main() {
     vec3 ray=unit(p-uEye.xyz);
     float dist=length(p-uEye.xyz);
     bool background=depth>=0.9999999;
+    float airSide=uEye.y-uLake.x;
+// @if swell
+    if(uSwell.z!=0u)airSide=uLake.w<-.5?-1.:1.;
+// @end
 // @if stellar
     if(uStar.w>0.) {
         vec2 disk=starInterval(uEye.xyz,ray);
@@ -472,7 +476,7 @@ void main() {
 // @end
 // @if reflections
     if(!background && !water && uOptions.x>=2. && dist<70. && uDebug.x<0.5 &&
-       (uLake.z<0.5 || uEye.y>uLake.x))
+       (uLake.z<0.5 || airSide>0.))
         color=reflectedLight(color,p,ray,dist,depth);
 // @end
 // @if indirect
@@ -513,13 +517,13 @@ void main() {
         }
 // @end
 // @if water
-        if(uLake.z>0.5 && uEye.y<uLake.x) color=mix(toLinear(uWater.rgb),color,exp(-dist*0.266));
+        if(uLake.z>0.5 && airSide<0.) color=mix(toLinear(uWater.rgb),color,exp(-dist*0.266));
 // @end
     }
 // @if volumetrics
 // @if aerial
     if(uAerial.x>0.) {
-        if(uLake.z<.5||uEye.y>=uLake.x)
+        if(uLake.z<.5||airSide>=0.)
             color=aerialPerspective(color,ray,dist,background);
     }else
 // @end

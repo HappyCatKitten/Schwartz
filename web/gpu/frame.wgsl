@@ -98,6 +98,9 @@ struct Frame {
 // @if horizon_ao
     horizon: vec4f,
 // @end
+// @if swell
+    swell: vec4u,
+// @end
 // @if stellar
     star: vec4f,
     plasma: vec4f,

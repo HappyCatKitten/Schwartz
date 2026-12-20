@@ -108,7 +108,11 @@ vec3 panorama(vec3 ray,float lod) {
 vec3 skyColor(vec3 ray,float lod) {
 // @if landscapes
 #ifdef SC_LANDSCAPES
+// @if storm_sky
+    if(uLand[1].x>0.)return weatherSky(panorama(ray,lod),ray,lod);
+// @else
     if(uLand[1].x>0.)return panorama(ray,lod);
+// @end
 #endif
 // @end
 // @if worlds
@@ -232,6 +236,9 @@ float seaHit(vec3 ray,float distance){
 // @end
 // @if water
 float waterDistance(vec3 ray,float dist) {
+// @if swell
+    if(uSwell.z!=0u)return swellHit(ray,dist);
+// @end
     if(uLake.z<.5 || ray.y>=-.00001 || uEye.y<=uLake.x)return dist;
     float hit=(uLake.x-uEye.y)/ray.y;
 // @if ocean
@@ -271,6 +278,9 @@ float transmittance(vec3 from,vec3 to) {
     return exp(-distance*density);
 }
 vec3 fogColor(vec3 ray) {
+// @if storm_sky
+    if(uWeather.z>.001)return stormFog(ray);
+// @end
 // @if landscapes
 #ifdef SC_LANDSCAPES
     if(uLand[1].x>0.){

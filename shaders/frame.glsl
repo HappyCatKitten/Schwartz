@@ -67,6 +67,9 @@ layout(std140) uniform Globals {
 // @if horizon_ao
     vec4 uHorizon;
 // @end
+// @if swell
+    uvec4 uSwell;
+// @end
 // @if stellar
     vec4 uStar, uPlasma;
     vec4 uStellarCycle;

@@ -47,6 +47,9 @@ fn seaNormal(p: vec2f, dist: f32, time: f32) -> vec4f {
 }
 
 fn seaColor(uv: vec2f, ray: vec3f, dist: f32, thickness: f32, sun: f32) -> vec3f {
+// @if swell
+    if g.swell.z != 0u { return swellColor(uv, ray, dist, thickness, sun); }
+// @end
     let p = g.eye.xyz + ray * dist;
     let time = g.eye.w * max(0.05, g.sky.z);
     let wave = seaNormal(p.xz, dist, time);
@@ -84,6 +87,9 @@ fn seaColor(uv: vec2f, ray: vec3f, dist: f32, thickness: f32, sun: f32) -> vec3f
         shelter = mix(1.0, transfer.r, weight);
     }
 // @end
+// @if storm_sky
+    shade*=stormVisibility();
+// @end
     var refractedUV = clamp(uv - warp * 0.096 * saturate(thickness * 0.42), vec2f(0.001), vec2f(0.999));
     let bedDepth = textureLoad(depthTex, screenPixel(refractedUV), 0);
     let samplePos = reconstruct(refractedUV, bedDepth);
@@ -109,7 +115,10 @@ fn seaColor(uv: vec2f, ray: vec3f, dist: f32, thickness: f32, sun: f32) -> vec3f
     let vh = saturate(dot(-ray, h));
     let a2 = square(0.053 + 0.083 * smoothstep(120.0, 800.0, dist));
     let micro = a2 / (PI * square(1.0 - nh * nh * (1.0 - a2)));
-    let glitter = min(4.5, micro * (0.02 + 0.98 * fifthPower(1.0 - vh)) / (4.0 * max(nv, 0.09)));
+    var glitter = min(4.5, micro * (0.02 + 0.98 * fifthPower(1.0 - vh)) / (4.0 * max(nv, 0.09)));
+// @if storm_sky
+    glitter*=stormVisibility();
+// @end
     let color = mix(transmitted, reflected, f) + sunlight() * (glitter * shade);
 
     let wind = vec2f(0.54, 0.18) * time;

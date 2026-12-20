@@ -9,6 +9,9 @@ fn weatherNoise(p: vec2f, span: f32) -> f32 {
     return mix(mix(hash2D(a),hash2D(vec2f(b.x,a.y)),u.x),
                mix(hash2D(vec2f(a.x,b.y)),hash2D(b),u.x),u.y);
 }
+// @if storm_sky
+// The cloud and shadow functions live in storm_sky.
+// @else
 fn weatherCloud(world: vec2f, detail: f32) -> f32 {
     var p = fract((world-g.weatherFlow.xy)/4096.0)*32.0;
     let octave = mat2x2f(2,1,-1,2);
@@ -56,6 +59,7 @@ fn weatherSky(sky: vec3f, ray: vec3f, lod: f32) -> vec3f {
 
 // The CPU bins emitters using a bottom-left origin. Rain strips supply
 // bottom-left NDC and the mist pass converts its top-left render-target UV.
+// @end
 fn weatherTile(uv: vec2f) -> u32 {
     let tile = vec2u(clamp(uv*vec2f(16,8),vec2f(0),vec2f(15,7)));
     return tile.x+16u*tile.y;
@@ -113,7 +117,12 @@ fn weatherAir(color: vec3f, uv: vec2f, ray: vec3f, dist: f32) -> vec3f {
     let drift = 0.57+0.78*weatherNoise(st,8.0);
     let opacity = 1.0-exp(-density*drift);
     let day = smoothstep(-0.18,0.16,g.sun.y);
+// @if storm_sky
+    let tint = mix(vec3f(0.018,0.034,0.071),vec3f(0.47,0.55,0.64),day)*g.air.z*
+        (1.0-0.81*smoothstep(0.5,0.97,g.weather.z));
+// @else
     let tint = mix(vec3f(0.018,0.034,0.071),vec3f(0.47,0.55,0.64),day)*g.air.z;
+// @end
     let haze = mix(color,tint,opacity);
     if g.options.x<1.0 || g.weather.w<=0.0 {return haze;}
     let cell = weatherTile(vec2f(uv.x,1.0-uv.y));

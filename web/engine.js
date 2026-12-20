@@ -209,6 +209,66 @@ class Schwartz {
         this.api.set_render_scale(percent);
     }
 // @end
+// @if buoyancy
+    createBoat(options={}){
+        this.assertActive();
+        return createBoat(this,options);
+    }
+// @end
+// @if swell
+    setSwell(options={}){
+        this.assertActive();
+        if(options!==null){
+            const check=(object,keys)=>{
+                if(Object.prototype.toString.call(object)!=="[object Object]"||
+                   Object.keys(object).some(key=>!keys.includes(key)))
+                    throw new TypeError("Invalid swell preset.");
+            };
+            const read=(object,key,fallback)=>Object.hasOwn(object,key)?object[key]:fallback;
+            check(options,["amplitude","direction","speed","time","waveA","waveB","intensity","ranges"]);
+            const weather=Object.hasOwn(options,"intensity")||Object.hasOwn(options,"ranges");
+            const t=read(options,"intensity",.375), ranges=read(options,"ranges",{});
+            if(!Number.isFinite(t)||t<0||t>1)throw new RangeError("Expected intensity between 0 and 1.");
+            check(ranges,["amplitude","speed","steepness","foam","roughness","clarity"]);
+            const interpolate=(key,a,b,max,fraction=t)=>{
+                const values=read(ranges,key,[a,b]);
+                if(!Array.isArray(values)||values.length!==2||
+                   !Array.from(values).every(v=>Number.isFinite(v)&&v>=0&&v<=max))
+                    throw new RangeError("Invalid swell range for "+key+".");
+                return values[0]+(values[1]-values[0])*fraction;
+            };
+            const amplitude=read(options,"amplitude",weather?interpolate("amplitude",.55,1.75,8):1);
+            const speed=read(options,"speed",weather?interpolate("speed",.65,1.45,8):1);
+            const steepness=weather?interpolate("steepness",.75,1.2,8):1;
+            const blend=weather?t:Object.hasOwn(options,"amplitude")&&Number.isFinite(amplitude)?
+                Math.max(0,Math.min(1,(amplitude-.55)/1.2)):-1;
+            const material=blend<0?[1,.15,.75]:[interpolate("foam",.5,1.6,2.54,blend),
+                interpolate("roughness",.12,.6,1,blend),interpolate("clarity",1,.45,1,blend)];
+            const wave=(key,[xz,a,l,w,q])=>{
+                const record=read(options,key,{});
+                check(record,["direction","amplitude","wavelength","speed","steepness"]);
+                const dir=read(record,"direction",xz);
+                if(!Array.isArray(dir)||dir.length!==2)throw new TypeError("Expected XZ travel direction.");
+                return [...dir,read(record,"amplitude",a),read(record,"wavelength",l),
+                        read(record,"speed",w),read(record,"steepness",q*steepness)];
+            };
+            const values=[amplitude,read(options,"direction",0),
+                speed,read(options,"time",-1),
+                ...wave("waveA",[[1,.1],.6,30,.7,.18]),...wave("waveB",[[.3,.96],.3,15,1,.12]),...material];
+            if(!values.every(Number.isFinite))throw new RangeError("Expected finite swell parameters.");
+            this.buffer(19).set(values);
+        }
+        if(!this.api.set_swell(+(options!==null)))throw new RangeError("Invalid or folding swell preset.");
+    }
+    sampleSwell(x,z,seconds=-1){
+        this.assertActive();
+        if(![x,z,seconds].every(Number.isFinite)||Math.max(Math.abs(x),Math.abs(z),seconds)>1e6||
+           (seconds<0&&seconds!==-1))throw new RangeError("Invalid swell sample.");
+        const out=this.buffer(8);
+        if(!this.api.sample_swell(x,z,seconds))return null;
+        return {height:out[0],normal:Array.from(out.subarray(1,4)),velocity:Array.from(out.subarray(4,7)),compression:out[7]};
+    }
+// @end
 // @if canopy
     setCanopy(options){
         this.assertActive();
@@ -869,6 +929,18 @@ class Schwartz {
         this.assertActive();
         if(typeof enabled!=="boolean")throw new TypeError("Expected a boolean.");
         this.api.set_contact_shadows(+enabled);
+    }
+// @end
+// @if storm_sky
+    setLightning(strike) {
+        this.assertActive();
+        if(strike===null){this.api.set_lightning(0,0,0);return;}
+        if(!strike||typeof strike!=="object"||Array.isArray(strike))
+            throw new TypeError("Expected a lightning sample or null.");
+        const {azimuth,age,strength=1}=strike;
+        if(![azimuth,age,strength].every(Number.isFinite)||age<0||strength<0||strength>1)
+            throw new RangeError("Use finite azimuth degrees, a nonnegative age and strength in 0–1.");
+        this.api.set_lightning(azimuth%360,age,strength);
     }
 // @end
 // @if weather

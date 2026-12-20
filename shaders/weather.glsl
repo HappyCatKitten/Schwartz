@@ -7,6 +7,9 @@ float weatherNoise(vec2 p,float span) {
     return mix(mix(hash(a),hash(vec2(b.x,a.y)),u.x),
                mix(hash(vec2(a.x,b.y)),hash(b),u.x),u.y);
 }
+// @if storm_sky
+// The cloud and shadow functions live in storm_sky.
+// @else
 float weatherCloud(vec2 world,float detail) {
     vec2 p=mod(world-uWeatherFlow.xy,4096.)/128.;
     // Integer octave rotation preserves the wrap and avoids axis-aligned edges.
@@ -54,6 +57,7 @@ vec3 weatherSky(vec3 sky,vec3 ray,float lod) {
     return mix(sky,cloud*uSky.w,(1.-exp(-3.7*cover))*fade);
 }
 
+// @end
 // Drops use the point light mask. Mist volumes have tighter tile bounds.
 uint weatherLights(vec2 uv) {
     ivec2 tile=clamp(ivec2(uv*vec2(16,8)),ivec2(0),ivec2(15,7));
@@ -146,7 +150,12 @@ vec4 weatherRain(int id,vec2 corner,vec3 rnd,out vec4 energy,out float depth) {
     float halfWidth=clamp(.78+.46*weight+1.32/head.w,.83,2.3)*pixelScale;
     vec2 endpoint=corner.y>0.?a:b;
     endpoint+=normal*corner.x*halfWidth*2.*uSize.zw;
+// @if storm_sky
+    float gain=(.21+1.59*sq(sq(weight)))*fade*sqrt(uWeather.x)*
+        vec4(1.85,1.28,1.,.81)[int(uOptions.x)];
+// @else
     float gain=(.21+1.59*sq(sq(weight)))*fade*sqrt(uWeather.x)*uWeatherFlow.w;
+// @end
     gain*=inversesqrt(scale*(1.+.0026*pixels))*(1.-.36*motion);
     energy=vec4(weatherDropLight(off,a)*gain,-1.);
     depth=corner.y>0.?distanceNow:length(tailOff);
@@ -211,6 +220,9 @@ vec3 weatherAir(vec3 color,vec2 uv,vec3 ray,float dist) {
     float opacity=1.-exp(-density*drift);
     float day=smoothstep(-.18,.16,uSun.y);
     vec3 tint=mix(vec3(.018,.034,.071),vec3(.47,.55,.64),day)*uAir.z;
+// @if storm_sky
+    tint*=1.-.81*smoothstep(.5,.97,uWeather.z);
+// @end
     vec3 haze=mix(color,tint,opacity);
     if(uOptions.x<1.||uWeather.w<=0.)return haze;
     ivec2 tile=clamp(ivec2(uv*vec2(16,8)),ivec2(0),ivec2(15,7));

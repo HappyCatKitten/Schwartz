@@ -10,6 +10,13 @@ fn screenGrain(position: vec2f, height: f32) -> f32 {
     return fract(52.982 * fract(dot(point, vec2f(0.06711056, 0.00583715))));
 }
 
+fn airSide() -> f32 {
+// @if swell
+    if g.swell.z != 0u { return select(1.0, -1.0, g.lake.w < -0.5); }
+// @end
+    return g.eye.y - g.lake.x;
+}
+
 // Apply extinction once, after reflections, indirect light and water.
 fn atmosphere(s: Screen, inputColor: vec3f, ray: vec3f, dist: f32, sky: bool, water: bool) -> vec3f {
     var color = inputColor;
@@ -26,7 +33,7 @@ fn atmosphere(s: Screen, inputColor: vec3f, ray: vec3f, dist: f32, sky: bool, wa
         }
 // @end
 // @if water
-        if g.lake.z>0.5 && g.eye.y<g.lake.x {
+        if g.lake.z>0.5 && airSide()<0.0 {
             color = mix(linearize(g.water.rgb),color,exp(-dist*0.266));
         }
 // @end
@@ -34,7 +41,7 @@ fn atmosphere(s: Screen, inputColor: vec3f, ray: vec3f, dist: f32, sky: bool, wa
 // @if volumetrics
 // @if aerial
     if g.aerial.x>0.0 {
-        if g.lake.z<0.5 || g.eye.y>=g.lake.x {
+        if g.lake.z<0.5 || airSide()>=0.0 {
             color = aerialPerspective(s.uv,color,ray,dist,sky);
         }
     } else
@@ -90,7 +97,7 @@ fn screenLight(s: Screen, center: vec4f) -> vec4f {
 // @end
 // @if reflections
     if !sky && !water && mode == 0u && g.options.x >= 2.0 && dist < 70.0 &&
-       (g.lake.z < 0.5 || g.eye.y > g.lake.x) {
+       (g.lake.z < 0.5 || airSide() > 0.0) {
         color = reflectedLight(s, color, point, dist, depth);
     }
 // @end

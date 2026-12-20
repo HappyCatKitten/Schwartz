@@ -26,6 +26,9 @@ vec3 seaNormal(vec2 p,float dist,float time,out float foam) {
 }
 vec3 seaColor(vec2 st,vec3 ray,float dist,float thickness,
               sampler2D mirrorMap,sampler2D depthMap,sampler2D colorMap) {
+// @if swell
+    if(uSwell.z!=0u)return swellColor(st,ray,dist,thickness,mirrorMap,depthMap,colorMap);
+// @end
     vec3 p=uEye.xyz+ray*dist;
     float time=uEye.w*max(.05,uSky.z);
     float foam;
@@ -63,6 +66,9 @@ vec3 seaColor(vec2 st,vec3 ray,float dist,float thickness,
     }
 #endif
 // @end
+// @if storm_sky
+    shade*=stormVisibility();
+// @end
     vec2 refractUV=clamp(st-warp*.096*sat(thickness*.42),.001,.999);
     vec3 samplePos=reconstruct(refractUV,texture(depthMap,refractUV).r);
     if(samplePos.y>p.y || dot(samplePos-p,ray)<0.)refractUV=st;
@@ -89,6 +95,9 @@ vec3 seaColor(vec2 st,vec3 ray,float dist,float thickness,
     float a2=rough*rough;
     float micro=a2/(PI*sq(1.-nh*nh*(1.-a2)));
     float glitter=min(4.5,micro*(.02+.98*pow5(1.-vh))/(4.*max(nv,.09)));
+// @if storm_sky
+    glitter*=stormVisibility();
+// @end
     vec3 color=mix(transmitted,reflected,f)+solar()*glitter*shade;
     vec2 wind=vec2(.54,.18)*time;
     float grains=noise(p.xz*3.71-wind+n.xz)+.41*noise(p.xz*11.37+wind*1.4);

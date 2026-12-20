@@ -114,6 +114,7 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `skies` | renderer | Two photographic skies |
 | `water` | renderer | Lake, planar reflection and ripples |
 | `weather` | water, particles | [Controllable rain, clouds, wind, wet pavement and mist](weather.md) |
+| `storm_sky` | weather | [Volumetric cloud layer, shifting shadows and scripted forked lightning](storm_sky.md) |
 | `probes` | renderer | [Cached local scene reflections](local_lighting.md) centred on a moving actor |
 | `contact_shadows` | renderer | [Near-ground occlusion](local_lighting.md) for marked bodies and wheels |
 | `spotlights` | renderer | [Soft cone lights](local_lighting.md) for surfaces, rain and mist |

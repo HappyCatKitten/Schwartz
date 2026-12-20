@@ -3,6 +3,9 @@
 @group(0) @binding(21) var mirrorTex: texture_2d<f32>;
 
 fn waterDistance(ray: vec3f, bed: f32) -> f32 {
+// @if swell
+    if g.swell.z != 0u { return swellHit(ray, bed); }
+// @end
     if g.lake.z < 0.5 || ray.y >= -0.00001 || g.eye.y <= g.lake.x { return bed; }
     var hit = (g.lake.x - g.eye.y) / ray.y;
 // @if ocean

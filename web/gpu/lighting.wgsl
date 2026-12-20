@@ -45,7 +45,11 @@ fn panorama(ray: vec3f, lod: f32) -> vec3f {
 
 fn skyColor(ray: vec3f, lod: f32) -> vec3f {
 // @if landscapes
+// @if storm_sky
+    if land[1].x > 0.0 { return weatherSky(landPanorama(ray,lod),ray,lod); }
+// @else
     if land[1].x > 0.0 { return landPanorama(ray,lod); }
+// @end
 // @end
 // @if worlds
     if g.focus.w>0.5 { return polarSky(ray,lod)*g.sky.w; }
@@ -70,6 +74,9 @@ fn skyColor(ray: vec3f, lod: f32) -> vec3f {
 }
 
 fn fogColor(ray: vec3f) -> vec3f {
+// @if storm_sky
+    if g.weather.z>0.001 {return stormFog(ray);}
+// @end
 // @if landscapes
     // Sample the captured horizon rather than the procedural sky. Preserve
     // its orientation even where the ray points below the water plane.
@@ -302,8 +309,13 @@ fn environment(m: Surface, roughness: f32, metal: f32, point: vec3f, occlusion: 
     let hemisphere = mix(vec3f(0.218, 0.187, 0.15), vec3f(0.51, 0.65, 0.84), up)
                    * mix(vec3f(0.048, 0.067, 0.135), vec3f(1), day) * g.sunlight.w;
 // @end
+// @if storm_sky
+    var irradiance = stormAmbient(hemisphere,up);
+    var reflection = irradiance;
+// @else
     var irradiance = hemisphere;
     var reflection = hemisphere;
+// @end
     if (metal > 0.03 || roughness < 0.54) {
         let ray = reflect(-m.view, m.normal);
         let weight = smoothstep(-0.14 - 0.68 * roughness, 0.04 + 0.44 * roughness, ray.y);
