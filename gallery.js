@@ -204,7 +204,11 @@
             let suffix="";
             if(options.camera)suffix+="/"+options.camera+"/"+options.light;
             if(options.lighting)suffix+="/"+options.lighting;
-            if(options.rays)suffix+="/"+options.rays;
+            if(slug==="lower-sector"&&options.bounces){
+                suffix+=(options.adaptive?"/combined/":options.links?"/links/":"/bounces/")+options.bounces;
+            }else if(options.adaptive)suffix+="/adaptive";
+            else if(options.rays)suffix+="/"+options.rays;
+            else if(options.graph)suffix+="/graph";
             if(options.geometry){
                 suffix+="/"+options.geometry;
                 if(options.shot)suffix+="/"+options.shot;
@@ -567,6 +571,8 @@
             }
             if(view.camera)Object.assign(options,{camera:view.camera,light:view.light||"day"});
             if(view.rays)options.rays=view.rays;
+            if(view.bounces)options.bounces=view.bounces;
+            if(view.adaptive)options.adaptive=1;
             if(view.shot)Object.assign(options,{geometry:"stream",shot:view.shot,pose:view.pose});
             select(scenes.indexOf(scene));
             launch(scene,"run",options);
@@ -658,6 +664,15 @@
             if(id==="lower-sector"&&["classic","cards","probes","gloss","coverage"].includes(diagnostic))
                 opts.lighting=diagnostic;
             if(id==="lower-sector"&&diagnostic==="hierarchical")opts.rays=diagnostic;
+            if(id==="lower-sector"){
+                const count=opts.camera?demand:lighting;
+                if(["bounces","links","combined"].includes(diagnostic))
+                    opts.bounces=["1","2","4"].includes(count)?count:"2";
+                if(diagnostic==="links"||diagnostic==="combined")opts.links=1;
+                if(diagnostic==="adaptive"||diagnostic==="combined")opts.adaptive=1;
+                if(diagnostic==="graph"||diagnostic==="combined")opts.graph=1;
+                if(diagnostic==="combined")opts.rays="hierarchical";
+            }
             if(id==="smugglers-cove"&&["stream","roots","pages","resident"].includes(cam)){
                 opts.geometry=cam;
                 if(/^[1-8]$/.test(lighting)){
