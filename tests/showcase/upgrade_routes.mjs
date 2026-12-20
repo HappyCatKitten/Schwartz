@@ -339,10 +339,14 @@ try{
         const path="upgrades/20"+suffix;
         const ocean=await play(path,"weather="+weather);
         await ocean.waitForFunction(()=>window.film?.ready||window.schwartzError);
-        assert.deepEqual(await ocean.evaluate(()=>[film.simulation.ship.asset,film.simulation.preset,film.tour]),
-            ["Sable",preset,false]);
-        await ocean.locator("#lens").click();
-        assert.equal(await ocean.evaluate(()=>film.mode),"follow");
+        // This suite requests reduced motion. The first view is the still
+        // orbit camera and automatic lightning starts disabled.
+        assert.deepEqual(await ocean.evaluate(()=>[film.simulation.ship.asset,film.simulation.preset,
+            film.tour,film.mode,document.getElementById("bolts").checked]),["Sable",preset,false,"orbit",false]);
+        for(const mode of ["director","follow"]){
+            await ocean.locator("#lens").click();
+            assert.equal(await ocean.evaluate(()=>film.mode),mode);
+        }
         await back(path);
     }
     const fort=await play("upgrades/10","geometry=stream");
