@@ -82,6 +82,7 @@ const exportsByModule = {
         "vt_requests", "vt_pending", "vt_reply", "vt_stats"],
     gameplay: ["play", "waypoint", "reduced_motion"], levels: ["load_level"], models: ["load_model"],
     upscale: ["set_render_scale"], radiance: ["set_radiance"], shadow_pages: ["set_shadow_pages"],
+    shadow_feedback: ["set_shadow_feedback", "receive_shadow_feedback"],
     virtual_geometry: ["vg_directory", "vg_mount", "vg_config", "vg_mode", "vg_requests", "vg_reply", "vg_stats"],
     worlds: ["preset"], terrain: ["paint", "terrain_ray"], flora: ["foliage"], audio: has("renderer") ? ["mixer_init", "mix_audio"] :
         ["mixer_open", "mixer_close", "mixer_cue", "mixer_listener", "mixer_environment", "mixer_render"],
@@ -576,8 +577,10 @@ async function checkRenderer() {
         contact_shadows:"fn contactVisibility(",
         particles:"@vertex fn particleVertex(", weather:"fn weatherSky(",
         flora:"fn shadePlant(", worlds:"fn polarSky(",
+        shadow_feedback:"fn shadowReceivers(",
         shadow_pages:"@vertex fn pageDepth", texture_stream:"fn streamedColor(", indirect:"@fragment fn indirect",
     })) assert.equal(sdk.includes(marker), wgsl && has(module), "WebGPU module " + module);
+    assert.equal(sdk.includes("class ShadowFeedback"), wgsl && has("shadow_feedback"));
     assert.equal(sdk.includes("@fragment fn visibilityMaterial"), wgsl && has("visibility_buffer"));
     assert.equal(sdk.includes("class GeometryFeedback"), wgsl && has("geometry_feedback"));
     if(has("geometry_feedback")){
@@ -660,7 +663,7 @@ async function checkRenderer() {
         play: "gameplay", setReducedMotion:"gameplay", loadLevel: "levels", importModel: "models", preset: "worlds",
         mountGeometry: "virtual_geometry", geometryStats: "virtual_geometry", setGeometryBudget: "virtual_geometry",
         setGeometryMode: "virtual_geometry", setRenderScale: "upscale", setRadiance: "radiance",
-        setShadowPages: "shadow_pages", setWeather: "weather", weatherState: "weather",
+        setShadowPages: "shadow_pages", setShadowFeedback: "shadow_feedback", setWeather: "weather", weatherState: "weather",
         setProbe: "probes", probeStats: "probes", setContactShadows: "contact_shadows",
         setRectLights: "rect_lights", setReflectionMaps: "reflection_maps",
         setSurfaceCache: "surface_cache", configureSurfaceCache: "surface_cache",
@@ -1004,6 +1007,12 @@ async function checkRenderer() {
     }
     frame();
     frame(); // temporal history and cached passes
+    if (has("shadow_feedback")) {
+        assert.throws(() => engine.setShadowFeedback(1), TypeError);
+        engine.setShadowFeedback(true);
+        assert.equal(engine.lightingStats().shadowFeedback.bytes, 0, "WebGL allocates no feedback buffers");
+        engine.setShadowFeedback(false);
+    }
     if (has("shadow_pages")) {
         const pages = engine.lightingStats().shadowPages;
         assert(pages.requested && pages.resident && pages.hits, "Shadow cache did not reuse pages");

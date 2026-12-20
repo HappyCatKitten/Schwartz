@@ -589,6 +589,23 @@ pub extern "C" fn set_shadow_pages(enabled: u32) {
         }
     })
 }
+#[cfg(feature = "shadow_feedback")]
+#[no_mangle]
+pub extern "C" fn set_shadow_feedback(enabled: u32) {
+    with(|ctx| ctx.renderer.pages.set_feedback(enabled != 0))
+}
+#[cfg(feature = "shadow_feedback")]
+#[no_mangle]
+pub extern "C" fn receive_shadow_feedback(age: u32) -> u32 {
+    use crate::shadow_pages::FEEDBACK_WORDS;
+    buffer(|b| {
+        if b.len() < FEEDBACK_WORDS {
+            return 0;
+        }
+        let words: [u32; FEEDBACK_WORDS] = std::array::from_fn(|i| b[i].to_bits());
+        with(|ctx| ctx.renderer.pages.receive_feedback(age, &words) as u32)
+    })
+}
 #[cfg(feature = "rect_lights")]
 #[no_mangle]
 pub extern "C" fn set_rect_lights(enabled: u32, shadows: u32) {
@@ -713,6 +730,18 @@ pub extern "C" fn lighting_stats() {
                     m.rejected as f32,
                     m.history as u8 as f32,
                     m.cut as u8 as f32,
+                ]);
+            }
+            #[cfg(feature = "shadow_feedback")]
+            {
+                let s = r.pages.feedback_stats();
+                b[46..52].copy_from_slice(&[
+                    s.active as u8 as f32,
+                    s.age as f32,
+                    s.samples as f32,
+                    s.observed as f32,
+                    s.missing as f32,
+                    s.coverage,
                 ]);
             }
             #[cfg(feature = "shadow_pages")]

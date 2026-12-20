@@ -49,6 +49,9 @@ class WebGpuDevice {
         this.error=null;
         this.disposed=false;
         this.frames=0;
+// @if shadow_feedback
+        this.shadowFeedback=new ShadowFeedback(this);
+// @end
 // @if surfaces
         this.surfaces=new GpuSurfaces(this);
 // @end
@@ -208,6 +211,11 @@ class WebGpuDevice {
             fragment:{module,entryPoint,targets:[{format}]}
         });
         screen(src.lighting,"lighting");
+// @if shadow_feedback
+        work.push(d.createComputePipelineAsync({label:"shadow receivers",layout:"auto",
+            compute:{module:src.lighting,entryPoint:"shadowReceivers"}})
+            .then(pipeline=>{this.pipelines.shadowReceivers=pipeline;}));
+// @end
 // @if particles
         pipeline("particles",{
             vertex:{module:src.lighting,entryPoint:"particleVertex"},
@@ -718,6 +726,15 @@ class WebGpuDevice {
                 break;
 // @if shadow_pages
             case "pageDepth":frame();bind(4,{buffer:this.pageBuffer,offset,size:16});break;
+// @if shadow_feedback
+            case "shadowReceivers":
+                frame();bind(2,view(7));bind(4,view(9));
+// @if surfaces
+                bind(39,view(39));
+// @end
+                bind(91,{buffer:this.shadowFeedback.storage});
+                break;
+// @end
 // @end
 // @if rect_lights
             case "panelDepth":frame();bind(73,{buffer:this.panelBuffer,offset,size:16});break;
@@ -744,6 +761,9 @@ class WebGpuDevice {
     }
     pass(id,out,flags,x,y,z,w){
         this.open?.end();
+// @if shadow_feedback
+        if(id===3&&out===11)this.shadowFeedback.encode();
+// @end
 // @if exposure
         if(id===17){
             // The camera histogram runs entirely within one workgroup.
@@ -976,10 +996,16 @@ class WebGpuDevice {
 // @end
         this.encoder=null;
         this.frames++;
+// @if shadow_feedback
+        this.shadowFeedback.submittedFrame();
+// @end
     }
     dispose(){
         if(this.disposed)return;
         this.disposed=true;
+// @if shadow_feedback
+        this.shadowFeedback.setEnabled(false);
+// @end
 // @if profiling
         this.profileTimer?.dispose();
 // @end

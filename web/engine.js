@@ -380,7 +380,18 @@ class Schwartz {
         this.assertActive();
         if(typeof on!=="boolean")throw new TypeError("Expected a boolean.");
         this.api.set_shadow_pages(+on);
+// @if shadow_feedback
+        this.device.shadowFeedback?.setPages(on);
+// @end
     }
+// @if shadow_feedback
+    setShadowFeedback(on){
+        this.assertActive();
+        if(typeof on!=="boolean")throw new TypeError("Expected a boolean.");
+        this.device.shadowFeedback?.setEnabled(on);
+        this.api.set_shadow_feedback(+!!this.device.shadowFeedback?.enabled);
+    }
+// @end
 // @end
 // @if advanced
     lightingStats(){
@@ -389,6 +400,11 @@ class Schwartz {
         const b=this.buffer();
         return {width:b[0],height:b[1],outputWidth:b[2]||b[0],outputHeight:b[3]||b[1],scale:b[4]||100,
             shadowPages:{requested:b[5],resident:b[6],hits:b[7],drawn:b[8],evicted:b[9],refreshed:b[10]},
+// @if shadow_feedback
+            shadowFeedback:{supported:!!this.device.shadowFeedback,...(this.device.shadowFeedback?.stats()??
+                {enabled:false,submitted:0,received:0,dropped:0,rejected:0,errors:0,pending:0,bytes:0}),
+                active:!!b[46],age:b[47],samples:b[48],observed:b[49],missing:b[50],coverage:b[51]},
+// @end
 // @if rect_lights
             panels:{lights:b[24],resident:b[25],refreshed:b[26],tileSize:b[27]},
 // @end
@@ -754,6 +770,9 @@ class Schwartz {
         const profiler=this.profiler;
         profiler?.begin();
         try {
+// @end
+// @if shadow_feedback
+        this.device.shadowFeedback?.apply(this);
 // @end
         const b=this.buffer();
         b.set([this.canvas.width*this.resolution,this.canvas.height*this.resolution,this.quality,

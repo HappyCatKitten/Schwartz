@@ -27,7 +27,7 @@ MODULES = set(FEATURES) - {"default", "desktop", "mesh_replay", "lifecycle"}
 WEBGPU_MODULES = set(("webgpu gpu_geometry geometry_feedback visibility_buffer microtriangles renderer culling geometry scene levels models gameplay physics "
                       "audio navigation multiplayer checkpoint constraints physics_api jobs "
                       "profiling partition clusters virtual_geometry occlusion spotlights "
-                      "shadows bloom terrain skies textures scans animation radiance shadow_pages indirect reflections "
+                      "shadows bloom terrain skies textures scans animation radiance shadow_pages shadow_feedback indirect reflections "
                       "taa upscale texture_stream surface_cache cinematic exposure rect_lights reflection_maps probes "
                       "transmission particles weather surfaces instancing landscapes canopy water ocean stellar volumetrics aerial "
                       "contact_shadows finishes coatings flora worlds wildlife showcase").split())
@@ -499,6 +499,8 @@ def package(args, project, enabled, catalog, assets, wasm, report):
         if "microtriangles" in flags and "cutout" not in flags:
             flags.add("micro_raster")
             scripts.append("microtriangles.js")
+        if "shadow_feedback" in flags:
+            scripts.append("shadow-feedback.js")
         scripts.append("webgpu.js")
     if {"virtual_geometry", "partition", "texture_stream", "jobs"} & enabled:
         scripts.append("pages.js")
@@ -590,6 +592,8 @@ def package(args, project, enabled, catalog, assets, wasm, report):
                 code["lighting"] += specialize(WEB / "gpu" / "glass.wgsl", flags)
             if "shadow_pages" in flags:
                 code["lighting"] += specialize(WEB / "gpu" / "shadow_pages.wgsl", flags)
+            if "shadow_feedback" in flags:
+                code["lighting"] += specialize(WEB / "gpu" / "shadow_feedback.wgsl", flags)
             if "water" in flags:
                 code["geometry"] += specialize(WEB / "gpu" / "water_mesh.wgsl", flags)
             if "screen_effects" in flags:

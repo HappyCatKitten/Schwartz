@@ -11,6 +11,11 @@ use crate::{
     visibility::List,
 };
 
+#[cfg(feature = "shadow_feedback")]
+mod feedback;
+#[cfg(feature = "shadow_feedback")]
+pub use feedback::{FeedbackStats, FEEDBACK_WORDS};
+
 const WINDOW: usize = 16;
 const SLOTS: usize = 64;
 const GRID: usize = WINDOW * WINDOW;
@@ -90,6 +95,8 @@ pub struct ShadowPages {
     key: Option<Key>,
     tick: u64,
     pub stats: Stats,
+    #[cfg(feature = "shadow_feedback")]
+    feedback: feedback::Feedback,
 }
 impl Default for ShadowPages {
     fn default() -> Self {
@@ -98,6 +105,8 @@ impl Default for ShadowPages {
             key: None,
             tick: 0,
             stats: Stats::default(),
+            #[cfg(feature = "shadow_feedback")]
+            feedback: feedback::Feedback::default(),
         }
     }
 }
@@ -256,6 +265,8 @@ impl ShadowPages {
     /// Discard all mappings after changes to static geometry or atlas storage.
     /// No depth clear is needed until a physical slot is assigned again.
     pub fn invalidate(&mut self) {
+        #[cfg(feature = "shadow_feedback")]
+        self.feedback.discard();
         self.slots.fill(None);
         self.key = None;
         self.stats = Stats::default();
@@ -317,6 +328,9 @@ impl ShadowPages {
         let mut lookup = [None; GRID];
         let aspect = (frame.size[0] / frame.size[1].max(1.)).clamp(0.1, 10.);
         let mut scores = grid.demand(camera, aspect);
+        #[cfg(feature = "shadow_feedback")]
+        self.feedback
+            .rank(self.tick, &grid, camera, frame, &mut scores);
         for (i, slot) in self.slots.iter().enumerate() {
             if let Some(page) = slot {
                 if let Some(id) = grid.relative(page.cell) {
