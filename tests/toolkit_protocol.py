@@ -60,7 +60,7 @@ class ProtocolTests(unittest.IsolatedAsyncioTestCase):
             expected = (
                 "new import optimise material library_search library_fetch library_add "
                 "library_use place move remove list camera lighting_bake inspect test "
-                "benchmark record playtest doctor build unreal_scan unreal_export unreal_convert"
+                "benchmark record playtest doctor build unreal_scan unreal_export unreal_convert unreal_city"
             ).split()
             self.assertEqual(set(schemas), {"schwartz_" + k for k in expected})
             for schema in schemas.values():
@@ -72,6 +72,10 @@ class ProtocolTests(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(schemas[name]["properties"][option]["type"], "boolean")
             self.assertEqual(schemas["schwartz_unreal_convert"]["properties"]["all_maps"]["type"], "boolean")
             self.assertNotIn("all_maps", schemas["schwartz_unreal_export"]["properties"])
+            city = schemas["schwartz_unreal_city"]
+            self.assertEqual(city["required"], ["source", "out"])
+            self.assertTrue(city["properties"]["build"]["default"])
+            self.assertEqual(city["properties"]["pitch"]["type"], "integer")
             place = schemas["schwartz_place"]
             self.assertEqual(place["required"], ["asset"])
             props = place["properties"]
