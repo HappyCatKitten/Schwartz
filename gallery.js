@@ -96,6 +96,8 @@
     const livePath=(s,q,options)=>{
         const base=offline?s.dir+"/"+s.dir+(q==="compact"?" Compact":"")+".html":"scenes/"+s.slug+"/index.html";
         const query=new URLSearchParams({quality:q,...options});
+        const build=window.libraryData.builds?.[s.slug];
+        if(build)query.set("v",build);
         return base+"?"+query;
     };
     const moviePath=s=>offline?s.dir+"/"+s.dir+".mp4":"films/"+s.slug+".mp4";
@@ -258,7 +260,7 @@
         $("unreal").src="media/"+angle+"-unreal.webp";
         $("ours").src="media/"+angle+"-"+light+".webp";
         $("pair-note").textContent=light==="day"?
-            "Drag to compare the same 1080p camera. Unreal uses Lumen. Schwartz uses baked lighting. Exposure, materials and sky differ.":
+            "Drag to compare the same 1080p camera. Unreal uses Lumen. Schwartz mixes baked lighting with real-time bounce. Exposure, materials and sky differ.":
             "Same camera, different lighting. The Schwartz night version adds rain, wet asphalt and 17 lights. Unreal shows the original daylight scene.";
     }
     $("reveal").oninput=()=>updatePair();
