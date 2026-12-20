@@ -1,0 +1,441 @@
+{
+  "scope": "Linear RGB errors on common opaque surfaces, no jitter, no offsets. Outliers >= 0.1.",
+  "views": {
+    "street": {
+      "coverage": {
+        "skyBoth": 211834,
+        "schwartzOnly": 2,
+        "unrealOnly": 0,
+        "sharedDepthMiss": 2912,
+        "coincident": 1858852,
+        "visibleUnion": 1861766,
+        "shared": 1861764,
+        "coincidentFraction": 0.9984348194133956
+      },
+      "invariant": {
+        "distance": true,
+        "normalRoughMetal": true,
+        "ao": true,
+        "actorGlow": true
+      },
+      "encodedPixels": 5369,
+      "changedBasePixels": 5948,
+      "poses": {
+        "before": {
+          "indexHash": "348eea13f61bd3e98e158f65b03f0fe8588fffbc8c8953ff83fcc69d75949362",
+          "planesHash": "5736b24131a344b2d4cd3b59fcdc2e8fe1f72d79074c32a3a1da65ebb6adef81",
+          "coincident": {
+            "mean": 0.004523372873221427,
+            "median": 0.002214774489402771,
+            "p95": 0.009518305771052837,
+            "pearson": [
+              0.9612936876161255,
+              0.9707341988424243,
+              0.9706433243373238
+            ]
+          },
+          "outliers": {
+            "pixels": 5801,
+            "actors": [
+              {
+                "id": 21,
+                "pixels": 1592,
+                "label": "Building01_014",
+                "material": "M_RoofTop"
+              },
+              {
+                "id": 105,
+                "pixels": 809,
+                "label": "Entrance01top",
+                "material": "M_EntranceTop01"
+              },
+              {
+                "id": 557,
+                "pixels": 310,
+                "label": "ConcreteWall2",
+                "material": "M_ConcreteWalls01"
+              },
+              {
+                "id": 101,
+                "pixels": 300,
+                "label": "Wall01_L3",
+                "material": "M_Wall01"
+              },
+              {
+                "id": 614,
+                "pixels": 281,
+                "label": "Cube15",
+                "material": "M_Skybridge"
+              },
+              {
+                "id": 1109,
+                "pixels": 266,
+                "label": "PowerCart2",
+                "material": "M_PowerCar"
+              }
+            ]
+          },
+          "emitters": {
+            "Building01_014": {
+              "pixels": 5668,
+              "outliers": 1592,
+              "linearAbsoluteMean": 0.1262952817755135
+            },
+            "Entrance01top": {
+              "pixels": 8540,
+              "outliers": 809,
+              "linearAbsoluteMean": 0.04105550088793929
+            },
+            "Cube15": {
+              "pixels": 10146,
+              "outliers": 281,
+              "linearAbsoluteMean": 0.021621278011592582
+            },
+            "PowerCart2": {
+              "pixels": 48243,
+              "outliers": 266,
+              "linearAbsoluteMean": 0.005794803926851575
+            },
+            "Cube3": {
+              "pixels": 218,
+              "outliers": 2,
+              "linearAbsoluteMean": 0.09832357540043123
+            },
+            "Building01_003": {
+              "pixels": 17563,
+              "outliers": 184,
+              "linearAbsoluteMean": 0.00600942648310998
+            },
+            "Cube13": {
+              "pixels": 174,
+              "outliers": 0,
+              "linearAbsoluteMean": 0.09324365854263306
+            },
+            "Cube7": {
+              "pixels": 166,
+              "outliers": 2,
+              "linearAbsoluteMean": 0.09991487465709088
+            }
+          },
+          "largeErrors": 5801
+        },
+        "after": {
+          "indexHash": "8f08a47c37d1539d5dbecb16d206bee0a3c6c89e94151afd39c549b782a81345",
+          "planesHash": "fb36b6a15958babd6203ecded7d36e45625a4feebb386c374a5eb730ec3f8c17",
+          "coincident": {
+            "mean": 0.003593342696187102,
+            "median": 0.002214774489402771,
+            "p95": 0.009317266801372162,
+            "pearson": [
+              0.9964501023500479,
+              0.9955257659838384,
+              0.9955807436533953
+            ]
+          },
+          "outliers": {
+            "pixels": 1910,
+            "actors": [
+              {
+                "id": 21,
+                "pixels": 741,
+                "label": "Building01_014",
+                "material": "M_RoofTop"
+              },
+              {
+                "id": 557,
+                "pixels": 310,
+                "label": "ConcreteWall2",
+                "material": "M_ConcreteWalls01"
+              },
+              {
+                "id": 101,
+                "pixels": 300,
+                "label": "Wall01_L3",
+                "material": "M_Wall01"
+              },
+              {
+                "id": 579,
+                "pixels": 166,
+                "label": "ConcreteWall15",
+                "material": "M_ConcreteWalls01"
+              },
+              {
+                "id": 105,
+                "pixels": 90,
+                "label": "Entrance01top",
+                "material": "M_EntranceTop01"
+              },
+              {
+                "id": 147,
+                "pixels": 71,
+                "label": "Building01_125",
+                "material": "M_Apartment01"
+              }
+            ]
+          },
+          "emitters": {
+            "Building01_014": {
+              "pixels": 5668,
+              "outliers": 741,
+              "linearAbsoluteMean": 0.03424667701542263
+            },
+            "Entrance01top": {
+              "pixels": 8540,
+              "outliers": 90,
+              "linearAbsoluteMean": 0.008823020274169868
+            },
+            "Cube15": {
+              "pixels": 10146,
+              "outliers": 47,
+              "linearAbsoluteMean": 0.010343701747067861
+            },
+            "PowerCart2": {
+              "pixels": 48243,
+              "outliers": 0,
+              "linearAbsoluteMean": 0.003768795138767159
+            },
+            "Cube3": {
+              "pixels": 218,
+              "outliers": 2,
+              "linearAbsoluteMean": 0.005782672552255179
+            },
+            "Building01_003": {
+              "pixels": 17563,
+              "outliers": 0,
+              "linearAbsoluteMean": 0.0024932615522172464
+            },
+            "Cube13": {
+              "pixels": 174,
+              "outliers": 0,
+              "linearAbsoluteMean": 0.0007107605342753232
+            },
+            "Cube7": {
+              "pixels": 166,
+              "outliers": 2,
+              "linearAbsoluteMean": 0.007371464268730797
+            }
+          },
+          "largeErrors": 1910
+        }
+      }
+    },
+    "bridge": {
+      "coverage": {
+        "skyBoth": 0,
+        "schwartzOnly": 0,
+        "unrealOnly": 0,
+        "sharedDepthMiss": 316,
+        "coincident": 2073284,
+        "visibleUnion": 2073600,
+        "shared": 2073600,
+        "coincidentFraction": 0.9998476080246913
+      },
+      "invariant": {
+        "distance": true,
+        "normalRoughMetal": true,
+        "ao": true,
+        "actorGlow": true
+      },
+      "encodedPixels": 3311,
+      "changedBasePixels": 3300,
+      "poses": {
+        "before": {
+          "indexHash": "348eea13f61bd3e98e158f65b03f0fe8588fffbc8c8953ff83fcc69d75949362",
+          "planesHash": "b2a175b5ac4b3cb51ee7053b2d20afdae08b6be50be75e41cf980a867a74d803",
+          "coincident": {
+            "mean": 0.004298343453158662,
+            "median": 0.0023134301882237196,
+            "p95": 0.010557646863162518,
+            "pearson": [
+              0.9697875851877199,
+              0.9734718025471484,
+              0.9737619528718383
+            ]
+          },
+          "outliers": {
+            "pixels": 3626,
+            "actors": [
+              {
+                "id": 21,
+                "pixels": 1787,
+                "label": "Building01_014",
+                "material": "M_RoofTop"
+              },
+              {
+                "id": 105,
+                "pixels": 385,
+                "label": "Entrance01top",
+                "material": "M_EntranceTop01"
+              },
+              {
+                "id": 1202,
+                "pixels": 289,
+                "label": "ChargeHose_01",
+                "material": "M_Hose_temp"
+              },
+              {
+                "id": 1158,
+                "pixels": 154,
+                "label": "ConcreteWall46",
+                "material": "MI_Wall6x_Inst"
+              },
+              {
+                "id": 5,
+                "pixels": 64,
+                "label": "Building01_003",
+                "material": "M_Entrance01"
+              },
+              {
+                "id": 23,
+                "pixels": 63,
+                "label": "Building01_015",
+                "material": "M_Entrance02"
+              }
+            ]
+          },
+          "emitters": {
+            "Building01_014": {
+              "pixels": 7891,
+              "outliers": 1787,
+              "linearAbsoluteMean": 0.1244389779628002
+            },
+            "Entrance01top": {
+              "pixels": 4731,
+              "outliers": 385,
+              "linearAbsoluteMean": 0.03570926629634191
+            },
+            "Cable_Vent": {
+              "pixels": 7904,
+              "outliers": 63,
+              "linearAbsoluteMean": 0.005730644848710418
+            },
+            "Building01_003": {
+              "pixels": 4950,
+              "outliers": 64,
+              "linearAbsoluteMean": 0.006819261102782823
+            },
+            "cable_3": {
+              "pixels": 5446,
+              "outliers": 30,
+              "linearAbsoluteMean": 0.006884063400705322
+            },
+            "SkyTower63": {
+              "pixels": 7744,
+              "outliers": 46,
+              "linearAbsoluteMean": 0.004766556382849159
+            },
+            "Cube_014": {
+              "pixels": 1576,
+              "outliers": 43,
+              "linearAbsoluteMean": 0.01083344576532715
+            },
+            "CableTower01_box3": {
+              "pixels": 3478,
+              "outliers": 32,
+              "linearAbsoluteMean": 0.00572374199479566
+            }
+          },
+          "largeErrors": 3626
+        },
+        "after": {
+          "indexHash": "8f08a47c37d1539d5dbecb16d206bee0a3c6c89e94151afd39c549b782a81345",
+          "planesHash": "452958b0fdb1f883231d9086335bad6cf117dfd757fd781b28db72945ab6b230",
+          "coincident": {
+            "mean": 0.0037458609173909377,
+            "median": 0.002309986390173435,
+            "p95": 0.010521839372813702,
+            "pearson": [
+              0.9953866265366798,
+              0.9960567490306229,
+              0.9962570495972174
+            ]
+          },
+          "outliers": {
+            "pixels": 1546,
+            "actors": [
+              {
+                "id": 21,
+                "pixels": 753,
+                "label": "Building01_014",
+                "material": "M_RoofTop"
+              },
+              {
+                "id": 1202,
+                "pixels": 289,
+                "label": "ChargeHose_01",
+                "material": "M_Hose_temp"
+              },
+              {
+                "id": 1158,
+                "pixels": 154,
+                "label": "ConcreteWall46",
+                "material": "MI_Wall6x_Inst"
+              },
+              {
+                "id": 105,
+                "pixels": 53,
+                "label": "Entrance01top",
+                "material": "M_EntranceTop01"
+              },
+              {
+                "id": 1175,
+                "pixels": 47,
+                "label": "Building01_39",
+                "material": "M_Apartment01"
+              },
+              {
+                "id": 23,
+                "pixels": 46,
+                "label": "Building01_015",
+                "material": "M_Entrance02"
+              }
+            ]
+          },
+          "emitters": {
+            "Building01_014": {
+              "pixels": 7891,
+              "outliers": 753,
+              "linearAbsoluteMean": 0.025919202247618022
+            },
+            "Entrance01top": {
+              "pixels": 4731,
+              "outliers": 53,
+              "linearAbsoluteMean": 0.009027710243326966
+            },
+            "Cable_Vent": {
+              "pixels": 7904,
+              "outliers": 0,
+              "linearAbsoluteMean": 0.0029604858901457047
+            },
+            "Building01_003": {
+              "pixels": 4950,
+              "outliers": 0,
+              "linearAbsoluteMean": 0.002450051017661492
+            },
+            "cable_3": {
+              "pixels": 5446,
+              "outliers": 0,
+              "linearAbsoluteMean": 0.0049937914153389135
+            },
+            "SkyTower63": {
+              "pixels": 7744,
+              "outliers": 0,
+              "linearAbsoluteMean": 0.0026300830610155625
+            },
+            "Cube_014": {
+              "pixels": 1576,
+              "outliers": 0,
+              "linearAbsoluteMean": 0.003059567063569675
+            },
+            "CableTower01_box3": {
+              "pixels": 3478,
+              "outliers": 0,
+              "linearAbsoluteMean": 0.002962453589536047
+            }
+          },
+          "largeErrors": 1546
+        }
+      }
+    }
+  }
+}

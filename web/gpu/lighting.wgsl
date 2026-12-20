@@ -558,7 +558,25 @@ fn lightScene(s: Screen, mirror: bool) -> vec4f {
 // @else
     lit += localLighting(surface, point, s.uv, mirror);
 // @end
-    lit += color * (exp2(8.0 * properties.b) - 1.0);
+    var emission = color;
+// @if surfaces
+    var spare = baked.a==0.0 && any(baked.rgb>vec3f(0));
+// @if canopy
+    spare = spare && g.canopy.x==0.0;
+// @end
+    if spare { emission = baked.rgb; }
+    let code = u32(properties.a*255.0+0.5);
+    if code>=195u && code<255u {
+        let k = code-195u;
+        let bin = vec2f(f32((k%20u)/4u), f32(k%4u));
+        var q = vec3f(bin.x,5.0,bin.y);
+        if k>=40u { q = vec3f(bin.y,bin.x,3.0); }
+        else if k>=20u { q = vec3f(4.0,bin); }
+        q /= vec3f(4,5,3);
+        emission = q*q;
+    }
+// @end
+    lit += emission * (exp2(8.0 * properties.b) - 1.0);
 // @if water
     if mirror { lit = mix(fogColor(-view), lit, transmission(point.y, dist, eye.y)); }
 // @end

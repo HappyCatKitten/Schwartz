@@ -366,7 +366,34 @@ fn surfaceBuffer(v: Varyings, s: Imported, variance: f32) -> GBuffer {
     let rough = sqrt(sqrt(min(1.0,alpha*alpha+variance)));
     let strength = max(max(s.light.r,s.light.g),s.light.b);
     var albedo = s.albedo;
-    if strength>0.0001 {albedo = mix(albedo,s.light/strength,min(1.0,strength*3.0));}
+    var baked = s.baked;
+    var kind = s.kind;
+// @if upscale
+    let record = u32(v.tintID.a) >> 16u;
+    if record>2u {kind=f32(record);}
+// @end
+    if strength>0.0001 {
+        let chroma = s.light/strength;
+        // Unbaked pixels can retain full chromaticity and motion IDs
+        // together. Canopy transfer owns the unbaked RGB when enabled.
+        var spare = baked.a==0.0 && s.kind==0.0;
+// @if canopy
+        spare = spare && g.canopy.x==0.0;
+// @end
+        if spare {
+            baked = vec4f(chroma,0);
+        } else if kind==0.0 {
+            // Reserve 195..254 for emission chromaticity. The three outer
+            // faces of a 5x6x4 RGB lattice have exactly 60 distinct colours.
+            let q = floor(sqrt(saturate(chroma))*vec3f(4,5,3)+0.5);
+            if q.g==5.0 { kind=195.0+4.0*q.r+q.b; }
+            else if q.r==4.0 { kind=215.0+4.0*q.g+q.b; }
+            else { kind=235.0+4.0*q.g+q.r; }
+        } else {
+            // Motion and foliage already need this byte.
+            albedo = mix(albedo,chroma,min(1.0,strength*3.0));
+        }
+    }
     let c = max(vec3f(0),albedo);
     let base = select(12.92*c,1.055*pow(c,vec3f(1.0/2.4))-0.055,c>=vec3f(0.0031308));
     var ao = s.ao;
@@ -374,13 +401,8 @@ fn surfaceBuffer(v: Varyings, s: Imported, variance: f32) -> GBuffer {
     if v.tintID.a==60007.0 {ao *= v.surface.y;}
 // @end
     let id = u32(v.tintID.a) & 65535u;
-    var kind = s.kind;
-// @if upscale
-    let record = u32(v.tintID.a) >> 16u;
-    if record>2u {kind=f32(record);}
-// @end
     let normal = select(s.n,vec3f(0,1,0),dot(s.n,s.n)<0.01);
     return GBuffer(vec4f(base,ao),vec4f(packNormal(normal),clamp(rough,0.045,1.0),s.metal),
         vec4f(f32(id & 255u)/255.0,f32(id >> 8u)/255.0,log2(1.0+max(0.0,strength))*0.125,kind/255.0),
-        s.baked);
+        baked);
 }

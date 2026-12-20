@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Trusted local Lower Sector player only. Never serve a project directory.
 import assert from "node:assert/strict";
+import {timingOptions,explanation,summarise} from "./cadence.mjs";
 import {execFileSync, spawn} from "node:child_process";
 import {createHash, randomBytes} from "node:crypto";
 import {once} from "node:events";
@@ -15,6 +16,7 @@ const string=()=>({type:"string"}),flag=()=>({type:"boolean"});
 const {values:arg}=parseArgs({options:{
     site:string(),out:string(),root:string(),route:string(),frames:string(),stills:string(),
     width:string(),until:string(),warmup:string(),backend:string(),
+    sustained:string(),batch:string(),headed:flag(),
     film:flag(),timings:flag(),"light-off":flag(),"no-taa":flag()
 }});
 const here=fileURLToPath(new URL(".",import.meta.url));
@@ -28,6 +30,7 @@ const until=Number(arg.until??1199),warmup=Number(arg.warmup??32);
 assert(Number.isInteger(width)&&width>=320&&width<=4096&&width%32===0,"Use width divisible by 32");
 assert(Number.isInteger(until)&&until>=0&&until<1200&&Number.isInteger(warmup)&&warmup>=0&&warmup<=300);
 const timings=!!arg.timings,film=!!arg.film;
+const config=timingOptions(arg,warmup);
 assert(!(timings&&(film||arg.frames||arg.stills)),"Timing pass excludes readbacks and stamps");
 const hash=x=>createHash("sha256").update(x).digest("hex");
 const pathData=execFileSync(process.env.PYTHON??"python3",[join(here,"route.py"),route]);
@@ -43,9 +46,9 @@ const regular=Array.from({length:27},(_,i)=>Math.round((i+.5)*1200/27)+4);
 const defaults=[...new Set([...fixed,...regular])].sort((a,b)=>a-b);
 assert.equal(defaults.length,48);
 const stills=new Set(arg.stills?list(arg.stills):[]);
-const marks=timings?[]:[...new Set([...(arg.frames?list(arg.frames):defaults.filter(f=>f<=until)),...stills])].sort((a,b)=>a-b);
+const marks=timings||config?[]:[...new Set([...(arg.frames?list(arg.frames):defaults.filter(f=>f<=until)),...stills])].sort((a,b)=>a-b);
 const digest=hash(readFileSync(join(site,"index.html")));
-const baseName=timings?"timing":"replay";
+const baseName=config?.mode??(timings?"timing":"replay");
 const {chromium}=await import(process.env.SCHWARTZ_PLAYWRIGHT?
     pathToFileURL(resolve(process.env.SCHWARTZ_PLAYWRIGHT)).href:"playwright");
 const {png}=await import(pathToFileURL(join(root,"tests/showcase/rgba.mjs")).href);
@@ -81,6 +84,8 @@ const server=createServer(async(req,res)=>{
         let source, mime;
         if(path==="/"||path==="/index.html"){
             source=join(site,"index.html");mime="text/html; charset=utf-8";
+        }else if(path==="/cadence.mjs"&&config){
+            source=join(here,"cadence.mjs");mime="text/javascript";
         }else if(path==="/read.mjs"){
             source=join(root,"tests/webgpu_web.mjs");mime="text/javascript";
         }else if(/^\/chunks\/[a-f0-9]{64}\.bin$/.test(path)){
@@ -103,7 +108,7 @@ const origin="http://127.0.0.1:"+server.address().port;
 // Return stamps from the renderer’s post-draw telemetry. On WebGPU, also
 // preserve the exact jittered matrix submitted to the frame uniform buffer.
 async function play({sequence,width,height,until,warmup,backend,marks,images,sink,
-                     lampDisabled,taa,film,timings}){
+                     lampDisabled,taa,film,timings,config}){
     const fail=(ok,message)=>{if(!ok)throw Error(message)};
     const {film:player}=window, e=player.e,d=e.device;
     const queue=d.gpu?.queue;
@@ -130,16 +135,38 @@ async function play({sequence,width,height,until,warmup,backend,marks,images,sin
         if(queue)await queue.onSubmittedWorkDone();
         else d.gl.finish();
     };
+    const meta={name:sequence.route,backend:e.backend,adapter:d.name,quality:e.quality,taa:e.taa,
+        origin,fps:sequence.fps,size:[width,height],warmup,
+        lamp:{actor,position:sequence.lamp,rgb,radius,cd,sun,sunSource,power,disabled:lampDisabled}};
+    let active=false;
+    function draw(i){
+        const s=sequence.frames[i];
+        const on=!!s.light&&!lampDisabled;
+        // Actor uploads reset temporal state. Mirror the upload in the control.
+        const switched=active!==!!s.light;
+        if(switched){
+            row[17]=on?power:0;
+            e.updateActors();
+            active=!!s.light;
+        }
+        e.camera=s.camera;
+        // Normal lamp changes invalidate TAA through the material upload.
+        e.reset=s.cut||(lampDisabled&&switched);
+        e.draw(i===0?0:1/sequence.fps);
+        return on;
+    }
+    if(config){
+        const {sustained}=await import("/cadence.mjs");
+        const data=await sustained({config,e,sequence,warmup,until,width,height,readFrame,wait,draw});
+        return {meta,samples:[],data};
+    }
     for(let i=0;i<warmup;i++){
         e.draw(0);
         if(i%8===7)await wait();
     }
     await wait();
-    const meta={name:sequence.route,backend:e.backend,adapter:d.name,quality:e.quality,taa:e.taa,
-        origin,fps:sequence.fps,size:[width,height],warmup,
-        lamp:{actor,position:sequence.lamp,rgb,radius,cd,sun,sunSource,power,disabled:lampDisabled}};
     const frames=new Set(marks),save=new Set(images),samples=[],times=[];
-    let active=false,record=false,submitted=null;
+    let record=false,submitted=null;
     const original=d.write;
     if(queue&&!timings){
         d.write=function(old,usage,ptr,n,label){
@@ -156,18 +183,7 @@ async function play({sequence,width,height,until,warmup,backend,marks,images,sin
         record=frames.has(i);
         submitted=null;
         const t0=timings?performance.now():0;
-        const on=!!s.light&&!lampDisabled;
-        // Actor uploads reset temporal state. Mirror the upload in the control.
-        const switched=active!==!!s.light;
-        if(switched){
-            row[17]=on?power:0;
-            e.updateActors();
-            active=!!s.light;
-        }
-        e.camera=s.camera;
-        // Normal lamp changes invalidate TAA through the material upload.
-        e.reset=s.cut||(lampDisabled&&switched);
-        e.draw(i===0?0:1/sequence.fps);
+        const on=draw(i);
         if(timings){
             const t1=performance.now();
             await wait();
@@ -212,7 +228,7 @@ try{
         video.on("error",err=>errors.push(String(err)));
         encoded=new Promise(resolve=>video.once("close",resolve));
     }
-    browser=await chromium.launch({executablePath:process.env.CHROME_BIN,headless:true,args:options});
+    browser=await chromium.launch({executablePath:process.env.CHROME_BIN,headless:!arg.headed,args:options});
     const p=await browser.newPage({viewport:{width,height},reducedMotion:"reduce"});
     p.setDefaultTimeout(90000);
     p.on("pageerror",err=>errors.push(String(err)));
@@ -225,8 +241,16 @@ try{
     await p.goto(url.href,{waitUntil:"domcontentloaded"});
     await p.waitForFunction(()=>window.film||document.querySelector("#progress")?.hidden);
     assert.deepEqual(errors,[]);
-    const {meta,samples,times,wall}=await p.evaluate(play,{sequence,width,height,until,warmup,
+    const evaluation=p.evaluate(play,{sequence,width,height,until,warmup,config,
         backend,marks,images:[...stills],sink,lampDisabled:!!arg["light-off"],taa:!arg["no-taa"],film,timings});
+    let timer,reply;
+    try{
+        const deadline=new Promise((_,reject)=>{
+            timer=setTimeout(()=>reject(Error("Timed out waiting for benchmark frames")),300000);
+        });
+        reply=await (config?Promise.race([evaluation,deadline]):evaluation);
+    }finally{clearTimeout(timer)}
+    const {meta,samples,times,wall,data}=reply;
     if(video){video.stdin.end();assert.equal(await encoded,0,"FFmpeg failed")}
     assert.deepEqual(errors,[]);
     assert.deepEqual(samples.map(v=>v.frame),marks);
@@ -235,7 +259,14 @@ try{
         matrixOrder:"column-major clip from world, gpuClip includes temporal jitter",
         browser:browser.version(),query:url.search});
     const result={schema:1,meta};
-    if(timings){
+    if(config){
+        assert.equal(data.mode,config.mode);
+        assert.equal(data.verifiedFrames,until+1);
+        assert.equal(data.submitMs.length,until+1);
+        assert.equal(data.canvasAttached,data.mode==="raf");
+        assert.deepEqual(data.summary,summarise(data));
+        Object.assign(result,data,{scope:explanation[data.mode]});
+    }else if(timings){
         const columnNames=["submission","queueWait","total"];
         const summary={};
         for(const [j,key] of columnNames.entries()){
@@ -248,8 +279,8 @@ try{
             summary,wall,columnNames,times});
     }else Object.assign(result,{samples,captures,scope:"Instrumented replay. Pixel hashes cover raw RGBA8 before optional compression."});
     writeFileSync(filename,JSON.stringify(result,null,2)+"\n",{flag:"wx"});
-    console.log(JSON.stringify({route,frames:until+1,stamps:samples.length,readbacks:captures.length,
-        timing:result.summary?.total,adapter:meta.adapter,filename}));
+    console.log(JSON.stringify({route,frames:until+1,stamps:samples.length,readbacks:config?2:captures.length,
+        timing:config?data.summary:result.summary?.total,adapter:meta.adapter,filename}));
 }finally{
     if(browser)await browser.close();
     if(video&&!video.stdin.writableEnded)video.stdin.destroy();

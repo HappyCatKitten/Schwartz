@@ -1,23 +1,53 @@
 // Generate a UV mesh and two cutout panels. The actual Rust cooker writes
 // their cluster archive. No showcase media, server or CDN is required.
 //   node tests/surfaces_gpu.mjs [--hardware] [--batching] [--work PATH] [--sdk SDK]
+//   node tests/surfaces_gpu.mjs --before-sdk OLD --sdk NEW --panels OUTPUT
 import {execFileSync} from "node:child_process";
-import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join,resolve} from "node:path";
 import {fileURLToPath,pathToFileURL} from "node:url";
+import {parseArgs} from "node:util";
+import {png} from "./showcase/rgba.mjs";
 
 const {SCHWARTZ_PLAYWRIGHT,CHROME_BIN,PYTHON}=process.env;
 const {chromium}=await import(SCHWARTZ_PLAYWRIGHT?
     pathToFileURL(resolve(SCHWARTZ_PLAYWRIGHT)).href:"playwright");
 const root=fileURLToPath(new URL("../",import.meta.url));
-const options=process.argv.slice(2);
-const hardware=options.includes("--hardware");
-const batching=options.includes("--batching");
-const option=name=>options.includes(name)?resolve(options[options.indexOf(name)+1]):null;
-const work=option("--work"),provided=option("--sdk");
+const {values:options}=parseArgs({options:{
+    hardware:{type:"boolean"},batching:{type:"boolean"},work:{type:"string"},sdk:{type:"string"},
+    panels:{type:"string"},"before-sdk":{type:"string"}
+}});
+const {hardware=false,batching=false}=options;
+const path=name=>options[name]?resolve(options[name]):null;
+const work=path("work"),provided=path("sdk"),baseline=path("before-sdk"),panels=path("panels");
+if(!!baseline!==!!panels)throw Error("--before-sdk and --panels must be provided together");
 const scratch=mkdtempSync(join(tmpdir(),"schwartz-surface-"));
 const sdkPath=provided??join(scratch,"sdk.mjs");
+const hash=bytes=>createHash("sha256").update(bytes).digest("hex");
+
+function saveCapture(out,{report,frames,format,width,height},inputs,sdk){
+    if(!["bgra8unorm","rgba8unorm"].includes(format))throw Error("Unexpected canvas format");
+    const hashes={};
+    mkdirSync(out,{recursive:true});
+    for(const phase of ["noEmission","stationary","moving","stopped"]){
+        for(const [i,key] of ["display","base","normal","identity","irradiance"].entries()){
+            const bytes=Buffer.from(frames[phase][i],"base64");
+            if(i===0&&format==="bgra8unorm"){
+                for(let j=0;j<bytes.length;j+=4){
+                    const r=bytes[j+2];bytes[j+2]=bytes[j];bytes[j]=r;
+                }
+            }
+            const name=phase+"-"+key+".png",data=png(bytes,width,height);
+            writeFileSync(join(out,name),data);
+            hashes[name]=hash(data);
+        }
+    }
+    const capture={version:1,width,height,format,batching,fixture:hash(readFileSync(new URL(import.meta.url))),
+        sdk:hash(readFileSync(sdk)),inputs,...report,hashes};
+    writeFileSync(join(out,"capture.json"),JSON.stringify(capture,null,2)+"\n");
+}
 
 // SCWORLD v1, two transformed instances of one surface and a solid
 // background seen through the alpha test. UV1 is zero for this rigid
@@ -52,7 +82,7 @@ function buildFixture(){
         "--out",join(scratch,"pages"),"--pages","all","--leaf","128"],{cwd:root});
 }
 
-async function exercise({hardware,real,batching}){
+async function exercise({hardware,real,batching,capture,legacy}){
     const sdk=await import("/sdk.mjs");
     const check=(test,msg)=>{if(!test)throw new Error(msg)};
     const bytes=async path=>{
@@ -60,7 +90,10 @@ async function exercise({hardware,real,batching}){
         if(!response.ok)throw new Error("Missing "+path);
         return new Uint8Array(await response.arrayBuffer());
     };
-    const report={};
+    const report={},frames={};
+    function snapshot(phase,data){
+        if(capture)frames[phase]=data.slice(0,5).map(bytes=>bytes.toBase64());
+    }
     const canvas=Object.assign(document.createElement("canvas"),{width:384,height:224});
     document.body.appendChild(canvas);
     const e=await sdk.createEngine(canvas,0,{backend:"webgpu"});
@@ -93,7 +126,7 @@ async function exercise({hardware,real,batching}){
     async function draw(resolve){
         e.setVisibilityBuffer(resolve);
         // Keep indirect lighting and shadow refresh on identical phases.
-        if(batching)e.api.rewind_effects();
+        if(batching&&!e.taa)e.api.rewind_effects();
         e.draw(0);
         const v=e.visibilityBufferStats(),g=e.gpuGeometryStats();
         check(g.active&&v.active===resolve,v.reason||g.reason||"Visibility path mismatch");
@@ -175,11 +208,11 @@ async function exercise({hardware,real,batching}){
         await e.mountGeometry(0,await bytes("/slot.scmesh"));
         const maps=new Map();
         async function image(name,pixel,w=8,h=8){
-            const pad=Object.assign(document.createElement("canvas"),{width:w,height:h});
-            const ctx=pad.getContext("2d"),im=ctx.createImageData(w,h);
-            for(let i=0;i<w*h;i++)im.data.set(pixel(i%w,Math.floor(i/w)),i*4);
-            ctx.putImageData(im,0,0);
-            maps.set(name,await new Promise(ok=>pad.toBlob(ok,"image/png")));
+            // Canvas export can perturb low RGB bits on partially transparent texels.
+            const rgba=new Uint8Array(4*w*h);
+            for(let i=0;i<w*h;i++)rgba.set(pixel(i%w,Math.floor(i/w)),i*4);
+            const encoded=await window.fixturePng(name,w,h,Array.from(rgba));
+            maps.set(name,new Blob([new Uint8Array(encoded)],{type:"image/png"}));
         }
         await image("a",()=>[196,128,64,220]);
         await image("b",x=>[x%2?70:186,128,67,76]);
@@ -227,6 +260,62 @@ async function exercise({hardware,real,batching}){
         }
         report.pixels={decal,baked,plant,open};
         check(decal>500&&baked>3000&&plant>3000&&open>500,"Missing surface feature "+JSON.stringify(report.pixels));
+
+        // The blue emission map must leave both red panels red in the
+        // albedo attachment. One has a lightmap and one is a free actor.
+        const signs=structuredClone(pack);
+        signs.materials[0][7]=2;
+        signs.materials[0][8]=1;
+        signs.instances[0].refs=[];
+        e.setCanopy({motion:0,edge:0,transmission:0});
+        if(capture){
+            const control=structuredClone(signs);
+            control.materials[0][7]=0;
+            await e.mountSurfaces(control,read);
+            snapshot("noEmission",await compare("noEmission"));
+        }
+        await e.mountSurfaces(signs,read);
+        function checkSigns(data,moving){
+            const [,base,,ids,light]=data;
+            let baked=0,free=0;
+            for(let i=0;i<ids.length;i+=4){
+                if(ids[i+2]<10)continue;
+                const id=ids[i]+256*ids[i+1];
+                if(id!==41&&id!==42)continue;
+                check(base[i]>base[i+2]+80,"Emission changed base colour on panel "+id);
+                const code=ids[i+3];
+                if(id===41){
+                    check(code>=195&&code<=254&&light[i+3]>0,"Lost baked emission or irradiance");
+                    baked++;
+                }else{
+                    check(moving?code>=3&&code<=194:code===0,"Unexpected motion code "+code);
+                    check(light[i+2]===255&&light[i]<50&&light[i+1]>30&&light[i+3]===0,
+                          "Lost emission hue on unbaked actor");
+                    free++;
+                }
+            }
+            check(baked>3000&&free>3000,"Missing luminous panels");
+            return {baked,free};
+        }
+        function inspect(phase,data){
+            snapshot(phase,data);
+            // Only the pre-fix SDK may lack the new emission encoding.
+            if(!legacy)report[phase+"Emitters"]=checkSigns(data,phase==="moving");
+        }
+        inspect("stationary",await compare("emitters"));
+        e.taa=true;
+        await draw(false);
+        await draw(false);
+        const actor=e.actors[1];
+        actor[3]+=.12;
+        e.buffer().set(actor);
+        check(e.api.set_actor(1),"Failed to update emissive actor");
+        inspect("moving",(await draw(false)).data);
+        check(e.lightingStats().motion.moving===1,"Emission displaced the motion transform");
+        if(capture)report.motion=e.lightingStats().motion;
+        inspect("stopped",(await draw(false)).data);
+        e.taa=false;
+
         const odd={version:1,materials:[[1,1,1,0,1,1,1,0,0,0,1,1]],layers:[{a:"a",b:"normal",c:"c"}]};
         await e.mountSurfaces(odd,read);
         check(d.textures[38].tex!==before,"Table did not swap");
@@ -246,7 +335,7 @@ async function exercise({hardware,real,batching}){
             check(report.cove.hz&&report.cove.candidates>=10,"Expected the detailed rock view");
         }
         valid();
-        return report;
+        return {report,frames,format:d.format,width:canvas.width,height:canvas.height};
     }finally{e.dispose();}
 }
 
@@ -259,13 +348,20 @@ try {
         "--use-angle=vulkan","--enable-features=Vulkan"];
     if(!hardware)args.push("--enable-unsafe-swiftshader","--use-vulkan=swiftshader","--use-webgpu-adapter=swiftshader");
     const browser=await chromium.launch({executablePath:CHROME_BIN,headless:true,args});
-    try{
+    async function run(sdk,legacy){
         const page=await browser.newPage();
         const serve={
-            "/sdk.mjs":sdkPath,
+            "/sdk.mjs":sdk,
             "/test.scw":join(scratch,"test.scw"),
             "/slot.scmesh":join(scratch,"pages","slot-000.scmesh")
         };
+        const inputs={level:hash(readFileSync(serve["/test.scw"])),
+            mesh:hash(readFileSync(serve["/slot.scmesh"])),textures:{}};
+        await page.exposeFunction("fixturePng",(name,w,h,bytes)=>{
+            const data=png(Buffer.from(bytes),w,h);
+            inputs.textures[name]=hash(data);
+            return Array.from(data);
+        });
         await page.route("http://127.0.0.1/**",r=>{
             const {pathname}=new URL(r.request().url());
             if(pathname==="/")return r.fulfill({contentType:"text/html",body:"<html/>"});
@@ -277,7 +373,13 @@ try {
                 "text/javascript":"application/octet-stream"});
         });
         await page.goto("http://127.0.0.1/");
-        const result=await page.evaluate(exercise,{hardware,real:!!work,batching});
-        console.log(JSON.stringify(result,null,2));
+        const result=await page.evaluate(exercise,{hardware,real:!!work&&!legacy,batching,capture:!!panels,legacy});
+        if(panels)saveCapture(join(panels,legacy?"before":"after"),result,inputs,sdk);
+        await page.close();
+        return result.report;
+    }
+    try{
+        if(baseline)await run(baseline,true);
+        console.log(JSON.stringify(await run(sdkPath,false),null,2));
     }finally{await browser.close();}
 }finally{rmSync(scratch,{recursive:true,force:true});}

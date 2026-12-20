@@ -1,0 +1,415 @@
+{
+  "schema": 1,
+  "mode": "timestamps",
+  "route": "street",
+  "width": 1920,
+  "height": 1080,
+  "start": 0,
+  "stop": 1200,
+  "warmup": 32,
+  "indexSha256": "348eea13f61bd3e98e158f65b03f0fe8588fffbc8c8953ff83fcc69d75949362",
+  "routeSha256": "d7a39235948304414c0e1c6f9b75926517e64f3f6c8b4c76195390c625078fe3",
+  "browser": "155.0.8059.40",
+  "flags": [
+    "--enable-unsafe-webgpu",
+    "--ignore-gpu-blocklist",
+    "--enable-gpu",
+    "--use-angle=vulkan",
+    "--enable-features=Vulkan",
+    "--disable-dev-shm-usage",
+    "--use-vulkan=native",
+    "--disable-gpu-shader-disk-cache"
+  ],
+  "backend": "webgpu",
+  "adapter": "WebGPU amd rdna-2",
+  "quality": 3,
+  "taa": true,
+  "timestamps": {
+    "enabled": true,
+    "supported": true,
+    "requested": true,
+    "status": "enabled",
+    "active": true
+  },
+  "engine": {
+    "draws": 157965,
+    "triangles": 245347663,
+    "logicalPasses": 21920
+  },
+  "imageSha256": "62a511185e5798b1dea8046d2e370132fb1017c3239a212c99183dc2df1608a8",
+  "passData": {
+    "count": {
+      "frames": 1200,
+      "render": 20720,
+      "compute": 1200,
+      "draws": 156765,
+      "dispatches": 1200
+    },
+    "groups": [
+      {
+        "kind": "render",
+        "label": "mesh",
+        "frames": 1200,
+        "passes": 1200,
+        "commands": {
+          "drawIndexed": 107775
+        },
+        "missingTimestamps": 0,
+        "zeroDuration": 0,
+        "activeFrameMs": {
+          "n": 1200,
+          "mean": 8.627928,
+          "median": 8.54596,
+          "p95": 11.0986,
+          "p99": 12.23645,
+          "max": 21.93161
+        }
+      },
+      {
+        "kind": "render",
+        "label": "lighting",
+        "frames": 1200,
+        "passes": 1200,
+        "commands": {
+          "draw": 1200
+        },
+        "missingTimestamps": 0,
+        "zeroDuration": 0,
+        "activeFrameMs": {
+          "n": 1200,
+          "mean": 3.62834,
+          "median": 3.54228,
+          "p95": 4.38412,
+          "p99": 6.00632,
+          "max": 10.26644
+        }
+      },
+      {
+        "kind": "render",
+        "label": "screenProbe",
+        "frames": 1200,
+        "passes": 1200,
+        "commands": {
+          "draw": 1200
+        },
+        "missingTimestamps": 0,
+        "zeroDuration": 0,
+        "activeFrameMs": {
+          "n": 1200,
+          "mean": 5.312424,
+          "median": 5.29512,
+          "p95": 6.69228,
+          "p99": 7.29392,
+          "max": 12.30084
+        }
+      },
+      {
+        "kind": "render",
+        "label": "probeFilter",
+        "frames": 1200,
+        "passes": 1200,
+        "commands": {
+          "draw": 1200
+        },
+        "missingTimestamps": 0,
+        "zeroDuration": 0,
+        "activeFrameMs": {
+          "n": 1200,
+          "mean": 2.581388,
+          "median": 2.6064,
+          "p95": 2.96312,
+          "p99": 3.14996,
+          "max": 3.39344
+        }
+      },
+      {
+        "kind": "render",
+        "label": "worldGloss",
+        "frames": 1200,
+        "passes": 1200,
+        "commands": {
+          "draw": 1200
+        },
+        "missingTimestamps": 0,
+        "zeroDuration": 0,
+        "activeFrameMs": {
+          "n": 1200,
+          "mean": 1.322138,
+          "median": 1.30776,
+          "p95": 1.52264,
+          "p99": 1.67652,
+          "max": 2.41316
+        }
+      },
+      {
+        "kind": "render",
+        "label": "indirect",
+        "frames": 1200,
+        "passes": 1200,
+        "commands": {
+          "draw": 1200
+        },
+        "missingTimestamps": 0,
+        "zeroDuration": 0,
+        "activeFrameMs": {
+          "n": 1200,
+          "mean": 2.008532,
+          "median": 1.97868,
+          "p95": 2.32484,
+          "p99": 2.7812,
+          "max": 3.71424
+        }
+      },
+      {
+        "kind": "render",
+        "label": "scatter",
+        "frames": 1200,
+        "passes": 1200,
+        "commands": {
+          "draw": 1200
+        },
+        "missingTimestamps": 0,
+        "zeroDuration": 0,
+        "activeFrameMs": {
+          "n": 1200,
+          "mean": 0.350619,
+          "median": 0.33412,
+          "p95": 0.62892,
+          "p99": 0.68432,
+          "max": 0.72652
+        }
+      },
+      {
+        "kind": "render",
+        "label": "resolve",
+        "frames": 1200,
+        "passes": 1200,
+        "commands": {
+          "draw": 1200
+        },
+        "missingTimestamps": 0,
+        "zeroDuration": 0,
+        "activeFrameMs": {
+          "n": 1200,
+          "mean": 4.75435,
+          "median": 4.59072,
+          "p95": 5.88484,
+          "p99": 6.21028,
+          "max": 7.24228
+        }
+      },
+      {
+        "kind": "render",
+        "label": "glass",
+        "frames": 1067,
+        "passes": 3647,
+        "commands": {
+          "drawIndexed": 3647
+        },
+        "missingTimestamps": 0,
+        "zeroDuration": 0,
+        "activeFrameMs": {
+          "n": 1067,
+          "mean": 0.038899,
+          "median": 0.03864,
+          "p95": 0.05996,
+          "p99": 0.07232,
+          "max": 0.08512
+        }
+      },
+      {
+        "kind": "render",
+        "label": "temporal",
+        "frames": 1200,
+        "passes": 1200,
+        "commands": {
+          "draw": 1200
+        },
+        "missingTimestamps": 0,
+        "zeroDuration": 0,
+        "activeFrameMs": {
+          "n": 1200,
+          "mean": 1.347624,
+          "median": 1.30624,
+          "p95": 1.55036,
+          "p99": 2.24528,
+          "max": 2.794
+        }
+      },
+      {
+        "kind": "render",
+        "label": "brightPass",
+        "frames": 1200,
+        "passes": 1200,
+        "commands": {
+          "draw": 1200
+        },
+        "missingTimestamps": 0,
+        "zeroDuration": 0,
+        "activeFrameMs": {
+          "n": 1200,
+          "mean": 0.245714,
+          "median": 0.24464,
+          "p95": 0.27328,
+          "p99": 0.28708,
+          "max": 0.30544
+        }
+      },
+      {
+        "kind": "render",
+        "label": "blurX",
+        "frames": 1200,
+        "passes": 1200,
+        "commands": {
+          "draw": 1200
+        },
+        "missingTimestamps": 0,
+        "zeroDuration": 0,
+        "activeFrameMs": {
+          "n": 1200,
+          "mean": 0.049295,
+          "median": 0.04712,
+          "p95": 0.06096,
+          "p99": 0.06808,
+          "max": 0.07116
+        }
+      },
+      {
+        "kind": "render",
+        "label": "blurY",
+        "frames": 1200,
+        "passes": 1200,
+        "commands": {
+          "draw": 1200
+        },
+        "missingTimestamps": 0,
+        "zeroDuration": 0,
+        "activeFrameMs": {
+          "n": 1200,
+          "mean": 0.051409,
+          "median": 0.05068,
+          "p95": 0.05712,
+          "p99": 0.06096,
+          "max": 0.06348
+        }
+      },
+      {
+        "kind": "render",
+        "label": "meter",
+        "frames": 1200,
+        "passes": 1200,
+        "commands": {
+          "draw": 1200
+        },
+        "missingTimestamps": 0,
+        "zeroDuration": 0,
+        "activeFrameMs": {
+          "n": 1200,
+          "mean": 0.030778,
+          "median": 0.03012,
+          "p95": 0.03624,
+          "p99": 0.0408,
+          "max": 0.04416
+        }
+      },
+      {
+        "kind": "compute",
+        "label": "adapt exposure",
+        "frames": 1200,
+        "passes": 1200,
+        "commands": {
+          "dispatchWorkgroups": 1200
+        },
+        "missingTimestamps": 0,
+        "zeroDuration": 0,
+        "activeFrameMs": {
+          "n": 1200,
+          "mean": 0.008023,
+          "median": 0.00768,
+          "p95": 0.01016,
+          "p99": 0.01336,
+          "max": 0.01548
+        }
+      },
+      {
+        "kind": "render",
+        "label": "present",
+        "frames": 1200,
+        "passes": 1200,
+        "commands": {
+          "draw": 1200
+        },
+        "missingTimestamps": 0,
+        "zeroDuration": 0,
+        "activeFrameMs": {
+          "n": 1200,
+          "mean": 1.794945,
+          "median": 1.73568,
+          "p95": 2.28096,
+          "p99": 2.9706,
+          "max": 3.49192
+        }
+      },
+      {
+        "kind": "render",
+        "label": "nearDepth",
+        "frames": 248,
+        "passes": 248,
+        "commands": {
+          "drawIndexed": 27120
+        },
+        "missingTimestamps": 0,
+        "zeroDuration": 0,
+        "activeFrameMs": {
+          "n": 248,
+          "mean": 2.07794,
+          "median": 1.86096,
+          "p95": 3.30372,
+          "p99": 4.27132,
+          "max": 5.11404
+        }
+      },
+      {
+        "kind": "render",
+        "label": "farDepth",
+        "frames": 23,
+        "passes": 23,
+        "commands": {
+          "drawIndexed": 2621
+        },
+        "missingTimestamps": 0,
+        "zeroDuration": 0,
+        "activeFrameMs": {
+          "n": 23,
+          "mean": 0.420687,
+          "median": 0.35704,
+          "p95": 0.62641,
+          "p99": 1.38896,
+          "max": 1.38896
+        }
+      },
+      {
+        "kind": "render",
+        "label": "cardLight",
+        "frames": 2,
+        "passes": 2,
+        "commands": {
+          "draw": 2
+        },
+        "missingTimestamps": 0,
+        "zeroDuration": 0,
+        "activeFrameMs": {
+          "n": 2,
+          "mean": 1.3694,
+          "median": 1.21756,
+          "p95": 1.52124,
+          "p99": 1.52124,
+          "max": 1.52124
+        }
+      }
+    ]
+  },
+  "readback": "GPU texture RGBA8",
+  "scope": "Measured WebGPU pass invocations and draw/dispatch calls. Times are per active frame in milliseconds. No view timing, CPU time, presentation or sustained throughput is inferred.",
+  "controlMatched": true
+}

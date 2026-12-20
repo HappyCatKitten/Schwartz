@@ -1,0 +1,119 @@
+{
+  "stationary": {
+    "baked": {
+      "pixels": 13578,
+      "identityAlpha": [
+        247
+      ],
+      "beforeMeanBase": [
+        19.0,
+        151.0,
+        255.0
+      ],
+      "afterMeanBase": [
+        196.0,
+        119.0,
+        64.0
+      ],
+      "beforeMAE": 133.33333333333334,
+      "afterMAE": 0.0,
+      "displayBlueIncrease": 186.579
+    },
+    "unbaked": {
+      "pixels": 11466,
+      "identityAlpha": [
+        0
+      ],
+      "beforeMeanBase": [
+        19.0,
+        151.0,
+        255.0
+      ],
+      "afterMeanBase": [
+        177.0,
+        128.0,
+        61.0
+      ],
+      "beforeMAE": 125.0,
+      "afterMAE": 0.0,
+      "displayBlueIncrease": 148.83
+    }
+  },
+  "moving": {
+    "baked": {
+      "pixels": 13671,
+      "identityAlpha": [
+        247
+      ],
+      "beforeMeanBase": [
+        19.0,
+        151.0,
+        255.0
+      ],
+      "afterMeanBase": [
+        196.0,
+        119.0,
+        64.0
+      ]
+    },
+    "unbaked": {
+      "pixels": 11466,
+      "identityAlpha": [
+        3
+      ],
+      "beforeMeanBase": [
+        19.0,
+        151.0,
+        255.0
+      ],
+      "afterMeanBase": [
+        177.0,
+        128.0,
+        61.0
+      ]
+    }
+  },
+  "stopped": {
+    "baked": {
+      "pixels": 13578,
+      "identityAlpha": [
+        247
+      ],
+      "beforeMeanBase": [
+        19.0,
+        151.0,
+        255.0
+      ],
+      "afterMeanBase": [
+        196.0,
+        119.0,
+        64.0
+      ]
+    },
+    "unbaked": {
+      "pixels": 11340,
+      "identityAlpha": [
+        0
+      ],
+      "beforeMeanBase": [
+        19.0,
+        151.0,
+        255.0
+      ],
+      "afterMeanBase": [
+        177.0,
+        128.0,
+        61.0
+      ]
+    }
+  },
+  "capture": {
+    "adapter": "WebGPU google swiftshader",
+    "width": 384,
+    "height": 224,
+    "batching": false,
+    "fixtureSha256": "af560015c4ecb7951baa36747b34a26c6862d55bb8a3d1bfac7fdb14ff196bdb",
+    "beforeSdkSha256": "97f58fdc45257cddf0611ade8f64143581dcdf41583839e83336cf2de3617d77",
+    "afterSdkSha256": "ef60b7e193b28bf1907ed245d4bd64fea5b2e486a7ba6d61f9c16eb2e99639d9"
+  }
+}

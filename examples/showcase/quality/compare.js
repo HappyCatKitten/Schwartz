@@ -19,7 +19,7 @@ async function selectPair(id){
   });
   all('#groups button').forEach(el=>el.setAttribute('aria-pressed',String(el.textContent===row.group)));
   one('#pair .intro').textContent=row.description||({
-    Reference:'Standalone UnrealGame 5.9 High and Schwartz Full on WebGPU. The two cameras use the original lens and position. The lighting, exposure and surface shading still differ.',
+    Reference:'Standalone UnrealGame 5.9 High and Schwartz Full on WebGPU. The two cameras use the original lens and position. Lighting, exposure and shading still differ. The live player has since received material fixes.',
     'Surface tests':'Isolate one property at a time. Both renderers use a fixed camera without temporal jitter. Measurements come from full-resolution buffer data.',
     Motion:'The same route runs twice in Schwartz. The control disables the animated lamp. Both passes use identical camera motion, simulation time and temporal jitter.'
   })[row.group]||'Drag the divider across the same shot to compare the original frame and the change.';

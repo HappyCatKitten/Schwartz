@@ -105,8 +105,9 @@ void main() {
     reactive=smoothstep(.04,.40,label.b);
     // A moving object just beyond the footprint may have covered this
     // pixel last frame. Stable foliage instead benefits from its history.
-    if(nearZ<foreground.z-.004&&textureLod(t8,nearestLayer*uSize.zw,0.).a>2.5/255.)return;
-    if(record>=3 && (uLake.z<.5||abs(p.y-uLake.x)>.02)){
+    int nearRecord=int(textureLod(t8,nearestLayer*uSize.zw,0.).a*255.+.5);
+    if(nearZ<foreground.z-.004&&((nearRecord>=3&&nearRecord<=194)||nearRecord==255))return;
+    if(((record>=3&&record<=194)||record==255) && (uLake.z<.5||abs(p.y-uLake.x)>.02)){
         // Do not drag a moving silhouette onto newly exposed background.
         if(record>194||center.a>foreground.z+.002)return;
         rigid=true;

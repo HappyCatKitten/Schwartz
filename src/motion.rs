@@ -2,7 +2,8 @@
 //!
 //! The fourth byte in the existing identity attachment carries a motion
 //! record (3 through 194) or a disocclusion flag (255). The lower codes
-//! remain material classes. No velocity attachment or float texture needed.
+//! remain material classes. Imported emitters can use codes 195..254 for
+//! chromaticity when the pixel needs no other material or motion code.
 use crate::{
     gpu::{Frame, Instance},
     math::{v, M4, ZERO},
@@ -23,7 +24,7 @@ impl Default for Matrices {
     }
 }
 const _: () = assert!(std::mem::size_of::<Frame>() <= 16384);
-const _: () = assert!(MAX_MOTIONS + 2 < SKIP as usize);
+const _: () = assert!(MAX_MOTIONS + 2 < 195 && SKIP == 255);
 
 fn matrix([x, y, z]: Rows) -> M4 {
     let col = |i| v(x[i], y[i], z[i]);

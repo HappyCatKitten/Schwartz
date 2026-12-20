@@ -118,8 +118,9 @@ fn sampleHistory(uv: vec2f) -> vec4f {
     reactive=smoothstep(0.04,0.40,label.b);
     // Reject newly uncovered pixels near a moving silhouette.
     let layer=clamp(vec2i(nearestLayer),vec2i(0),vec2i(g.size.xy)-1);
-    if nearZ<front.z-0.004 && textureLoad(labels,layer,0).a>2.5/255.0 {return spatial;}
-    if record>=3u && (g.lake.z<0.5 || abs(point.y-g.lake.x)>0.02) {
+    let nearRecord=u32(textureLoad(labels,layer,0).a*255.0+0.5);
+    if nearZ<front.z-0.004 && ((nearRecord>=3u && nearRecord<=194u) || nearRecord==255u) {return spatial;}
+    if ((record>=3u && record<=194u) || record==255u) && (g.lake.z<0.5 || abs(point.y-g.lake.x)>0.02) {
         if record>194u || center.a>front.z+0.002 {return spatial;}
         rigid=true;
         let idx=3u*(record-3u);

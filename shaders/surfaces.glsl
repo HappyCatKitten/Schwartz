@@ -253,7 +253,30 @@ void uvMaterial(int index,int id,vec3 p,vec2 uv,vec2 uv1,vec3 tint,vec3 dx,vec3 
     rough=filteredRoughness(n,rough);
     if(cutout)discard;
     float strength=max(max(light.r,light.g),light.b);
-    if(strength>.0001)albedo=mix(albedo,light/strength,min(1.,strength*3.));
+    if(strength>.0001){
+        vec3 chroma=light/strength;
+        // Unbaked pixels can retain full chromaticity and motion IDs
+        // together. Canopy transfer owns the unbaked RGB when enabled.
+        bool spare=irradiance.a==0.&&kind!=1.;
+// @if canopy
+#ifdef SC_LANDSCAPES
+        spare=spare&&uCanopy.x==0.;
+#endif
+// @end
+        if(spare){
+            irradiance=vec4(chroma,0.);
+        }else if(kind==0.){
+            // Reserve 195..254 for emission chromaticity. The three outer
+            // faces of a 5x6x4 RGB lattice have exactly 60 distinct colours.
+            vec3 q=floor(sqrt(clamp(chroma,0.,1.))*vec3(4.,5.,3.)+.5);
+            if(q.g==5.)kind=195.+4.*q.r+q.b;
+            else if(q.r==4.)kind=215.+4.*q.g+q.b;
+            else kind=235.+4.*q.g+q.r;
+        }else{
+            // Motion and foliage already need this byte.
+            albedo=mix(albedo,chroma,min(1.,strength*3.));
+        }
+    }
     base=encodeSurface(albedo);
     glow=strength;
 }

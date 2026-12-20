@@ -1,0 +1,78 @@
+{
+  "browser": "155.0.8059.40",
+  "gl": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+  "gpu": "WebGPU amd rdna-2",
+  "width": 768,
+  "height": 360,
+  "frames": 4,
+  "batches": 1,
+  "query": "",
+  "views": [
+    {
+      "shot": 1,
+      "at": 1.68,
+      "end": 1.7467,
+      "static": {
+        "mae": 0.0883,
+        "rms": 0.501,
+        "over12Pct": 0.0467
+      },
+      "moving": {
+        "mae": 0.091,
+        "rms": 0.5496,
+        "over12Pct": 0.0477
+      },
+      "gl": {
+        "triangles": 189977,
+        "calls": 754
+      },
+      "gpu": {
+        "triangles": 189977,
+        "calls": 754
+      },
+      "glMs": [
+        6.6
+      ],
+      "gpuMs": [
+        7.125
+      ],
+      "medianMs": {
+        "gl": 6.6,
+        "gpu": 7.125
+      }
+    },
+    {
+      "shot": 2,
+      "at": 5.68,
+      "end": 5.7467,
+      "static": {
+        "mae": 0.0366,
+        "rms": 0.266,
+        "over12Pct": 0.0061
+      },
+      "moving": {
+        "mae": 0.0377,
+        "rms": 0.2625,
+        "over12Pct": 0.0072
+      },
+      "gl": {
+        "triangles": 68006,
+        "calls": 189
+      },
+      "gpu": {
+        "triangles": 68006,
+        "calls": 189
+      },
+      "glMs": [
+        5.075
+      ],
+      "gpuMs": [
+        5.15
+      ],
+      "medianMs": {
+        "gl": 5.075,
+        "gpu": 5.15
+      }
+    }
+  ]
+}

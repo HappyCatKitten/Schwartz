@@ -1,0 +1,1412 @@
+{
+  "schema": 1,
+  "scope": "Display-code diagnostic. Nominal sRGB transfer, no hardware profile. Positive EV is brighter Schwartz. Hypotheses use count tables only. Moving UE frame labels come from the supplied capture list.",
+  "reference": {
+    "codes": [
+      0,
+      1,
+      10,
+      11,
+      16,
+      64,
+      118,
+      128,
+      188,
+      235,
+      239,
+      254,
+      255
+    ],
+    "linear": [
+      0.0,
+      0.0003035269835488375,
+      0.003035269835488375,
+      0.003346535763899161,
+      0.005181516702338386,
+      0.05126945837404324,
+      0.18116424424986022,
+      0.21586050011389926,
+      0.5028864580325687,
+      0.8307698767746546,
+      0.8631572134541023,
+      0.9911020971138298,
+      1.0
+    ],
+    "grey18Code": 118,
+    "yWeights": [
+      0.2126,
+      0.7152,
+      0.0722
+    ],
+    "roundTripCodes": 256
+  },
+  "block": 8,
+  "interiorCodeBounds": [
+    16,
+    239
+  ],
+  "views": {
+    "street": {
+      "UE": {
+        "file": "UE Street.png",
+        "pngHash": "2ff0713e7a846f0159554fd15c0d49d3601dafc597caf715e21120da4dfd358a",
+        "rgbaHash": "66d0d0b717b60529c583f5ac651af22458f301b889eb9e60f99f084ae9bb98ee",
+        "black": {
+          "codesRGB": [
+            108138,
+            1993,
+            4173
+          ],
+          "allChannels": 445,
+          "anyChannel": 112240
+        },
+        "white": {
+          "codesRGB": [
+            2854,
+            840,
+            860
+          ],
+          "allChannels": 260,
+          "anyChannel": 3441
+        }
+      },
+      "Schwartz": {
+        "file": "Schwartz Street.png",
+        "pngHash": "4f320edf950542546a6c5f5e8f379c7c56d8ca3c97f46a2d7d776eb914fff159",
+        "rgbaHash": "8cb05645a6d7fbb12457b9ddefb778e004abfffc1d63af510a24b2fda208c0ed",
+        "black": {
+          "codesRGB": [
+            0,
+            0,
+            0
+          ],
+          "allChannels": 0,
+          "anyChannel": 0
+        },
+        "white": {
+          "codesRGB": [
+            2547,
+            445,
+            146
+          ],
+          "allChannels": 76,
+          "anyChannel": 2726
+        }
+      },
+      "pixels": 2073600,
+      "meter": {
+        "blocks": 32400,
+        "validY": 31608,
+        "validRGB": [
+          25394,
+          31340,
+          31042
+        ],
+        "yEVP10P50P90": [
+          -0.790476236220374,
+          0.1707966015774196,
+          1.153530174217918
+        ],
+        "rgbMedianEV": [
+          0.2698580840947355,
+          0.1916485006727195,
+          0.045995762907507634
+        ]
+      },
+      "signedRGB": [
+        13.200197241512342,
+        3.6987403549382663,
+        -0.2298177083333428
+      ],
+      "rawMAE": 23.157263856738684
+    },
+    "bridge": {
+      "UE": {
+        "file": "UE Bridge.png",
+        "pngHash": "20f98eb2073a386ad33b00d67167bdf6dbe4e2b9c1064fb104a86dad2e8b9186",
+        "rgbaHash": "0ca9ce9a54486e12627f448acfa255584a9e6f24db9885414d222553fb509211",
+        "black": {
+          "codesRGB": [
+            109763,
+            1388,
+            2630
+          ],
+          "allChannels": 288,
+          "anyChannel": 112235
+        },
+        "white": {
+          "codesRGB": [
+            1321,
+            139,
+            141
+          ],
+          "allChannels": 12,
+          "anyChannel": 1491
+        }
+      },
+      "Schwartz": {
+        "file": "Schwartz Bridge.png",
+        "pngHash": "914380d54837b9b7a488d8d3d510bea11c350337026be45754ab6f95c945f23d",
+        "rgbaHash": "ae01e0bd3e7b32cfa41b8515eda054930c55af4dfc9be2b27bede69c7819db76",
+        "black": {
+          "codesRGB": [
+            0,
+            0,
+            0
+          ],
+          "allChannels": 0,
+          "anyChannel": 0
+        },
+        "white": {
+          "codesRGB": [
+            888,
+            62,
+            0
+          ],
+          "allChannels": 0,
+          "anyChannel": 915
+        }
+      },
+      "pixels": 2073600,
+      "meter": {
+        "blocks": 32400,
+        "validY": 29786,
+        "validRGB": [
+          20908,
+          29521,
+          29628
+        ],
+        "yEVP10P50P90": [
+          -0.5539210324813735,
+          0.38682366004937063,
+          1.5330076983768088
+        ],
+        "rgbMedianEV": [
+          0.43301365827911853,
+          0.4228071714198037,
+          0.095112642445281
+        ]
+      },
+      "signedRGB": [
+        17.234758873456784,
+        11.59883198302468,
+        5.2213141396604925
+      ],
+      "rawMAE": 23.13347945601852
+    },
+    "street-0000": {
+      "UE": {
+        "file": "ScreenShot00005.png",
+        "pngHash": "4099cf00eb221f633e7b1557e39293e655df096a9f44bebad30b2fa2b95412eb",
+        "rgbaHash": "f9731dd3754d75d8fd3de122a825652c8958b5e17ade2b45a4308d0280f34085",
+        "black": {
+          "codesRGB": [
+            157283,
+            1388,
+            2902
+          ],
+          "allChannels": 258,
+          "anyChannel": 160213
+        },
+        "white": {
+          "codesRGB": [
+            2962,
+            831,
+            857
+          ],
+          "allChannels": 256,
+          "anyChannel": 3562
+        }
+      },
+      "Schwartz": {
+        "file": "frame-0000.png",
+        "pngHash": "bd395b92ed0b8ac5f8ce74a13870fe1ab517826fcfccce010a3d5f977c9da379",
+        "rgbaHash": "fa4bd7a1a193bb82e8b070aeb087747a4cf0aac8bb77410e0acbae9d69d5cf3a",
+        "black": {
+          "codesRGB": [
+            0,
+            0,
+            0
+          ],
+          "allChannels": 0,
+          "anyChannel": 0
+        },
+        "white": {
+          "codesRGB": [
+            2514,
+            709,
+            230
+          ],
+          "allChannels": 99,
+          "anyChannel": 2871
+        }
+      },
+      "pixels": 2073600,
+      "meter": {
+        "blocks": 32400,
+        "validY": 32064,
+        "validRGB": [
+          24276,
+          31866,
+          31425
+        ],
+        "yEVP10P50P90": [
+          -1.4632161168084807,
+          0.046772505292070776,
+          0.9275254649025618
+        ],
+        "rgbMedianEV": [
+          0.2674082376598078,
+          0.03838228999716575,
+          -0.09283537851638324
+        ]
+      },
+      "signedRGB": [
+        14.43366319444445,
+        -2.9971633873456796,
+        -13.544517746913584
+      ],
+      "rawMAE": 26.386665702160492,
+      "frame": 0,
+      "route": "street",
+      "seconds": 0.0,
+      "deltaEVFromStill": -0.12402409628534883
+    },
+    "street-0430": {
+      "UE": {
+        "file": "ScreenShot00006.png",
+        "pngHash": "0b2800207fd25562e2774969def11e6ea334f372a8faf7e9286cd03dcabf89f1",
+        "rgbaHash": "6b4507f6e4dd2b55a0bdbb58c5ee3a0ad56849185c16927c9d5e55e0c7f7e5ef",
+        "black": {
+          "codesRGB": [
+            63881,
+            5450,
+            1441
+          ],
+          "allChannels": 57,
+          "anyChannel": 70257
+        },
+        "white": {
+          "codesRGB": [
+            2150,
+            1200,
+            4364
+          ],
+          "allChannels": 5,
+          "anyChannel": 6043
+        }
+      },
+      "Schwartz": {
+        "file": "frame-0430.png",
+        "pngHash": "1e2ebf23f625d9b4e428a14c43730ca02ab947a5e5db5e277ca4cabe992174e5",
+        "rgbaHash": "0222297068762e2c6924ad1388d4571cf0cb6873a74a6cc16d9e8d5d295b601b",
+        "black": {
+          "codesRGB": [
+            0,
+            0,
+            0
+          ],
+          "allChannels": 0,
+          "anyChannel": 0
+        },
+        "white": {
+          "codesRGB": [
+            5119,
+            1244,
+            462
+          ],
+          "allChannels": 289,
+          "anyChannel": 5617
+        }
+      },
+      "pixels": 2073600,
+      "meter": {
+        "blocks": 32400,
+        "validY": 28970,
+        "validRGB": [
+          18746,
+          28126,
+          28773
+        ],
+        "yEVP10P50P90": [
+          -0.245789284037855,
+          0.9430508323200906,
+          2.226118097523676
+        ],
+        "rgbMedianEV": [
+          1.226636090776497,
+          0.9966875845175218,
+          0.5658025301507251
+        ]
+      },
+      "signedRGB": [
+        26.067502411265433,
+        20.75147135416666,
+        15.671464602623459
+      ],
+      "rawMAE": 28.52927292309671,
+      "frame": 430,
+      "route": "street",
+      "seconds": 7.166666666666667,
+      "deltaEVFromStill": 0.772254230742671
+    },
+    "street-0431": {
+      "UE": {
+        "file": "ScreenShot00007.png",
+        "pngHash": "f42d577f1483c671cde6ad9e5732e3e1064cf7a283c224e2247a5e3f325787ff",
+        "rgbaHash": "ec65cdce246f711c6ef72ee7933e64c53d8f1b07350465167655ee1241fbce60",
+        "black": {
+          "codesRGB": [
+            188717,
+            738,
+            1315
+          ],
+          "allChannels": 54,
+          "anyChannel": 190325
+        },
+        "white": {
+          "codesRGB": [
+            2493,
+            4656,
+            9899
+          ],
+          "allChannels": 507,
+          "anyChannel": 11411
+        }
+      },
+      "Schwartz": {
+        "file": "frame-0431.png",
+        "pngHash": "19e854f6391d966dd83497786b6fad68d11a36ce5c3c3e46d7869d2ee3baf6a0",
+        "rgbaHash": "4b16ed104cc28608e85d70a9938ab77955112c848c0b4e2361ed80493f279701",
+        "black": {
+          "codesRGB": [
+            0,
+            0,
+            0
+          ],
+          "allChannels": 0,
+          "anyChannel": 0
+        },
+        "white": {
+          "codesRGB": [
+            4998,
+            3078,
+            5780
+          ],
+          "allChannels": 724,
+          "anyChannel": 10569
+        }
+      },
+      "pixels": 2073600,
+      "meter": {
+        "blocks": 32400,
+        "validY": 30289,
+        "validRGB": [
+          18561,
+          29678,
+          29744
+        ],
+        "yEVP10P50P90": [
+          -0.3406469575655405,
+          0.7864949386976638,
+          2.1387321148071776
+        ],
+        "rgbMedianEV": [
+          1.0478813089431436,
+          0.8083427471767057,
+          0.5057481281353486
+        ]
+      },
+      "signedRGB": [
+        23.65014949845679,
+        19.072470582561735,
+        16.488356963734574
+      ],
+      "rawMAE": 29.787989326131687,
+      "frame": 431,
+      "route": "street",
+      "seconds": 7.183333333333334,
+      "deltaEVFromStill": 0.6156983371202442
+    },
+    "street-0510": {
+      "UE": {
+        "file": "ScreenShot00008.png",
+        "pngHash": "4920528955e81694ff484a3f1c128db25d13e5ad354740557e47d4ed17111d01",
+        "rgbaHash": "6b244b7bfdd08f7ddf0720add3f813e04e7d0eee2fe352c54e0fe12e68a2744c",
+        "black": {
+          "codesRGB": [
+            212821,
+            619,
+            1191
+          ],
+          "allChannels": 30,
+          "anyChannel": 214257
+        },
+        "white": {
+          "codesRGB": [
+            7752,
+            4455,
+            8340
+          ],
+          "allChannels": 756,
+          "anyChannel": 13893
+        }
+      },
+      "Schwartz": {
+        "file": "frame-0510.png",
+        "pngHash": "dd533bdf29749f58d73a97cb08660c018b7e8613c1a06872c20100003ceb20c7",
+        "rgbaHash": "3540521a310126e15f145cc62e709e450084e08c52d509e1f3b0e4afffa66468",
+        "black": {
+          "codesRGB": [
+            0,
+            0,
+            0
+          ],
+          "allChannels": 0,
+          "anyChannel": 0
+        },
+        "white": {
+          "codesRGB": [
+            12460,
+            2349,
+            5345
+          ],
+          "allChannels": 405,
+          "anyChannel": 17706
+        }
+      },
+      "pixels": 2073600,
+      "meter": {
+        "blocks": 32400,
+        "validY": 30178,
+        "validRGB": [
+          20418,
+          28997,
+          29388
+        ],
+        "yEVP10P50P90": [
+          -0.21141820905075875,
+          0.5355645213206612,
+          1.9256992441321878
+        ],
+        "rgbMedianEV": [
+          0.5276060430770537,
+          0.5180415232141902,
+          0.5700654964158791
+        ]
+      },
+      "signedRGB": [
+        13.758775559413579,
+        21.02880545910493,
+        26.454147858796304
+      ],
+      "rawMAE": 26.53936165766461,
+      "frame": 510,
+      "route": "street",
+      "seconds": 8.5,
+      "deltaEVFromStill": 0.36476791974324163
+    },
+    "street-1199": {
+      "UE": {
+        "file": "ScreenShot00013.png",
+        "pngHash": "b80a90cbd6eee04756cb7a3dbcb9678ef4d5424cfdd2fb88b837416eb1d5fef3",
+        "rgbaHash": "2f86bb151020b19c0a77182081b671f6cbe0d4337b733b85c9df6c1c0e1a7b81",
+        "black": {
+          "codesRGB": [
+            117710,
+            1132,
+            1221
+          ],
+          "allChannels": 75,
+          "anyChannel": 119549
+        },
+        "white": {
+          "codesRGB": [
+            4277,
+            1385,
+            1580
+          ],
+          "allChannels": 546,
+          "anyChannel": 5256
+        }
+      },
+      "Schwartz": {
+        "file": "frame-1199.png",
+        "pngHash": "2ff323c2d3f7b5768b2e7e9d94bba9f83bf4304c0d973ec7c1e9a1bb18fd3c7f",
+        "rgbaHash": "62a511185e5798b1dea8046d2e370132fb1017c3239a212c99183dc2df1608a8",
+        "black": {
+          "codesRGB": [
+            0,
+            0,
+            0
+          ],
+          "allChannels": 0,
+          "anyChannel": 0
+        },
+        "white": {
+          "codesRGB": [
+            4002,
+            687,
+            232
+          ],
+          "allChannels": 116,
+          "anyChannel": 4313
+        }
+      },
+      "pixels": 2073600,
+      "meter": {
+        "blocks": 32400,
+        "validY": 31422,
+        "validRGB": [
+          23399,
+          31208,
+          31335
+        ],
+        "yEVP10P50P90": [
+          -0.5492542923083289,
+          0.650068513654266,
+          1.5209159358558266
+        ],
+        "rgbMedianEV": [
+          0.6691258221757043,
+          0.6906167458058903,
+          0.42625270703873874
+        ]
+      },
+      "signedRGB": [
+        20.848208429783952,
+        13.404170042438267,
+        8.043570119598769
+      ],
+      "rawMAE": 25.355509741512346,
+      "frame": 1199,
+      "route": "street",
+      "seconds": 19.983333333333334,
+      "deltaEVFromStill": 0.4792719120768464
+    },
+    "bridge-0000": {
+      "UE": {
+        "file": "ScreenShot00014.png",
+        "pngHash": "6094f9bee1ef664610816ebbf911d653fdb0b9ed4d7e0c98b8f9244050ae1ea9",
+        "rgbaHash": "801fece4e6278a965451eeaf4a59f8a59b429c4ea62bffb3492684b1b290452d",
+        "black": {
+          "codesRGB": [
+            201852,
+            806,
+            1112
+          ],
+          "allChannels": 102,
+          "anyChannel": 202963
+        },
+        "white": {
+          "codesRGB": [
+            1237,
+            129,
+            74
+          ],
+          "allChannels": 12,
+          "anyChannel": 1333
+        }
+      },
+      "Schwartz": {
+        "file": "frame-0000.png",
+        "pngHash": "6bf65277c19521cddf9c7de54134872fa9a57463658039ef80d539361a03292e",
+        "rgbaHash": "78bbe25215fdeac6e7ab8eb5156ec234183fe2e9668f26826d9eeb1b6eda973a",
+        "black": {
+          "codesRGB": [
+            0,
+            0,
+            0
+          ],
+          "allChannels": 0,
+          "anyChannel": 0
+        },
+        "white": {
+          "codesRGB": [
+            852,
+            105,
+            0
+          ],
+          "allChannels": 0,
+          "anyChannel": 882
+        }
+      },
+      "pixels": 2073600,
+      "meter": {
+        "blocks": 32400,
+        "validY": 31001,
+        "validRGB": [
+          19298,
+          30814,
+          30853
+        ],
+        "yEVP10P50P90": [
+          -0.837178850312706,
+          0.17964788232093443,
+          0.9915608543417579
+        ],
+        "rgbMedianEV": [
+          0.3838509634222614,
+          0.22973537056201393,
+          -0.19491452613567992
+        ]
+      },
+      "signedRGB": [
+        19.025302372685182,
+        4.9647728587962945,
+        -10.15013165509258
+      ],
+      "rawMAE": 23.879484792952674,
+      "frame": 0,
+      "route": "bridge",
+      "seconds": 0.0,
+      "deltaEVFromStill": -0.2071757777284362
+    },
+    "bridge-0733": {
+      "UE": {
+        "file": "ScreenShot00019.png",
+        "pngHash": "ab9a0c83dc953e58bf7865afa2a811aa809e84478a67c4b51038b1a23d035bae",
+        "rgbaHash": "9a42776d3d2efdfdff38d37abfa622100feecfc2fc455c645a7b1a761ff728bd",
+        "black": {
+          "codesRGB": [
+            25393,
+            5576,
+            789
+          ],
+          "allChannels": 85,
+          "anyChannel": 31274
+        },
+        "white": {
+          "codesRGB": [
+            4517,
+            1631,
+            2363
+          ],
+          "allChannels": 605,
+          "anyChannel": 5728
+        }
+      },
+      "Schwartz": {
+        "file": "frame-0733.png",
+        "pngHash": "686229402c0d7650c28a99fe3b3d9617ad863218cacd2d037f1b1055032f67cf",
+        "rgbaHash": "c3620d87c6ce034aef4dcda4aac172d22fe6c6b15308a8904483caffd1667c2b",
+        "black": {
+          "codesRGB": [
+            0,
+            0,
+            0
+          ],
+          "allChannels": 0,
+          "anyChannel": 0
+        },
+        "white": {
+          "codesRGB": [
+            6325,
+            982,
+            337
+          ],
+          "allChannels": 162,
+          "anyChannel": 6808
+        }
+      },
+      "pixels": 2073600,
+      "meter": {
+        "blocks": 32400,
+        "validY": 29844,
+        "validRGB": [
+          24977,
+          29042,
+          29512
+        ],
+        "yEVP10P50P90": [
+          -0.29875040322389956,
+          0.42474050969148347,
+          1.759116780564567
+        ],
+        "rgbMedianEV": [
+          0.2702465865397963,
+          0.46965667627809227,
+          0.4198147988439227
+        ]
+      },
+      "signedRGB": [
+        15.187783082561722,
+        14.51973572530865,
+        13.85665027006172
+      ],
+      "rawMAE": 23.446298707561727,
+      "frame": 733,
+      "route": "bridge",
+      "seconds": 12.216666666666667,
+      "deltaEVFromStill": 0.03791684964211284
+    },
+    "bridge-0734": {
+      "UE": {
+        "file": "ScreenShot00020.png",
+        "pngHash": "315267ee6692d685802c63bb977d2c38d84886a32680dd7eacc8528d2d710673",
+        "rgbaHash": "23a23f9d4b02e04e92cb75e3c2ea121567ca6575bc7e144d7174a92310c56d2a",
+        "black": {
+          "codesRGB": [
+            59868,
+            878,
+            822
+          ],
+          "allChannels": 82,
+          "anyChannel": 60990
+        },
+        "white": {
+          "codesRGB": [
+            4230,
+            2797,
+            5490
+          ],
+          "allChannels": 669,
+          "anyChannel": 8474
+        }
+      },
+      "Schwartz": {
+        "file": "frame-0734.png",
+        "pngHash": "4e294618aa4bb3075565e15f93a66a3363e734dba808805e9ae7ebc31c06e145",
+        "rgbaHash": "b4f9ccf86e3bdea67e1bbc48ef5e585dca69e40aa845aee9c480e73b70606a61",
+        "black": {
+          "codesRGB": [
+            0,
+            0,
+            0
+          ],
+          "allChannels": 0,
+          "anyChannel": 0
+        },
+        "white": {
+          "codesRGB": [
+            5248,
+            1488,
+            2333
+          ],
+          "allChannels": 206,
+          "anyChannel": 7758
+        }
+      },
+      "pixels": 2073600,
+      "meter": {
+        "blocks": 32400,
+        "validY": 30864,
+        "validRGB": [
+          24585,
+          30302,
+          30547
+        ],
+        "yEVP10P50P90": [
+          -0.4177709578578748,
+          0.2811667979929781,
+          1.6262085558483597
+        ],
+        "rgbMedianEV": [
+          0.1487444127896862,
+          0.2874843701354786,
+          0.30059175443929037
+        ]
+      },
+      "signedRGB": [
+        11.907362557870364,
+        11.264067804783949,
+        12.158535879629625
+      ],
+      "rawMAE": 24.532068544238683,
+      "frame": 734,
+      "route": "bridge",
+      "seconds": 12.233333333333333,
+      "deltaEVFromStill": -0.10565686205639252
+    },
+    "bridge-1199": {
+      "UE": {
+        "file": "ScreenShot00022.png",
+        "pngHash": "5320103371e2252c3bc701a61824127a40d28687beae9c9a26265e7e79b43a1f",
+        "rgbaHash": "14da707a7983bf474fa376ee2ecd3a6b554ebe17b2d77e33a2f2a3e946e1fa89",
+        "black": {
+          "codesRGB": [
+            211064,
+            238,
+            578
+          ],
+          "allChannels": 21,
+          "anyChannel": 211706
+        },
+        "white": {
+          "codesRGB": [
+            1431,
+            271,
+            0
+          ],
+          "allChannels": 0,
+          "anyChannel": 1479
+        }
+      },
+      "Schwartz": {
+        "file": "frame-1199.png",
+        "pngHash": "f88e5e2ff488b7883d4b517b0f5f6fe3321b57bb92da312f83922cbc6b000c69",
+        "rgbaHash": "26e19583c7ef8831678b1d5e01f4f582f18206f20af20242e348fc3ed45dc435",
+        "black": {
+          "codesRGB": [
+            0,
+            0,
+            0
+          ],
+          "allChannels": 0,
+          "anyChannel": 0
+        },
+        "white": {
+          "codesRGB": [
+            1224,
+            62,
+            0
+          ],
+          "allChannels": 0,
+          "anyChannel": 1250
+        }
+      },
+      "pixels": 2073600,
+      "meter": {
+        "blocks": 32400,
+        "validY": 31603,
+        "validRGB": [
+          23936,
+          31489,
+          31091
+        ],
+        "yEVP10P50P90": [
+          -0.4097762408845199,
+          0.405900637428175,
+          1.1312378076439327
+        ],
+        "rgbMedianEV": [
+          0.5917864533666061,
+          0.44691123781811454,
+          0.18115048919853402
+        ]
+      },
+      "signedRGB": [
+        15.151512827932102,
+        10.085091145833331,
+        3.2824614197530906
+      ],
+      "rawMAE": 18.916289866255145,
+      "frame": 1199,
+      "route": "bridge",
+      "seconds": 19.983333333333334,
+      "deltaEVFromStill": 0.01907697737880437
+    }
+  },
+  "sensitivityByAnchor": {
+    "street": {
+      "singleGain": {
+        "stops": -0.1707966015774196,
+        "hypothetical": {
+          "street": {
+            "maeRGB": 22.338706597222224,
+            "fractionCodesWorse": 0.3947161136831276,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -0.8185572595164601
+          },
+          "bridge": {
+            "maeRGB": 21.654206532921812,
+            "fractionCodesWorse": 0.29906828703703703,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -1.4792729230967083
+          },
+          "street-0000": {
+            "maeRGB": 26.19751736111111,
+            "fractionCodesWorse": 0.47090229552469137,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -0.18914834104938194
+          },
+          "street-0430": {
+            "maeRGB": 25.756759580761315,
+            "fractionCodesWorse": 0.17222977752057614,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -2.772513342335394
+          },
+          "street-0431": {
+            "maeRGB": 27.31831613297325,
+            "fractionCodesWorse": 0.22687065972222223,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -2.4696731931584353
+          },
+          "street-0510": {
+            "maeRGB": 23.919588959619343,
+            "fractionCodesWorse": 0.23341885288065845,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -2.619772698045267
+          },
+          "street-1199": {
+            "maeRGB": 22.869302019032922,
+            "fractionCodesWorse": 0.22944187242798353,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -2.486207722479424
+          },
+          "bridge-0000": {
+            "maeRGB": 23.26019965277778,
+            "fractionCodesWorse": 0.40131253215020574,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -0.6192851401748953
+          },
+          "bridge-0733": {
+            "maeRGB": 21.320943126286007,
+            "fractionCodesWorse": 0.28660075874485597,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -2.12535558127572
+          },
+          "bridge-0734": {
+            "maeRGB": 23.087868119855965,
+            "fractionCodesWorse": 0.3579120048868313,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -1.4442004243827178
+          },
+          "bridge-1199": {
+            "maeRGB": 17.04174527391975,
+            "fractionCodesWorse": 0.2882841435185185,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -1.8745445923353934
+          }
+        }
+      },
+      "independentRGB": {
+        "stops": [
+          -0.2698580840947355,
+          -0.1916485006727195,
+          -0.045995762907507634
+        ],
+        "hypothetical": {
+          "street": {
+            "maeRGB": 22.05080150462963,
+            "fractionCodesWorse": 0.39287487139917693,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -1.1064623521090553
+          },
+          "bridge": {
+            "maeRGB": 21.31477109053498,
+            "fractionCodesWorse": 0.2942324138374486,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -1.8187083654835412
+          },
+          "street-0000": {
+            "maeRGB": 25.606217849794238,
+            "fractionCodesWorse": 0.4690649112654321,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -0.7804478523662546
+          },
+          "street-0430": {
+            "maeRGB": 25.716142939814816,
+            "fractionCodesWorse": 0.16839425797325103,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -2.8131299832818932
+          },
+          "street-0431": {
+            "maeRGB": 27.359561631944445,
+            "fractionCodesWorse": 0.21992573302469134,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -2.428427694187242
+          },
+          "street-0510": {
+            "maeRGB": 24.381831114969135,
+            "fractionCodesWorse": 0.22470855838477366,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -2.1575305426954756
+          },
+          "street-1199": {
+            "maeRGB": 22.84599151234568,
+            "fractionCodesWorse": 0.22879002700617285,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -2.509518229166666
+          },
+          "bridge-0000": {
+            "maeRGB": 22.507211130401235,
+            "fractionCodesWorse": 0.3953936792695473,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -1.3722736625514393
+          },
+          "bridge-0733": {
+            "maeRGB": 21.621765046296296,
+            "fractionCodesWorse": 0.28615226337448557,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -1.8245336612654306
+          },
+          "bridge-0734": {
+            "maeRGB": 23.331303047839505,
+            "fractionCodesWorse": 0.35390801826131685,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -1.2007654963991783
+          },
+          "bridge-1199": {
+            "maeRGB": 16.8456629372428,
+            "fractionCodesWorse": 0.2839719971707819,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -2.070626929012345
+          }
+        }
+      }
+    },
+    "bridge": {
+      "singleGain": {
+        "stops": -0.38682366004937063,
+        "hypothetical": {
+          "street": {
+            "maeRGB": 23.053804333847737,
+            "fractionCodesWorse": 0.447270608281893,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -0.1034595228909474
+          },
+          "bridge": {
+            "maeRGB": 21.308276427469135,
+            "fractionCodesWorse": 0.3472143454218107,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -1.8252030285493852
+          },
+          "street-0000": {
+            "maeRGB": 27.630140817901236,
+            "fractionCodesWorse": 0.5222522826646091,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": 1.2434751157407433
+          },
+          "street-0430": {
+            "maeRGB": 22.87773132073045,
+            "fractionCodesWorse": 0.19325858410493826,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -5.651541602366258
+          },
+          "street-0431": {
+            "maeRGB": 25.243620756172838,
+            "fractionCodesWorse": 0.257050379372428,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -4.5443685699588485
+          },
+          "street-0510": {
+            "maeRGB": 22.27159079218107,
+            "fractionCodesWorse": 0.2821945730452675,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -4.267770865483541
+          },
+          "street-1199": {
+            "maeRGB": 20.96723090277778,
+            "fractionCodesWorse": 0.26679478523662553,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -4.388278838734568
+          },
+          "bridge-0000": {
+            "maeRGB": 23.9953727816358,
+            "fractionCodesWorse": 0.4522582304526749,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": 0.11588798868312722
+          },
+          "bridge-0733": {
+            "maeRGB": 20.14889387217078,
+            "fractionCodesWorse": 0.3364969135802469,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -3.297404835390946
+          },
+          "bridge-0734": {
+            "maeRGB": 22.862771508487654,
+            "fractionCodesWorse": 0.4093049125514403,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -1.669297035751029
+          },
+          "bridge-1199": {
+            "maeRGB": 16.280887024176955,
+            "fractionCodesWorse": 0.34162728266460907,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -2.6354028420781894
+          }
+        }
+      },
+      "independentRGB": {
+        "stops": [
+          -0.43301365827911853,
+          -0.4228071714198037,
+          -0.095112642445281
+        ],
+        "hypothetical": {
+          "street": {
+            "maeRGB": 22.50092415766461,
+            "fractionCodesWorse": 0.4321484375,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -0.6563396990740742
+          },
+          "bridge": {
+            "maeRGB": 20.66556439686214,
+            "fractionCodesWorse": 0.3226425861625514,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -2.467915059156379
+          },
+          "street-0000": {
+            "maeRGB": 26.45010079089506,
+            "fractionCodesWorse": 0.508242991255144,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": 0.06343508873456827
+          },
+          "street-0430": {
+            "maeRGB": 23.606040541409467,
+            "fractionCodesWorse": 0.18149337705761318,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -4.923232381687242
+          },
+          "street-0431": {
+            "maeRGB": 25.7967589377572,
+            "fractionCodesWorse": 0.2388933899176955,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -3.991230388374486
+          },
+          "street-0510": {
+            "maeRGB": 23.21994116512346,
+            "fractionCodesWorse": 0.25398566100823045,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -3.319420492541152
+          },
+          "street-1199": {
+            "maeRGB": 21.408347479423867,
+            "fractionCodesWorse": 0.25133487654320985,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -3.9471622620884794
+          },
+          "bridge-0000": {
+            "maeRGB": 22.347045556841564,
+            "fractionCodesWorse": 0.4251580182613169,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -1.5324392361111094
+          },
+          "bridge-0733": {
+            "maeRGB": 20.859019900977366,
+            "fractionCodesWorse": 0.31924881044238684,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -2.5872788065843615
+          },
+          "bridge-0734": {
+            "maeRGB": 23.162708494084363,
+            "fractionCodesWorse": 0.3872963284465021,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -1.3693600501543202
+          },
+          "bridge-1199": {
+            "maeRGB": 15.958647440843622,
+            "fractionCodesWorse": 0.3185132137345679,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -2.957642425411523
+          }
+        }
+      }
+    },
+    "street-0510": {
+      "singleGain": {
+        "stops": -0.5355645213206612,
+        "hypothetical": {
+          "street": {
+            "maeRGB": 24.50028163580247,
+            "fractionCodesWorse": 0.4830902777777778,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": 1.3430177790637856
+          },
+          "bridge": {
+            "maeRGB": 21.8419921875,
+            "fractionCodesWorse": 0.37682613168724277,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -1.2914872685185195
+          },
+          "street-0000": {
+            "maeRGB": 29.469349762088477,
+            "fractionCodesWorse": 0.5549045138888888,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": 3.0826840599279848
+          },
+          "street-0430": {
+            "maeRGB": 21.33663403420782,
+            "fractionCodesWorse": 0.2085207690329218,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -7.19263888888889
+          },
+          "street-0431": {
+            "maeRGB": 24.400434188528806,
+            "fractionCodesWorse": 0.2766792052469136,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -5.387555137602881
+          },
+          "street-0510": {
+            "maeRGB": 21.96785140174897,
+            "fractionCodesWorse": 0.3136842528292181,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -4.571510255915641
+          },
+          "street-1199": {
+            "maeRGB": 20.44255288708848,
+            "fractionCodesWorse": 0.2928314686213992,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -4.912956854423868
+          },
+          "bridge-0000": {
+            "maeRGB": 25.195993280606995,
+            "fractionCodesWorse": 0.4839337384259259,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": 1.3165084876543212
+          },
+          "bridge-0733": {
+            "maeRGB": 20.188224022633744,
+            "fractionCodesWorse": 0.36731561856995887,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -3.2580746849279834
+          },
+          "bridge-0734": {
+            "maeRGB": 23.535319573045268,
+            "fractionCodesWorse": 0.4411911651234568,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -0.9967489711934157
+          },
+          "bridge-1199": {
+            "maeRGB": 16.767036233281893,
+            "fractionCodesWorse": 0.38240837191358024,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -2.1492536329732523
+          }
+        }
+      },
+      "independentRGB": {
+        "stops": [
+          -0.5276060430770537,
+          -0.5180415232141902,
+          -0.5700654964158791
+        ],
+        "hypothetical": {
+          "street": {
+            "maeRGB": 24.602135738168723,
+            "fractionCodesWorse": 0.48312869727366253,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": 1.4448718814300392
+          },
+          "bridge": {
+            "maeRGB": 21.98884146733539,
+            "fractionCodesWorse": 0.37793579603909466,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -1.1446379886831295
+          },
+          "street-0000": {
+            "maeRGB": 29.62113136574074,
+            "fractionCodesWorse": 0.5549639917695474,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": 3.2344656635802487
+          },
+          "street-0430": {
+            "maeRGB": 21.381005819187244,
+            "fractionCodesWorse": 0.20984198173868313,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -7.148267103909465
+          },
+          "street-0431": {
+            "maeRGB": 24.46877395190329,
+            "fractionCodesWorse": 0.2780611818415638,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -5.319215374228396
+          },
+          "street-0510": {
+            "maeRGB": 21.990677083333335,
+            "fractionCodesWorse": 0.3153350051440329,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -4.548684574331276
+          },
+          "street-1199": {
+            "maeRGB": 20.511074138374486,
+            "fractionCodesWorse": 0.29413274819958846,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -4.84443560313786
+          },
+          "bridge-0000": {
+            "maeRGB": 25.433823463220165,
+            "fractionCodesWorse": 0.48511895576131686,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": 1.5543386702674908
+          },
+          "bridge-0733": {
+            "maeRGB": 20.219061696244857,
+            "fractionCodesWorse": 0.3682611561213992,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -3.22723701131687
+          },
+          "bridge-0734": {
+            "maeRGB": 23.594972672325103,
+            "fractionCodesWorse": 0.4423072595164609,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -0.9370958719135807
+          },
+          "bridge-1199": {
+            "maeRGB": 16.95526909722222,
+            "fractionCodesWorse": 0.3853200552983539,
+            "extraWhiteCodes": 0,
+            "extraBlackCodes": 0,
+            "changeFromRawMAE": -1.961020769032924
+          }
+        }
+      }
+    }
+  }
+}

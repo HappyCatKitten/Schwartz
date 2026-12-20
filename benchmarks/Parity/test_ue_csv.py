@@ -15,6 +15,14 @@ class TestProfile(unittest.TestCase):
             path.write_bytes(text.encode("utf-8"))
             return ue_csv.read_profile(path, **opts)
 
+    def test_trace_keeps_alignment_but_excludes_metadata(self):
+        src = ("events,FrameTime,GPUTime,DrawCall/Shadow\n"
+               "start,9,6,2\nprivate,12,,1\nlighting,0,9,3\nend,14,10,2\n")
+        out = self.read(src, start=1, stop=4, trace=True)
+        self.assertEqual(out["traceMs"], {"FrameTime": [12, None, 14], "GPUTime": [None, 9, 10]})
+        self.assertNotIn("private", json.dumps(out))
+        self.assertNotIn("traceMs", self.read(src))
+
     def test_select_rows_and_count(self):
         src = ("events,FrameTime,RHI/DrawCalls,GPU/LumenProbe,DrawCall/Shadow\n"
                "Start,99,10,3,10\n"

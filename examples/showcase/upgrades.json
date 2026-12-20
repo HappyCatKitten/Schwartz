@@ -461,5 +461,45 @@
         "note": "The sea stays rough in both frames. The second adds storm clouds, rain, ripples from raindrops, wet surfaces, mist and lightning. Select Heavy storm to return to this weather after trying another preset."
       }
     ]
+  },
+  {
+    "id": 21,
+    "title": "Separate paint and glow",
+    "caption": "The renderer used to tint the stored paint colour when a surface lit up. Imported opaque materials can now keep their original colour while emitting light. These close-ups show the renderer’s base-colour buffer, followed by the finished image.",
+    "slug": "lower-sector",
+    "scene": "Lower Sector",
+    "views": [
+      {
+        "key": "street",
+        "title": "Street signs",
+        "camera": 1,
+        "light": "day",
+        "captureWidth": 480,
+        "note": "Read the cyan strip on the wall as you drag the divider. Paint stays grey underneath a glowing sign. On the full Street view, the number of large base-colour differences fell from 5,801 pixels to 1,910."
+      },
+      {
+        "key": "bridge",
+        "title": "Bridge signs",
+        "camera": 2,
+        "light": "day",
+        "captureWidth": 480,
+        "note": "The same shared material code runs at the second camera. The roof sign’s blue light no longer changes the stored colour of the underlying material. Large base-colour differences fell from 3,626 pixels to 1,546."
+      },
+      {
+        "key": "panel",
+        "title": "Test panels",
+        "scene": "Independent test",
+        "captureWidth": 384,
+        "note": "Orange panels emit blue light. One is lightmapped and one can move. Both now keep exactly the same base colour they had with the emission map off. These panels are synthetic test geometry."
+      },
+      {
+        "key": "lit",
+        "title": "Final lighting",
+        "camera": 1,
+        "light": "day",
+        "captureWidth": 480,
+        "note": "The signs still glow. Look at the metal rim and the edges of the light strips. This change corrects the lighting inputs. The difference in the finished image is subtle."
+      }
+    ]
   }
 ]

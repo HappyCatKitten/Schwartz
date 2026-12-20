@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "mode": "control",
+  "route": "street",
+  "width": 1920,
+  "height": 1080,
+  "start": 0,
+  "stop": 1200,
+  "warmup": 32,
+  "indexSha256": "348eea13f61bd3e98e158f65b03f0fe8588fffbc8c8953ff83fcc69d75949362",
+  "routeSha256": "d7a39235948304414c0e1c6f9b75926517e64f3f6c8b4c76195390c625078fe3",
+  "browser": "155.0.8059.40",
+  "flags": [
+    "--enable-unsafe-webgpu",
+    "--ignore-gpu-blocklist",
+    "--enable-gpu",
+    "--use-angle=vulkan",
+    "--enable-features=Vulkan",
+    "--disable-dev-shm-usage",
+    "--use-vulkan=native",
+    "--disable-gpu-shader-disk-cache"
+  ],
+  "backend": "webgpu",
+  "adapter": "WebGPU amd rdna-2",
+  "quality": 3,
+  "taa": true,
+  "timestamps": {
+    "status": "control",
+    "active": false
+  },
+  "engine": {
+    "draws": 157965,
+    "triangles": 245347663,
+    "logicalPasses": 21920
+  },
+  "imageSha256": "62a511185e5798b1dea8046d2e370132fb1017c3239a212c99183dc2df1608a8",
+  "passData": null,
+  "readback": "GPU texture RGBA8",
+  "scope": "Measured WebGPU pass invocations and draw/dispatch calls. Times are per active frame in milliseconds. No view timing, CPU time, presentation or sustained throughput is inferred."
+}

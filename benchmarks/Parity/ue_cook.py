@@ -223,11 +223,13 @@ def cook(engine, root, opt):
             "Expected loose cooked map is absent. Inspect cook.log and Zen settings")
 
 
-def stage(engine, root, routes=False):
+def stage(engine, root, routes=False, stage_name=None):
     cooked = root / NAME / "Saved/Cooked/Linux"
     require((cooked / NAME / MAP_FILE).is_file()
             and (cooked / NAME / "AssetRegistry.bin").is_file(), "No successful Linux cook")
-    game = root / ("stage-routes" if routes else "stage")
+    if stage_name is not None:
+        require(re.fullmatch(r"film-[a-z0-9-]+", stage_name), "Use a fresh movie stage name")
+    game = root / (stage_name or ("stage-routes" if routes else "stage"))
     if routes:
         for title in ("Street", "Bridge"):
             for suffix in (".umap", "Run.uasset"):

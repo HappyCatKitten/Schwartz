@@ -327,7 +327,27 @@ void main() {
         lit+=direct(n,view,unit(l),localDiffuse,f0,energy.gain,a2,nv,foliage)*lights[i].power.rgb*falloff;
     }
     float glow=exp2(8.*meta.b)-1.;
-    lit+=base*glow;
+    vec3 emission=base;
+// @if surfaces
+#ifdef SC_SURFACES
+    bool spare=baked.a==0.&&any(greaterThan(baked.rgb,vec3(0.)));
+// @if canopy
+#ifdef SC_LANDSCAPES
+    spare=spare&&uCanopy.x==0.;
+#endif
+// @end
+    if(spare)emission=baked.rgb;
+    int code=int(meta.a*255.+.5);
+    if(code>=195&&code<255){
+        int k=code-195;
+        vec2 bin=vec2((k%20)/4,k%4);
+        vec3 q=k>=40?vec3(bin.yx,3.):(k>=20?vec3(4.,bin):vec3(bin.x,5.,bin.y));
+        q/=vec3(4.,5.,3.);
+        emission=q*q;
+    }
+#endif
+// @end
+    lit+=emission*glow;
     if(mirror)lit=mix(fogColor(-view),lit,transmittance(eye,p));
     fragColor=vec4(min(lit,vec3(120.)),waterSun);
 }

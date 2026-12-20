@@ -1,6 +1,6 @@
 {
   "lede": "Two cameras, two real-time renderers. Inspect the first 1080p reference frames and track 65 tests for lighting, geometry, materials and frame delivery.",
-  "latest": "Street and Bridge match at all 96 camera samples. Inspect the moving light and camera cuts, then see which differences remain in the still images.",
+  "latest": "Comparison 21 covers two imported camera views and an independent moving-panel test. The original measurements remain pinned to the earlier player.",
   "items": {
     "01.1": {
       "state": "Verified",
@@ -21,9 +21,9 @@
       "pair": "street-cut"
     },
     "01.4": {
-      "state": "Testing",
-      "note": "The cook includes both independent maps. GPU counters confirmed Lumen updates, screen probes, reflections and temporal reconstruction. The profiler did not isolate virtual shadow work. Unreal reported three Vulkan buffer warnings on shutdown in each motion test.",
-      "path": "benchmarks/Parity/sequences.md",
+      "state": "Verified",
+      "note": "Both 1080p routes completed. Unreal recorded Lumen, TSR and shadow GPU passes. All 41,667 browser passes had valid timings and each final frame matched its control. Virtual shadow activity was not isolated. Three Vulkan shutdown warnings per verification run remain.",
+      "path": "benchmarks/Parity/profiles.md",
       "pair": "truck"
     },
     "02.2": {
@@ -52,9 +52,14 @@
     },
     "01.5": {
       "state": "Testing",
-      "note": "Full-frame mean absolute error is 23.16 of 255 on Street and 23.13 on Bridge. The worst windows are too dark in one view and too bright in the other. Timings and repeatability checks are in progress.",
-      "path": "benchmarks/Parity/still-errors.md",
+      "note": "Mean RGB errors for Street and Bridge are 23.16 and 23.13 codes out of 255. Per-pass timings, colour drift and masks are available. Sustained frame and repeat checks are in progress.",
+      "path": "benchmarks/Parity/colour-check.md",
       "pair": "bridge"
+    },
+    "02.3": {
+      "state": "Testing",
+      "note": "The shared opaque material path now separates paint colour and glow. Independent panels preserved their base colours exactly. Multiple UV sets and full import coverage remain open.",
+      "path": "benchmarks/Parity/emission.md"
     }
   },
   "pairs": [

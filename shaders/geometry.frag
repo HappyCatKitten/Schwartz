@@ -354,6 +354,9 @@ void main() {
 // @if surfaces
 #ifdef SC_SURFACES
     } else if(style>=32.) {
+// @if upscale
+        type=floor(colorId.a/65536.);
+// @end
         uvMaterial(int(style)-32,int(mod(colorId.a,65536.)),p,st,vertexColor.xy,colorId.rgb,
             dx,dy,base,n,rough,metal,glow,ao,type);
 // @if instancing

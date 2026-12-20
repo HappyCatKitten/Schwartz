@@ -133,7 +133,7 @@ def summary(samples, total):
     }
 
 
-def read_profile(path, start=0, stop=None, target_hz=60):
+def read_profile(path, start=0, stop=None, target_hz=60, *, trace=False):
     if start < 0 or stop is not None and stop <= start:
         raise ValueError("Use a nonempty interval [start, stop)")
     if target_hz <= 0 or target_hz > 1000:
@@ -144,6 +144,8 @@ def read_profile(path, start=0, stop=None, target_hz=60):
     with path.open("rb") as stream:
         first, end, width, columns = layout(stream)
         data = {col: array("d") for col in columns}
+        series = {col: [] for col, (name, category) in columns.items()
+                  if trace and (category == "wallMs" or name == "GPUTime")}
         worst = None
         for line, row in rows(stream):
             if line <= first:
@@ -160,6 +162,8 @@ def read_profile(path, start=0, stop=None, target_hz=60):
             selected += 1
             if selected > 200_000 or selected * len(columns) > MAX_SAMPLES:
                 raise ValueError("Reduce --start / --stop interval to fit the sample budget")
+            for values in series.values():
+                values.append(None)
             for c, (name, category) in columns.items():
                 if c >= len(row) or not row[c].strip():
                     continue
@@ -177,6 +181,8 @@ def read_profile(path, start=0, stop=None, target_hz=60):
                     if worst is None or v > worst["ms"]:
                         worst = {"row": n-1, "ms": v}
                 data[c].append(v)
+                if c in series:
+                    series[c][-1] = v
         stream.seek(0)
         for block in iter(lambda: stream.read(1024 * 256), b""):
             sha.update(block)
@@ -207,6 +213,8 @@ def read_profile(path, start=0, stop=None, target_hz=60):
             out["frameMs"] = stats
         else:
             out[category][name] = stats
+    if trace:
+        out["traceMs"] = {columns[c][0]: samples for c, samples in series.items()}
     for feature, expr in FEATURES.items():
         out["featureEvidence"][feature] = {
             category: [name for name, stats in out[category].items()
@@ -234,10 +242,11 @@ def main():
     parser.add_argument("profile", type=Path)
     parser.add_argument("--start", type=int, default=0, help="first capture row, zero based")
     parser.add_argument("--stop", type=int, help="exclusive capture row")
+    parser.add_argument("--trace", action="store_true", help="Include FrameTime and GPUTime with nulls for missing rows")
     parser.add_argument("--hz", type=int, default=60, help="frame budget only, independent of simulation")
     args = parser.parse_args()
     try:
-        result = read_profile(args.profile, args.start, args.stop, args.hz)
+        result = read_profile(args.profile, args.start, args.stop, args.hz, trace=args.trace)
     except (ValueError, csv.Error, OSError) as exc:
         parser.exit(2, f"{exc}\n")
     print(json.dumps(result, indent=2, allow_nan=False))
