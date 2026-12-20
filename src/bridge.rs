@@ -576,6 +576,59 @@ pub extern "C" fn configure_radiance(
     if fixed > 1 || !anchor.finite() || len > 8 * 1024 * 1024 {
         return 0;
     }
+    install_radiance(len, |field, maps| {
+        field.configure((fixed == 1).then_some(anchor), spacing, maps)
+    })
+}
+#[cfg(feature = "radiance_stream")]
+#[no_mangle]
+pub extern "C" fn configure_radiance_stream(spacing: f32, len: usize, limit: u32) -> u32 {
+    if len > 8 * 1024 * 1024 {
+        return 0;
+    }
+    install_radiance(len, |field, maps| {
+        field.configure_stream(spacing, maps, limit)
+    })
+}
+#[cfg(feature = "radiance_stream")]
+#[no_mangle]
+pub extern "C" fn radiance_stream_stats() -> u32 {
+    with(|ctx| {
+        let Some(pair) = ctx.renderer.radiance.region_stats() else {
+            return 0;
+        };
+        buffer(|b| {
+            for (dst, s) in b.as_chunks_mut::<18>().0.iter_mut().zip(pair) {
+                dst.copy_from_slice(&[
+                    s.origin.x,
+                    s.origin.y,
+                    s.origin.z,
+                    s.spacing,
+                    s.occupied as f32,
+                    s.active as f32,
+                    s.limit as f32,
+                    s.relit as f32,
+                    s.fresh as f32,
+                    s.visible as f32,
+                    s.queued as f32,
+                    s.queued_visible as f32,
+                    s.oldest as f32,
+                    s.slices as f32,
+                    s.rays as f32,
+                    s.retained as f32,
+                    u32::from(s.scrolled) as f32,
+                    u32::from(s.cold) as f32,
+                ]);
+            }
+        });
+        1
+    })
+}
+#[cfg(feature = "radiance")]
+fn install_radiance(
+    len: usize,
+    configure: impl FnOnce(&mut crate::radiance::Field, &[u8]) -> Result<(), &'static str>,
+) -> u32 {
     buffer(|b| {
         if len > std::mem::size_of_val(b.as_slice()) {
             return 0;
@@ -584,11 +637,7 @@ pub extern "C" fn configure_radiance(
         // field owns any data it still needs after this synchronous call.
         let maps = unsafe { std::slice::from_raw_parts(b.as_ptr().cast::<u8>(), len) };
         with(|ctx| {
-            let field = &mut ctx.renderer.radiance;
-            if field
-                .configure((fixed == 1).then_some(anchor), spacing, maps)
-                .is_err()
-            {
+            if configure(&mut ctx.renderer.radiance, maps).is_err() {
                 return 0;
             }
             ctx.renderer.reset = true;

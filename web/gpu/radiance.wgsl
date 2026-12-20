@@ -13,22 +13,9 @@ fn fieldCoverage(point: vec3f) -> f32 {
     return smoothstep(2.5, 6.5, min(edge.x, min(edge.y, edge.z)));
 }
 
-// @if surfaces
-fn radianceDiffuse(p: vec3f, n: vec3f, hemisphere: vec3f) -> vec3f {
-    return radianceWithConfidence(p,n,hemisphere).rgb;
-}
-fn radianceWithConfidence(p: vec3f, n: vec3f, hemisphere: vec3f) -> vec4f {
-// @else
-fn radianceDiffuse(p: vec3f, n: vec3f, hemisphere: vec3f) -> vec3f {
-// @end
-    let point = (p - g.radiance.xyz) * g.radiance.w;
+fn fieldDiffuse(point: vec3f, n: vec3f, hemisphere: vec3f, row: i32) -> vec4f {
     let coverage = fieldCoverage(point);
-// @if surfaces
     if (coverage <= 0.0) { return vec4f(hemisphere,0); }
-// @else
-    if (coverage <= 0.0) { return hemisphere; }
-// @end
-
     let biased = point + n * 1.03;
     let grid = clamp((biased - 1.5) * 0.5, vec3f(0), vec3f(22.999, 10.999, 22.999));
     let corner = vec3i(grid);
@@ -47,7 +34,7 @@ fn radianceDiffuse(p: vec3f, n: vec3f, hemisphere: vec3f) -> vec3f {
         // Suppress probes on the back of the receiver and inside solid cells.
         weight *= smoothstep(-0.15, 0.65, dot(n, center - point));
         if (weight < 0.0001) { continue; }
-        let texel = vec2i(index.x + index.y * 24, 192 + index.z);
+        let texel = vec2i(index.x + index.y * 24, row + 192 + index.z);
         let x = textureLoad(radianceAtlas, texel + vec2i(0, faces.x * 24), 0);
         if (x.a == 0.0) { continue; }
         let y = textureLoad(radianceAtlas, texel + vec2i(0, faces.y * 24), 0);
@@ -74,11 +61,32 @@ fn radianceDiffuse(p: vec3f, n: vec3f, hemisphere: vec3f) -> vec3f {
     let openSky = mix(0.28, saturate(value.a), reliable);
     let ambient = hemisphere * mix(0.14, 1.0, openSky)
                 + value.rgb * clamp(g.effects.y, 0.0, 2.0) * reliable;
-// @if surfaces
     return vec4f(mix(hemisphere, ambient, coverage), coverage * reliable);
-// @else
-    return mix(hemisphere, ambient, coverage);
+}
+
+fn radianceWithConfidence(p: vec3f, n: vec3f, hemisphere: vec3f) -> vec4f {
+    let fine = (p - g.radiance.xyz) * g.radiance.w;
+// @if radiance_stream
+    if (textureDimensions(radianceAtlas, 0).y > 336u) {
+        let levelData = round(textureLoad(radianceAtlas, vec2i(0, 672), 0) * 255.0);
+        let coarse = (fine + levelData.xyz) * 0.25;
+        if (levelData.w == 2.0) { return fieldDiffuse(coarse, n, hemisphere, 336); }
+        let coverage = fieldCoverage(fine);
+        if (levelData.w == 3.0 && coverage < 1.0) {
+            let broad = fieldDiffuse(coarse, n, hemisphere, 336);
+            if (coverage <= 0.0) { return broad; }
+            let base = vec4f(hemisphere, 0);
+            // Each field already fades to the hemisphere. Only the uncovered
+            // fraction takes the coarse correction, including confidence.
+            return fieldDiffuse(fine, n, hemisphere, 0) + (broad - base) * (1.0 - coverage);
+        }
+    }
 // @end
+    return fieldDiffuse(fine, n, hemisphere, 0);
+}
+
+fn radianceDiffuse(p: vec3f, n: vec3f, hemisphere: vec3f) -> vec3f {
+    return radianceWithConfidence(p,n,hemisphere).rgb;
 }
 
 fn fieldNeighbor(cell: vec3i, center: vec3f) -> vec3f {

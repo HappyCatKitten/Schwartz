@@ -23,8 +23,12 @@ pub(crate) mod card_energy;
 pub mod cards;
 mod grid;
 mod trace;
+#[cfg(feature = "radiance_stream")]
+mod volume;
 use grid::{Geometry, Grid, Heights, Item};
 use trace::{Lighting, Transport};
+#[cfg(feature = "radiance_stream")]
+pub use volume::RegionStats;
 
 /// Surface grid in X, Y, Z order, in cells. One probe per 2³ cells.
 pub const GRID: [usize; 3] = [48, 24, 48];
@@ -37,6 +41,16 @@ const PROBES: usize = XN * YN * ZN / 8;
 pub const WIDTH: usize = XN * 6;
 pub const HEIGHT: usize = ZN * 4 + 6 * (ZN / 2);
 pub(crate) const ATLAS_BYTES: usize = WIDTH * HEIGHT * 4;
+#[cfg(any(feature = "radiance_stream", feature = "stream_budget"))]
+const STREAM_BYTES: usize = ATLAS_BYTES * 2 + WIDTH * 4;
+/// Match the largest runtime mode in this build. Switching between one
+/// and two levels must not violate an already accepted shared budget.
+#[cfg(feature = "stream_budget")]
+pub(crate) const RESERVED_BYTES: u32 = if cfg!(feature = "radiance_stream") {
+    STREAM_BYTES as u32
+} else {
+    ATLAS_BYTES as u32
+};
 const VOXEL_BYTES: usize = WIDTH * ZN * 4 * 4;
 
 #[derive(Default, Debug, Clone, Copy)]
@@ -86,6 +100,8 @@ pub struct Field {
     #[cfg(feature = "partition")]
     partition: Vec<Item>,
     geometry: Geometry,
+    #[cfg(feature = "radiance_stream")]
+    regions: Option<Box<volume::Regions>>,
     fixed: Grid,
     live: Grid,
     fixed_items: Vec<Item>,
@@ -149,6 +165,8 @@ impl Field {
             #[cfg(feature = "partition")]
             partition: Vec::new(),
             geometry: Geometry::default(),
+            #[cfg(feature = "radiance_stream")]
+            regions: None,
             fixed: Grid::default(),
             live: Grid::default(),
             fixed_items: Vec::new(),
@@ -202,6 +220,10 @@ impl Field {
         if !maps.is_empty() {
             return Err("Radiance maps require the surfaces module");
         }
+        #[cfg(feature = "radiance_stream")]
+        if self.regions.take().is_some() {
+            self.rewind();
+        }
         if self.anchor != center || self.spacing != spacing {
             // A change of lattice must not scroll fractional cell offsets.
             self.rebuild = true;
@@ -214,6 +236,10 @@ impl Field {
     /// Uploaded custom assets stay registered until clear_custom().
     pub fn set_scene(&mut self, scene: &Scene) {
         self.heights = Heights::default();
+        #[cfg(feature = "radiance_stream")]
+        if let Some(regions) = &mut self.regions {
+            regions.clear_ground();
+        }
         self.environment.clear();
         self.ground(&scene.ground, scene.camera.pos);
         self.rewind();
@@ -221,6 +247,11 @@ impl Field {
     /// Sample only the terrain under the current volume, on grid crossings.
     pub fn ground(&mut self, ground: &Ground, eye: V3) {
         if self.enabled {
+            #[cfg(feature = "radiance_stream")]
+            if let Some(regions) = &mut self.regions {
+                regions.ground(ground, eye, self.spacing);
+                return;
+            }
             let basis = Basis::new(eye, self.spacing, self.anchor);
             if self.heights.sync(ground, basis) && self.basis == basis {
                 self.rebuild = true;
@@ -259,6 +290,10 @@ impl Field {
         self.rebuild = true;
     }
     pub fn rewind(&mut self) {
+        #[cfg(feature = "radiance_stream")]
+        if let Some(regions) = &mut self.regions {
+            regions.reset();
+        }
         self.stats = Stats::default();
         self.phase = 0;
         self.rebuild = true;
@@ -277,6 +312,12 @@ impl Field {
         self.stats.updated = false;
         self.stats.rays = 0;
         frame.radiance = [0.; 4];
+        #[cfg(feature = "radiance_stream")]
+        {
+            if let Some(regions) = &mut self.regions {
+                regions.begin();
+            }
+        }
         if !self.enabled {
             return;
         }
@@ -284,6 +325,11 @@ impl Field {
         // On a cold start or discontinuity, the ordinary sky remains available.
         #[cfg(feature = "stream_budget")]
         if self.defer {
+            #[cfg(feature = "radiance_stream")]
+            if let Some(regions) = &mut self.regions {
+                regions.bind(frame);
+                return;
+            }
             if self.lights.is_some() && self.stats.bytes > 0 {
                 frame.radiance = self.basis.origin.with(self.basis.inv);
             }
@@ -309,6 +355,12 @@ impl Field {
         }
         #[cfg(feature = "partition")]
         self.next_fixed.extend_from_slice(&self.partition);
+        #[cfg(feature = "radiance_stream")]
+        if let Some(mut regions) = self.regions.take() {
+            regions.update(self, frame);
+            self.regions = Some(regions);
+            return;
+        }
         let shift = (basis.origin - self.basis.origin) * (0.5 * basis.inv);
         // Keep probes at the same world positions when the volume moves a
         // small distance. Larger camera jumps resolve a new field immediately.
@@ -423,6 +475,10 @@ impl Field {
     /// Consume the upload request. The returned tightly packed RGBA8 rows
     /// are valid until the field is mutated.
     pub fn upload(&mut self) -> Option<(u32, u32, &[u8])> {
+        #[cfg(feature = "radiance_stream")]
+        if let Some(regions) = &mut self.regions {
+            return regions.upload();
+        }
         if !self.needs_upload {
             return None;
         }
@@ -438,6 +494,10 @@ impl Field {
     pub fn sample(&self, point: V3, normal: V3) -> Sample {
         if !self.enabled || self.stats.active == 0 || !point.finite() || !normal.finite() {
             return Sample::default();
+        }
+        #[cfg(feature = "radiance_stream")]
+        if let Some(regions) = &self.regions {
+            return regions.sample(point, normal.norm());
         }
         self.transport.sample(self.basis.grid(point), normal.norm())
     }

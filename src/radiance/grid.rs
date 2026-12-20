@@ -26,7 +26,7 @@ pub(super) fn xyz(id: usize) -> [usize; 3] {
     [id % SX - 1, id / SY - 1, (id % SY) / SX - 1]
 }
 
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(super) struct Finish {
     pub diffuse: V3,
     pub emission: V3,

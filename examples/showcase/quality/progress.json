@@ -1,6 +1,6 @@
 {
   "lede": "Two cameras, two real-time renderers. Inspect the first 1080p reference frames and track 65 tests for lighting, geometry, materials and frame delivery.",
-  "latest": "Compare coverage and final lighting at street level and on the bridge. In the two-sided light lab the rear wall now receives blue light.",
+  "latest": "Travel 72 metres into Lightwalk. Compare the old fixed region, one moving grid and a second grid for distant light.",
   "items": {
     "01.1": {
       "state": "Verified",
@@ -218,6 +218,12 @@
       "note": "Equal memory and 15,000 extra patches cut missing samples from 156,989 to 97,517 on Street and 170,076 to 73,830 on Bridge. Final region RGB error against the denser control fell 19% and 22%. The thin-emitter test recovered 99.84% of expected rear illumination.",
       "path": "docs/card_coverage.md",
       "pair": "street-layers"
+    },
+    "08.2": {
+      "state": "Verified",
+      "note": "On both APIs, a 72 metre crossing settled in seven draws and the teleport in eight. After 512 walking draws all 16 near and four far shifts had settled. The original lighting returned exactly after a round trip, teleport back and lamp reset. Fast travel can still outrun the near grid.",
+      "path": "benchmarks/Lighting/volume.md",
+      "pair": "lightwalk"
     }
   },
   "pairs": [
@@ -2679,6 +2685,116 @@
           "digits": 2,
           "unit": "%"
         }
+      ]
+    },
+    {
+      "id": "lightwalk",
+      "title": "Past the entrance",
+      "group": "Bounce light",
+      "scene": "Lightwalk · Two lighting grids",
+      "description": "The camera is 72 metres from the entrance. Two moving grids keep nearby bounce light detailed and reach the plinths farther down the hall.",
+      "left": "Fixed volume",
+      "right": "Two moving grids",
+      "a": "upgrade-49-lightwalk-before",
+      "b": "upgrade-49-lightwalk-after",
+      "note": "The old lighting volume ends 30 m from the entrance. At 72 m the moving grids recover coloured light on both spheres. The reflections still have stepped edges.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Lighting/volume.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Lighting/volume-summary.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/examples/lightwalk.rs",
+      "author": "Test harness ↗",
+      "help": "Compare the matte sphere on the left, the polished one on the right and the reflections on the walkway. The position, exposure and 32 temporal draws are matched.",
+      "stats": [
+        {
+          "name": "Grids at camera",
+          "values": [
+            0,
+            2
+          ],
+          "digits": 0,
+          "unit": ""
+        },
+        {
+          "name": "Camera distance",
+          "values": [
+            72,
+            72
+          ],
+          "digits": 0,
+          "unit": " m"
+        }
+      ],
+      "details": [
+        [
+          "Matte sphere",
+          20,
+          46,
+          3
+        ],
+        [
+          "Polished sphere",
+          78,
+          46,
+          3
+        ],
+        [
+          "Floor",
+          51,
+          79,
+          3
+        ]
+      ]
+    },
+    {
+      "id": "outer-grid",
+      "title": "Distant light",
+      "group": "Bounce light",
+      "scene": "Lightwalk · Two lighting grids",
+      "description": "Both views follow the camera. The second grid samples light at two metre intervals beyond the fine grid. Its larger cells still blur some colour boundaries.",
+      "left": "Near only",
+      "right": "Near and far",
+      "a": "upgrade-49-outer-grid-before",
+      "b": "upgrade-49-outer-grid-after",
+      "note": "Watch the small sphere left of centre and the nearest plinths in the floor. The pink patch on the distant sphere is a remaining error in the coarse grid.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Lighting/volume.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Lighting/volume-summary.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/examples/lightwalk.rs",
+      "author": "Test harness ↗",
+      "help": "Compare the matte sphere on the left, the polished one on the right and the reflections on the walkway. The position, exposure and 32 temporal draws are matched.",
+      "stats": [
+        {
+          "name": "Horizontal span",
+          "values": [
+            24,
+            96
+          ],
+          "digits": 0,
+          "unit": " m"
+        },
+        {
+          "name": "Near spacing",
+          "values": [
+            0.5,
+            0.5
+          ],
+          "digits": 1,
+          "unit": " m"
+        }
+      ],
+      "details": [
+        [
+          "Distant sphere",
+          42,
+          50,
+          5
+        ],
+        [
+          "Floor",
+          47,
+          74,
+          3
+        ]
       ]
     }
   ]

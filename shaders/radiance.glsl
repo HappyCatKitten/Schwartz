@@ -11,8 +11,7 @@ float fieldCoverage(vec3 point) {
     vec3 edge=min(point,vec3(48.,24.,48.)-point);
     return smoothstep(2.5,6.5,min(edge.x,min(edge.y,edge.z)));
 }
-vec3 radianceDiffuse(vec3 p,vec3 n,vec3 hemisphere,out float confidence) {
-    vec3 point=(p-uRadiance.xyz)*uRadiance.w;
+vec3 fieldDiffuse(vec3 point,vec3 n,vec3 hemisphere,int row,out float confidence) {
     float coverage=fieldCoverage(point);
     confidence=0.;
     if(coverage<=0.) return hemisphere;
@@ -34,7 +33,7 @@ vec3 radianceDiffuse(vec3 p,vec3 n,vec3 hemisphere,out float confidence) {
         // surface must not illuminate it even when the probe is very close.
         w*=smoothstep(-0.15,0.65,dot(n,center-point));
         if(w<0.0001)continue;
-        ivec2 texel=ivec2(index.x+index.y*24,192+index.z);
+        ivec2 texel=ivec2(index.x+index.y*24,row+192+index.z);
         vec4 x=texelFetch(t26,texel+ivec2(0,faces.x*24),0);
         if(x.a==0.)continue;
         vec4 y=texelFetch(t26,texel+ivec2(0,faces.y*24),0);
@@ -61,6 +60,26 @@ vec3 radianceDiffuse(vec3 p,vec3 n,vec3 hemisphere,out float confidence) {
     vec3 ambient=hemisphere*mix(0.14,1.,openSky);
     ambient+=value.rgb*clamp(uEffects.y,0.,2.)*reliable;
     return mix(hemisphere,ambient,coverage);
+}
+vec3 radianceDiffuse(vec3 p,vec3 n,vec3 hemisphere,out float confidence) {
+    vec3 fine=(p-uRadiance.xyz)*uRadiance.w;
+// @if radiance_stream
+    if(textureSize(t26,0).y>336){
+        vec4 meta=round(texelFetch(t26,ivec2(0,672),0)*255.);
+        vec3 coarse=(fine+meta.xyz)*0.25;
+        if(meta.w==2.)return fieldDiffuse(coarse,n,hemisphere,336,confidence);
+        float coverage=fieldCoverage(fine);
+        if(meta.w==3. && coverage<1.){
+            float broadConfidence;
+            vec3 broad=fieldDiffuse(coarse,n,hemisphere,336,broadConfidence);
+            if(coverage<=0.){confidence=broadConfidence;return broad;}
+            vec3 local=fieldDiffuse(fine,n,hemisphere,0,confidence);
+            confidence+=broadConfidence*(1.-coverage);
+            return local+(broad-hemisphere)*(1.-coverage);
+        }
+    }
+// @end
+    return fieldDiffuse(fine,n,hemisphere,0,confidence);
 }
 vec3 radianceDiffuse(vec3 p,vec3 n,vec3 hemisphere) {
     float confidence;

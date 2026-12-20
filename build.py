@@ -24,7 +24,7 @@ MODULES = set(FEATURES) - {"default", "desktop", "mesh_replay", "lifecycle"}
 
 # The whole frame must be supported. A selected effect must not disappear
 # silently when the packager includes the second rendering backend.
-WEBGPU_MODULES = set(("webgpu render_graph horizon_ao gpu_geometry geometry_residency geometry_feedback geometry_traversal visibility_buffer visibility_batching microtriangles renderer culling geometry scene levels models gameplay physics "
+WEBGPU_MODULES = set(("radiance_stream webgpu render_graph horizon_ao gpu_geometry geometry_residency geometry_feedback geometry_traversal visibility_buffer visibility_batching microtriangles renderer culling geometry scene levels models gameplay physics "
                       "audio navigation multiplayer checkpoint constraints chaos chaos_vehicles chaos_fields chaos_character chaos_cloth chaos_capsules chaos_limits chaos_sliders chaos_channels chaos_heightfield physics_api jobs "
                       "profiling partition clusters virtual_geometry occlusion spotlights tiled_lights "
                       "shadows bloom terrain skies textures scans animation radiance shadow_pages shadow_feedback indirect reflections hierarchical_reflections "

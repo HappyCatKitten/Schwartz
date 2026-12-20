@@ -31,6 +31,20 @@ pub(super) struct Lighting {
     lights: [Local; MAX_LIGHTS],
 }
 impl Lighting {
+    /// Dirty only the old and new spheres of a changed finite light.
+    #[cfg(feature = "radiance_stream")]
+    pub(super) fn affects(&self, before: &Self, point: V3) -> bool {
+        if self.sun != before.sun || self.solar != before.solar || self.sky != before.sky {
+            return true;
+        }
+        let touches = |l: &Local| (point - l.position).len2() <= l.range * l.range;
+        (0..self.count.max(before.count)).any(|i| {
+            let old = before.lights[..before.count].get(i);
+            let new = self.lights[..self.count].get(i);
+            old != new && (old.is_some_and(touches) || new.is_some_and(touches))
+        })
+    }
+
     pub fn from_frame(frame: &Frame) -> Self {
         let sun = V3::from(&frame.sun).norm();
         let sun = if sun.len2() > 0.5 && sun.finite() {
@@ -403,10 +417,37 @@ impl Transport {
     /// Light both sides independently. Even a wall thinner than one voxel
     /// should not pass the sunlight landing on its exterior into a room.
     pub fn sources(&mut self, grid: &Grid, basis: Basis, light: &Lighting) {
+        self.direct.resize(grid.faces.len(), Source::default());
+        self.relight(grid, basis, light, 0..grid.faces.len());
+    }
+
+    /// Keep a source only if it is still the same world surface. Newly
+    /// uncovered cells start with their own emission, never a departed face.
+    #[cfg(feature = "radiance_stream")]
+    pub(super) fn remap_sources(&mut self, grid: &Grid, matches: &[Option<usize>]) {
+        self.total.clear();
+        self.total
+            .extend(grid.faces.iter().zip(matches).map(|(cell, previous)| {
+                previous.map_or_else(
+                    || Source {
+                        sides: [cell.color.emission.min(ONE * 8.).max(ZERO); 2],
+                        normal: cell.normal,
+                    },
+                    |index| self.direct[index],
+                )
+            }));
+        std::mem::swap(&mut self.total, &mut self.direct);
+    }
+
+    pub(super) fn relight(
+        &mut self,
+        grid: &Grid,
+        basis: Basis,
+        light: &Lighting,
+        indices: impl Iterator<Item = usize>,
+    ) {
         let sun = Path::new(light.sun);
         let zenith = Path::new(Y);
-        self.direct.clear();
-        self.direct.reserve(grid.faces.len());
         let mut lights = [Local::default(); MAX_LIGHTS];
         let mut count = 0;
         for l in &light.lights[..light.count] {
@@ -427,7 +468,8 @@ impl Transport {
             };
             count += 1;
         }
-        for cell in &grid.faces {
+        for index in indices {
+            let cell = &grid.faces[index];
             let n = cell.normal;
             let position = cell.center();
             let mut incident = [ZERO; 2];
@@ -492,7 +534,7 @@ impl Transport {
                     .max(ZERO)
                     .min(ONE * 8.)
             });
-            self.direct.push(Source { sides, normal: n });
+            self.direct[index] = Source { sides, normal: n };
         }
     }
 

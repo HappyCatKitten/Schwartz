@@ -407,15 +407,43 @@ class Schwartz {
             throw new TypeError("Expected three finite world coordinates or null.");
         if(!Number.isFinite(spacing)||spacing<.125||spacing>4)
             throw new RangeError("Voxel spacing must be between 0.125 and 4 metres.");
+        const bytes=this.stageRadianceMaps(maps);
+        if(!this.api.configure_radiance(+(center!==null),...(center??[0,0,0]),spacing,bytes))
+            throw new Error("Invalid radiance volume or material table.");
+    }
+    stageRadianceMaps(maps){
         if(!(maps instanceof Uint8Array)||maps.length>8388608)
             throw new TypeError("Expected a material table of at most 8 MiB.");
         if(maps.length){
+            if(maps.buffer===this.api.memory.buffer)maps=maps.slice();
             const dst=this.buffer(Math.ceil(maps.length/4));
             new Uint8Array(dst.buffer,dst.byteOffset,maps.length).set(maps);
         }
-        if(!this.api.configure_radiance(+(center!==null),...(center??[0,0,0]),spacing,maps.length))
-            throw new Error("Invalid radiance volume or material table.");
+        return maps.length;
     }
+// @if radiance_stream
+    configureRadianceStream({spacing=.5,surfacesPerFrame=2048,maps=new Uint8Array()}={}){
+        this.assertActive();
+        if(!Number.isFinite(spacing)||spacing<.125||spacing>1)
+            throw new RangeError("Near spacing must be between 0.125 and 1 metre.");
+        if(!Number.isInteger(surfacesPerFrame)||surfacesPerFrame<32||surfacesPerFrame>16384)
+            throw new RangeError("Expected 32 to 16384 surface evaluations per frame.");
+        if(!this.api.configure_radiance_stream(spacing,this.stageRadianceMaps(maps),surfacesPerFrame))
+            throw new Error("Invalid radiance stream or material table.");
+    }
+    radianceStreamStats(){
+        this.assertActive();
+        if(!this.api.radiance_stream_stats())return null;
+        const b=this.buffer();
+        const level=i=>({
+            origin:[b[i],b[i+1],b[i+2]],spacing:b[i+3],occupied:b[i+4],active:b[i+5],
+            limit:b[i+6],relit:b[i+7],fresh:b[i+8],visible:b[i+9],
+            queued:b[i+10],queuedVisible:b[i+11],oldest:b[i+12],slices:b[i+13],
+            rays:b[i+14],retained:b[i+15],scrolled:!!b[i+16],cold:!!b[i+17]
+        });
+        return {near:level(0),far:level(18)};
+    }
+// @end
     setRadiance(on){
         this.assertActive();
         if(typeof on!=="boolean")throw new TypeError("Expected a boolean.");

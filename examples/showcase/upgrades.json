@@ -1137,5 +1137,25 @@
         "note": "A single projection left the rear wall without its blue bounce. The paired view recovers 99.84% of its expected energy. A separate blocker check found zero cross-colour signal in 19,200 interior samples."
       }
     ]
+  },
+  {
+    "id": 49,
+    "title": "Take the light field with you",
+    "scene": "Lightwalk",
+    "caption": "The camera is 72 metres from the entrance. Two moving grids keep nearby bounce light detailed and reach the plinths farther down the hall.",
+    "views": [
+      {
+        "key": "lightwalk",
+        "title": "Past the entrance",
+        "captureWidth": 1280,
+        "note": "The old lighting volume ends 30 m from the entrance. At 72 m the moving grids recover coloured light on both spheres. The reflections still have stepped edges."
+      },
+      {
+        "key": "outer-grid",
+        "title": "Distant light",
+        "captureWidth": 1280,
+        "note": "Watch the small sphere left of centre and the nearest plinths in the floor. The pink patch on the distant sphere is a remaining error in the coarse grid."
+      }
+    ]
   }
 ]

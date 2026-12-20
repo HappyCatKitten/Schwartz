@@ -23,6 +23,7 @@ partition = ["scene"]
 virtual_geometry = ["renderer", "clusters"]
 geometry_views = ["virtual_geometry"]
 radiance = ["renderer"]
+radiance_stream = ["radiance"]
 surface_cache = ["radiance", "indirect"]
 card_occluders = ["surface_cache"]
 card_guides = ["surface_cache"]
@@ -185,6 +186,9 @@ required-features = ["clusters"]
 name = "instance_geometry"
 path = "tools/instance_geometry.rs"
 required-features = ["clusters", "levels"]
+[[example]]
+name="lightwalk"
+required-features=["levels"]
 [[example]]
 name="radiance_gallery"
 required-features=["levels","radiance"]

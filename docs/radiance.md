@@ -4,6 +4,8 @@ Enable `radiance` for diffuse colour bleed, emissive lighting and coarse glossy 
 
 The separate `indirect` module adds short-range screen-space occlusion and light. The `reflections` module adds sharper screen-space hits on top of the local reflection fallback. All three can be selected independently.
 
+For long traversals, add `radiance_stream` and call `engine.configureRadianceStream()` to keep two lighting grids centred on the camera. [Lightwalk](../benchmarks/Lighting/volume.md) documents the per-frame surface budget, telemetry, paired WebGPU and WebGL 2 results, and remaining limitations.
+
 ## Lower Sector
 
 Open [Lower Sector](https://happycatkitten.github.io/Schwartz/#run/lower-sector/compact) and press **R** on the first shot. In **Effects**, turn on **Indirect view**. Change **Test light** from amber to cyan, then toggle **Dynamic bounce**. Watch the light reflected onto nearby walls and the truck. Closing the panel resumes the tour if it was playing.

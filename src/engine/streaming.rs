@@ -56,7 +56,7 @@ impl Engine {
         {
             // Reserve the complete atlas even when updates are deferred or
             // the field is temporarily empty.
-            d.cpu[LIGHTING] = crate::radiance::ATLAS_BYTES as u32;
+            d.cpu[LIGHTING] = crate::radiance::RESERVED_BYTES;
             d.gpu[LIGHTING] = d.cpu[LIGHTING];
             d.work[LIGHTING] = u32::from(self.renderer.radiance.enabled);
         }
