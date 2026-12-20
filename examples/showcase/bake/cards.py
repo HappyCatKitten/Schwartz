@@ -27,7 +27,7 @@ def table(materials, raw):
     return source
 
 
-def cook(folder):
+def cook(folder, precise=False, secondary=0):
     folder = folder.resolve()
     meta_path = folder / "meta.json"
     meta = json.loads(meta_path.read_text())
@@ -40,9 +40,15 @@ def cook(folder):
         source.write_bytes(maps)
         subprocess.run(["cargo", "run", "--release", "--manifest-path", str(ROOT / "Cargo.toml"),
                         "--example", "surface_cards", "--features", "levels,radiance,surfaces",
-                        "--", str(folder / "stage.scw"), str(source), str(path / name)],
+                        "--", str(folder / "stage.scw"), str(source), str(path / name),
+                        *(["--precise-emission"] if precise else []),
+                        *(["--secondary-cards", str(secondary)] if secondary else [])],
                        cwd=ROOT, check=True)
+        with (path / name).open("rb") as capture:
+            count, = struct.unpack_from("<I", capture.read(64), 40)
         meta["surfaceCache"] = dict(file=name)
+        if count:
+            meta["surfaceCache"]["secondary"] = count
         if name not in meta["streams"]:
             meta["streams"].append(name)
         (path / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, separators=(",", ":")))
@@ -53,4 +59,9 @@ def cook(folder):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("cooked", type=Path)
-    cook(cli.parse_args().cooked)
+    cli.add_argument("--precise-emission", action="store_true")
+    cli.add_argument("--secondary-cards", type=int, default=0)
+    args = cli.parse_args()
+    if not 0 <= args.secondary_cards <= 131072:
+        cli.error("--secondary-cards must be between 0 and 131072")
+    cook(args.cooked, args.precise_emission, args.secondary_cards)

@@ -296,7 +296,12 @@ def rebuild(args):
     if "sdk" in args.stages:
         modules = SCENES[scene][2]
         if scene == "lower":
-            run(python, HERE / "bake/cards.py", cooked)
+            run(python, HERE / "bake/cards.py", cooked,
+                *(["--precise-emission"] if args.precise_emission else []),
+                *(["--secondary-cards", str(args.secondary_cards)] if args.secondary_cards else []))
+            modules += ",horizon_ao"
+            if args.secondary_cards:
+                modules += ",layered_cards"
         if args.geometry:
             run(python, HERE / "geometry.py", work, *(["--graph"] if args.graph else []),
                 *(["--page-codec"] if args.page_codec else []), *(["--sand"] if args.sand else []))
@@ -335,6 +340,9 @@ def main():
     cli.add_argument("--page-codec", action="store_true", help="Repack lossless pages for Cove, implies --geometry")
     cli.add_argument("--sand", action="store_true", help="Stream both Cove sand scans, implies --graph --page-codec")
     cli.add_argument("--webgpu", action="store_true", help="Include WebGPU, WebGL 2 and optional GPU page drawing")
+    cli.add_argument("--precise-emission", action="store_true", help="Preserve dim emissive colour in Lower Sector")
+    cli.add_argument("--secondary-cards", type=int, default=0,
+                     help="Budget a second surface per cell in Lower Sector (0 to 131072)")
     cli.add_argument("--output", type=Path, help="Destination HTML file")
     cli.add_argument("--check", action="store_true", help="Check inputs and print commands without building")
     args = cli.parse_args()
@@ -372,6 +380,12 @@ def main():
         args.geometry = True
     if args.webgpu and "sdk" not in args.stages:
         cli.error("--webgpu selects the renderer when building the SDK. Include the sdk stage.")
+    if args.precise_emission and (args.scene != "lower" or "sdk" not in args.stages):
+        cli.error("--precise-emission needs Lower Sector and the sdk stage.")
+    if not 0 <= args.secondary_cards <= 131072:
+        cli.error("--secondary-cards must be between 0 and 131072")
+    if args.secondary_cards and (args.scene != "lower" or "sdk" not in args.stages):
+        cli.error("--secondary-cards needs Lower Sector and the sdk stage.")
     if args.geometry and (args.scene != "cove" or not args.stages & {"sdk", "pack"}):
         cli.error("--geometry needs Cove and an sdk or pack stage")
     if {"cook", "pack"} <= args.stages and "sdk" not in args.stages:

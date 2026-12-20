@@ -21,7 +21,9 @@ The [adaptive gather](adaptive_probes.md) adds a probe in a tile when a thin for
 
 For stationary geometry and changing lamps, [cached ray hits](transport_links.md) can update several diffuse transfers in the same frame. [Compare an orbiting lamp in motion](https://happycatkitten.github.io/Schwartz/#upgrades/16) or open [Lower Sector with cached lighting](https://happycatkitten.github.io/Schwartz/#run/lower-sector/compact/1/day/links/2), press **R** and switch **Test light** between amber and cyan. WebGPU shows the cache status and allocated memory. WebGL 2 recomputes the transfers over multiple frames.
 
-**Scope.** The surface capture covers a bounded volume. One projection per cell can miss thin edges and overlapping geometry. Dynamic occluders are limited to eight opaque boxes. Changes to visibility can invalidate the ray hits. There is no hardware triangle-ray path or continuously rebuilt city-scale lighting scene.
+The Lower Sector capture stores a [second projection](layered_cards.md) in 15,000 cells. [Compare coverage and final lighting](https://happycatkitten.github.io/Schwartz/#upgrades/19). The improvement is clearest where opposing faces share a cell. [Horizon contact shading](https://happycatkitten.github.io/Schwartz/#upgrades/18) uses the visible depth buffer to calculate short-range occlusion independently.
+
+**Scope.** The surface capture covers a bounded volume. Even two projections can miss thin edges and overlapping geometry. Dynamic occluders are limited to eight opaque boxes. Changes to visibility can invalidate the ray hits. There is no hardware triangle-ray path or continuously rebuilt city-scale lighting scene.
 
 ## Virtualized geometry
 

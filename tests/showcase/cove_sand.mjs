@@ -8,7 +8,7 @@ import {createServer} from "node:http";
 import {join,resolve} from "node:path";
 import {pathToFileURL} from "node:url";
 import {parseArgs} from "node:util";
-import {crc32,deflateSync} from "node:zlib";
+import {png} from "./rgba.mjs";
 
 const {values:arg}=parseArgs({options:{
     site:{type:"string",default:"dist/site/scenes/smugglers-cove"},
@@ -58,26 +58,6 @@ const views=[
     {name:"bay",eye:[150,6,-85],target:[152,1.7,-95],fov:53},
     {name:"tour",time:21}
 ];
-// Save the exact readback being compared. A second round trip through a
-// browser's 2D canvas export can perturb low RGB bits on some devices.
-function png(bytes){
-    function chunk(tag,data=Buffer.alloc(0)){
-        const out=Buffer.alloc(12+data.length);
-        out.writeUInt32BE(data.length,0);
-        out.write(tag,4,4,"ascii");
-        data.copy(out,8);
-        out.writeUInt32BE(crc32(out.subarray(4,-4)),out.length-4);
-        return out;
-    }
-    const header=Buffer.alloc(13);
-    header.writeUInt32BE(width,0);
-    header.writeUInt32BE(height,4);
-    header.set([8,6],8);
-    const stride=4*width,rows=Buffer.alloc((stride+1)*height);
-    for(let i=0;i<height;i++)bytes.copy(rows,i*(stride+1)+1,i*stride,(i+1)*stride);
-    return Buffer.concat([Buffer.from("89504e470d0a1a0a","hex"),chunk("IHDR",header),
-        chunk("IDAT",deflateSync(rows)),chunk("IEND")]);
-}
 async function sample({pose,samples}){
     const {readFrame}=await import("/read.mjs");
     const {e}=film,queue=e.device.gpu?.queue;
@@ -186,7 +166,7 @@ try{
                 let light=0;
                 for(let i=0;i<rgba.length;i+=4)light+=rgba[i]+rgba[i+1]+rgba[i+2];
                 assert.ok(light>width*height*3&&light<254*width*height*3,"Blank frame");
-                if(arg.save)writeFileSync(join(arg.save,pose.name+"-"+pass+".png"),png(rgba));
+                if(arg.save)writeFileSync(join(arg.save,pose.name+"-"+pass+".png"),png(rgba,width,height));
                 if(mode==="resident")reference.set(pose.name,{rgba,stats});
                 else{
                     const ref=reference.get(pose.name);

@@ -45,6 +45,14 @@ These measurements use the original 60 × 30 × 60 m region with a 0.375 m pitch
 
 The last column counts pink pixels in the WebGPU diagnostic. This view uses a separate plane-distance threshold of 0.17 cells. At the largest budget, the final mean scene-linear HDR value changed by only 0.16%. Better surface coverage does not guarantee a large change in displayed brightness. A stricter test with 0.85 normal agreement, plane error at most 0.08 cells and coverage above 0.2 raised the Street match count from 155,652 to 186,526.
 
+To repeat the geometry and coverage check, use a local stage built with `layered_cards` and the [precision test prerequisites](card_gpu.md#reproduce-the-lower-sector-precision-comparison).
+
+```sh
+python3 tests/showcase/card_precision.py --site dist/site/scenes/lower-sector --layers > layers.json
+```
+
+The [comparison](../tests/showcase/card_layers.mjs) reads the rendered opaque depth and normals once per camera, reconstructs the world positions and tests them against all three captures independently. It also checks the coverage diagnostic and compares the ordinary and cached solutions if the SDK includes `transport_links`. The output contains untimed measurements. The `precise`, `capped` and `full` entries request 0, 15,000 and 131,072 secondary cards respectively. Only qualifying cells use the budget.
+
 ### GPU costs
 
 WebGPU timestamps on AMD RDNA 2, same Street view, milliseconds per pass. These are medians of three runs of twelve warmed samples. The test disabled the render graph and adaptive probes, and requested up to 4,194,304 samples per frame so one complete 12-ray transfer fit in one pass. Direct lighting changed slightly between samples. Probe gather and gloss timings use a settled frame. Replay uses previously recorded links and excludes the initial trace and direct relight.

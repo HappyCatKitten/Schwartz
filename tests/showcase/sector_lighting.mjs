@@ -135,10 +135,10 @@ function measure({backend,profile,width,height,frames,batches,png,shot,software}
             await fence();
             const {surfaceCache:c,radiosity:r,adaptiveProbes:a}=e.lightingStats();
             const graph=e.renderGraphStats();
-            check(c.history&&c.cards===197171&&r.visible===recipes[name][0],"not settled");
+            check(c.history&&c.cards>=197171&&c.cards<=197171+131072&&r.visible===recipes[name][0],"not settled");
             check(a.active===recipes[name][1]&&graph.active===recipes[name][2],"incorrect activation");
             check(film.time===t&&e.camera.every((x,k)=>x===position[k]),"camera changed");
-            rows[name]={image,steps,delta:diff(pictures.regular,data),transfers:r.visible,passes:r.passes,
+            rows[name]={image,steps,cards:c.cards,delta:diff(pictures.regular,data),transfers:r.visible,passes:r.passes,
                 triangles:e.stats[1],atlasBytes:r.bytes,extraBytes:a.extraBytes,savedBytes:graph.savedBytes};
             timing[name]=[];
         }

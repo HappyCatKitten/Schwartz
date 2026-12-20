@@ -16,6 +16,17 @@ to use another Chromium executable or `SCHWARTZ_PLAYWRIGHT` to an external
 Playwright `index.mjs` file. Hardware runs select ANGLE Vulkan. Use
 `--software` to opt in to SwiftShader for a slower functional check.
 
+## Surface comparisons
+
+Build two local Lower Sector sites with `--precise-emission --webgpu` in the SDK. Add `--secondary-cards 15000` only to the second build. Run the fixed-clock comparison from the repository root.
+
+```sh
+node tests/showcase/sector_views.mjs --site dist/layered/scenes/lower-sector \
+  --reference dist/single/scenes/lower-sector --width 1920 --out dist/Upgrades --save
+```
+
+This saves the exact raw WebGPU frames as PNGs after 32 stationary draws, checks the camera and reports RGB differences in `views.json`. Use `--backend webgl2` for the fallback path. The contact shading comparison uses only the second site and can run without `--reference`. The two projection budgets use identical controls, one scene per side. In the 1080p Street coverage captures the count of pink pixels (red above 200, green below 80 and blue above 100) fell from 413,280 to 332,360. Mean absolute change in the final shaded image was 0.185 out of 255. A separate [geometry agreement test](../../docs/layered_cards.md) measures the match to depth and normals.
+
 ## Lower Sector
 
 Add `--cards` for matched screen probe and glossy ray comparisons. The test switches the two effects together and measures repeated captures, stable cache reuse and light edits. [Results and a reproducible command](../../benchmarks/Surface/README.md) cover the street, bridge and night tour. Add `--png` for the four lighting diagnostics and the matched images.

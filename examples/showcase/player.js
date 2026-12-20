@@ -285,6 +285,19 @@ async function startTour(){
         if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
         else document.documentElement.requestFullscreen?.().catch(()=>{});
     }
+    // The full-screen diagnostic views share one output. Clear the
+    // previous choice in the panel whenever a different pass is selected.
+    function diagnostic(view){
+        engine.debug=view;
+        const contact=inputs.get("ao-view"),bounce=inputs.get("indirect");
+        if(contact)contact.checked=view===3;
+        if(bounce)bounce.checked=view===4;
+        const cache=inputs.get("cache-view");
+        if(view&&cache&&cache.value!=="lit"){
+            cache.value="lit";
+            cache.onchange();
+        }
+    }
     if(meta.surfaceCache){
         const views={lit:0,probes:1,gloss:2,coverage:3,cards:4};
         const preset=queryParams.get("lighting");
@@ -295,6 +308,7 @@ async function startTour(){
         });
         apply();
         option("cache-view","Lighting view","Pink marks gaps in the captured surfaces.",mode,value=>{
+            if(value!=="lit")diagnostic(0);
             mode=value;apply();
         },{lit:"Final",probes:"Probes",gloss:"Gloss rays",coverage:"Coverage",cards:"Lit cards"});
         option("gather","Screen probes","Trace bounce rays across the screen and into the city.",diffuse,on=>{
@@ -324,7 +338,12 @@ async function startTour(){
         if(engine.backend==="webgpu"&&engine.setTransportLinks){
             // This city's 197,171 cards need 33.2 MiB at Ultra. Allow
             // two complete iterations per edit at both quality levels.
-            const cache=enabled=>engine.setTransportLinks(enabled,{maxBytes:36<<20,maxLookups:8<<20});
+            // Budget two complete updates per lamp edit at up to 20 rays.
+            // The GPU pads each row to 512 cards and uses two extra records.
+            const capacity=Math.ceil(engine.lightingStats().surfaceCache.cards/512)*512;
+            const cache=enabled=>engine.setTransportLinks(enabled,{
+                maxBytes:capacity*22*8,maxLookups:capacity*20*2
+            });
             const links=queryParams.get("links")==="1";
             cache(links);
             linkInfo=option("links","Reuse ray hits","Update bounced light when a lamp moves.",links,cache);
@@ -372,7 +391,20 @@ async function startTour(){
     }
     if(meta.radiance){
         option("radiance","Dynamic bounce","Light from surfaces beyond the screen.",true,on=>engine.setRadiance(on));
-        option("indirect","Indirect view","Isolate bounced light.",false,on=>{engine.debug=on?4:0});
+        option("indirect","Indirect view","Isolate bounced light.",false,on=>diagnostic(on?4:0));
+    }
+    if(engine.setHorizonAO){
+        const modes={standard:"Standard",half:"Horizon · half",full:"Horizon · full",off:"Off"};
+        const name=queryParams.get("ao"),view=queryParams.get("aoView")==="1";
+        const method=Object.hasOwn(modes,name)?name:"standard";
+        const apply=value=>engine.setHorizonAO(value==="standard"?null:
+            value==="off"?{strength:0}:{full:value==="full"});
+        option("ao","Contact shading","Trace blocked ambient light at half or full resolution.",
+            method,apply,modes);
+        option("ao-view","Occlusion view","Inspect contact shadows without surface colour.",
+            view,on=>diagnostic(on?3:0));
+        if(method!=="standard")apply(method);
+        if(view)diagnostic(3);
     }
     pages?.controls(option);
     tour.options?.(option);

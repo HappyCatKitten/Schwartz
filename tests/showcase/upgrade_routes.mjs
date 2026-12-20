@@ -314,6 +314,27 @@ try{
     assert.deepEqual(await street.evaluate(()=>[film.mode,film.inputs.get("cache-view").value,
         film.e.lightingStats().surfaceCache.reflections]),[1,"lit",true]);
     await back("upgrades/9/2");
+    const contact=await play("upgrades/18/2","aoView=1");
+    await contact.waitForFunction(()=>window.film?.e.debug===3);
+    assert.deepEqual(await contact.evaluate(()=>[film.mode,film.inputs.get("ao").value,
+        film.inputs.get("ao-view").checked]),[1,"half",true]);
+    await contact.locator("#effects").click();
+    await contact.locator("#fx-ao").selectOption("full");
+    await contact.locator("#fx-cache-view").selectOption("coverage");
+    assert.equal(await contact.locator("#fx-ao-view").isChecked(),false);
+    assert.equal(await contact.evaluate(()=>film.e.debug),0);
+    await contact.locator("#fx-indirect").click();
+    assert.equal(await contact.locator("#fx-cache-view").inputValue(),"lit");
+    assert.equal(await contact.evaluate(()=>film.e.debug),4);
+    await contact.locator("#fx-ao-view").click();
+    assert.equal(await contact.locator("#fx-indirect").isChecked(),false);
+    assert.equal(await contact.evaluate(()=>film.e.debug),3);
+    await back("upgrades/18/2");
+    const faces=await play("upgrades/19","lighting=coverage");
+    await faces.waitForFunction(()=>window.film?.inputs.get("cache-view").value==="coverage");
+    assert.deepEqual(await faces.evaluate(()=>[film.mode,film.e.lightingStats().surfaceCache.cards,
+        film.e.lightingStats().surfaceCache.staticBytes]),[1,212171,19240960]);
+    await back("upgrades/19");
     const fort=await play("upgrades/10","geometry=stream");
     const ready=async (f,mode,time)=>{
         await f.waitForFunction(()=>{

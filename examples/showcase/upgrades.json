@@ -368,5 +368,71 @@
         "note": "Watch the silhouette of the raised sand near the water. Its coarse page holds 7,523 triangles, compared with 106,000 in the detailed mesh. The change is subtle from a distance."
       }
     ]
+  },
+  {
+    "id": 18,
+    "title": "Contact shading",
+    "caption": "The right side traces the outline of nearby surfaces at half resolution. It estimates how much ambient light reaches each point and which direction is most open. The left side uses the standard screen-space estimate.",
+    "slug": "lower-sector",
+    "scene": "Lower Sector",
+    "views": [
+      {
+        "key": "bridge",
+        "title": "Bridge",
+        "camera": 2,
+        "light": "day",
+        "ao": "half",
+        "note": "Watch the pipes and junction box above the cables. The metal keeps more reflected light. Press R in the live scene to switch Contact shading between Standard, Horizon and Off."
+      },
+      {
+        "key": "mask",
+        "title": "Occlusion",
+        "camera": 2,
+        "light": "day",
+        "ao": "half",
+        "aoView": true,
+        "note": "The left view visualizes the original darkening with boosted contrast. The right view shows the fraction of light that gets through. Compare the shapes under the awning and around the vents."
+      },
+      {
+        "key": "street",
+        "title": "Street",
+        "camera": 1,
+        "light": "day",
+        "ao": "half",
+        "note": "Check the corners under the overhead walkway. You can compare the half-resolution pass with full resolution in the live scene. Both keep direct light and glowing materials separate."
+      }
+    ]
+  },
+  {
+    "id": 19,
+    "title": "Lighting both sides",
+    "caption": "A single surface sample can miss one face of a thin panel or a corner. The new capture adds a second projection in 15,000 cells. Pink marks visible surfaces that the lighting map misses. Dark violet lies outside the map.",
+    "slug": "lower-sector",
+    "scene": "Lower Sector",
+    "views": [
+      {
+        "key": "street",
+        "title": "Street",
+        "camera": 1,
+        "light": "day",
+        "lighting": "coverage",
+        "note": "Follow the corner behind the yellow robot and the wall on the right. Pink coverage gaps shrink by about a fifth in this 1080p view. In the live scene, press R and set Lighting view to Final to see the lit street."
+      },
+      {
+        "key": "bridge",
+        "title": "Bridge",
+        "camera": 2,
+        "light": "day",
+        "lighting": "coverage",
+        "note": "Look at the row of recesses on the right. Blue, green and orange identify the three directions used to project surfaces. The capture still misses some thin structures."
+      },
+      {
+        "key": "lit",
+        "title": "Final light",
+        "camera": 1,
+        "light": "day",
+        "note": "The shaded street changes only slightly. More surfaces are available for rays to hit, but direct sunlight still dominates. Both captures use the same material and exposure settings."
+      }
+    ]
   }
 ]

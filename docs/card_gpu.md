@@ -58,3 +58,25 @@ In a Lower Sector daylight comparison against a temporary RGBA16F direct atlas, 
 **GPU test** runs the [browser checks](../tests/card_gpu.mjs) on WebGPU or the [original checks](../tests/card_room.mjs) on WebGL 2. Only explicit tests read back HDR targets. In a WebGPU test harness, call `await verifyCardGpu(sdk, {open, closed})`. Each room contains `level` and `cards` as uncompressed byte arrays. The suite also accepts an optional third argument `{geometry: [[slot, bytes], ...]}` with matching Lightwell mesh archives for a visibility-buffer SDK. Slot 0 is the circular disk and slot 2 the metal trim.
 
 Checks isolate diffuse and glossy response, lamp edits, preservation of unaffected texels, off-camera shadows, shutter occlusion, metadata rejection and texture release. They also seed valid and invalid history depths in the dark room, verify the expected eye depths in three probe rows, resize the targets and switch quality from zero through full rendering. The measurements use scene-linear light before tone mapping. They do not measure display colour accuracy or promise a frame rate.
+
+## Reproduce the Lower Sector precision comparison
+
+Use a local [showcase build](../examples/showcase/REBUILD.md) with the current WebGPU renderer and `radiosity`. The test needs Cargo, Python 3.11+, Node 20+, Playwright and a recent Chromium with WebGPU and `Float16Array`. Set `SCHWARTZ_PLAYWRIGHT` to an external Playwright module or `CHROME_BIN` to a custom browser if needed.
+
+```sh
+python3 tests/showcase/card_precision.py --site dist/site/scenes/lower-sector > precision.json
+```
+
+The [test](../tests/showcase/card_precision.py) reads the stage and material proxies from local chunks. It builds a temporary copy of the native cooker, records the linear emission before packing and creates original and precise one-card bakes. It checks all RGB bytes for compatibility and measures emission quantization independently. Use `--emission-only` for this CPU test without a browser. The full command also runs [five WebGPU formats](../tests/showcase/card_precision.mjs) in isolated pages using the same installed player, Street and Bridge cameras, daylight, quality 2 and a frozen clock. The test does not write to the site. GPU checks request hardware by default. Use `--software` to opt into SwiftShader.
+
+| Variant | Direct atlas | Source emission |
+| --- | --- | --- |
+| `log8` | Previous logarithmic RGB | Original RGB |
+| `shared` | Shared exponent | Original RGB |
+| `precise` | Shared exponent | RGB and optional residual |
+| `fp16Direct` | Linear RGBA16F | Original RGB |
+| `fp16Both` | Linear RGBA16F | Linear RGBA16F |
+
+The legacy comparison restores only the old quantizer. Other shading and coverage rules remain constant. Each view records the mean absolute change in displayed 8-bit RGB between zero and four diffuse transfers. The targets report the number of nonzero pixels, mean linear RGB and relative L1 errors against `fp16Direct` and `fp16Both`. Target 54 is direct light, 59 stores four transfers, 10 is the half-resolution incident diffuse estimate and 19 is the composite scene. Both references retain the same ray budget, geometry and 255 radiance ceiling. They measure quantization error and do not establish absolute lighting accuracy.
+
+With the original material table and the FP16 source and direct reference, the direct atlas error at Street was 9.74% for `log8`, 1.42% for `shared` and 0.407% for `precise`. After four transfers, the errors were 4.90%, 0.963% and 0.257%. Different camera settings, shaders or scene bakes can change these figures. Each run prints the stage SHA-256 digest and browser version with its measurements.
