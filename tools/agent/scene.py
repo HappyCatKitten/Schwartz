@@ -391,7 +391,10 @@ def assemble(root, doc, dest):
 
         scene["character"] = cook_character(doc["character"], world)
     if "gameplay" in doc:
+        from .unreal_flow import Flow
         from .unreal_gameplay import cook as cook_gameplay
 
         scene["gameplay"] = cook_gameplay(doc)
+        if "gameplay_variables" in doc:
+            scene["gameplay_variables"] = Flow(doc["gameplay_variables"]).variables
     return world, pack, scene

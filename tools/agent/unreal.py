@@ -420,7 +420,7 @@ def convert_scene(source, root, size=256, selected=None, extra_warnings=(), prev
     stats.update(physics)
     stats.update(gameplay)
     return dict(
-        **{key: doc[key] for key in ("chaos", "character", "gameplay") if key in doc},
+        **{key: doc[key] for key in ("chaos", "character", "gameplay", "gameplay_variables") if key in doc},
         project=title,
         level=level,
         **({"startup": data["startup"]} if data.get("startup") else {}),

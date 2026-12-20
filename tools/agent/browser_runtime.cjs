@@ -236,6 +236,7 @@ module.exports = function configure(r) {
         let contacts=0;
         for(let i=0;i<30;i++) {
             e.draw(1/20);
+            gameplay?.advance();
             if(gameplay?.overlaps)gameplay.step(e.chaos.drainOverlaps());
             contacts=Math.max(contacts,e.stats[59]);
             check(e.stats.every(Number.isFinite),'Physics preview produced invalid telemetry');
@@ -349,6 +350,7 @@ module.exports = function configure(r) {
                     ocean.camera('follow');
                 }
                 e.draw(1/60);
+                gameplay?.advance();
                 if(counts){
                     const batch=e.chaos.drainOverlaps();
                     gameplay.step(batch);

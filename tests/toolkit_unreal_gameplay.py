@@ -295,6 +295,7 @@ class GameplayTests(unittest.TestCase):
     def test_browser_physics_toggle_impulse_release_and_travel(self):
         self.convert()
         page = build(self.dest, agent=True)["html"]
+        self.assertNotIn("Math.imul(x,y)", Path(page).read_text())
         steps = [
             {
                 "frames": 4,
@@ -336,6 +337,138 @@ class GameplayTests(unittest.TestCase):
             self.root,
         )
         self.assertTrue(result["passed"], json.dumps(result["steps"])[:2000])
+
+    @unittest.skipUnless(
+        os.getenv("SCHWARTZ_TEST_BROWSER") == "1", "Set SCHWARTZ_TEST_BROWSER=1"
+    )
+    def test_browser_sequence_late_reads_reentry_and_overflow(self):
+        def set_value(name, value):
+            return dict(kind="set_variable", name=name, value=value)
+
+        def message(text):
+            return dict(self.start, text=text)
+
+        self.data["gameplay_variables"] = [
+            dict(name="Ready", type="bool", value=False),
+            dict(name="N", type="int", value=2147483647),
+            dict(name="F", type="float", value=1.5),
+        ]
+        branch = {
+            "kind": "branch",
+            "condition": {"get": "Ready"},
+            "then": [self.toggle, self.push, dict(kind="open_level", level="Next")],
+            "else": [message("Too soon")],
+        }
+        self.data["gameplay"] = [
+            dict(
+                event="begin_play",
+                actions=[
+                    dict(
+                        kind="sequence",
+                        steps=[
+                            [
+                                dict(
+                                    kind="delay",
+                                    seconds=0,
+                                    then=[
+                                        dict(
+                                            kind="delay",
+                                            seconds=0,
+                                            then=[message("Second tick")],
+                                        )
+                                    ],
+                                )
+                            ],
+                            [message("First tick")],
+                        ],
+                    )
+                ],
+            ),
+            dict(
+                event="key_pressed",
+                key="K",
+                actions=[
+                    dict(kind="delay", id="Shared", seconds=0.5, then=[branch]),
+                    set_value("N", dict(op="add", args=[{"get": "N"}, 1])),
+                ],
+            ),
+            dict(
+                event="key_released",
+                key="K",
+                actions=[
+                    dict(kind="delay", id="Shared", seconds=0.5, then=[branch]),
+                    set_value("Ready", True),
+                    set_value("F", dict(op="mul", args=[{"get": "F"}, 3])),
+                ],
+            ),
+            dict(
+                event="key_pressed",
+                key="I",
+                actions=[
+                    set_value("F", dict(op="mul", args=[1e300, 1e300])),
+                    message("Must not run"),
+                ],
+            ),
+        ]
+        _, report = self.convert()
+        report_page(self.root, report)
+        html = (self.root / "index.html").read_text()
+        self.assertIn("if Ready then", html)
+        self.assertIn("open level Next", html)
+        page = build(self.dest, agent=True)["html"]
+        steps = [
+            dict(expect=dict(lastMessage="First tick", pendingDelays=1)),
+            dict(expect=dict(lastMessage="Second tick", pendingDelays=0)),
+            dict(
+                pressKey="KeyK",
+                frames=14,
+                expect={
+                    "variable.N": -2147483648,
+                    "pendingDelays": 1,
+                    "variable.Ready": False,
+                },
+            ),
+            dict(releaseKey="KeyK", expect={"variable.Ready": True, "variable.F": 4.5}),
+            dict(
+                pressKey="KeyK",
+                frames=10,
+                expect={
+                    "variable.N": -2147483647,
+                    "pendingDelays": 1,
+                    "nextLevel": "",
+                },
+            ),
+            dict(
+                frames=8,
+                expect={
+                    "pendingDelays": 0,
+                    "nextLevel": "Next",
+                    "body.Prop.simulating": True,
+                    "body.Prop.speed": {"min": 3.9},
+                    "lastMessage": "Second tick",
+                },
+            ),
+            dict(
+                pressKey="KeyI",
+                expect={
+                    "variable.F": 4.5,
+                    "gameplayErrors": 1,
+                    "lastMessage": "Second tick",
+                },
+            ),
+        ]
+        result = run_browser(
+            dict(
+                mode="playtest",
+                html=page,
+                steps=steps,
+                output=str(self.root),
+                width=240,
+                height=136,
+            ),
+            self.root,
+        )
+        self.assertTrue(result["passed"], [step["failed"] for step in result["steps"]])
 
 
 if __name__ == "__main__":

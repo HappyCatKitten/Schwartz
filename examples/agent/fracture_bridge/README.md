@@ -40,19 +40,21 @@ binaries to include the gameplay reader.
 ## Scope of the reader
 
 `unreal.SchwartzGameplayLibrary.read_level_rules(world)` returns a JSON string
-with `rules` and `warnings`. It reads existing nodes and connected execution
+with `rules`, `variables` and `warnings`. It reads existing nodes and connected execution
 pins without executing Blueprint functions or creating a missing graph.
 The fixture writer is a separate commandlet-only entry point.
 
 The reader accepts BeginPlay, unmodified keyboard presses and releases, and
-actor overlap events on placed trigger boxes and spheres. It follows linear
-chains of up to 64 calls with literal arguments. It resolves placed component
+actor overlap events on placed trigger boxes and spheres. It follows up to
+64 instructions per chain, including Branch, Sequence, Delay and scalar
+member assignments. See [FlowLab](../../../docs/unreal-gameplay.md#test-variables-and-control-flow)
+for an example that exercises both outputs of a branch. It resolves placed component
 references and extracts PrintString text, OpenLevel names, FireImpulse,
 AddImpulse and SetSimulatePhysics. The browser converter validates these
 again before packaging the game. Print formatting, input
 priority, travel options and arbitrary Blueprint behaviour do not transfer.
 
-Unsupported nodes, branches, loops, dynamic arguments and unresolved targets
+Unsupported nodes, loops, dynamic action arguments and unresolved targets
 produce Level Blueprint diagnostics. A failed chain is skipped in full.
 Actor and component Blueprint graphs, streaming sublevels and C++ gameplay
 are outside this reader's scope.

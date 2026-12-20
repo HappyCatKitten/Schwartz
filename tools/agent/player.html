@@ -162,7 +162,10 @@ async function boot(){
             const dt=Math.max(0,Math.min(.066,(now-last)/1000));last=now;
             if(playing&&driving)engine.chaos.controlVehicle(held,dt);
             engine.draw(dt);
-            if(playing&&gameplay?.overlaps)gameplay.step(engine.chaos.drainOverlaps());
+            if(playing&&gameplay){
+                gameplay.advance();
+                if(gameplay.overlaps)gameplay.step(engine.chaos.drainOverlaps());
+            }
             if(playing&&driving)instruments(now);
             else if(playing){
                 const s=engine.stats;

@@ -873,6 +873,8 @@ def run():
                 result["skipped"]["Unsupported Level Blueprint path"] = len(diagnostics)
             if extracted.get("rules"):
                 result["gameplay"] = extracted["rules"]
+                if extracted.get("variables"):
+                    result["gameplay_variables"] = extracted["variables"]
         except Exception as exc:
             result["warnings"].append(f"Level Blueprint could not be inspected. {exc}")
             result["skipped"]["Level Blueprint reader failed"] = 1

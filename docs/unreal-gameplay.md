@@ -1,6 +1,6 @@
 # Play a saved Level Blueprint in a browser
 
-When you import a trusted Unreal source project, Schwartz can run a set of events from each saved map. For example, a trigger can release a stationary prop, a key can fire an impulse and a second key can load another map. The [editor reader](../examples/agent/fracture_bridge/README.md) extracts literal actions. The player dispatches those actions to the Schwartz Rust and WebAssembly solver.
+When you import a trusted Unreal source project, Schwartz can run a set of events from each saved map. For example, a trigger can release a stationary prop, a key can fire an impulse and a second key can load another map. The [editor reader](../examples/agent/fracture_bridge/README.md) converts supported nodes to data. A small browser interpreter runs those instructions and dispatches physics actions to the Rust and WebAssembly solver.
 
 ![CollisionLab in the Schwartz browser player. A radial impulse has launched the blue sphere back into the trigger. The event messages appear at upper left.](media/unreal-gameplay.png)
 
@@ -17,7 +17,7 @@ export UE_EDITOR=/path/to/Engine/Binaries/Linux/UnrealEditor-Cmd
 
 1. Open `MyGameWeb/dist/index.html`. The project launcher starts the game map and displays the level's bound keys during play. Use **Esc** to stop and **Play** to restart.
 2. Open `MyGameWeb/conversion/index.html`. Each map's detailed report lists the converted events and ordered actions. Review dropped branches, missing components and unresolved travel destinations.
-3. Agents can read `conversion/report.json`. Inspect `maps[].stats.gameplay_rules`, `gameplay_actions`, `travel` and `routes`. The per-level reports include the validated `gameplay` list. A successful map conversion says the player built, without guaranteeing that every game system transferred.
+3. Agents can read `conversion/report.json`. Inspect `maps[].stats.gameplay_rules`, `gameplay_actions`, `gameplay_variables`, `travel` and `routes`. The per-level reports include the validated `gameplay` list. A successful map conversion says the player built, without guaranteeing that every game system transferred.
 
 The Linux shortcut enables `--physics-bridges` and `--all-maps`. When running the CLI directly, enable both to extract these rules and build the launcher. If you supply a prebuilt `SCHWARTZ_FRACTURE_PLUGIN`, rebuild it with the current gameplay reader. Offline `scene.json` imports reuse the extracted data without needing Unreal.
 
@@ -28,15 +28,34 @@ The Linux shortcut enables `--physics-bridges` and `--all-maps`. When running th
 | Event BeginPlay | Runs after physics profiles and the controller are installed, once per play session. |
 | Keyboard pressed or released | Supports unmodified letters, digits, arrows, Enter, Backspace and Space. Bound level keys take precedence over demo shortcuts. Holding a key does not repeat the press. |
 | OnActorBeginOverlap and OnActorEndOverlap | Placed TriggerBox or TriggerSphere emits changes for [eligible bodies and the walking player](chaos-channels.md). For one actor with multiple mesh components, the first entry and last exit fire the handlers. Physics telemetry still counts each component. |
-| PrintString | Displays plain text. Formatting and duration use the player's defaults. |
+| Get and Set | Reads and writes nonreplicated level members of type Boolean, Integer (32-bit), real number or String. Play starts with the saved class defaults. |
+| Branch | Evaluates a Boolean condition when execution reaches the node. Only the chosen output runs. |
+| Sequence | Starts connected outputs in order. A waiting output lets later outputs start immediately. |
+| Delay | Waits for 0–3,600 seconds of simulation time. A duration of zero yields until the next update. A second call to the same pending node is ignored. Exit play cancels outstanding waits. |
+| PrintString | Displays literal plain text. Formatting and duration use the player's defaults. |
 | FireImpulse | Fires the bound [radial field](chaos-fields.md) with its imported parameters and object filters. |
 | AddImpulse | Targets a specific placed mesh component. Unreal centimetres and Z-up become metres and Y-up. Velocity Change uses the current cooked mass. No bone targeting. |
 | SetSimulatePhysics | Freezes an unconstrained movable prop in place, keeping collision enabled, or resumes it from rest. A movable object that begins with simulation off can use a measured mass or a reported 1 kg fallback. Static meshes with static mobility, joints, vehicle chassis and attached bodies cannot toggle. |
 | OpenLevel by name | Uses a literal `/Game/Maps/Package` or a unique short name with default options. The launcher resolves it to a converted file, creates a fresh instance and clears previous level state. A standalone single-map player cannot travel. |
 
-The reader follows straight execution wires in the persistent Level Blueprint. Each chain needs literal inputs and resolvable local targets. If a node or argument is unsupported, the reader skips that chain instead of running a partial sequence. Each level supports up to 512 rules, 64 actions per chain and 4,096 actions in total. Overlap changes are queued at physics ticks and delivered in order after the browser draws each frame.
+Conditions and assignments can use literals, member reads, Boolean logic, equality, numeric comparisons, addition, subtraction and multiplication. The reader recognises specific built-in functions. It requires literal delays, messages, impulse parameters, simulation switches and map names. Targets must resolve to known level objects. If either arm of a branch has an unsupported call or a missing target, the importer skips the event chain and reports the reason.
 
-Custom game C++, actor graphs, Enhanced Input mapping contexts, dynamic values, branches, timers, animation graphs, widgets, networking, streamed sublevels and save-game continuity require more work. This workflow needs source maps or an existing Schwartz export. It cannot run a packaged Unreal executable or a cooked archive.
+The persistent Level Blueprint can have up to 256 variables, 512 event rules and 4,096 actions. Each event allows 64 actions across all its outputs, 256 expression nodes and 16 levels of nesting. Overlap changes are queued at physics ticks and delivered in order after each frame. JavaScript numbers hold real values. Integer arithmetic wraps at 32 bits. A non-finite arithmetic result stops that path and increments `gameplayErrors`.
+
+Custom game C++, actor graphs, Enhanced Input mapping contexts, custom functions, macros, loops, repeating timers, animation graphs, widgets, networking, streamed sublevels and save-game continuity require more work. This workflow needs source maps or an existing Schwartz export. It cannot run a packaged Unreal executable or a cooked archive.
+
+## Test variables and control flow
+
+[FlowLab](../examples/agent/blueprint_flow_fixture.py) creates a map in Unreal Editor, compiles its Level Blueprint, saves it and checks the graph after loading the map again. With `UE_EDITOR` set and the toolkit installed, choose fresh directories and run these commands from the repository root.
+
+```sh
+python3 examples/agent/blueprint_flow_fixture.py ../FlowLab
+./schwartz unreal convert ../FlowLab/FlowLab.uproject --physics-bridges --out ../FlowWeb --size 64
+./schwartz --project ../FlowWeb playtest \
+  --steps "$PWD/examples/agent/blueprint_flow_playtest.json" --out checks/flow --json
+```
+
+Open `../FlowWeb/dist/index.html` and click **Play**. The first Sequence output waits one second before printing **Later**. The second prints **Ready** immediately. Press **K** twice to see **On** and **Off**. The [automated test](../examples/agent/blueprint_flow_playtest.json) checks both branch outputs and the values of `variable.PressCount`, `variable.bArmed` and `pendingDelays`. Press **Esc** and play again to reset both variables. The UE 5.9 example passed 25 assertions over 69 frames in the browser.
 
 ## Reproduce the two-map test
 

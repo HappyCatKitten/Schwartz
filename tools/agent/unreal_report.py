@@ -8,6 +8,33 @@ from .gallery import LOGO, REPORT_STYLE
 from .project import write
 
 
+def _expression(value):
+    if not isinstance(value, dict):
+        return json.dumps(value, ensure_ascii=False)
+    if "get" in value:
+        return value["get"]
+    return value["op"] + "(" + ", ".join(map(_expression, value["args"])) + ")"
+
+
+def _steps(actions):
+    labels = []
+    for action in actions:
+        kind = action["kind"]
+        if kind == "branch":
+            label = f'if {_expression(action["condition"])} then [{_steps(action["then"])}] else [{_steps(action["else"])}]'
+        elif kind == "sequence":
+            label = "sequence " + " ".join(f"[{_steps(step)}]" for step in action["steps"])
+        elif kind == "delay":
+            label = f'wait {action["seconds"]:g} s → {_steps(action["then"])}'
+        elif kind == "set_variable":
+            label = action["name"] + " = " + _expression(action["value"])
+        else:
+            value = action.get("target", action.get("text", action.get("level", "")))
+            label = kind.replace("_", " ") + " " + value
+        labels.append(label)
+    return " → ".join(labels) or "no action"
+
+
 def report_page(directory: Path, report: dict):
     """Write the HTML beside the JSON report and an optional engine capture."""
     stats = report["stats"]
@@ -37,7 +64,7 @@ def report_page(directory: Path, report: dict):
                    ("trigger_volumes", "Triggers"), ("capsules", "Capsules"),
                    ("heightfields", "Collision grids"), ("motors", "Velocity motors"),
                    ("sliders", "Sliders"), ("characters", "Player characters"),
-                   ("start_frozen", "Initially frozen"),
+                   ("start_frozen", "Initially frozen"), ("gameplay_variables", "Variables"),
                    ("gameplay_rules", "Event bindings"), ("gameplay_actions", "Actions")):
         if stats.get(metric[0]):
             counts.append(metric)
@@ -62,11 +89,8 @@ def report_page(directory: Path, report: dict):
         for rule in report["gameplay"]:
             event = rule["event"].replace("_", " ")
             subject = rule.get("code", rule.get("trigger", ""))
-            steps = [event + (" " + subject if subject else "")]
-            for action in rule["actions"]:
-                value = action.get("target", action.get("text", action.get("level", "")))
-                steps.append(action["kind"].replace("_", " ") + " " + value)
-            bindings.append("<li>" + escape(" → ".join(steps)) + "</li>")
+            label = event + (" " + subject if subject else "")
+            bindings.append("<li>" + escape(label + " → " + _steps(rule["actions"])) + "</li>")
     project = escape(report["project"])
     level = escape(report["level"])
     engine = escape(report.get("engine") or "Unreal Engine")

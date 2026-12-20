@@ -17,7 +17,8 @@
             if(!rule.code||hints.has(rule.code)&&rule.event==="key_released")continue;
             const key=rule.code.replace(/^(Key|Digit)/,""), first=rule.actions[0];
             const action={fire_impulse:"pulse",add_impulse:"impulse",print_string:"message",
-                set_simulate_physics:first.simulate?"simulate":"freeze",open_level:"travel"}[first.kind];
+                set_simulate_physics:first.simulate?"simulate":"freeze",open_level:"travel",
+                set_variable:"set "+first.name,branch:"branch",sequence:"sequence",delay:"delay"}[first.kind];
             hints.set(rule.code,key+" "+action);
         }
         const messages=[];
@@ -40,33 +41,46 @@
             if(!chains)return;
             for(const chain of chains){
                 state.rulesFired++;
-                for(const action of chain){
-                    state.actionsFired++;
-                    switch(action.kind){
-                        case "print_string":
-                            state.lastMessage=action.text;
-                            show(action.text);
-                            break;
-                        case "set_simulate_physics":
-                            if(engine.chaos.body(action.target).enabled)
-                                engine.chaos.setSimulating(action.target,action.simulate);
-                            break;
-                        case "add_impulse":{
-                            const body=engine.chaos.body(action.target);
-                            if(body.enabled&&body.simulating)
-                                engine.chaos.impulse(action.target,action.impulse);
-                            break;
-                        }
-                        case "fire_impulse":
-                            engine.chaos.fireField(action.target);
-                            break;
-                        case "open_level":
-                            state.nextLevel=action.level;
-                            if(agentMode)break;
-                            if(parent===window)show("Open the project launcher to travel to "+action.level);
-                            else parent.postMessage({type:"schwartz:open-level",level:action.level},"*");
-                            break;
+                run(chain);
+            }
+        }
+        let flow=null;
+        /*%FLOW%*/
+        function run(chain){
+            for(const action of chain){
+                state.actionsFired++;
+                switch(action.kind){
+                    case "print_string":
+                        state.lastMessage=action.text;
+                        show(action.text);
+                        break;
+                    case "set_simulate_physics":
+                        if(engine.chaos.body(action.target).enabled)
+                            engine.chaos.setSimulating(action.target,action.simulate);
+                        break;
+                    case "add_impulse":{
+                        const body=engine.chaos.body(action.target);
+                        if(body.enabled&&body.simulating)
+                            engine.chaos.impulse(action.target,action.impulse);
+                        break;
                     }
+                    case "fire_impulse":
+                        engine.chaos.fireField(action.target);
+                        break;
+                    case "open_level":
+                        state.nextLevel=action.level;
+                        if(agentMode)break;
+                        if(parent===window)show("Open the project launcher to travel to "+action.level);
+                        else parent.postMessage({type:"schwartz:open-level",level:action.level},"*");
+                        break;
+                    default:
+                        try{flow.action(action)}
+                        catch(error){
+                            if(!(error instanceof RangeError))throw error;
+                            state.gameplayErrors++;
+                            show(error.message);
+                            return;
+                        }
                 }
             }
         }
@@ -78,12 +92,14 @@
             reset(active){
                 clearTimeout(timer);
                 touching.clear();
+                flow?.reset();
                 notice.hidden=true;
                 notice.textContent="";
-                state={rulesFired:0,actionsFired:0,lastMessage:"",nextLevel:""};
+                state={rulesFired:0,actionsFired:0,lastMessage:"",nextLevel:"",gameplayErrors:0};
                 if(active)dispatch("begin_play");
             },
             key(code,pressed){dispatch(pressed?"key_pressed":"key_released",code)},
+            advance(){flow?.advance()},
             step(batch){
                 if(batch.dropped)touching.clear();
                 for(const edge of batch.events){
@@ -98,6 +114,6 @@
                     dispatch(begin?"begin_overlap":"end_overlap",edge.trigger);
                 }
             },
-            state:()=>({...state})
+            state:()=>({...state,...flow?.state()})
         };
     })();

@@ -1,0 +1,7 @@
+[
+  {"frames":1, "expect":{"rulesFired":1, "actionsFired":3, "pendingDelays":1, "lastMessage":"Ready", "variable.bArmed":false, "variable.PressCount":0}},
+  {"frames":8, "pressKey":"KeyK", "expect":{"variable.PressCount":1, "variable.bArmed":true, "lastMessage":"On", "rulesFired":2, "pendingDelays":1}},
+  {"frames":35, "releaseKey":"KeyK", "expect":{"variable.PressCount":1, "variable.bArmed":true, "lastMessage":"On", "pendingDelays":1}},
+  {"frames":23, "expect":{"pendingDelays":0, "lastMessage":"Later", "rulesFired":2, "actionsFired":8}},
+  {"frames":2, "pressKey":"KeyK", "expect":{"variable.PressCount":2, "variable.bArmed":false, "lastMessage":"Off", "rulesFired":3, "actionsFired":12, "gameplayErrors":0}}
+]

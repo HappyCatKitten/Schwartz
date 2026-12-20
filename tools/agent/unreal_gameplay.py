@@ -1,9 +1,10 @@
-"""Bind a limited set of literal Level Blueprint chains to cooked game objects."""
+"""Bind compiled Level Blueprint chains to cooked game objects."""
 
 import re
 
 from .chaos import attached_bodies, flag, xyz
 from .project import number, vector
+from .unreal_flow import Flow, walk_actions
 
 KEYS = {c: "Key" + c for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"}
 KEYS.update(
@@ -51,6 +52,7 @@ class _Bindings:
         chaos = doc.get("chaos", {})
         volumes = chaos.get("channels", {}).get("volumes", [])
         self.from_ue = data is not None
+        self.flow = Flow((data if self.from_ue else doc).get("gameplay_variables", []))
         self.triggers = {v["name"] for v in volumes}
         self.attached = attached_bodies(chaos)
         self.fields = {f["name"] for f in chaos.get("fields", [])}
@@ -186,7 +188,7 @@ class _Bindings:
         actions = raw.get("actions")
         if not isinstance(actions, list) or not 1 <= len(actions) <= 64:
             raise ValueError("Expected 1–64 actions per event")
-        out["actions"] = [self.action(a) for a in actions]
+        out["actions"] = self.flow.actions(actions, self.action)
         return out
 
 
@@ -198,25 +200,30 @@ def _rules(source):
 
 
 def attach(data, doc, mapped, issues, skipped):
-    bindings = _Bindings(doc, data, mapped)
+    try:
+        bindings = _Bindings(doc, data, mapped)
+    except (ValueError, TypeError) as exc:
+        issues.append(f"Skipped Level Blueprint with invalid member variables. {exc}")
+        skipped["Invalid Level Blueprint variables"] += len(_rules(data))
+        return {}
     accepted, count = [], 0
     for i, raw in enumerate(_rules(data)):
         try:
             rule = bindings.rule(raw)
-            if count + len(rule["actions"]) > 4096:
+            if count + bindings.flow.count > 4096:
                 raise ValueError("Exceeded 4096 actions per level")
         except (ValueError, TypeError) as exc:
             issues.append(f"Skipped Level Blueprint chain {i + 1}. {exc}")
             skipped["Unbound Level Blueprint chain"] += 1
             continue
         accepted.append(rule)
-        count += len(rule["actions"])
+        count += bindings.flow.count
     if not accepted:
         return {}
     activated = {
         a["target"]
         for rule in accepted
-        for a in rule["actions"]
+        for a in walk_actions(rule["actions"])
         if a["kind"] in ("add_impulse", "set_simulate_physics")
     }
     for actor in doc["actors"]:
@@ -239,6 +246,9 @@ def attach(data, doc, mapped, issues, skipped):
             doc["chaos"]["channels"]["actor_groups"] = compound
     doc["gameplay"] = accepted
     stats = dict(gameplay_rules=len(accepted), gameplay_actions=count)
+    if bindings.flow.variables:
+        doc["gameplay_variables"] = bindings.flow.variables
+        stats["gameplay_variables"] = len(bindings.flow.variables)
     if frozen := len(activated.intersection(bindings.movable)):
         stats["start_frozen"] = frozen
     return stats
@@ -249,6 +259,6 @@ def cook(doc):
     # silently redirect an impulse to a different object.
     bindings = _Bindings(doc)
     rows = [bindings.rule(r) for r in _rules(doc)]
-    if sum(len(r["actions"]) for r in rows) > 4096:
+    if sum(1 for r in rows for _ in walk_actions(r["actions"])) > 4096:
         raise ValueError("Exceeded 4096 actions per level")
     return rows

@@ -30,7 +30,7 @@ def bundle(folder, output, sdk, agent):
     scene = read(folder / "scene.json")
     ocean = "ocean" in scene
     if not agent and not ocean:
-        scene = {key: scene[key] for key in ("title", "camera", "target", "chaos", "character", "gameplay") if key in scene}
+        scene = {key: scene[key] for key in ("title", "camera", "target", "chaos", "character", "gameplay", "gameplay_variables") if key in scene}
     files = {}
     for path in (
         [p for layer in pack["layers"] for p in layer.values()] + pack["lightmaps"] + pack["images"]
@@ -55,7 +55,14 @@ def bundle(folder, output, sdk, agent):
         source = source.replace("%NOTICE%", (HERE / "ocean-LICENSE.txt").read_text())
     else:
         source = (HERE / "player.html").read_text()
-        source = source.replace("%GAMEPLAY%", (HERE / "gameplay.js").read_text() if scene.get("gameplay") else "")
+        rules = scene.get("gameplay", [])
+        gameplay = (HERE / "gameplay.js").read_text() if rules else ""
+        logic = scene.get("gameplay_variables") or any(
+            action["kind"] in {"set_variable", "branch", "sequence", "delay"}
+            for rule in rules for action in rule["actions"]
+        )
+        flow = (HERE / "gameplay_flow.js").read_text() if logic else ""
+        source = source.replace("%GAMEPLAY%", gameplay.replace("/*%FLOW%*/", flow))
     if not agent and not ocean:
         source = re.sub(
             r"^    (?:window\.schwartz=|if\(new URLSearchParams).*\n", "", source, flags=re.M
@@ -72,6 +79,9 @@ def scene_id(root, doc):
         key.update((HERE / module).read_bytes())
     if "shot" in (doc.get("unreal") or {}) or any("light" in a for a in doc["actors"]):
         key.update((HERE / "unreal_shot.py").read_bytes())
+    if doc.get("gameplay"):
+        for module in ("unreal_gameplay.py", "unreal_flow.py"):
+            key.update((HERE / module).read_bytes())
     if doc.get("projectors"):
         key.update((HERE / "unreal_decals.py").read_bytes())
         for file in doc["projectors"]["images"]:

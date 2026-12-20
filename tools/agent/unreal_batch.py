@@ -163,8 +163,10 @@ def convert_maps(root, opt, sandbox, src, dest):
                 startup=report.get("startup"),
             )
             if report.get("gameplay"):
+                from .unreal_flow import walk_actions
+
                 item["travel"] = sorted({
-                    a["level"] for rule in report["gameplay"] for a in rule["actions"]
+                    a["level"] for rule in report["gameplay"] for a in walk_actions(rule["actions"])
                     if a["kind"] == "open_level"
                 })
             summary["converted"] += 1

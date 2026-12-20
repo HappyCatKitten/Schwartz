@@ -12,11 +12,16 @@
 #include "InputCoreTypes.h"
 #include "K2Node_ActorBoundEvent.h"
 #include "K2Node_CallFunctionOnMember.h"
+#include "K2Node_ExecutionSequence.h"
+#include "K2Node_IfThenElse.h"
 #include "K2Node_InputKey.h"
 #include "K2Node_Knot.h"
 #include "K2Node_Literal.h"
 #include "K2Node_VariableGet.h"
+#include "K2Node_VariableSet.h"
 #include "Kismet/GameplayStatics.h"
+#include "Kismet/KismetMathLibrary.h"
+#include "Kismet/KismetStringLibrary.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Kismet2/BlueprintEditorUtils.h"
 #include "Kismet2/KismetEditorUtilities.h"
@@ -31,8 +36,8 @@ namespace
 using Schema = UEdGraphSchema_K2;
 using Values = TArray<TSharedPtr<FJsonValue>>;
 
-// Follow a single wire. Reroutes carry no behaviour. Never guess a branch
-// or recursively evaluate an expression, including a pure Blueprint call.
+// Reroutes carry no behaviour. Follow only unambiguous wires without
+// executing any of the functions on the graph.
 UEdGraphPin* Linked(UEdGraphPin* Pin)
 {
     for (int32 N = 0; N < 64 && Pin && Pin->LinkedTo.Num() == 1; ++N)
@@ -211,37 +216,13 @@ FString Start(UEdGraphNode* Node, UEdGraphPin* Output, ULevel* Level, FJsonObjec
     return TEXT("unsupported graph entry ") + Node->GetClass()->GetName();
 }
 
-FString Chain(UEdGraphPin* Pin, ULevel* Level, FJsonObject& Rule)
-{
-    Values Actions;
-    TSet<UEdGraphNode*> Visited;
-    while (Pin && Pin->LinkedTo.Num())
-    {
-        UEdGraphPin* Input = Linked(Pin);
-        if (!Input || Input->Direction != EGPD_Input || Input->PinType.PinCategory != Schema::PC_Exec)
-            return TEXT("ambiguous or broken execution wire");
-        auto* Node = Input->GetOwningNode();
-        if (Visited.Contains(Node) || Visited.Num() >= 64) return TEXT("loop or chain longer than 64 actions");
-        Visited.Add(Node);
-        if (Node->GetDesiredEnabledState() == ENodeEnabledState::Disabled)
-            return TEXT("disabled action ") + Node->GetName();
-        auto* Call = Cast<UK2Node_CallFunction>(Node);
-        if (!Call || Input->PinName != Schema::PN_Execute)
-            return TEXT("unsupported control flow ") + Node->GetName();
-        TSharedRef<FJsonObject> Item = MakeShared<FJsonObject>();
-        const FString Error = Action(Call, Level, *Item);
-        if (!Error.IsEmpty()) return Node->GetName() + TEXT(" ") + Error;
-        Actions.Add(MakeShared<FJsonValueObject>(Item));
-        Pin = Call->FindPin(Schema::PN_Then, EGPD_Output);
-    }
-    Rule.SetArrayField(TEXT("actions"), Actions);
-    return {};
-}
+#include "SchwartzFlowReader.inl"
 }
 
 FString USchwartzGameplayLibrary::ReadLevelRules(UWorld* World)
 {
-    Values Rules, Warnings;
+    Values Rules, Warnings, Variables;
+    MemberTypes Types;
     auto Warn = [&Warnings](const FString& Text)
     {
         Warnings.Add(MakeShared<FJsonValueString>(TEXT("Level Blueprint ") + Text));
@@ -254,6 +235,7 @@ FString USchwartzGameplayLibrary::ReadLevelRules(UWorld* World)
         Warn(TEXT("has compile errors. No rules imported."));
     else if (Blueprint)
     {
+        Declarations(Blueprint, Types, Variables, Warnings);
         for (UEdGraph* Graph : Blueprint->UbergraphPages)
         {
             if (!IsValid(Graph)) continue;
@@ -270,7 +252,13 @@ FString USchwartzGameplayLibrary::ReadLevelRules(UWorld* World)
                     TSharedRef<FJsonObject> Rule = MakeShared<FJsonObject>();
                     FString Reason = Node->GetDesiredEnabledState() == ENodeEnabledState::Disabled
                         ? FString(TEXT("disabled event")) : Start(Node, Pin, Level, *Rule);
-                    if (Reason.IsEmpty()) Reason = Chain(Pin, Level, *Rule);
+                    if (Reason.IsEmpty())
+                    {
+                        Values Actions;
+                        Flow Reader{Level, Types};
+                        Reason = Reader.Walk(Pin, Actions);
+                        if (Reason.IsEmpty()) Rule->SetArrayField(TEXT("actions"), Actions);
+                    }
                     if (Reason.IsEmpty() && Rules.Num() >= 512) Reason = TEXT("limit of 512 rules reached");
                     if (Reason.IsEmpty()) Rules.Add(MakeShared<FJsonValueObject>(Rule));
                     else Warn(Graph->GetName() + TEXT("/") + Node->GetName() + TEXT(".") +
@@ -281,6 +269,7 @@ FString USchwartzGameplayLibrary::ReadLevelRules(UWorld* World)
     }
     TSharedRef<FJsonObject> Data = MakeShared<FJsonObject>();
     Data->SetArrayField(TEXT("rules"), Rules);
+    Data->SetArrayField(TEXT("variables"), Variables);
     Data->SetArrayField(TEXT("warnings"), Warnings);
     FString Result;
     auto Writer = TJsonWriterFactory<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>::Create(&Result);
