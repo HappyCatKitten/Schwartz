@@ -40,6 +40,8 @@ game.setVisibilityBuffer(false) // release the extra workspace
 
 ## Reproduce the checks
 
+For an indexed, visibility and hybrid comparison with multiple overdraw levels, see [Selecting a raster path](../benchmarks/Hierarchy/raster.md). It includes a host selector for individually measured workloads and real cutout bypass checks.
+
 Run the [browser regression](../tests/visibility_buffer.mjs) from the repository root with Node.js, Playwright and a Vulkan-capable Chromium browser. `CHROME_BIN` and `SCHWARTZ_PLAYWRIGHT` can select an executable and Playwright's module entry point. The script builds a temporary SDK if no file is supplied. The default uses software WebGPU. The hardware option rejects a software adapter.
 
 ```sh

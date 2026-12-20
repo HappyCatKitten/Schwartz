@@ -243,6 +243,31 @@ function showZoom(scans){
   one('#peak-frame').onclick=worst;
   trace();
 }
+function showRaster(rows){
+  const box=one('#raster-table'),body=box.querySelector('tbody');
+  box.hidden=!rows;
+  body.replaceChildren();
+  if(!rows)return;
+  const names={windward:'Windward','tiny-outcrops':'Tiny outcrops','tiny-headlands':'Headlands',
+    'plain-16':'Plain × 16','front-16':'Front first × 16'};
+  for(const [scene,selected,...times] of rows){
+    const row=document.createElement('tr'),heading=document.createElement('th');
+    const [kind,layers]=scene.split('-');
+    heading.textContent=names[scene]||((kind==='foliage'?'Foliage':'Texture')+' × '+layers);
+    heading.scope='row';
+    row.append(heading);
+    for(const [i,t] of times.entries()){
+      const cell=document.createElement('td');
+      cell.textContent=t===null?'—':t.toFixed(3);
+      if(i===selected){
+        cell.className='chosen';
+        cell.setAttribute('aria-label',cell.textContent+' ms, selected');
+      }
+      row.append(cell);
+    }
+    body.append(row);
+  }
+}
 function showTrace(stages){
   const box=one('#trace'),nodes=one('#nodes'),status=one('#node');
   box.hidden=!stages;
@@ -283,6 +308,7 @@ async function selectPair(id){
   showMeasurements(row);
   showGaps(row);
   showZoom(row.zoom);
+  showRaster(row.raster);
   showTrace(row.trace);
   methods.href=row.methods||defaultLinks.methods;
   credit.href=row.credit||defaultLinks.credit;

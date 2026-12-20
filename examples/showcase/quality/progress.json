@@ -1,6 +1,6 @@
 {
   "lede": "Two cameras, two real-time renderers. Inspect the first 1080p reference frames and track 65 tests for lighting, geometry, materials and frame delivery.",
-  "latest": "Inspect a metal roof in the water after it leaves the camera. The reflection, shadow and lighting probe all keep the fine mesh.",
+  "latest": "Check which raster path won each of 16 tests, and see how a reflected roof keeps its fine detail when it leaves the camera.",
   "items": {
     "01.1": {
       "state": "Verified",
@@ -150,6 +150,12 @@
       "note": "After the roof left the camera, the reflection, shadow, probe, reflected silhouette and finished image all matched a complete mesh. The camera kept every triangle when a second roof competed for the same 64 page slots.",
       "path": "benchmarks/Hierarchy/views.md",
       "pair": "roof"
+    },
+    "05.5": {
+      "state": "Verified",
+      "note": "On AMD RDNA 2, visibility won repeatedly at four overlapping textured layers and eight foliage cards. Compute had no end-to-end win. Five SwiftShader fallback cases selected indexed drawing on the same host. A second physical GPU remains untested.",
+      "path": "benchmarks/Hierarchy/raster.md",
+      "pair": "foliage"
     }
   },
   "pairs": [
@@ -1307,6 +1313,96 @@
             30,
             0
           ]
+        }
+      ]
+    },
+    {
+      "id": "foliage",
+      "title": "Leaf cards",
+      "group": "Geometry",
+      "scene": "Raster test · Leaf cards",
+      "description": "Three browser launches test each workload on AMD RDNA 2. The table shows the decision for each one. The selected path must also pass colour, visibility and motion checks.",
+      "left": "Indexed",
+      "right": "Visibility",
+      "a": "upgrade-37-foliage-before",
+      "b": "upgrade-37-foliage-after",
+      "note": "With eight overlapping leaf cards, the visibility path took 1.512 ms per queued frame versus 1.675 ms for direct drawing. The benefit disappeared at four cards.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Hierarchy/raster.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Hierarchy/raster-amd.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Hierarchy/raster.mjs",
+      "author": "Test harness ↗",
+      "help": "Compare the images for missing shapes or material changes. The times come from complete batches of eight frames including GPU completion.",
+      "raster": true,
+      "stats": [
+        {
+          "name": "Queued frame time",
+          "values": [
+            1.675,
+            1.512
+          ],
+          "unit": "ms",
+          "digits": 3
+        }
+      ]
+    },
+    {
+      "id": "overdraw",
+      "title": "Textured mesh",
+      "group": "Geometry",
+      "scene": "Raster test · Textured mesh",
+      "description": "Three browser launches test each workload on AMD RDNA 2. The table shows the decision for each one. The selected path must also pass colour, visibility and motion checks.",
+      "left": "Indexed",
+      "right": "Visibility",
+      "a": "upgrade-37-surface-before",
+      "b": "upgrade-37-surface-after",
+      "note": "With 16 textured layers drawn far to near, queued time fell from 1.331 to 0.813 ms. Drawing near to far kept the direct path ahead.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Hierarchy/raster.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Hierarchy/raster-amd.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Hierarchy/raster.mjs",
+      "author": "Test harness ↗",
+      "help": "Compare the images for missing shapes or material changes. The times come from complete batches of eight frames including GPU completion.",
+      "raster": true,
+      "stats": [
+        {
+          "name": "Queued frame time",
+          "values": [
+            1.331,
+            0.813
+          ],
+          "unit": "ms",
+          "digits": 3
+        }
+      ]
+    },
+    {
+      "id": "micro",
+      "title": "Tiny triangles",
+      "group": "Geometry",
+      "scene": "Raster test · Tiny triangles",
+      "description": "Three browser launches test each workload on AMD RDNA 2. The table shows the decision for each one. The selected path must also pass colour, visibility and motion checks.",
+      "left": "Indexed",
+      "right": "Hybrid",
+      "a": "upgrade-37-tiny-before",
+      "b": "upgrade-37-tiny-after",
+      "note": "The hybrid path used compute to rasterize small triangles but took 2.319 ms, compared with 1.419 ms for direct drawing. It remains optional.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Hierarchy/raster.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Hierarchy/raster-amd.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Hierarchy/raster.mjs",
+      "author": "Test harness ↗",
+      "help": "Compare the images for missing shapes or material changes. The times come from complete batches of eight frames including GPU completion.",
+      "raster": true,
+      "stats": [
+        {
+          "name": "Queued frame time",
+          "values": [
+            1.419,
+            2.319
+          ],
+          "unit": "ms",
+          "digits": 3
         }
       ]
     }

@@ -51,6 +51,15 @@
   <div class="zoom-row"><b>Bounded</b><span></span></div>
   <button type="button" id="peak-frame">Highest original error</button>
 </section>
+<details id="raster-table" hidden>
+  <summary>Compare all 16 workloads</summary>
+  <p>Milliseconds per frame including queue completion on AMD RDNA 2 at 768 × 432. Lower is faster. A green check marks the selected path. An alternative must win by at least 5% in each of three launches and win two thirds of paired rounds.</p>
+  <table>
+    <thead><tr><th scope="col">Scene</th><th scope="col">Indexed</th><th scope="col">Visibility</th><th scope="col">Hybrid</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <p>Indexed draws triangles directly. Visibility shades the nearest triangle after testing depth. Hybrid also uses compute for small triangles. Foliage needs hardware alpha coverage, so its hybrid path was bypassed.</p>
+</details>
 <details id="trace" hidden>
   <summary>Trace the frame</summary>
   <div class="trace-body">

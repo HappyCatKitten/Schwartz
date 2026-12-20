@@ -86,6 +86,15 @@ try {
                         assert.equal(await zoom.inputValue(),'69');
                         await p.selectOption('#scan','46');
                     }else assert.equal(await p.locator('#zoom-plot').isVisible(),false);
+                    if(hash==='#pair/foliage'){
+                        const info=p.locator('#raster-table');
+                        await info.locator('summary').click();
+                        assert.equal(await info.locator('tbody tr').count(),16);
+                        assert.equal(await info.locator('td.chosen').count(),16);
+                        assert.equal(await info.locator('tr').filter({hasText:'Foliage × 8'}).locator('.chosen').textContent(),'1.512');
+                        await fit();
+                        await info.locator('summary').click();
+                    }
                     if(hash==='#pair/early'){
                         await p.click('#trace summary');
                         assert.equal(await p.locator('#nodes button').count(),48);

@@ -41,6 +41,8 @@ The host caps each of the planned and direct depth workloads at 2,097,152 triang
 
 ## Regression and timings
 
+The [three-path raster comparison](../benchmarks/Hierarchy/raster.md) includes cutout foliage, controls for material cost and draw order, and a conservative opt-in game policy. No measured workload justified enabling hybrid compute. SwiftShader verified the indexed fallback as a software adapter.
+
 The [offline browser harness](../tests/visibility_buffer.mjs) builds a temporary Windward SDK when no path is supplied. See [the visibility test setup](visibility_buffer.md#reproduce-the-checks) for browser options. Run each comparison from the repository root.
 
 ```sh

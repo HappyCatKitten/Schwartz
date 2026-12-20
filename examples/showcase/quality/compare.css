@@ -30,6 +30,16 @@
 .pair-reading:last-child i:after{background:var(--green)}
 .pair-reading:last-child b{color:var(--green)}
 #trace{width:min(100%,150vh);margin:14px auto 20px;text-align:left;border:1px solid var(--line);border-radius:8px}
+#raster-table{margin:18px auto;width:min(100%,150vh);text-align:left}
+#raster-table summary{cursor:pointer;font:650 14px/1.35 Body,sans-serif}
+#raster-table summary::marker{color:var(--amber)}
+#raster-table p{font-size:13px;line-height:1.55;color:#bbc4cd;margin:12px auto}
+#raster-table table{width:100%;border-collapse:collapse;font:500 clamp(10px,2.4vw,14px)/1.4 var(--mono);text-align:right}
+#raster-table th,#raster-table td{border-bottom:1px solid var(--line);padding:6px clamp(2px,1vw,12px);white-space:nowrap}
+#raster-table th{font-family:Body,sans-serif;text-align:inherit;font-weight:600}
+#raster-table th:first-child{text-align:left;padding-left:0}
+#raster-table .chosen{color:var(--green)}
+#raster-table .chosen::before{content:"✓ ";font-family:Body,sans-serif}
 #gaps{width:min(100%,150vh);margin:20px auto;text-align:left}
 .gap-head,#bars>div:not(.intervals),#scale{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px}
 .gap-head h3{margin:0;font:650 16px/1.3 Body,sans-serif}

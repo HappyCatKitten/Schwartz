@@ -837,5 +837,31 @@
         "note": "The mirror sees details the camera cannot. All five targets matched the complete roof after unloading and fetching the detail pages again."
       }
     ]
+  },
+  {
+    "id": 37,
+    "title": "When to shade only the front layer",
+    "scene": "Renderer test",
+    "caption": "A sweep of 16 stationary views measures when drawing visibility IDs first pays off. Textures, draw order and the amount of overlap all affect the result.",
+    "views": [
+      {
+        "key": "foliage",
+        "title": "Leaf cards",
+        "captureWidth": 768,
+        "note": "With eight overlapping leaf cards, the visibility path took 1.512 ms per queued frame versus 1.675 ms for direct drawing. The benefit disappeared at four cards."
+      },
+      {
+        "key": "surface",
+        "title": "Textured mesh",
+        "captureWidth": 768,
+        "note": "With 16 textured layers drawn far to near, queued time fell from 1.331 to 0.813 ms. Drawing near to far kept the direct path ahead."
+      },
+      {
+        "key": "tiny",
+        "title": "Tiny triangles",
+        "captureWidth": 768,
+        "note": "The hybrid path used compute to rasterize small triangles but took 2.319 ms, compared with 1.419 ms for direct drawing. It remains optional."
+      }
+    ]
   }
 ]

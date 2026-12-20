@@ -230,6 +230,19 @@ def build(site, verify_media=True):
 <span><b>{html.escape(row['title'])}</b><small>{html.escape(row['scene'])} · {n} {label}</small></span><i>↗</i></a>""")
     count = sum(x["state"] == "Verified" for x in progress["items"].values())
     for pair_info in progress["pairs"]:
+        if pair_info.get("raster"):
+            path = REPO / "benchmarks/Hierarchy/raster-amd.json"
+            tests = json.loads(path.read_bytes())
+            modes = ("indexed", "visibility", "hybrid")
+            rows = []
+            if not tests["hardware"] or tests["quick"] or tests["launches"] < 3:
+                raise ValueError("The raster comparison requires three hardware launches")
+            for name, result in tests["measured"].items():
+                values = result["wallMs"]
+                if result["mode"] not in values or any(t <= 0 or not math.isfinite(t) for t in values.values()):
+                    raise ValueError(f"Bad raster timing for {name}")
+                rows.append([name, modes.index(result["mode"]), *[values.get(m) for m in modes]])
+            pair_info["raster"] = rows
         if pair_info.get("zoom"):
             path = REPO / "benchmarks/Hierarchy/bounded.json"
             samples = json.loads(path.read_bytes())["slots"]
