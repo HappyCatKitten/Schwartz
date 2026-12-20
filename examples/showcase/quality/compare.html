@@ -24,6 +24,35 @@
   <p class="hint" id="reel-status" role="status"></p>
 </div>
 <div id="pair-stats" aria-label="Measured comparison" hidden></div>
+<section id="fleet" hidden aria-label="Measured scaling across three streaming budgets">
+  <h3>How far does each budget stretch?</h3>
+  <div class="fleet-options">
+    <select id="fleet-set" aria-label="Workload">
+      <option value="district">Unique models over the city</option>
+      <option value="repeated">Copies of one model</option>
+    </select>
+    <select id="fleet-tier" aria-label="Streaming budget">
+      <option value="constrained">Constrained</option>
+      <option value="balanced">Balanced</option>
+      <option value="quality">Quality</option>
+    </select>
+    <select id="fleet-value" aria-label="Measurement">
+      <option value="meshGPU">Resident mesh data</option>
+      <option value="rangeBytes">Downloaded ranges</option>
+      <option value="drawn">Drawn model triangles</option>
+      <option value="traversalBytes">Traversal memory</option>
+      <option value="medianMs">Median frame</option>
+      <option value="p95Ms">95th percentile</option>
+      <option value="worstMs">Worst warm frame</option>
+      <option value="loadWorstMs">Worst loading frame</option>
+    </select>
+  </div>
+  <p id="fleet-note"></p>
+  <div id="fleet-bars" role="group" aria-label="Select a measured step"></div>
+  <output id="fleet-read" aria-live="polite"></output>
+  <dl id="fleet-data"></dl>
+  <p>Each bar is one tested count. Select a bar for the measurements. Times include GPU completion at 960 × 540 on AMD RDNA 2. Transfer totals exclude the SDK and base level. The largest completed test gives a lower bound unless another model was refused.</p>
+</section>
 <section id="travel-plot" hidden aria-label="Camera motion at two world positions">
   <div class="gap-head">
     <h3>Eight steps across the bridge</h3>

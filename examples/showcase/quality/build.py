@@ -230,6 +230,23 @@ def build(site, verify_media=True):
 <span><b>{html.escape(row['title'])}</b><small>{html.escape(row['scene'])} · {n} {label}</small></span><i>↗</i></a>""")
     count = sum(x["state"] == "Verified" for x in progress["items"].values())
     for pair_info in progress["pairs"]:
+        if pair_info.get("scaleTest"):
+            proof = json.loads((REPO / "benchmarks/Hierarchy/scale-web.json").read_bytes())
+            series = proof["series"]
+            names = {(s["profile"], s["seriesName"]) for s in series}
+            expected = {(p, k) for p in ("constrained", "balanced", "quality") for k in ("district", "repeated")}
+            if (names != expected or len(series) != 6 or proof["launches"] < 3
+                    or (proof["width"], proof["height"]) != (960, 540)):
+                raise ValueError("Incomplete scale test")
+            for s in series:
+                numbers = [x["count"] for x in s["points"]]
+                if not numbers or numbers != sorted(set(numbers)):
+                    raise ValueError("Each step must increase the test set")
+                for x in s["points"]:
+                    if not (0 < x["visible"] <= x["count"] and 0 < x["medianMs"] <= x["worstMs"]
+                            and x["rangeBytes"] > 0 and x["meshGPU"] > 0):
+                        raise ValueError(f"Bad scale result at {s['profile']} {x['count']}")
+            pair_info["scaleTest"] = series
         if pair_info.get("travel"):
             proof = json.loads((REPO / "benchmarks/Partition/causeway.json").read_bytes())
             steps = []

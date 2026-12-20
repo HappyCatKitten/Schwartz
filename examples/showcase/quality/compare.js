@@ -132,6 +132,68 @@ function showMeasurements(row){
     box.append(block);
   }
 }
+function showScale(rows){
+  const box=one('#fleet'),bars=one('#fleet-bars'),data=one('#fleet-data');
+  box.hidden=!rows;
+  bars.replaceChildren();data.replaceChildren();
+  if(box.hidden)return;
+  const set=one('#fleet-set'),tier=one('#fleet-tier'),metric=one('#fleet-value');
+  for(const menu of [set,tier,metric])menu.selectedIndex=0;
+  const number=v=>v.toLocaleString('en-GB');
+  const bytes=v=>(v/1048576).toFixed(2)+' MiB';
+  const time=v=>v.toFixed(2)+' ms';
+  function format(key,v){
+    if(['meshGPU','rangeBytes','traversalBytes'].includes(key))return bytes(v);
+    if(key.endsWith('Ms'))return time(v);
+    return number(v);
+  }
+  let index=null;
+  function refresh(){
+    const row=rows.find(r=>r.seriesName===set.value&&r.profile===tier.value);
+    const {points,refused}=row,field=metric.value;
+    const copies=set.value==='repeated',last=points.at(-1),count=copies?'copies':'models';
+    const note=copies?'This stress test reuses one mesh for every instance.':
+      'Each balloon has its own mesh. The 575-cell city streams around the camera.';
+    const cap=refused?' The next mesh exceeded the budget at '+number(refused.at)+' models.':
+      ' All '+number(last.count)+' '+count+' fitted in the test.';
+    one('#fleet-note').textContent=note+cap;
+    let peak=Math.max(...points.map(p=>p[field]));
+    bars.replaceChildren();
+    bars.style.setProperty('--steps',points.length);
+    function inspect(i){
+      index=i;
+      const p=points[i];
+      for(const [j,el] of [...bars.children].entries())el.setAttribute('aria-pressed',String(i===j));
+      one('#fleet-read').textContent=number(p.count)+' '+(p.count===1?(copies?'copy':'model'):count)+' · '+
+        metric.selectedOptions[0].textContent+' '+format(field,p[field]);
+      data.replaceChildren();
+      for(const [title,key] of [
+        ['Visible instances','visible'],['Unique meshes','uniqueMeshes'],
+        ['Source triangles','sourceTriangles'],['Drawn model triangles','drawn'],
+        ['Mesh pages','pages'],['Mesh data','meshGPU'],['Range transfers','rangeBytes'],
+        ['Traversal memory','traversalBytes'],['Median frame','medianMs'],['95th percentile','p95Ms'],
+        ['Slowest warm frame','worstMs'],['Slowest loading frame','loadWorstMs']
+      ]){
+        const div=document.createElement('div'),term=document.createElement('dt'),value=document.createElement('dd');
+        term.textContent=title;value.textContent=format(key,p[key]);
+        div.append(term,value);data.append(div);
+      }
+    }
+    for(const [i,p] of points.entries()){
+      const button=document.createElement('button'),bar=document.createElement('i'),label=document.createElement('b');
+      button.type='button';
+      label.textContent=String(p.count);
+      bar.style.height=(peak?100*p[field]/peak:0)+'%';
+      button.setAttribute('aria-label',number(p.count)+' · '+format(field,p[field]));
+      button.append(bar,label);button.onclick=()=>inspect(i);
+      bars.append(button);
+    }
+    inspect(index===null?points.length-1:Math.min(index,points.length-1));
+  }
+  for(const menu of [set,tier])menu.onchange=()=>{index=null;refresh()};
+  metric.onchange=refresh;
+  refresh();
+}
 function showTravel(rows){
   const box=one('#travel-plot'),bars=one('#travel-bars'),mode=one('#space-mode');
   box.hidden=!rows;
@@ -342,6 +404,7 @@ async function selectPair(id){
   const turn=++request, row=pairs[id];
   selected=id;
   showMeasurements(row);
+  showScale(row.scaleTest);
   showTravel(row.travel);
   showGaps(row);
   showZoom(row.zoom);

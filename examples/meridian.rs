@@ -27,6 +27,9 @@ use city::*;
 #[cfg(all(feature = "clusters", feature = "texture_stream"))]
 #[path = "meridian/tide.rs"]
 mod tide;
+#[cfg(feature = "clusters")]
+#[path = "meridian/scale.rs"]
+mod scale;
 
 fn main() -> Result<(), String> {
     let mut args = std::env::args_os().skip(1);
@@ -39,6 +42,10 @@ fn main() -> Result<(), String> {
     #[cfg(all(feature = "clusters", feature = "texture_stream"))]
     if level_path == "--tide" {
         return tide::write(std::path::Path::new(&partition_path));
+    }
+    #[cfg(feature = "clusters")]
+    if level_path == "--scale" {
+        return scale::write(std::path::Path::new(&partition_path));
     }
     let (level, cells) = build()?;
     let base = level.encode()?;

@@ -86,6 +86,20 @@ try {
                         assert.equal(await zoom.inputValue(),'69');
                         await p.selectOption('#scan','46');
                     }else assert.equal(await p.locator('#zoom-plot').isVisible(),false);
+                    if(hash==='#pair/balloons'){
+                        assert.match(await p.locator('#fleet-note').textContent(),/133/);
+                        assert.match(await p.locator('#fleet-read').textContent(),/^132 models/);
+                        await p.selectOption('#fleet-tier','balanced');
+                        assert.equal(await p.locator('#fleet-bars button').count(),9);
+                        assert.match(await p.locator('#fleet-read').textContent(),/^200 models/);
+                        await p.selectOption('#fleet-set','repeated');
+                        assert.match(await p.locator('#fleet-read').textContent(),/^4,096 copies/);
+                        await p.selectOption('#fleet-value','p95Ms');
+                        await p.locator('#fleet-bars button').first().click();
+                        assert.match(await p.locator('#fleet-read').textContent(),/^1 copy .* ms$/);
+                        assert.equal(await p.locator('#fleet-data dd').count(),12);
+                        await fit();
+                    }else assert.equal(await p.locator('#fleet').isVisible(),false);
                     if(hash==='#pair/causeway'){
                         const read=p.locator('#travel-read');
                         assert.match(await read.textContent(),/Step 5 .*Far 14\.255/);

@@ -1,6 +1,6 @@
 {
   "lede": "Two cameras, two real-time renderers. Inspect the first 1080p reference frames and track 65 tests for lighting, geometry, materials and frame delivery.",
-  "latest": "Try a stalled close-up and camera reversal. Follow how the streaming policy trades extra bytes for sharp dial marks.",
+  "latest": "Try three streaming budgets on a city with 200 distinct models, then compare the results with 4,096 copies of one mesh.",
   "items": {
     "01.1": {
       "state": "Verified",
@@ -180,6 +180,12 @@
       "note": "At 720p on WebGPU, prefetching removed all 329,657 changed pixels during a deliberate stall. A failed range retried once. The clock recovered exactly on both routes after a turn. Full hints cost 398,310 more bytes.",
       "path": "docs/delivery.md",
       "pair": "fetch-delayed"
+    },
+    "06.5": {
+      "state": "Verified",
+      "note": "Three WebGPU launches repeated 50 steps each. The 6 MiB stream tier fit 132 unique balloons and refused the next mesh. Both larger tiers fit the full 200 tested. A separate 4,096-copy test reused one mesh. Worst frames are reported alongside medians.",
+      "path": "benchmarks/Hierarchy/scale.md",
+      "pair": "balloons"
     }
   },
   "pairs": [
@@ -1743,6 +1749,61 @@
           ]
         }
       ]
+    },
+    {
+      "id": "balloons",
+      "title": "From coarse to fine",
+      "group": "Streaming",
+      "scene": "Meridian · Balloon festival",
+      "description": "This balloon festival streams individually shaped meshes over a 575-cell city. A separate grid reuses one prop 4,096 times. The two tests put very different demands on memory and drawing.",
+      "left": "Coarse meshes",
+      "right": "Streamed",
+      "a": "upgrade-42-balloons-before",
+      "b": "upgrade-42-balloons-after",
+      "note": "All 24 balloons remain visible. At this distance, the detailed view spends nearly four times as many triangles on them. Both captures use the same aerial camera and 24 temporal samples.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Hierarchy/scale.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Hierarchy/scale-results.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Hierarchy/scale.mjs",
+      "author": "Test harness ↗",
+      "help": "Inspect the silhouette of the closest balloon. The picture uses a separate 1080p shot. The chart below it uses three 540p browser launches and waits for the GPU at each draw.",
+      "stats": [
+        {
+          "name": "Balloon triangles",
+          "unit": "",
+          "values": [
+            20226,
+            75780
+          ]
+        },
+        {
+          "name": "Visible models",
+          "unit": "",
+          "values": [
+            24,
+            24
+          ]
+        }
+      ],
+      "scaleTest": true
+    },
+    {
+      "id": "fleet-size",
+      "title": "Adding more models",
+      "group": "Streaming",
+      "scene": "Meridian · Balloon festival",
+      "description": "This balloon festival streams individually shaped meshes over a 575-cell city. A separate grid reuses one prop 4,096 times. The two tests put very different demands on memory and drawing.",
+      "left": "24 models",
+      "right": "200 models",
+      "a": "upgrade-42-fleet-size-before",
+      "b": "upgrade-42-fleet-size-after",
+      "note": "Both shots use the Quality tier at 960 × 540. The 200 independently shaped models have 644,284 source triangles. They drew 463,018 triangles on this view, on top of the city.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Hierarchy/scale.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Hierarchy/scale-results.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Hierarchy/scale.mjs",
+      "author": "Test harness ↗",
+      "help": "The number of models changes here. For detailed measurements at every step, choose From coarse to fine and scroll below the comparison."
     }
   ]
 }

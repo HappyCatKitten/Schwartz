@@ -949,5 +949,25 @@
         "note": "Both views recovered exactly. The full prefetch run used 398,310 extra bytes, even though it completed fewer HTTP requests. It fetched some levels that the camera never needed."
       }
     ]
+  },
+  {
+    "id": 42,
+    "title": "How many unique models fit?",
+    "scene": "Meridian",
+    "caption": "This balloon festival streams individually shaped meshes over a 575-cell city. A separate grid reuses one prop 4,096 times. The two tests put very different demands on memory and drawing.",
+    "views": [
+      {
+        "key": "balloons",
+        "title": "From coarse to fine",
+        "captureWidth": 1280,
+        "note": "All 24 balloons remain visible. At this distance, the detailed view spends nearly four times as many triangles on them. Both captures use the same aerial camera and 24 temporal samples."
+      },
+      {
+        "key": "fleet-size",
+        "title": "Adding more models",
+        "captureWidth": 960,
+        "note": "Both shots use the Quality tier at 960 × 540. The 200 independently shaped models have 644,284 source triangles. They drew 463,018 triangles on this view, on top of the city."
+      }
+    ]
   }
 ]

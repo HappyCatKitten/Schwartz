@@ -4,6 +4,8 @@ Use the optional `stream_budget` module to make cells, virtual meshes, material 
 
 ## Set a policy
 
+The [Meridian scale measurements](../benchmarks/Hierarchy/scale.md) compare all three profiles at a fixed resolution, with separate results for distinct streamed meshes and repeated instances.
+
 Add `stream_budget` to the game manifest's `[engine].modules` list or to `build.py --modules`. Configure the engine before mounting assets or between frames.
 
 ```js
