@@ -205,6 +205,7 @@
             let suffix="";
             if(options.camera)suffix+="/"+options.camera+"/"+options.light;
             if(options.lighting)suffix+="/"+options.lighting;
+            if(options.ao)suffix+="/contact/"+options.ao+(options.aoView?"/mask":"");
             if(slug==="lower-sector"&&options.bounces){
                 suffix+=(options.adaptive?"/combined/":options.links?"/links/":"/bounces/")+options.bounces;
             }else if(options.adaptive)suffix+="/adaptive";
@@ -587,8 +588,11 @@
             }
             if(view.camera)Object.assign(options,{camera:view.camera,light:view.light||"day"});
             if(view.rays)options.rays=view.rays;
+            if(view.lighting)options.lighting=view.lighting;
             if(view.bounces)options.bounces=view.bounces;
             if(view.adaptive)options.adaptive=1;
+            if(view.ao)options.ao=view.ao;
+            if(view.aoView)options.aoView=1;
             if(view.shot)Object.assign(options,{geometry:"stream",shot:view.shot,pose:view.pose});
             if(view.look)Object.assign(options,{geometry:"stream",look:view.look});
             select(scenes.indexOf(scene));
@@ -630,7 +634,7 @@
         if(view==="demo"&&demos.some(g=>g.slug===id)||view==="demos"&&!$("library").open)route();
     }).catch(()=>{});
     function route(){
-        const [view,id,detail,cam,lighting,option,demand]=hash();
+        const [view,id,detail,cam,lighting,option,demand,layer]=hash();
         returnTo="";
         if(view==="compare"){
             stop();
@@ -687,6 +691,10 @@
             if(id==="lower-sector"&&diagnostic==="hierarchical")opts.rays=diagnostic;
             if(id==="lower-sector"){
                 const count=opts.camera?demand:lighting;
+                if(diagnostic==="contact"){
+                    opts.ao=["standard","half","full","off"].includes(count)?count:"half";
+                    if((opts.camera?layer:option)==="mask")opts.aoView=1;
+                }
                 if(["bounces","links","combined"].includes(diagnostic))
                     opts.bounces=["1","2","4"].includes(count)?count:"2";
                 if(diagnostic==="links"||diagnostic==="combined")opts.links=1;
