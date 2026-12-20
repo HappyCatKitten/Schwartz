@@ -1,7 +1,7 @@
 // Optional names for Schwartz scene records. The SDK and Wasm stay independent
 // of this adapter. Layout and bounds follow Actor::decode in src/scene.rs.
 const kinds = "box sphere cylinder cone ring boulder slab cliff fir gate pylon crate platform charge lamp point spawn wind grass flowers beam stair barrel".split(" ");
-const pointKind = kinds.indexOf("point"), rectLightFlag = 512;
+const pointKind = kinds.indexOf("point"), rectLightFlag = 512, glassFlag = 1024;
 const fields = {
     position: [3,-5000,5000,3], rotation: [6,-36000,36000,3], size: [9,0.005,1000,3],
     body: [19,["ghost","fixed","dynamic"]], mass: [20,0.01,10000], bounce: [21,0,1], friction: [22,0,2],
@@ -11,6 +11,8 @@ const fields = {
     shape: [31,["auto","box","sphere"]]
 };
 const material = {color: [12,0,2,3], roughness: [15,0.025,1], metal: [16,0,1], glow: [17,0,250], texture: [18,-6,6,1]};
+const glassMaterial = {color: [12,0,1,3], roughness:material.roughness, opacity:[16,0,1],
+    ior:[17,1,2.5], thicknessMm:fields.range};
 const view = {position: [0,-6000,6000,3], yaw: [3,-1e5,1e5], pitch: [4,-1.567,1.567], fov: [5,15,110]};
 const sessions = new WeakMap();
 
@@ -74,19 +76,23 @@ export function actors(engine) {
     const reserved = new Set();
 
     function apply(row, patch) {
+        const glass = Boolean(row[2] & glassFlag);
         for (const [key,value] of entries(patch)) {
             if (key === "material") {
                 for (const [k,v] of entries(value)) {
-                    write(row,material,k,v);
+                    write(row,glass ? glassMaterial : material,k,v);
                     if (k === "texture" && v >= 0) requireModule("textures");
                     if (k === "texture" && v === -6) requireModule("texture_stream");
                     else if (k === "texture" && v < -1) requireModule("finishes");
                 }
             } else if (key === "visible" || key === "castShadow") {
                 if (typeof value !== "boolean") throw new TypeError(key + " must be boolean.");
+                if (glass && key === "castShadow" && value)
+                    throw new TypeError("Glass cannot cast an opaque shadow.");
                 const mask = key === "visible" ? 1 : 4;
                 row[2] = value ? row[2] & ~mask : row[2] | mask;
             } else {
+                if (glass && key === "range") throw new TypeError("Use material.thicknessMm for glass.");
                 write(row,fields,key,value);
                 if ((key === "action" && value !== "still") || (key === "body" && value === "dynamic"))
                     requireModule("gameplay");
@@ -129,14 +135,24 @@ export function actors(engine) {
             ids() { return Array.from(table().keys()); },
             add(kind, props = {}) {
                 if (table().size >= 4096) throw new RangeError("Scene limit is 4096 actors.");
-                const panel = kind === "rectLight";
+                const panel = kind === "rectLight", glass = kind === "glass";
                 if (panel) requireModule("rect_lights");
-                const code = panel ? pointKind : typeof kind === "string" ? kinds.indexOf(kind) : kind;
+                if (glass) requireModule("transmission");
+                const code = glass ? 0 : panel ? pointKind : typeof kind === "string" ? kinds.indexOf(kind) : kind;
                 if (code === 16) requireModule("gameplay");
                 if (code >= 100) requireModule("levels");
                 const row = engine.createActor(code);
                 if (panel) row[2] |= rectLightFlag;
+                if (glass) {
+                    row[2] |= glassFlag | 4;
+                    apply(row,{size:[1,1,.006],material:{color:[1,1,1],roughness:.08,opacity:.15,ior:1.52}});
+                    row[18] = -1;
+                }
                 apply(row,props);
+                if (glass && !Object.hasOwn(props.material ?? {}, "thicknessMm")) {
+                    const mm = 1000 * Math.min(row[9],row[10],row[11]);
+                    row[27] = Math.fround(Math.min(500,Math.max(.05,mm)));
+                }
                 while (reserved.has(cursor) || rows.has(cursor)) cursor++;
                 if (cursor > 60000) throw new RangeError("Actor IDs exhausted.");
                 row[0] = cursor++;
@@ -146,9 +162,13 @@ export function actors(engine) {
             },
             get(id) {
                 const r = find(id);
-                const kind = r[1] === pointKind && (r[2] & rectLightFlag) ? "rectLight" : kinds[r[1]] ?? r[1];
-                return {id, kind, visible:!(r[2]&1), castShadow:!(r[2]&4),
-                    ...read(r,fields), material:read(r,material)};
+                const glass = Boolean(r[2] & glassFlag);
+                const kind = r[1] === 0 && glass ? "glass" :
+                    r[1] === pointKind && (r[2] & rectLightFlag) ? "rectLight" : kinds[r[1]] ?? r[1];
+                const props = read(r,fields);
+                if (glass) delete props.range;
+                return {id, kind, visible:!(r[2]&1), castShadow:!glass && !(r[2]&4),
+                    ...props, material:read(r,glass ? glassMaterial : material)};
             },
             set(id, patch) {
                 const row = apply(find(id).slice(),patch);

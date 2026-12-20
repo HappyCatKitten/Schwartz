@@ -76,6 +76,20 @@ scene.set(panel, {size:[1.2,0.1,1]});
 
 Changing the dimensions spreads the light over a different area. The on-axis intensity per channel is `glow * color²`. Use the square root of each channel when starting from a linear RGB tint. Set `castShadow:false` to disable shadows from this panel.
 
+Enable `transmission` to add glass. The named helper creates a thin box with a default size of 1 m × 1 m × 6 mm. Set its full dimensions in metres. The shortest dimension supplies the initial optical thickness, clamped to 0.05–500 mm.
+
+```js
+const pane = scene.add("glass", {
+    position:[0,1.2,0], size:[1.6,2.4,.008],
+    material:{color:[.35,.56,.60], roughness:.22, opacity:.6, ior:1.52}
+});
+scene.set(pane, {material:{thicknessMm:10}});
+```
+
+Glass uses sRGB `color` in the range 0–1. Its `opacity` from 0 to 1 controls the strength of the tint through 5 mm of glass. Increasing `thicknessMm` or viewing the pane at an angle deepens that tint. `ior` is the index of refraction from 1 to 2.5. `roughness` controls blur. Glass lets shadow rays through. Its material omits `metal`, `glow` and `texture`, and the actor's `range` field holds the optical thickness. After creation, size and optical thickness can be edited independently.
+
+An imported `.scw` mesh marked with the `GLASS` flag keeps its numeric mesh kind. Use the same glass material fields with `scene.get(id)` and `scene.set(id, patch)` to inspect and edit it.
+
 Enable `textures` to assign a texture layer. Enable `gameplay` for `spawn`, dynamic bodies and actor actions during play. Lights and geometry can appear in the renderer alone. The smoke test targets the exact renderer-only build above. Run it with Node 20 or newer after generating `game.mjs`.
 
 ```sh

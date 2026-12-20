@@ -41,7 +41,7 @@ The override vector points from the surface toward the sun in right-handed world
 
 ## Runtime contract
 
-* `atlas.json` maps each receiving actor's `name` to `[biasU, biasV, scaleU, scaleV]`. Evaluate `bias + scale * TEXCOORD_1`, with the same top-left origin as the GLB and texture images. The procedural ground maps local XZ through `xz / 10 + 0.5` and tiles its base UVs 16 times. Generic cube lights and panes cast shadows without consuming atlas space. The sky is excluded.
+* `atlas.json` maps each receiving actor's `name` to `[biasU, biasV, scaleU, scaleV]`. Evaluate `bias + scale * TEXCOORD_1`, with the same top-left origin as the GLB and texture images. The procedural ground maps local XZ through `xz / 10 + 0.5` and tiles its base UVs 16 times. Generic cube lights cast shadows without consuming atlas space. Both lighting passes let rays travel through the six glass panes without attenuation. The sky is excluded.
 * `atlas.webp` is lossless linear RGBA8 data. Disable premultiplication, image color conversion and vertical flips. Use bilinear sampling at mip level zero to avoid leaking between adjacent islands.
 * `atlas-info.json` records the exact normalized world-space sun direction, ray counts and UV coverage. The baker verifies every output byte after encoding.
 

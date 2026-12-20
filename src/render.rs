@@ -31,6 +31,8 @@ const TERRAIN_PASS: u32 = 10;
 const SOLID_PASS: u32 = 11;
 const PLANT_PASS: u32 = 12;
 const PARTICLES: u32 = 13;
+#[cfg(feature = "transmission")]
+const TRANSMISSION: u32 = 15;
 
 macro_rules! shader {
     ($file:literal) => {
@@ -72,6 +74,12 @@ fn setup_programs() {
     let compose = contactenv.as_str();
     #[cfg(not(feature = "contact_shadows"))]
     let compose = lighting;
+    #[cfg(feature = "transmission")]
+    gpu::program(
+        TRANSMISSION,
+        &["#define SOLID_ONLY\n", common, shader!("mesh.vert")].concat(),
+        &[common, compose, shader!("glass.frag")].concat(),
+    );
     #[cfg(feature = "ocean")]
     let coastal = [compose, "\n", shader!("ocean.glsl"), "\n"].concat();
     #[cfg(feature = "ocean")]
@@ -261,7 +269,12 @@ fn local_lights(
     let eye = V3::from(&frame.eye);
     let mut weights = [0.; MAX_LIGHTS];
     for (i, a) in actors.iter().enumerate() {
-        if !a.is_visible() || hidden.get(i) == Some(&true) || a.mat.glow <= 0. {
+        // The same material word holds the IOR on a glass actor.
+        if !a.is_visible()
+            || hidden.get(i) == Some(&true)
+            || a.mat.glow <= 0.
+            || a.flags & crate::scene::GLASS != 0
+        {
             continue;
         }
         let (p, q) = transforms
@@ -766,6 +779,12 @@ impl Renderer {
             height,
         );
         let primary = self.visibility.collect(visible_clip, View::Primary, eye, q);
+        #[cfg(feature = "transmission")]
+        let glass = self.visibility.glass(visible_clip, eye, q);
+        #[cfg(feature = "transmission")]
+        if !glass.is_empty() {
+            gpu::target(45, width, height, gpu::COLOR);
+        }
         #[cfg(feature = "texture_stream")]
         self.tiles
             .prepare(&mut frame, &self.visibility, &primary, visible_clip);
@@ -889,6 +908,15 @@ impl Renderer {
             self.screen(SCATTER, 13, 0., 0.);
         }
         self.screen(COMPOSE, 19, 0., 0.);
+        #[cfg(feature = "transmission")]
+        if o.debug == 0 {
+            for (layer, list) in glass.iter().enumerate() {
+                let keep = if layer == 0 { 0 } else { gpu::PRESERVE };
+                self.draw(TRANSMISSION, 19, gpu::GLASS_COPY | keep, 0., list);
+                self.stats.visible += list.visible;
+                self.stats.main_triangles += list.triangles;
+            }
+        }
         let motes = if s[MOTES] > 0. && q > 0 {
             [0, 180, 360, 600][q as usize]
         } else {
@@ -945,6 +973,18 @@ pub fn need_scatter(before: &Settings, after: &Settings) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn glass_ior_is_never_an_emitter() {
+        let mut f = Frame::default();
+        let mut actor = Actor::new(crate::scene::kind::BOX, X);
+        actor.flags = crate::scene::GLASS;
+        actor.mat.glow = 1.52;
+        local_lights(&mut f, &[actor], &[], &[], 0.);
+        assert_eq!(f.options[2], 0.);
+        actor.flags = 0;
+        local_lights(&mut f, &[actor], &[], &[], 0.);
+        assert_eq!(f.options[2], 1.);
+    }
     #[test]
     fn priority_is_local_and_never_changes_brightness() {
         let mut f = Frame::default();

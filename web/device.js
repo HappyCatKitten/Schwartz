@@ -97,18 +97,18 @@ class WebDevice {
             if (block !== gl.INVALID_INDEX) gl.uniformBlockBinding(handle,block,0);
             p.param = gl.getUniformLocation(handle,"uPass");
             p.samplers = [];
-// @if reflection_maps
-            const lastSlot=44;
-// @else
-// @if rect_lights
-            const lastSlot=43;
-// @else
+            let lastSlot=31;
 // @if surfaces
-            const lastSlot=42;
-// @else
-            const lastSlot=31;
+            lastSlot=42;
 // @end
+// @if rect_lights
+            lastSlot=43;
 // @end
+// @if reflection_maps
+            lastSlot=44;
+// @end
+// @if transmission
+            lastSlot=45;
 // @end
             for (let slot = 0; slot <= lastSlot; slot++) {
                 const loc = gl.getUniformLocation(handle,"t"+slot);
@@ -257,6 +257,9 @@ class WebDevice {
         if (last && last.width===width && last.height===height && last.format===format) return;
         if (last) {
             gl.deleteFramebuffer(last.fbo);
+// @if transmission
+            if(last.glassDepth)gl.deleteRenderbuffer(last.glassDepth);
+// @end
             for (const slot of last.slots) gl.deleteTexture(this.textures[slot]);
         }
         const fbo=gl.createFramebuffer();
@@ -346,11 +349,44 @@ class WebDevice {
         gl.bufferSubData(gl.ARRAY_BUFFER,0,this.bytes(data,instanceBytes));
     }
 
+// @if transmission
+    // Keep the opaque depth texture sampleable. Transparent layers share a
+    // separate depth attachment and read the previous HDR image on t45.
+    copyForGlass(target) {
+        const gl=this.gl, copy=this.targets[45], {width,height}=target;
+        if(!copy || copy.width!==width || copy.height!==height || copy===target)
+            throw new Error("Missing or mismatched glass copy target.");
+        if(!target.glassDepth){
+            const depth=gl.createRenderbuffer();
+            if(!depth)throw new Error("Cannot allocate glass depth.");
+            gl.bindRenderbuffer(gl.RENDERBUFFER,depth);
+            gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,width,height);
+            gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth);
+            gl.bindRenderbuffer(gl.RENDERBUFFER,null);
+            if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){
+                gl.deleteRenderbuffer(depth);
+                throw new Error("Incomplete glass depth attachment.");
+            }
+            target.glassDepth=depth;
+        }
+        gl.disable(gl.SCISSOR_TEST);
+        gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,copy.fbo);
+        gl.blitFramebuffer(0,0,width,height,0,0,width,height,gl.COLOR_BUFFER_BIT,gl.NEAREST);
+        gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,target.fbo);
+    }
+// @end
+
     pass(id,out,flags,x,y,z,w) {
         const gl=this.gl;
         const p=this.programs[id];
         const target=this.targets[out];
         gl.bindFramebuffer(gl.FRAMEBUFFER,target?.fbo || null);
+// @if transmission
+        if(flags&64){
+            this.copyForGlass(target);
+            flags|=2; // The first group clears depth only. PRESERVE keeps it.
+        }
+// @end
         gl.viewport(0,0,target?.width || this.canvas.width,target?.height || this.canvas.height);
         gl.useProgram(p.handle);
         if (p.param!==null) gl.uniform4f(p.param,x,y,z,w);
@@ -476,6 +512,10 @@ class WebDevice {
             gl.deleteProgram(item.handle);
         }
         for(const target of this.targets)if(target)gl.deleteFramebuffer(target.fbo);
+// @if transmission
+        const depth=this.targets[19]?.glassDepth;
+        if(depth)gl.deleteRenderbuffer(depth);
+// @end
         for(const texture of this.textures)if(texture)gl.deleteTexture(texture);
         this.meshes.forEach((_,id)=>this.release(id));
         gl.deleteBuffer(this.globals);

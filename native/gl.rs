@@ -17,6 +17,10 @@ const U8: u32 = 0x1401;
 const TEXTURE: u32 = 0x0de1;
 const LAYERS: u32 = 0x8c1a;
 const FRAMEBUFFER: u32 = 0x8d40;
+#[cfg(feature = "transmission")]
+const DRAW_FRAMEBUFFER: u32 = 0x8ca9;
+#[cfg(feature = "transmission")]
+const RENDERBUFFER: u32 = 0x8d41;
 const COLOR0: u32 = 0x8ce0;
 const DEPTH: u32 = 0x8d00;
 const RGBA: u32 = 0x1908;
@@ -75,6 +79,24 @@ gl_api!(wgl {
     fn glVertexAttribDivisor(idx: u32, div: u32);
     fn glGenFramebuffers(n: i32, ids: *mut Id);
     fn glBindFramebuffer(target: u32, id: Id);
+    #[cfg(feature = "transmission")]
+    fn glBlitFramebuffer(
+        x0: i32, y0: i32, x1: i32, y1: i32,
+        dx0: i32, dy0: i32, dx1: i32, dy1: i32,
+        mask: u32, filter: u32,
+    );
+    #[cfg(feature = "transmission")]
+    fn glGenRenderbuffers(n: i32, ids: *mut Id);
+    #[cfg(feature = "transmission")]
+    fn glDeleteRenderbuffers(n: i32, ids: *const Id);
+    #[cfg(feature = "transmission")]
+    fn glBindRenderbuffer(ty: u32, id: Id);
+    #[cfg(feature = "transmission")]
+    fn glRenderbufferStorage(ty: u32, format: u32, w: i32, h: i32);
+    #[cfg(feature = "transmission")]
+    fn glFramebufferRenderbuffer(ty: u32, place: u32, kind: u32, id: Id);
+    #[cfg(feature = "transmission")]
+    fn glDepthMask(enabled: u8);
     fn glDeleteFramebuffers(n: i32, ids: *const Id);
     fn glFramebufferTexture2D(target: u32, place: u32, ty: u32, tex: Id, level: i32);
     fn glCheckFramebufferStatus(target: u32) -> u32;
@@ -209,8 +231,10 @@ struct Target {
     format: u32,
 }
 // The probe capture owns a second texture (depth) just past target 31.
-// Depth maps use slot 43. The optional reflection atlas occupies slot 44.
-const TARGET_COUNT: usize = if cfg!(feature = "reflection_maps") {
+// Slots 43–45 hold local shadows, reflection maps and the glass colour copy.
+const TARGET_COUNT: usize = if cfg!(feature = "transmission") {
+    46
+} else if cfg!(feature = "reflection_maps") {
     45
 } else if cfg!(feature = "rect_lights") {
     44
@@ -226,6 +250,8 @@ struct Device {
     globals: Id,
     instances: Id,
     screen: Id,
+    #[cfg(feature = "transmission")]
+    glass_depth: Id,
 }
 impl Device {
     fn new() -> Self {
@@ -237,6 +263,8 @@ impl Device {
             globals: 0,
             instances: 0,
             screen: 0,
+            #[cfg(feature = "transmission")]
+            glass_depth: 0,
         }
     }
 }
@@ -570,6 +598,11 @@ pub(crate) unsafe fn target(id: u32, width: u32, height: u32, format: u32) {
         }
         if f.name != 0 {
             glDeleteFramebuffers(1, &f.name);
+            #[cfg(feature = "transmission")]
+            if slot == 19 && d.glass_depth != 0 {
+                glDeleteRenderbuffers(1, &d.glass_depth);
+                d.glass_depth = 0;
+            }
             glDeleteTextures(f.count as i32, d.textures[slot..].as_ptr());
         }
         f.width = w;
@@ -735,10 +768,43 @@ pub(crate) unsafe fn submit(global: *const u8, bytes: usize, instances: *const u
         glBufferData(ARRAY, size as isize, instances.cast(), DYNAMIC);
     });
 }
+// The composed HDR target is already bound for both reading and drawing.
+// Only change the draw binding for the copy, then shade into the original.
+#[cfg(feature = "transmission")]
+unsafe fn copy_for_glass(d: &mut Device, target: Target) {
+    let copy = d.targets[45];
+    let (w, h) = (target.width, target.height);
+    assert_eq!((w, h), (copy.width, copy.height), "Glass copy size");
+    assert!(copy.name != 0 && copy.name != target.name);
+    if d.glass_depth == 0 {
+        glGenRenderbuffers(1, &mut d.glass_depth);
+        glBindRenderbuffer(RENDERBUFFER, d.glass_depth);
+        glRenderbufferStorage(RENDERBUFFER, DEPTH24, w, h);
+        glFramebufferRenderbuffer(FRAMEBUFFER, DEPTH, RENDERBUFFER, d.glass_depth);
+        glBindRenderbuffer(RENDERBUFFER, 0);
+        assert_eq!(glCheckFramebufferStatus(FRAMEBUFFER), 0x8cd5, "Glass depth");
+    }
+    glDisable(0x0c11); // GL_SCISSOR_TEST
+    glBindFramebuffer(DRAW_FRAMEBUFFER, copy.name);
+    glBlitFramebuffer(0, 0, w, h, 0, 0, w, h, 0x4000, NEAREST as u32);
+    glBindFramebuffer(DRAW_FRAMEBUFFER, target.name);
+    glDepthMask(1);
+    glDisable(0x0be2); // GL_BLEND
+    glDisable(0x0b44); // GL_CULL_FACE
+}
+
 pub(crate) unsafe fn pass(shader: u32, target: u32, flags: u32, x: f32, y: f32, z: f32, w: f32) {
     with(|d| {
         let f = d.targets[target as usize];
         glBindFramebuffer(FRAMEBUFFER, f.name);
+        #[cfg(feature = "transmission")]
+        let flags = if flags & super::GLASS_COPY != 0 {
+            debug_assert_eq!(target, 19);
+            copy_for_glass(d, f);
+            flags | super::DEPTH_ONLY
+        } else {
+            flags
+        };
         glViewport(0, 0, f.width, f.height);
         #[cfg(feature = "shadow_pages")]
         if target == 27 {

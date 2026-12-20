@@ -96,4 +96,33 @@ if (modules.includes("rect_lights")) {
 } else {
     assert.throws(() => scene.add("rectLight"),/rect_lights/);
 }
+if (modules.includes("transmission")) {
+    const pane = scene.add("glass", {
+        size:[.005508,2.991107,3.302796],
+        material:{color:[.35,.56,.6],roughness:.22,opacity:.6,ior:1.52}
+    });
+    engine.readScene();
+    const row = () => engine.actors.find(a => a[0] === pane);
+    assert.deepEqual(row().slice(1,3),[0,1028]);
+    assert.deepEqual(row().slice(12,19),[.35,.56,.6,.22,.6,1.52,-1].map(Math.fround));
+    assert.equal(scene.get(pane).kind,"glass");
+    assert.equal(scene.get(pane).castShadow,false);
+    assert(!("range" in scene.get(pane)));
+    assert(Math.abs(scene.get(pane).material.thicknessMm-5.508)<1e-5);
+    scene.set(pane,{material:{ior:1.33,thicknessMm:3}});
+    engine.readScene();
+    assert.equal(row()[27],3);
+    assert.equal(scene.get(pane).material.ior,Math.fround(1.33));
+    assert.throws(() => scene.set(pane,{range:2}),/thicknessMm/);
+    assert.throws(() => scene.set(pane,{castShadow:true}),/shadow/);
+    for (const [key,value] of Object.entries({metal:1,glow:1,texture:-1,ior:.99,opacity:1.2,thicknessMm:0}))
+        assert.throws(() => scene.set(pane,{material:{[key]:value}}), new RegExp(key));
+    assert.equal(scene.get(pane).material.thicknessMm,3);
+    scene.remove(pane);
+    const defaults = scene.add("glass");
+    assert.equal(scene.get(defaults).material.thicknessMm,6);
+    scene.remove(defaults);
+} else {
+    assert.throws(() => scene.add("glass"),/transmission/);
+}
 console.log("Passed named actors, camera, stable IDs, rollback, SDK validation and wave poses.");

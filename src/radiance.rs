@@ -274,7 +274,9 @@ impl Field {
         self.next_live.clear();
         let preview_time = transforms.is_empty().then_some(frame.eye[3]);
         for (i, a) in actors.iter().enumerate() {
-            if hidden.get(i) == Some(&true) || !a.is_visible() {
+            // Thin transmissive surfaces do not occupy opaque grid cells.
+            if hidden.get(i) == Some(&true) || !a.is_visible() || a.flags & crate::scene::GLASS != 0
+            {
                 continue;
             }
             if let Some((moving, item)) = Item::actor(a, transforms.get(i).copied(), preview_time) {

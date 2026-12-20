@@ -6,8 +6,9 @@ use crate::{
     math::{Quat, V3},
     physics::STEP,
     scene::{
-        kind::POINT, Actor, Scatter, Scene, Surface, MAX_ACTORS, RECT_LIGHT, SPLASH_COUNT,
-        SPOT_LIGHT, SWITCH,
+        kind::{POINT, SPAWN},
+        Actor, Scatter, Scene, Surface, GLASS, MAX_ACTORS, RECT_LIGHT, SPLASH_COUNT, SPOT_LIGHT,
+        SWITCH,
     },
 };
 
@@ -27,7 +28,11 @@ fn check_actor(a: &Actor) -> Result<()> {
             && (0.0..=65_536.).contains(&a.mat.glow)
             && (-6..=255).contains(&a.mat.texture)
             && (0.0..=65_536.).contains(&a.range)
-            && a.flags & !(0x1ff | RECT_LIGHT) == 0
+            && a.flags & !(0x1ff | RECT_LIGHT | GLASS) == 0
+            && (a.flags & GLASS == 0
+                || (!matches!(a.kind, POINT | SPAWN)
+                    && (1.0..=2.5).contains(&a.mat.glow)
+                    && (0.05..=500.).contains(&a.range)))
             && (a.flags & RECT_LIGHT == 0 || (a.kind == POINT && a.flags & SPOT_LIGHT == 0)),
         "invalid runtime actor appearance",
     )
@@ -69,6 +74,29 @@ fn read_actor(r: &mut Reader<'_>, a: &mut Actor) -> Result<()> {
 }
 fn check_pose((p, q): Pose) -> Result<()> {
     require(within(p, MAX_POSITION) && valid_q(q), "invalid actor pose")
+}
+
+#[test]
+fn checkpoint_preserves_glass_optics() {
+    let mut pane = Actor::new(crate::scene::kind::BOX, crate::math::ZERO);
+    pane.id = 1;
+    pane.flags = GLASS;
+    pane.range = 5.508;
+    pane.mat.glow = 1.52;
+    pane.mat.metal = 0.6;
+    let mut out = Writer::default();
+    write_actor(&mut out, &pane).unwrap();
+    let mut restored = Actor::new(pane.kind, pane.pos);
+    restored.id = 1;
+    read_actor(&mut Reader(&out.0), &mut restored).unwrap();
+    assert_eq!(restored.flags, GLASS);
+    assert_eq!(restored.range, pane.range);
+    assert_eq!(restored.mat.glow, pane.mat.glow);
+    assert_eq!(restored.mat.metal, pane.mat.metal);
+    for bad in [0., 0.9, 3., f32::NAN] {
+        restored.mat.glow = bad;
+        assert!(check_actor(&restored).is_err());
+    }
 }
 
 #[test]

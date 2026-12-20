@@ -202,6 +202,18 @@ def pack(items, size):
             result[name] = [(x+2) / size, (y+2) / size, (w-4) / size, (w-4) / size]
     return result
 
+def opaque_geometry(items):
+    """Keep the original chart layout and pass light through the window panes."""
+    solid = []
+    for item in items:
+        material, = item["actor"]["materials"]
+        if material.rsplit("/", 1)[-1] != "Glass":
+            solid.append(item)
+        elif item["rect"][2]:
+            raise ValueError("Expected glass panes without lightmap charts")
+    return solid
+
+
 def reflectances(items, materials, resolution=128, rgb=False):
     """Make a low-pass linear diffuse map per unique material for bounce rays."""
     index = json.loads((materials / "index.json").read_text())
@@ -302,12 +314,14 @@ def main():
     items = list(geometry(args.source, scene))
     priorities(items, scene)
     layout = pack(items, args.size)
-    print(f"{len(layout)} receivers, {len(items)} actors, sun toward {sun}", flush=True)
-    maps = reflectances(items, args.materials)
+    solid = opaque_geometry(items)
+    print(f"{len(layout)} receivers, {len(items)-len(solid)} glass actors excluded, sun toward {sun}", flush=True)
+    maps = reflectances(solid, args.materials)
     print(f"Tracing {args.size}² with {len(maps)} reflectance maps", flush=True)
-    result, info = integrate(args.helper, items, maps, args.size, sun, args.sun_radius,
+    result, info = integrate(args.helper, solid, maps, args.size, sun, args.sun_radius,
                              args.samples, args.sun_samples, args.threads)
     info.update(dict(size=args.size, actors=len(items), receivers=len(layout),
+                     transparentGlass=len(items)-len(solid),
                      sunToward=sun.tolist(), sunRadiusDegrees=args.sun_radius,
                      hemisphereSamples=args.samples, sunSamples=args.sun_samples,
                      orientation="image top-left, GLB TEXCOORD_1 scaled then biased",

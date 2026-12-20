@@ -88,7 +88,7 @@ def check_plans(path):
                            "taa terrain textures volumetrics water wildlife worlds").split())
     equal(plan([], {"showcase"})["modules"], sorted(expected), "Showcase")
     for feature, dependencies in {"virtual_geometry": {"clusters"}, "radiance": set(),
-                                  "reflection_maps": {"reflections"},
+                                  "reflection_maps": {"reflections"}, "transmission": set(),
                                   "shadow_pages": {"shadows"}, "upscale": {"taa"},
                                   "occlusion": set(), "cinematic": {"upscale", "taa", "bloom"},
                                   "gpu_geometry": {"webgpu", "virtual_geometry", "clusters"}}.items():
@@ -312,6 +312,7 @@ def check_packages(path, args):
         "light+audio": "water,shadows,volumetrics,particles,audio",
         "model+post": "indirect,bloom,reflections,taa",
         "reflection_maps": "reflection_maps",
+        "transmission": "transmission",
         "virtual_geometry": "virtual_geometry",
         "pages+embedded": "",
         "hybrid": "gameplay,radiance,upscale,shadow_pages,indirect,water,bloom,volumetrics,reflections",

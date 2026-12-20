@@ -5,7 +5,7 @@ import unittest
 
 import numpy as np
 
-from lightmap import box, integrate, unit
+from lightmap import box, integrate, opaque_geometry, unit
 from local import added_lights, emitting_samples, integrate_local, lamp
 
 
@@ -37,6 +37,15 @@ def trace(mesh, *blockers, sun=(0., 1., 0.), white=1., threads=1):
 
 
 class Visibility(unittest.TestCase):
+    def test_skip_only_nonreceiving_window_panes(self):
+        light = dict(actor=dict(materials=["/Game/Emiss_blue"]), rect=(0, 0, 0))
+        wall = dict(actor=dict(materials=["/Game/Wall"]), rect=(8, 8, 32))
+        pane = dict(actor=dict(materials=["/Game/Glass"]), rect=(0, 0, 0))
+        self.assertEqual(opaque_geometry([wall, pane, light]), [wall, light])
+        pane["rect"] = (8, 8, 32)
+        with self.assertRaises(ValueError):
+            opaque_geometry([pane])
+
     def test_horizontal_receives_entire_dome(self):
         floor = trace(GROUND)
         self.assertTrue(np.all(floor == [255, 255, 0, 255]))

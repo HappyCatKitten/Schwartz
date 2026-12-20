@@ -52,6 +52,9 @@ pub const SPOT_LIGHT: u32 = 256;
 /// A rectangular emitter on a POINT actor. Local -Z emits light. The
 /// X and Y sizes are the full panel dimensions in world metres.
 pub const RECT_LIGHT: u32 = 512;
+/// Forward dielectric shell. The material stores tint, roughness, opacity
+/// and relative IOR. Range stores optical thickness in millimetres.
+pub const GLASS: u32 = 1024;
 pub const GHOST: u32 = 0;
 pub const FIXED: u32 = 1;
 pub const DYNAMIC: u32 = 2;
@@ -302,6 +305,10 @@ impl Actor {
         if s[0] != id as f32
             || s[1] != kind as f32
             || (flags & RECT_LIGHT != 0 && (kind != POINT || flags & SPOT_LIGHT != 0))
+            || (flags & GLASS != 0
+                && (matches!(kind, POINT | SPAWN)
+                    || !(1.0..=2.5).contains(&s[17])
+                    || !(0.05..=500.).contains(&s[27])))
             || !(1..=60000).contains(&id)
             || !(kind <= BARREL || (CUSTOM..CUSTOM + 256).contains(&kind))
         {

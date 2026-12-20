@@ -74,5 +74,24 @@
         "note": "The windows pick up the building opposite them. Both frames use the same camera, lighting and window materials."
       }
     ]
+  },
+  {
+    "id": 5,
+    "title": "Glass and refraction",
+    "caption": "Daylight now passes through six tinted windows. The glass reflects the street as you move along the balcony.",
+    "slug": "lower-sector",
+    "scene": "Lower Sector",
+    "views": [
+      {
+        "key": "apartment",
+        "title": "Upper floor",
+        "note": "Look through the right-hand window at the cabinet and the shelf of canisters. The room was already there in the original model."
+      },
+      {
+        "key": "landing",
+        "title": "Landing",
+        "note": "The lower apartment comes into view behind a 5.5 mm pane. The railing and posts still block the view."
+      }
+    ]
   }
 ]

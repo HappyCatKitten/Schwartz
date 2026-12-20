@@ -18,7 +18,7 @@ def source_data(folder, name):
 
 
 LUMA = np.array([.2126,.7152,.0722])
-NO_SHADOW, SPOT_LIGHT, RECT_LIGHT = 4, 256, 512
+NO_SHADOW, SPOT_LIGHT, RECT_LIGHT, GLASS = 4, 256, 512, 1024
 
 
 def linear_light(settings):
@@ -94,6 +94,21 @@ def mesh_material(a, scene, index, slots):
     return name,slot,paint[:3]
 
 
+def glass_actor(opaque, material, half_extent):
+    """Keep the original mesh, UV material slot and transform for the opaque view."""
+    row = opaque.copy()
+    row[2] = int(row[2]) | GLASS | NO_SHADOW
+    linear = np.asarray(material["color"]) * opaque[12:15]
+    row[12:15] = np.where(linear <= .0031308, 12.92*linear, 1.055*linear**(1/2.4)-.055)
+    air, glass = material["fresnelIor"]
+    row[15:19] = [material["roughness"], material["opacity"], glass/air, -1]
+    # Compute full panel thickness along its thinnest local axis in mm.
+    row[27] = 2000. * np.min(half_extent * row[9:12])
+    if not (.05 <= row[27] <= 500. and 1 <= row[17] <= 2.5):
+        raise ValueError("Glass thickness or refractive index outside actor range")
+    return row
+
+
 def projection(a):
     # Convert world metres to normalized local decal volume. In the source
     # projector, X is depth. The texture advances along local Z then Y.
@@ -159,6 +174,7 @@ def cook(src, output, wetness, key, gain, power):
     counts = collections.Counter()
     max_error = 0.
     per_actor = []
+    opaque_panes = []
     for a in objects:
         if a["cls"] != "StaticMeshActor" or not a["mesh"]:
             continue
@@ -185,8 +201,12 @@ def cook(src, output, wetness, key, gain, power):
             return vertices(attrib,faces,slot,sign)
         kind, verts, ix = world.mesh((model,slot,*sign),load)
         i = len(world.items)+1
-        world.items.append(actor(i,kind,world_pos,angles,scale,paint,flags=0 if a["cast_shadow"] else 4))
         local_center,local_extent = map(point,scene["meshes"][a["mesh"]]["bounds"])
+        item = actor(i,kind,world_pos,angles,scale,paint,flags=0 if a["cast_shadow"] else NO_SHADOW)
+        if material == "Glass":
+            opaque_panes.append(item.tolist())
+            item = glass_actor(item,index["special"][material],local_extent)
+        world.items.append(item)
         center = world_pos+r@(local_center*size)
         extent = abs(r)@(local_extent*scale)
         original = np.array([point(q) for q in a["bounds"]])
@@ -224,6 +244,7 @@ def cook(src, output, wetness, key, gain, power):
               sourceSunIlluminance=source_sun_illuminance(directional["settings"]),emissionGain=gain,
               skyTint=light_tint(sky),solarTint=light_tint(directional["settings"],normalize=True),
               lightGain=key,importedLights=len(imported),rectLights=sum(a["cls"]=="RectLight" for a in imported),
+              glassFallback=opaque_panes,
               notes="MA_Mod03, rebuilt for Schwartz. The original city layout and artwork are shown here with new lighting, rain, a wet street and a camera tour.",
               meshes=len(counts),actors=len(per_actor),triangles=sum(counts.values()),slots=len(world.meshes),
               lights=len(world.items)-len(per_actor),decals=len(decals),baked=len(atlas),maxBoundsError=max_error)

@@ -12,7 +12,7 @@ import time
 import numpy as np
 from PIL import Image
 
-from lightmap import (cross2, geometry, pack, priorities, reflectances, scene_buffer,
+from lightmap import (cross2, geometry, opaque_geometry, pack, priorities, reflectances, scene_buffer,
                       triangle_area, unit, world)
 
 
@@ -269,10 +269,7 @@ def main():
     layout = pack(items, size)
     if layout != json.loads((args.atlas / "atlas.json").read_text()):
         raise ValueError("Selected atlas has different geometry or chart layout")
-    # Keep glass in the day layout, but let warm window lights pass through it.
-    solid = [i for i in items if i["actor"]["materials"][0].rsplit("/", 1)[-1] != "Glass"]
-    if any(item["rect"][2] for item in items if item["actor"]["materials"][0].endswith("/Glass")):
-        raise ValueError("Expected glass to be a non-receiving occluder")
+    solid = opaque_geometry(items)
     original_gain = float(config.get("originalGain", 325))
     mesh_gain = float(config.get("emissiveGain", 37))
     sources = {"original": original_lights(scene, original_gain), "extra": added_lights(config),

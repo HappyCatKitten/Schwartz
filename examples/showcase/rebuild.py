@@ -19,7 +19,7 @@ ROOT = HERE.parents[1]
 LANDSCAPE = "landscapes,instancing,shadows,cinematic,indirect,volumetrics"
 SCENES = {
     "lower": ("lower-sector", "Lower Sector",
-              "surfaces,shadows,cinematic,reflections,indirect,spotlights,weather,volumetrics,skies,radiance,rect_lights,reflection_maps"),
+              "surfaces,shadows,cinematic,reflections,indirect,spotlights,weather,volumetrics,skies,radiance,rect_lights,reflection_maps,transmission"),
     "nama": ("namaqualand", "Namaqualand", LANDSCAPE),
     "cove": ("smugglers-cove", "Smugglers Cove", LANDSCAPE + ",ocean"),
 }

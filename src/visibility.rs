@@ -7,6 +7,8 @@ use crate::landmesh::Landscape;
 use crate::math::*;
 use crate::mesh::Mesh;
 use crate::prefabs;
+#[cfg(feature = "transmission")]
+mod glass;
 use crate::scene::{
     kind::*, Actor, Scene, Surface, DYNAMIC, HOVER, LIFT, NO_SHADOW, PATROL, PICKUP, SPIN, TARGET,
 };
@@ -124,6 +126,8 @@ pub struct Visibility {
     static_items: Vec<Item>,
     index: Index,
     dynamic_items: Vec<Item>,
+    #[cfg(feature = "transmission")]
+    glass_items: Vec<Item>,
     // Only depth-writing fixed geometry affects the persistent shadow maps.
     #[cfg(feature = "shadows")]
     previous_casters: Vec<(u32, [[f32; 4]; 3])>,
@@ -428,6 +432,8 @@ impl Visibility {
             OWNER_TERRAIN,
         ));
         self.dynamic_items.clear();
+        #[cfg(feature = "transmission")]
+        self.glass_items.clear();
         self.dynamic_items.reserve(actors.len());
         for (i, a) in actors.iter().enumerate() {
             if !a.is_visible() || matches!(a.kind, SPAWN | POINT) || hidden.get(i) == Some(&true) {
@@ -448,9 +454,25 @@ impl Visibility {
                 || a.link != 0
                 || a.kind == WIND
                 || matches!(a.action, SPIN | HOVER | PATROL | PICKUP | LIFT | TARGET);
+            #[cfg(feature = "transmission")]
+            if a.flags & crate::scene::GLASS != 0 {
+                // Excluding these from the opaque set also prevents shadow
+                // passes and software occlusion from sealing up a window.
+                item.data.material[3] = 0.001 * a.range.clamp(0.05, 500.);
+                self.glass_items.push(item);
+                continue;
+            }
+            #[cfg(not(feature = "transmission"))]
+            if a.flags & crate::scene::GLASS != 0 {
+                item.data.material[2] = 0.;
+            }
             self.dynamic_items.push(item);
         }
         self.total = (self.static_items.len() + self.dynamic_items.len()) as u32;
+        #[cfg(feature = "transmission")]
+        {
+            self.total += self.glass_items.len() as u32;
+        }
         #[cfg(feature = "instancing")]
         {
             self.total += self.painted.len() as u32;

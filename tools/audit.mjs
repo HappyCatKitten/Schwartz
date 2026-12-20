@@ -354,6 +354,8 @@ async function checkRenderer() {
     // GLSL compilation are simulated. Record the programs actually submitted.
     const submissions = [];
     let framebuffer = null, bound2D = null, boundArray = null, activeUnit = 0;
+    let readFramebuffer = null, renderbuffer = null, glassCopies = 0, glassClears = 0;
+    let depthWritable = false, depthTest = false, blending = false;
     let viewport, scissor, scissorEnabled = false;
     const tileClears = [];
     let triangles = 0;
@@ -370,6 +372,7 @@ async function checkRenderer() {
     const gl = new Proxy({
         createProgram: () => Object.assign(allocate(), { source: "" }),
         createShader: allocate, createTexture: allocate, createFramebuffer: allocate,
+        createRenderbuffer: allocate, deleteRenderbuffer: release,
         createBuffer: allocate, createVertexArray: allocate,
         deleteProgram: release, deleteShader: release, deleteTexture: texture => { if(texture !== null) release(texture); },
         deleteFramebuffer: release, deleteBuffer: release, deleteVertexArray: release,
@@ -393,11 +396,26 @@ async function checkRenderer() {
         },
         useProgram(program) { submissions.push([program, framebuffer, viewport, []]); },
         viewport(...rect) { viewport = rect; },
-        enable(cap) { if (cap === gl.SCISSOR_TEST) scissorEnabled = true; },
-        disable(cap) { if (cap === gl.SCISSOR_TEST) scissorEnabled = false; },
+        enable(cap) {
+            if (cap === gl.SCISSOR_TEST) scissorEnabled = true;
+            if (cap === gl.DEPTH_TEST) depthTest = true;
+            if (cap === gl.BLEND) blending = true;
+        },
+        disable(cap) {
+            if (cap === gl.SCISSOR_TEST) scissorEnabled = false;
+            if (cap === gl.DEPTH_TEST) depthTest = false;
+            if (cap === gl.BLEND) blending = false;
+        },
+        depthMask(value) { depthWritable = value; },
         scissor(...rect) { scissor = rect; },
         DEPTH_BUFFER_BIT: 256, COLOR_BUFFER_BIT: 16384,
         clear(mask) {
+            if (framebuffer?.glassDepth) {
+                assert.equal(mask, gl.DEPTH_BUFFER_BIT, "Glass must keep the original HDR colour");
+                assert.equal(glassCopies, 1, "Only the first glass layer may clear depth");
+                assert(depthWritable && !scissorEnabled);
+                glassClears++;
+            }
             if (!scissorEnabled) return;
             if (mask===(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)) {
                 assert(has("probes") && framebuffer === engine.device.targets[31].fbo, "Unexpected partial colour clear");
@@ -408,7 +426,35 @@ async function checkRenderer() {
             assert.deepEqual(scissor, viewport, "Shadow atlas viewport/scissor mismatch");
             tileClears.push([framebuffer, scissor]);
         },
-        bindFramebuffer(type, handle) { framebuffer = handle; },
+        bindFramebuffer(type, handle) {
+            if (type !== gl.READ_FRAMEBUFFER) framebuffer = handle;
+            if (type !== gl.DRAW_FRAMEBUFFER) readFramebuffer = handle;
+        },
+        bindRenderbuffer(type, handle) {
+            assert.equal(type, gl.RENDERBUFFER);
+            renderbuffer = handle;
+        },
+        renderbufferStorage(type, format, width, height) {
+            assert.equal(type, gl.RENDERBUFFER);
+            assert(live.has(renderbuffer));
+            renderbuffer.storage = [format, width, height];
+        },
+        framebufferRenderbuffer(type, attachment, kind, depth) {
+            assert.deepEqual([type, attachment, kind], [gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER]);
+            assert(has("transmission") && framebuffer === targets[19].fbo);
+            framebuffer.glassDepth = depth;
+        },
+        blitFramebuffer(...args) {
+            const {width, height, fbo} = targets[19];
+            assert.equal(readFramebuffer, fbo);
+            assert.equal(framebuffer, targets[45].fbo);
+            assert.notEqual(framebuffer, fbo);
+            assert(!scissorEnabled && live.has(fbo.glassDepth));
+            assert.deepEqual(fbo.glassDepth.storage, [gl.DEPTH_COMPONENT24, width, height]);
+            assert.deepEqual(args, [0,0,width,height,0,0,width,height,gl.COLOR_BUFFER_BIT,gl.NEAREST]);
+            assert.equal(submissions.at(-1)[0], programs[glassCopies ? 15 : 6].handle, "Glass copy order");
+            glassCopies++;
+        },
         TEXTURE0: 0x84c0,
         activeTexture(unit) { activeUnit = unit - gl.TEXTURE0; },
         bindTexture(type, texture) {
@@ -470,6 +516,10 @@ async function checkRenderer() {
             }
         },
         drawElementsInstanced(mode, count, type, offset, instances) {
+            if (framebuffer?.glassDepth) {
+                assert(depthWritable && depthTest && !blending, "Incorrect glass depth or blending");
+                assert.equal(glassClears, 1);
+            }
             assert(live.has(array) && live.has(array.index) && live.has(array.instances), "Missing draw buffers");
             assert(offset + count * 4 <= array.index.size, "Draw exceeds index buffer");
             assert(array.first + instances * array.stride <= array.instances.written, "Draw exceeds instance data");
@@ -570,6 +620,7 @@ async function checkRenderer() {
     const programIds = expected({
         renderer: [3, 6, 9, 11], water: [1], shadows: [2], indirect: [4], volumetrics: [5],
         taa: [7], bloom: [8], terrain: [10], flora: [12], particles: [13], probes: [14],
+        transmission: [15],
     });
     const targetIds = expected({
         renderer: [6, 11, 19], shadows: [4, 5, 20], indirect: [10], volumetrics: [13],
@@ -592,6 +643,7 @@ async function checkRenderer() {
         volumetrics: "sampler2D t13;", bloom: "sampler2D t16;", taa: "sampler2D t19;", particles: "flat out vec4 vEnergy;",
         weather: "float pool=", probes: "sampler2D t31;", contact_shadows: "float contactVisibility(", coatings: "void coatSurface(", spotlights: "float coneGain(",
         rect_lights: "sampler2D t43;", reflection_maps: "sampler2D t44;",
+        transmission: "sampler2D t45;",
     })) {
         assert.equal(sources.includes(needle), has(module), "Submitted GLSL for " + module);
         assert.equal(wasm.includes(needle), has(module), "Embedded GLSL for " + module);
@@ -631,6 +683,7 @@ async function checkRenderer() {
     const outputs = {
         1: [22], 2: [4, 5, 20, 27, 43], 3: [11, 21], 4: [10], 5: [13], 6: [19], 7: [17, 18],
         8: [14, 15, 16], 9: [0], 10: [6], 11: [6], 12: [6], 13: [19], 14: [31],
+        15: [19],
     };
     let scale = has("upscale") ? 75 : 100;
     function frame() {
@@ -638,8 +691,17 @@ async function checkRenderer() {
         const display = surface.map(n => 2 * Math.ceil(n / 2));
         const internal = display.map(n => Math.max(16, 2 * Math.round(n * scale / 200)));
         submissions.length = tileClears.length = 0;
-        triangles = 0;
+        triangles = glassClears = glassCopies = 0;
         engine.draw(1 / 60);
+        if (has("transmission")) {
+            const groups = submissions.filter(([p]) => p === programs[15].handle).length;
+            assert.equal(glassCopies, groups, "Each glass group needs its own HDR copy");
+            assert.equal(glassClears, Number(groups > 0), "Glass depth must clear once per frame");
+            if (groups && !targetIds.includes(45)) {
+                targetIds.push(45);
+                textureIds.push(45);
+            }
+        }
         assert(engine.stats.every(Number.isFinite), "Non-finite telemetry");
         assert(triangles > 0 && engine.stats[1] >= Math.fround(triangles), "Empty frame or inconsistent triangle count");
         assert.deepEqual(Array.from(engine.stats.slice(6, 8)), internal, "Internal render resolution");
@@ -723,7 +785,7 @@ async function checkRenderer() {
             assert(samplers.length <= 16, "Sampler budget exceeded for pass " + id);
             for (const slot of targets[out]?.slots ?? [])
                 assert(!bindings.includes(engine.device.textures[slot]), "Texture feedback on t" + slot + " in " + id);
-            for (const slot of [26, 27, 28, 29, 31, 43, 44]) {
+            for (const slot of [26, 27, 28, 29, 31, 43, 44, 45]) {
                 const unit = samplers.indexOf(slot);
                 if (unit >= 0) assert.equal(bindings[unit], engine.device.textures[slot], "Wrong sampler " + slot);
             }
@@ -837,10 +899,6 @@ async function checkRenderer() {
             frame();
         }
     }
-    for (const id of programIds) {
-        if ((id === 10 || id === 12) && !has("worlds")) continue; // stage has no trees or landscape
-        assert(used.has(id), "Unused pass " + id);
-    }
     if (has("gameplay")) {
         engine.play(1);
         frame();
@@ -865,6 +923,39 @@ async function checkRenderer() {
             assert(engine.actors.length, "Empty world " + index);
             frame();
         }
+    }
+    if (has("transmission")) {
+        assert(programs[15].samplers.includes(9) && programs[15].samplers.includes(45));
+        if (!used.has(15)) assert(!targets[45] && !targets[19].glassDepth, "Unused glass storage");
+        engine.actors = [];
+        engine.camera = [0,100,6,0,0,46];
+        engine.quality = 3;
+        engine.addActor(engine.createActor(0, [0,100,-2]));
+        for (const z of [0, 2]) {
+            const pane = engine.createActor(0, [0,100,z]);
+            pane[2] = 1024 | 4;
+            pane.splice(9,10, 4,3,.02, .85,.98,.98, .12,.55,1.52,-1);
+            pane[27] = 20;
+            engine.addActor(pane);
+        }
+        engine.updateActors();
+        frame();
+        assert(glassCopies > 0, "No glass drawn");
+        const depth = targets[19].fbo.glassDepth;
+        frame();
+        assert.equal(targets[19].fbo.glassDepth, depth, "Reallocated glass depth");
+        canvas.clientWidth += 80;
+        engine.resize();
+        frame();
+        assert(glassCopies > 0 && !live.has(depth), "Glass depth did not resize");
+        engine.actors.length = 1;
+        engine.updateActors();
+        frame();
+        assert.equal(glassCopies, 0, "Unnecessary HDR copy");
+    }
+    for (const id of programIds) {
+        if ((id === 10 || id === 12) && !has("worlds")) continue; // stage has no trees or landscape
+        assert(used.has(id), "Unused pass " + id);
     }
     const info = engine.resources();
     assert.equal(info.programs, programIds.length);

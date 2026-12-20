@@ -86,6 +86,8 @@ pub const MIRROR: u32 = 4;
 pub const BLEND: u32 = 8;
 pub const PRESERVE: u32 = 16;
 pub const PROCEDURAL: u32 = 32;
+#[cfg(feature = "transmission")]
+pub const GLASS_COPY: u32 = 64;
 
 #[repr(C)]
 #[derive(Default, Clone, Copy)]

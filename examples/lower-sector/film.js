@@ -40,20 +40,29 @@ function createTour(engine,meta,compact){
         option("panel-shadows","Soft shadows","Cast shadows from the light panels.",shadows,on=>{
             shadows=on;engine.setRectLights(panels,shadows);
         });
-        // Keep the 32-light budget even when trying a new source in the
-        // night scene. Reuse its last distant accent until the test ends.
-        const lights=engine.actors;
-        option("lamp","Test light","Beside the truck in the first shot.","off",mode=>{
-            engine.actors=lights;
-            if(mode!=="off"){
+        // Rebuild both toggles from the same immutable actor list. The
+        // original pane records restore the full opaque material and flags.
+        const scene=engine.actors;
+        const opaque=new Map((meta.glassFallback||[]).map(row=>[row[0],row]));
+        let glass=true,lamp="off";
+        function refreshActors(){
+            engine.actors=glass?scene:scene.map(row=>opaque.get(row[0])??row);
+            if(lamp!=="off"){
+                // Reuse the last distant accent to stay within 32 lights.
                 const test=engine.createActor(15,[-9.75,1.3,-7.95]);
                 test[2]=4;
-                test.splice(12,3,...(mode==="amber"?[1,.53,.12]:[.08,.83,1]));
+                test.splice(12,3,...(lamp==="amber"?[1,.53,.12]:[.08,.83,1]));
                 test[17]=128;test[27]=8;
-                engine.actors=lights.slice(0,meta.actors+31);
+                engine.actors=engine.actors.slice(0,meta.actors+31);
                 engine.addActor(test);
             }
             engine.updateActors();
+        }
+        if(opaque.size)option("glass","Glass","See through the six apartment windows.",glass,on=>{
+            glass=on;refreshActors();
+        });
+        option("lamp","Test light","Beside the truck in the first shot.",lamp,mode=>{
+            lamp=mode;refreshActors();
         },{off:"Off",amber:"Amber",cyan:"Cyan"});
     }
     const shots=[

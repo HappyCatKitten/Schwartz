@@ -12,7 +12,7 @@ from scipy.spatial.transform import Rotation
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 RECIPE = EXAMPLES / "showcase/materials/lower"
 sys.path.insert(0, str(RECIPE))
-from material_parameters import DECALS
+from material_parameters import DECALS, SPECIAL
 
 textures = runpy.run_path(RECIPE / "cook.py")
 stage = runpy.run_path(EXAMPLES / "lower-sector/cook.py")
@@ -88,6 +88,21 @@ class LowerSectorMaterials(unittest.TestCase):
         self.assertEqual(order(layers), layers[::-1])
         with self.assertRaises(ValueError):
             order([dict(index=1), dict(index=1)])
+
+    def test_glass_pane_keeps_imported_geometry_and_opaque_fallback(self):
+        source = stage["actor"](110, 133, [3.05, 7.45, 21.15], size=[.005508, 2.991107, 3.302796])
+        before = source.copy()
+        pane = stage["glass_actor"](source, SPECIAL["Glass"], np.full(3, .5))
+        np.testing.assert_array_equal(source, before)
+        np.testing.assert_array_equal(pane[:3], [110, 133, 1028])
+        np.testing.assert_array_equal(pane[3:12], source[3:12])
+        np.testing.assert_array_equal(pane[19:27], source[19:27])
+        np.testing.assert_array_equal(pane[28:], source[28:])
+        rgb = pane[12:15]
+        linear = np.where(rgb <= .04045, rgb / 12.92, ((rgb + .055) / 1.055)**2.4)
+        np.testing.assert_allclose(linear, [.103382, .269869, .317708], atol=1e-7)
+        np.testing.assert_allclose(pane[15:19], [.22, .6, 1.52, -1])
+        self.assertAlmostEqual(pane[27], 5.508, places=5)
 
     def test_source_sun_illuminance(self):
         lux = stage["source_sun_illuminance"]
