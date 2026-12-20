@@ -29,7 +29,7 @@ WEBGPU_MODULES = set(("webgpu render_graph horizon_ao gpu_geometry geometry_resi
                       "profiling partition clusters virtual_geometry occlusion spotlights tiled_lights "
                       "shadows bloom terrain skies textures scans animation radiance shadow_pages shadow_feedback indirect reflections hierarchical_reflections "
                       "stream_budget delivery stable_sun "
-                      "taa upscale texture_stream material_tiles surface_cache card_occluders card_guides layered_cards adaptive_probes radiosity transport_links cinematic exposure rect_lights reflection_maps probes "
+                      "taa upscale texture_stream material_tiles surface_cache card_occluders card_guides layered_cards adaptive_probes radiosity transport_links cinematic exposure rect_lights local_shadows reflection_maps probes "
                       "transmission particles weather storm_sky surfaces instancing geometry_views landscapes canopy water ocean swell buoyancy stellar volumetrics aerial "
                       "contact_shadows finishes coatings material_layers flora worlds wildlife showcase").split())
 

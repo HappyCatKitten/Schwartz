@@ -112,6 +112,70 @@ fn panelBlocker(data: PanelMap, offset: vec2f) -> f32 {
 fn panelGrain(p: vec2f) -> f32 {
     return fract(52.982*fract(dot(p,vec2f(0.06711056,0.00583715))));
 }
+// @if local_shadows
+// Compare at the receiver plane before interpolating visibility.
+fn panelPCF(data: PanelMap, offset: vec2f) -> f32 {
+    let f=fract(data.pixel+offset-0.5);
+    let a=offset-f;
+    let up=mix(sign(panelBlocker(data,a)),sign(panelBlocker(data,a+vec2f(1,0))),f.x);
+    let down=mix(sign(panelBlocker(data,a+vec2f(0,1))),sign(panelBlocker(data,a+vec2f(1))),f.x);
+    return mix(up,down,f.y);
+}
+fn localVisibility(lamp: Light, l: vec3f, receiver: vec3f) -> f32 {
+    var face=0u;
+    var pageId=lamp.rectU.w;
+    if lamp.cone.w==0.0 {
+        let a=abs(l);
+        let axis=select(select(2u,1u,a.y>=a.z),0u,a.x>=max(a.y,a.z));
+        face=2u*axis+select(0u,1u,l[axis]>0.0);
+        if face<3u {pageId=lamp.rectU[face];}
+        else {pageId=lamp.rectV[face-3u];}
+    }
+    let basis=localBasis(lamp,face);
+    let z=-dot(l,basis.forward);
+    if pageId<0.5 || z<=0.0125 {return 1.0;}
+    let uv=0.5-vec2f(dot(l,basis.right),dot(l,basis.up))*(0.5/(basis.slope*z));
+    let slot=i32(pageId)-1;
+    let side=i32(textureDimensions(panelAtlas).x)/4;
+    let origin=vec2i(slot&3,slot>>2u)*side;
+    let denom=-dot(l,receiver);
+    var slope=vec2f(0);
+    if abs(denom)>0.025*z {
+        slope=vec2f(dot(basis.right,receiver),dot(basis.up,receiver))*(2.0*basis.slope/(denom*f32(side)));
+    }
+    let data=PanelMap(origin,f32(side),uv*f32(side),slope,1.0/z,1.0/lamp.posRadius.w);
+    return 1.0-panelPCF(data,vec2f(0));
+}
+fn panelVisibility(data: PanelMap,extent: vec2f,edge: f32) -> f32 {
+    const taps=array<vec2f,12>(vec2f(1,0),vec2f(-1,0),vec2f(0,1),vec2f(0,-1),
+        vec2f(0.38,0),vec2f(-0.38,0),vec2f(0,0.38),vec2f(0,-0.38),
+        vec2f(0.78,0.78),vec2f(-0.78,0.78),vec2f(0.78,-0.78),vec2f(-0.78,-0.78));
+    let search=clamp(extent*(1.55*data.invZ),vec2f(1.5),vec2f(data.size*0.18));
+    var sum=0.0;
+    var count=0.0;
+    for(var k=0;k<=12;k++){
+        var offset=vec2f(0);
+        if k<12 {offset=taps[k]*search;}
+        let hit=panelBlocker(data,offset);
+        if hit>0.0 {sum+=1.0/hit;count+=1.0;}
+    }
+    if count==0.0 {return 1.0;}
+    // The projected panel shrinks to zero at contact. Keep one bilinear
+    // comparison there, then stratify sixteen samples as separation grows.
+    let radius=clamp(extent*(count/sum-data.invZ),vec2f(0),vec2f(0.20*data.size));
+    var blocked=0.0;
+    if max(radius.x,radius.y)<0.35 {
+        blocked=panelPCF(data,vec2f(0));
+    } else {
+        for(var k=0;k<16;k++){
+            let q=(vec2f(f32(k),f32((5*k+2)%16))-7.5)/8.0;
+            blocked+=panelPCF(data,q*radius)/16.0;
+        }
+    }
+    return 1.0-blocked*(1.0-smoothstep(0.44,0.5,edge));
+}
+// @end
+
 fn panelShadow(lamp: Light, l: vec3f, halfSize: vec2f, receiver: vec3f, z: f32, pixel: vec2f) -> f32 {
     if lamp.rectU.w<0.5 || z<=0.0125 {return 1.0;}
     let right = lamp.rectU.xyz/halfSize.x;
@@ -130,6 +194,9 @@ fn panelShadow(lamp: Light, l: vec3f, halfSize: vec2f, receiver: vec3f, z: f32, 
     }
     let data = PanelMap(origin,f32(side),uv*f32(side),slope,invZ,1.0/lamp.posRadius.w);
     let extent = halfSize*(f32(side)*0.125);
+// @if local_shadows
+    return panelVisibility(data,extent,edge);
+// @else
 
     // Search near the projected footprint of a blocker halfway to the
     // surface. Limit all taps to the emitter's own tile.
@@ -157,6 +224,7 @@ fn panelShadow(lamp: Light, l: vec3f, halfSize: vec2f, receiver: vec3f, z: f32, 
         blocked += sign(panelBlocker(data,(kernels[k]+0.3*jitter)*radius));
     }
     return 1.0-(blocked/12.0)*(1.0-smoothstep(0.44,0.5,edge));
+// @end
 }
 
 fn panelLight(lamp: Light, l: vec3f, receiver: vec3f, lobe: PanelLobe,

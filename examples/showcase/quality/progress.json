@@ -1,6 +1,6 @@
 {
   "lede": "Two cameras, two real-time renderers. Inspect the first 1080p reference frames and track 65 tests for lighting, geometry, materials and frame delivery.",
-  "latest": "See the balcony rails and branches return to the far wall in South Arcade. The 60 m shot covers a larger area and takes five more ticks to fill the visible pages.",
+  "latest": "Compare the shadow of a control box under point, spot and panel lights. Open Films for the tunnel drive, or Direct light for all the stills.",
   "items": {
     "01.1": {
       "state": "Verified",
@@ -198,6 +198,12 @@
       "note": "In 1,064 frames on two APIs, the 60 m WebGPU shot recovered the wall at the same 44 page draws. At 720p it took ten ticks instead of five to fill visible pages. Moving one medallion redrew one page instead of 44. See the measured motion and low-sun results.",
       "path": "docs/stable_sun.md",
       "pair": "far"
+    },
+    "07.3": {
+      "state": "Verified",
+      "note": "Three paired trials per API verified the output of 12 fresh browser launches. All six point faces, an oblique seam, a rotating spot and ten page budgets passed. Mean panel width error fell from 5.11 to 1.91 mm on WebGPU. The nearest pose was worse.",
+      "path": "benchmarks/LocalShadows/evidence.md",
+      "pair": "point"
     }
   },
   "pairs": [
@@ -2087,6 +2093,102 @@
           ],
           "digits": 0,
           "unit": ""
+        }
+      ]
+    },
+    {
+      "id": "point",
+      "title": "Point-light shadow",
+      "group": "Direct light",
+      "scene": "Test chamber · WebGPU",
+      "description": "A yellow control box hangs in front of a steel wall. Point and spot lights now cast the shape of the box onto that wall. A wider panel softens its shadow as the gap grows.",
+      "left": "Original",
+      "right": "Local shadows",
+      "a": "upgrade-45-point-before",
+      "b": "upgrade-45-point-after",
+      "note": "Look for the dial and wires in the silhouette on the right. The scheduler assigns all six faces to this lamp together. A partial set would leave gaps at cube boundaries.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/LocalShadows/evidence.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/LocalShadows/summary.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/LocalShadows/motion.mjs",
+      "author": "Test harness ↗",
+      "help": "Drag across the right side of the control box. The pictures show a single fixture at a time. A separate stress test swept ten page budgets with nine eligible lights.",
+      "stats": [
+        {
+          "name": "Assigned pages",
+          "values": [
+            0,
+            6
+          ],
+          "digits": 0,
+          "unit": ""
+        }
+      ]
+    },
+    {
+      "id": "spot",
+      "title": "Spotlight shadow",
+      "group": "Direct light",
+      "scene": "Test chamber · WebGPU",
+      "description": "A yellow control box hangs in front of a steel wall. Point and spot lights now cast the shape of the box onto that wall. A wider panel softens its shadow as the gap grows.",
+      "left": "Original",
+      "right": "Local shadows",
+      "a": "upgrade-45-spot-before",
+      "b": "upgrade-45-spot-after",
+      "note": "The cone needs a single page. A separate test rotates the spotlight 45 degrees and checks that the shadow follows the beam.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/LocalShadows/evidence.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/LocalShadows/summary.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/LocalShadows/motion.mjs",
+      "author": "Test harness ↗",
+      "help": "Drag across the right side of the control box. The pictures show a single fixture at a time. A separate stress test swept ten page budgets with nine eligible lights.",
+      "stats": [
+        {
+          "name": "Assigned pages",
+          "values": [
+            0,
+            1
+          ],
+          "digits": 0,
+          "unit": ""
+        }
+      ]
+    },
+    {
+      "id": "panel",
+      "title": "Soft panel edge",
+      "group": "Direct light",
+      "scene": "Test chamber · WebGPU",
+      "description": "A yellow control box hangs in front of a steel wall. Point and spot lights now cast the shape of the box onto that wall. A wider panel softens its shadow as the gap grows.",
+      "left": "Original",
+      "right": "Local shadows",
+      "a": "upgrade-45-panel-before",
+      "b": "upgrade-45-panel-after",
+      "note": "We measured one edge at seven different gaps under a 1.06 m panel. The mean error improved on both backends. At the smallest gap, the old filter was closer. Widths interpolate between samples 7.66 mm apart.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/LocalShadows/evidence.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/LocalShadows/summary.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/LocalShadows/motion.mjs",
+      "author": "Test harness ↗",
+      "help": "Drag across the right side of the control box. The pictures show a single fixture at a time. A separate stress test swept ten page budgets with nine eligible lights.",
+      "stats": [
+        {
+          "name": "Mean error",
+          "values": [
+            5.11,
+            1.91
+          ],
+          "digits": 2,
+          "unit": " mm"
+        },
+        {
+          "name": "Nearest error",
+          "values": [
+            1.5,
+            6.83
+          ],
+          "digits": 2,
+          "unit": " mm"
         }
       ]
     }

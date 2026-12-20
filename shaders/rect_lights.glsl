@@ -112,6 +112,72 @@ float panelBlocker(PanelMap map,vec2 offset) {
     return blocker>plane+map.invZ*.0025 ? blocker : 0.;
 }
 
+// @if local_shadows
+#ifdef SC_LOCAL_SHADOWS
+// Compare four texel centres first, then interpolate visibility. Filtering
+// depth before comparison would create a false blocker between surfaces.
+float panelPCF(PanelMap data,vec2 offset) {
+    vec2 f=fract(data.pixel+offset-.5);
+    vec2 a=offset-f;
+    float up=mix(sign(panelBlocker(data,a)),sign(panelBlocker(data,a+vec2(1,0))),f.x);
+    float down=mix(sign(panelBlocker(data,a+vec2(0,1))),sign(panelBlocker(data,a+vec2(1))),f.x);
+    return mix(up,down,f.y);
+}
+float localVisibility(PointLight lamp,vec3 l,vec3 receiver) {
+    int face=0;
+    float handle=lamp.rectU.w;
+    if(lamp.cone.w==0.) {
+        vec3 a=abs(l);
+        int axis=a.x>=max(a.y,a.z)?0:(a.y>=a.z?1:2);
+        face=2*axis+(l[axis]>0.?1:0);
+        if(face<3)handle=lamp.rectU[face];
+        else handle=lamp.rectV[face-3];
+    }
+    LocalBasis basis=localBasis(lamp,face);
+    float z=-dot(l,basis.forward);
+    if(handle<.5||z<=.0125)return 1.;
+    vec2 uv=.5-vec2(dot(l,basis.right),dot(l,basis.up))*(.5/(basis.slope*z));
+    int slot=int(handle)-1,side=textureSize(t43,0).x/4;
+    ivec2 origin=ivec2(slot&3,slot>>2)*side;
+    float denom=-dot(l,receiver);
+    vec2 slope=vec2(0.);
+    if(abs(denom)>.025*z)slope=vec2(dot(basis.right,receiver),dot(basis.up,receiver))*
+        (2.*basis.slope/(denom*float(side)));
+    PanelMap data=PanelMap(origin,float(side),uv*float(side),slope,1./z,1./lamp.posRadius.w);
+    return 1.-panelPCF(data,vec2(0.));
+}
+float panelVisibility(PanelMap data,vec2 extent,float edge) {
+    // Estimate the blocker distance across the projected emitter.
+    const vec2 taps[12]=vec2[12](vec2(1,0),vec2(-1,0),vec2(0,1),vec2(0,-1),
+        vec2(.38,0),vec2(-.38,0),vec2(0,.38),vec2(0,-.38),
+        vec2(.78,.78),vec2(-.78,.78),vec2(.78,-.78),vec2(-.78,-.78));
+    vec2 search=clamp(extent*(1.55*data.invZ),vec2(1.5),vec2(data.size*.18));
+    float sum=0.,count=0.;
+    for(int k=0;k<=12;k++) {
+        vec2 offset=vec2(0.);
+        if(k<12)offset=taps[k]*search;
+        float hit=panelBlocker(data,offset);
+        if(hit>0.) {sum+=1./hit;count+=1.;}
+    }
+    if(count==0.)return 1.;
+    // Similar triangles give independent projected half-widths. A point
+    // of contact only needs bilinear PCF. Stable stratification avoids a
+    // screen-space random pattern crawling across a moving shadow.
+    vec2 radius=clamp(extent*(count/sum-data.invZ),vec2(0.),vec2(.20*data.size));
+    float blocked=0.;
+    if(max(radius.x,radius.y)<.35) {
+        blocked=panelPCF(data,vec2(0.));
+    } else {
+        for(int k=0;k<16;k++) {
+            vec2 q=(vec2(k,(5*k+2)%16)-7.5)/8.;
+            blocked+=panelPCF(data,q*radius)/16.;
+        }
+    }
+    return 1.-blocked*(1.-smoothstep(.44,.5,edge));
+}
+#endif
+// @end
+
 float panelShadow(PointLight lamp,vec3 l,vec2 halfSize,vec3 receiver,float z) {
     if(lamp.rectU.w<.5 || z<=.0125)return 1.;
     vec3 right=lamp.rectU.xyz/halfSize.x,up=lamp.rectV.xyz/halfSize.y;
@@ -128,6 +194,11 @@ float panelShadow(PointLight lamp,vec3 l,vec2 halfSize,vec3 receiver,float z) {
         slope=vec2(dot(right,receiver),dot(up,receiver))*(8./(denom*float(side)));
     PanelMap map=PanelMap(origin,float(side),uv*float(side),slope,invZ,1./lamp.posRadius.w);
     vec2 extent=halfSize*(float(side)*.125);
+// @if local_shadows
+#ifdef SC_LOCAL_SHADOWS
+    return panelVisibility(map,extent,edge);
+#endif
+// @else
 
     // Search near the projected footprint of a blocker halfway to the
     // surface. A fixed upper bound prevents shadows from crossing tiles.
@@ -156,6 +227,7 @@ float panelShadow(PointLight lamp,vec3 l,vec2 halfSize,vec3 receiver,float z) {
     for(int k=0;k<12;++k)
         blocked+=sign(panelBlocker(map,(filterTaps[k]+.3*jitter)*radius));
     return 1.-(blocked/12.)*(1.-smoothstep(.44,.5,edge));
+// @end
 }
 
 vec3 panelLight(PointLight lamp,vec3 l,vec3 receiver,PanelLobe lobe,

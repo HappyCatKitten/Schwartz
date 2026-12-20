@@ -355,6 +355,9 @@ void main() {
 // @if spotlights
         falloff*=coneGain(i,-l);
 // @end
+// @if local_shadows
+        if(falloff>0. && lights[i].rectU.w>.5)falloff*=localVisibility(lights[i],l,receiver);
+// @end
         lit+=direct(n,view,unit(l),localDiffuse,f0,energy,a2,nv,foliage)*lights[i].power.rgb*falloff;
     }
     float glow=exp2(8.*meta.b)-1.;

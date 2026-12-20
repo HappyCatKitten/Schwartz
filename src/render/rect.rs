@@ -1,4 +1,4 @@
-//! A camera-independent local shadow atlas for one-sided rectangular emitters.
+//! A shared depth atlas for panels and optional spot and point emitters.
 //! A tile belongs to the source, not its position in the view-dependent heap.
 use super::*;
 use crate::scene::{MAX_LIGHTS, NO_SHADOW};
@@ -8,8 +8,14 @@ const CAPACITY: usize = 16;
 const TILE: [u32; 4] = [128, 256, 384, 512];
 const NEAR: f32 = 0.0125;
 
+#[cfg(feature = "local_shadows")]
+mod local;
 #[cfg(test)]
 mod tests;
+#[cfg(feature = "local_shadows")]
+pub(super) use local::set_punctual;
+#[cfg(feature = "local_shadows")]
+pub use local::LocalStats;
 
 pub(super) fn set_panel(light: &mut Light, actor: &Actor, rotation: Quat) {
     light.cone = rotation.rotate(-Z).with(-1.);
@@ -36,6 +42,9 @@ fn projection(light: &Light) -> M4 {
 #[derive(Clone, Copy, Default)]
 struct Entry {
     id: u32,
+    #[cfg(feature = "local_shadows")]
+    scope: u32,
+    face: u32,
     clip: Option<M4>,
     moving: bool,
     updated: u32,
@@ -53,7 +62,13 @@ pub struct Atlas {
     pub shadows: bool,
     pub stats: Stats,
     slots: [Entry; CAPACITY],
-    size: u32,
+    size: [u32; 2],
+    #[cfg(feature = "local_shadows")]
+    budget: u32,
+    #[cfg(feature = "local_shadows")]
+    pub local_stats: LocalStats,
+    #[cfg(feature = "local_shadows")]
+    pub(super) scopes: [u32; MAX_LIGHTS],
 }
 impl Default for Atlas {
     fn default() -> Self {
@@ -62,7 +77,13 @@ impl Default for Atlas {
             shadows: true,
             stats: Stats::default(),
             slots: [Entry::default(); CAPACITY],
-            size: 0,
+            size: [0; 2],
+            #[cfg(feature = "local_shadows")]
+            budget: CAPACITY as u32,
+            #[cfg(feature = "local_shadows")]
+            local_stats: LocalStats::default(),
+            #[cfg(feature = "local_shadows")]
+            scopes: [0; MAX_LIGHTS],
         }
     }
 }
@@ -72,6 +93,10 @@ impl Atlas {
     pub(super) fn configure(&self, frame: &mut Frame) {
         for light in &mut frame.lights[..frame.options[2] as usize] {
             if light.cone[3] >= 0. {
+                #[cfg(feature = "local_shadows")]
+                if !self.shadows {
+                    light.rect_u[3] = 0.;
+                }
                 continue;
             }
             if !self.enabled {
@@ -92,6 +117,16 @@ impl Atlas {
         invalidate: bool,
     ) -> Vec<([f32; 4], List)> {
         self.stats = Stats::default();
+        #[cfg(feature = "local_shadows")]
+        let capacity = {
+            self.local_stats = LocalStats {
+                budget: self.budget,
+                ..LocalStats::default()
+            };
+            self.budget as usize
+        };
+        #[cfg(not(feature = "local_shadows"))]
+        let capacity = CAPACITY;
         let mut candidates = [(0usize, 0f32); MAX_LIGHTS];
         let mut count = 0;
         let eye = V3::from(&frame.eye);
@@ -99,10 +134,9 @@ impl Atlas {
             .iter_mut()
             .enumerate()
         {
-            if l.cone[3] >= 0. {
-                continue;
+            if l.cone[3] < 0. {
+                self.stats.lights += 1;
             }
-            self.stats.lights += 1;
             if l.rect_u[3] >= 0. {
                 continue;
             }
@@ -116,48 +150,113 @@ impl Atlas {
         }
         let q = frame.options[0] as usize;
         let tile = TILE[q];
-        // An inactive sampler still needs a complete depth texture on WebGL.
-        let size = if count == 0 { 1 } else { 4 * tile };
+        candidates[..count].sort_unstable_by(|a, b| {
+            b.1.total_cmp(&a.1)
+                .then_with(|| frame.lights[a.0].rect_v[3].total_cmp(&frame.lights[b.0].rect_v[3]))
+        });
+        // A point source needs all six faces. When they do not fit, smaller
+        // lights can still use the remaining slots. Never expose a partial cube.
+        let mut pages = [(0usize, 0u32); CAPACITY];
+        let mut assigned = 0;
+        for &(i, _) in &candidates[..count] {
+            let l = &frame.lights[i];
+            let cost = if cfg!(feature = "local_shadows") && l.cone[3] == 0. {
+                6
+            } else {
+                1
+            };
+            #[cfg(feature = "local_shadows")]
+            {
+                self.local_stats.requested += cost as u32;
+            }
+            if assigned + cost > capacity {
+                #[cfg(feature = "local_shadows")]
+                {
+                    self.local_stats.skipped += 1;
+                }
+                continue;
+            }
+            if l.cone[3] < 0. {
+                self.stats.resident += 1;
+            }
+            #[cfg(feature = "local_shadows")]
+            {
+                if cost == 6 {
+                    self.local_stats.points += 1;
+                } else if l.cone[3] > 0. {
+                    self.local_stats.spots += 1;
+                } else {
+                    self.local_stats.panels += 1;
+                }
+            }
+            for face in 0..cost {
+                pages[assigned] = (i, face as u32);
+                assigned += 1;
+            }
+        }
+        // A complete inactive depth sampler is required on WebGL. Each
+        // allocated row holds four pages, padding the last row if needed.
+        let size = if assigned == 0 {
+            [1, 1]
+        } else {
+            [4 * tile, (capacity as u32).div_ceil(4) * tile]
+        };
         if self.size != size {
-            gpu::target(ATLAS, size, size, gpu::LOCAL_DEPTH);
+            gpu::target(ATLAS, size[0], size[1], gpu::LOCAL_DEPTH);
             self.size = size;
             self.slots.fill(Entry::default());
         }
         if invalidate {
             self.slots.fill(Entry::default());
         }
-        if count == 0 {
+        if assigned == 0 {
             return Vec::new();
         }
         self.stats.tile_size = tile;
-        candidates[..count].sort_unstable_by(|a, b| {
-            b.1.total_cmp(&a.1)
-                .then_with(|| frame.lights[a.0].rect_v[3].total_cmp(&frame.lights[b.0].rect_v[3]))
-        });
-        let count = count.min(CAPACITY);
-        self.stats.resident = count as u32;
+        #[cfg(feature = "local_shadows")]
+        {
+            self.local_stats.resident = assigned as u32;
+            self.local_stats.storage = (size[1] / tile) * 4;
+            self.local_stats.tile_size = tile;
+        }
 
         // Reserve all existing assignments first. Warm emitters don't move
         // when a newly visible light outranks them or the camera turns.
         let mut used = 0u32;
         let mut slots = [None; CAPACITY];
-        for (to, &(i, _)) in slots.iter_mut().zip(&candidates[..count]) {
+        for (to, &(i, face)) in slots.iter_mut().zip(&pages[..assigned]) {
             let id = frame.lights[i].rect_v[3] as u32;
-            if let Some(slot) = self.slots.iter().enumerate().position(|(j, entry)| {
-                used & (1 << j) == 0 && entry.id == id && entry.clip.is_some()
-            }) {
+            if let Some(slot) = self.slots[..capacity]
+                .iter()
+                .enumerate()
+                .position(|(j, entry)| {
+                    #[cfg(feature = "local_shadows")]
+                    if entry.scope != self.scopes[i] {
+                        return false;
+                    }
+                    used & (1 << j) == 0
+                        && entry.id == id
+                        && entry.face == face
+                        && entry.clip.is_some()
+                })
+            {
                 used |= 1 << slot;
                 *to = Some(slot);
             }
         }
         let mut jobs = Vec::new();
-        for (old, &(i, _)) in slots.into_iter().zip(&candidates[..count]) {
+        for (old, &(i, face)) in slots.into_iter().zip(&pages[..assigned]) {
             let slot = old.unwrap_or_else(|| used.trailing_ones() as usize);
             used |= 1 << slot;
             let l = &mut frame.lights[i];
-            l.rect_u[3] = (slot + 1) as f32;
             let entry = &mut self.slots[slot];
-            let clip = projection(l);
+            #[cfg(feature = "local_shadows")]
+            let clip = local::assign(l, face, slot);
+            #[cfg(not(feature = "local_shadows"))]
+            let clip = {
+                l.rect_u[3] = (slot + 1) as f32;
+                projection(l)
+            };
             let moving = visibility.moving_in(clip);
             let wind = cfg!(any(feature = "flora", feature = "instancing"))
                 && frame.sky[2] > 0.
@@ -167,6 +266,9 @@ impl Atlas {
             }
             *entry = Entry {
                 id: l.rect_v[3] as u32,
+                #[cfg(feature = "local_shadows")]
+                scope: self.scopes[i],
+                face,
                 clip: Some(clip),
                 moving,
                 updated: index,
@@ -179,9 +281,26 @@ impl Atlas {
                 list.calls.extend(dynamic.calls);
             }
             // Even an empty list must clear a tile previously occupied by a caster.
-            jobs.push(([i as f32, slot as f32, tile as f32, -2.], list));
+            if l.cone[3] < 0. {
+                self.stats.refreshed += 1;
+            }
+            // Pass the face in the high bits of the existing float rank.
+            jobs.push((
+                [(i as u32 + face * 32) as f32, slot as f32, tile as f32, -2.],
+                list,
+            ));
         }
-        self.stats.refreshed = jobs.len() as u32;
+        // An evicted light did not see movement while absent. Force its
+        // next refresh even if the free slot still names the same actor.
+        for (slot, entry) in self.slots.iter_mut().enumerate() {
+            if used & (1 << slot) == 0 {
+                entry.clip = None;
+            }
+        }
+        #[cfg(feature = "local_shadows")]
+        {
+            self.local_stats.refreshed = jobs.len() as u32;
+        }
         jobs
     }
 }

@@ -349,6 +349,11 @@ fn localLighting(m: Surface, point: vec3f, uv: vec2f, mirror: bool) -> vec3f {
             gain *= smoothstep(cone.w, mix(cone.w, 1.0, 0.72), dot(cone.xyz, -direction));
         }
 // @end
+// @if local_shadows
+        if gain>0.0 && light.rectU.w>0.5 {
+            gain *= localVisibility(light,delta,receiverPlane);
+        }
+// @end
         result += directLight(m, direction) * light.power.rgb * gain;
     }
     return result;

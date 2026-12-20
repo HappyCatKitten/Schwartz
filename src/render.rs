@@ -509,6 +509,10 @@ fn collect_lights<'a>(
         if a.kind == POINT && a.flags & crate::scene::RECT_LIGHT != 0 {
             rect::set_panel(&mut light, a, q);
         }
+        #[cfg(feature = "local_shadows")]
+        if a.kind == POINT && a.flags & crate::scene::RECT_LIGHT == 0 {
+            rect::set_punctual(&mut light, a, q);
+        }
         // A tile decides its own coverage. The legacy ranking remains
         // available to secondary effects and constrained devices.
         #[cfg(feature = "tiled_lights")]
@@ -1172,6 +1176,13 @@ impl Renderer {
         };
         #[cfg(feature = "probes")]
         let captures = self.probe.prepare(&mut self.visibility, &mut frame, eye, q);
+        #[cfg(all(feature = "local_shadows", feature = "tiled_lights"))]
+        {
+            // Different streamed cells may assign the same local actor ID.
+            self.rect.scopes = self.grid.ranked.map(|i| {
+                self.grid.sources.get(i).map_or(0, |source| source.scope)
+            });
+        }
         #[cfg(feature = "rect_lights")]
         let panels = self.rect.prepare(
             &mut self.visibility,

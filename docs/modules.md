@@ -139,6 +139,7 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `tiled_lights` | webgpu, spotlights | [Per-tile direct lights, falloff and axial candela profiles](tiled_lights.md) |
 | `spotlights` | renderer | [Soft cone lights](local_lighting.md) for surfaces, rain and mist |
 | `rect_lights` | spotlights, shadows | [Rectangular emitters and soft local shadows](local_lighting.md#rectangular-emitters) |
+| `local_shadows` | rect_lights | [Budget point and spot shadows and filter panel edges](../benchmarks/LocalShadows/README.md) |
 | `coatings` | renderer | [Paint and tinted glazing](local_lighting.md) with object-space detail and optional rain beads |
 | `material_layers` | renderer | [Clear coat, wet films, brushed highlights, masks and detail normals](material_layers.md) |
 | `transmission` | renderer | [Refractive glass](transmission.md) with angular reflections, absorption and overlapping panes |

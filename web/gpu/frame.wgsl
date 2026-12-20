@@ -188,3 +188,25 @@ fn luminance(rgb: vec3f) -> f32 {
 fn linearize(rgb: vec3f) -> vec3f {
     return max(vec3f(0), rgb * (rgb * (rgb * 0.305306011 + 0.682171111) + 0.012522878));
 }
+// @if local_shadows
+// Match src/render/rect/local.rs and shaders/frame.glsl.
+struct LocalBasis {
+    right: vec3f,
+    up: vec3f,
+    forward: vec3f,
+    slope: f32,
+}
+fn localBasis(lamp: Light, face: u32) -> LocalBasis {
+    let c=lamp.cone.w;
+    if c<0.0 {return LocalBasis(safeUnit(lamp.rectU.xyz),safeUnit(lamp.rectV.xyz),lamp.cone.xyz,4.0);}
+    if c>0.0 {return LocalBasis(lamp.rectU.xyz,lamp.rectV.xyz,lamp.cone.xyz,
+        1.03125*sqrt(max(0.0,1.0-c*c))/c);}
+    let x=vec3f(1,0,0);
+    let y=vec3f(0,1,0);
+    let z=vec3f(0,0,1);
+    let s=select(1.0,-1.0,(face&1u)!=0u);
+    if face<2u {return LocalBasis(s*z,y,s*x,1.03125);}
+    if face<4u {return LocalBasis(x,s*z,s*y,1.03125);}
+    return LocalBasis(-s*x,y,s*z,1.03125);
+}
+// @end

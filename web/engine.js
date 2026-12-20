@@ -458,6 +458,20 @@ class Schwartz {
             throw new RangeError("Empty candela curve or light profile capacity exceeded.");
     }
 // @end
+// @if local_shadows
+    setLocalShadowBudget(pages){
+        this.assertActive();
+        if(!Number.isInteger(pages)||pages<0||pages>16||!this.api.set_local_shadow_budget(pages))
+            throw new RangeError("Expected 0 to 16 local shadow pages.");
+    }
+    localShadowStats(){
+        this.assertActive();
+        this.api.local_shadow_stats();
+        const b=this.buffer();
+        return {budget:b[0],requested:b[1],resident:b[2],refreshed:b[3],points:b[4],spots:b[5],
+            panels:b[6],skipped:b[7],storage:b[8],tileSize:b[9]};
+    }
+// @end
 // @if rect_lights
     setRectLights(enabled,shadows=true){
         this.assertActive();

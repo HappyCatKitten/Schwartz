@@ -689,6 +689,36 @@ pub extern "C" fn set_light_profile(actor: u32, scope: u32, falloff: f32, count:
         })
     })
 }
+#[cfg(feature = "local_shadows")]
+#[no_mangle]
+pub extern "C" fn set_local_shadow_budget(pages: u32) -> u32 {
+    with(|ctx| ctx.renderer.rect.set_local_shadow_budget(pages).is_ok() as u32)
+}
+#[cfg(feature = "local_shadows")]
+#[no_mangle]
+pub extern "C" fn local_shadow_stats() {
+    with(|ctx| {
+        let s = ctx.renderer.rect.local_stats;
+        let words = [
+            s.budget,
+            s.requested,
+            s.resident,
+            s.refreshed,
+            s.points,
+            s.spots,
+            s.panels,
+            s.skipped,
+            s.storage,
+            s.tile_size,
+        ];
+        buffer(|b| {
+            if b.len() < words.len() {
+                b.resize(words.len(), 0.);
+            }
+            b[..words.len()].copy_from_slice(&words.map(|n| n as f32));
+        })
+    })
+}
 #[cfg(feature = "rect_lights")]
 #[no_mangle]
 pub extern "C" fn set_rect_lights(enabled: u32, shadows: u32) {

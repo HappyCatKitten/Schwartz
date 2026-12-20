@@ -1027,5 +1027,31 @@
         "note": "The blue medallion moved 1.53 metres. Tracking its previous and new bounds lets one page refresh the shadow. Both captures show the settled pose."
       }
     ]
+  },
+  {
+    "id": 45,
+    "title": "Give each fixture a shadow",
+    "scene": "Test chamber",
+    "caption": "A yellow control box hangs in front of a steel wall. Point and spot lights now cast the shape of the box onto that wall. A wider panel softens its shadow as the gap grows.",
+    "views": [
+      {
+        "key": "point",
+        "title": "Point-light shadow",
+        "captureWidth": 1280,
+        "note": "Look for the dial and wires in the silhouette on the right. The scheduler assigns all six faces to this lamp together. A partial set would leave gaps at cube boundaries."
+      },
+      {
+        "key": "spot",
+        "title": "Spotlight shadow",
+        "captureWidth": 1280,
+        "note": "The cone needs a single page. A separate test rotates the spotlight 45 degrees and checks that the shadow follows the beam."
+      },
+      {
+        "key": "panel",
+        "title": "Soft panel edge",
+        "captureWidth": 1280,
+        "note": "We measured one edge at seven different gaps under a 1.06 m panel. The mean error improved on both backends. At the smallest gap, the old filter was closer. Widths interpolate between samples 7.66 mm apart."
+      }
+    ]
   }
 ]

@@ -72,6 +72,7 @@ const exportsByModule = {
     horizon_ao: ["set_horizon_ao"], storm_sky: ["set_lightning"],
     weather: ["weather_control", "weather_state"], probes: ["set_probe", "probe_stats"],
     tiled_lights: ["set_tiled_lights", "set_light_profile"],
+    local_shadows: ["set_local_shadow_budget", "local_shadow_stats"],
     rect_lights: ["set_rect_lights"], reflection_maps: ["set_reflection_maps"],
     surface_cache: ["set_surface_cache", "configure_surface_cache"],
     adaptive_probes: ["set_adaptive_probes"],
@@ -586,6 +587,7 @@ async function checkRenderer() {
         geometry_traversal:"fn traversePages(",
         visibility_buffer:"class VisibilityBuffer", visibility_batching:"class VisibilityBatching",
         tiled_lights:"fn tiledCutoff(",
+        local_shadows:"fn localVisibility(",
         rect_lights:"fn panelLight(", reflection_maps:"fn captureReflection(",
         probes:"@vertex fn probeVertex(",
         radiosity:"@fragment fn cardBounce(",
@@ -710,6 +712,16 @@ async function checkRenderer() {
     }
     assert.equal(decoded, layers);
     assert.deepEqual(engine.modules, report.modules, "Wasm module graph");
+    if(has("local_shadows")){
+        for(const n of [-1,0.25,17,NaN])assert.throws(()=>engine.setLocalShadowBudget(n),RangeError);
+        engine.setLocalShadowBudget(7);
+        engine.draw(0);
+        const s=engine.localShadowStats();
+        assert.equal(s.budget,7);
+        assert.equal(s.resident,s.points*6+s.spots+s.panels);
+        assert(s.refreshed<=s.resident&&s.resident<=s.budget);
+        engine.setLocalShadowBudget(16);
+    }
     if(has("tiled_lights")){
         assert.equal(engine.setTiledLights(),false);
         assert.equal(engine.tiledLightStats().supported,false);
@@ -749,6 +761,7 @@ async function checkRenderer() {
         setProbe: "probes", probeStats: "probes", setContactShadows: "contact_shadows",
         setTiledLights:"tiled_lights", setLightProfile:"tiled_lights", tiledLightStats:"tiled_lights",
         setRectLights: "rect_lights", setReflectionMaps: "reflection_maps",
+        setLocalShadowBudget: "local_shadows", localShadowStats: "local_shadows",
         setSurfaceCache: "surface_cache", configureSurfaceCache: "surface_cache",
         setAdaptiveProbes: "adaptive_probes",
         setSurfaceOccluders: "card_occluders",

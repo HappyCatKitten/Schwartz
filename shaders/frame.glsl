@@ -178,3 +178,20 @@ vec3 viewRay(vec2 uv) {return unit(reconstruct(uv,0.98)-uEye.xyz);}
 float objectId(vec2 rg) { return dot(floor(rg*255.+0.5),vec2(1.,256.)); }
 vec3 toLinear(vec3 rgb) { return max(vec3(0),rgb*(rgb*(rgb*0.305306011+0.682171111)+0.012522878)); }
 float grain(vec2 pos) { return fract(52.982*fract(dot(pos,vec2(0.06711056,0.00583715)))); }
+// @if local_shadows
+#define SC_LOCAL_SHADOWS
+// Match src/render/rect/local.rs. A spot uses the actor basis. Point
+// pages use right-handed cube faces with a small filtering guard.
+struct LocalBasis { vec3 right, up, forward; float slope; };
+LocalBasis localBasis(PointLight lamp,int face) {
+    float c=lamp.cone.w;
+    if(c<0.)return LocalBasis(unit(lamp.rectU.xyz),unit(lamp.rectV.xyz),lamp.cone.xyz,4.);
+    if(c>0.)return LocalBasis(lamp.rectU.xyz,lamp.rectV.xyz,lamp.cone.xyz,
+        1.03125*sqrt(max(0.,1.-c*c))/c);
+    const vec3 x=vec3(1,0,0),y=vec3(0,1,0),z=vec3(0,0,1);
+    float s=(face&1)==0?1.:-1.;
+    if(face<2)return LocalBasis(s*z,y,s*x,1.03125);
+    if(face<4)return LocalBasis(x,s*z,s*y,1.03125);
+    return LocalBasis(-s*x,y,s*z,1.03125);
+}
+// @end

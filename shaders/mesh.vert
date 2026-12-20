@@ -195,6 +195,15 @@ void main() {
 #ifdef SHADOW_PASS
 // @if rect_lights
     if(uPass.w< -1.5) {
+// @if local_shadows
+        int code=int(uPass.x),i=code&31;
+        LocalBasis basis=localBasis(lights[i],code>>5);
+        vec3 rel=wp-lights[i].posRadius.xyz;
+        float z=dot(rel,basis.forward);
+        float f=lights[i].posRadius.w,n=.0125;
+        vec2 xy=vec2(dot(rel,basis.right),dot(rel,basis.up));
+        gl_Position=vec4(xy/basis.slope,((f+n)*z-2.*n*f)/(f-n),z);
+// @else
         int i=int(uPass.x);
         vec3 rel=wp-lights[i].posRadius.xyz;
         float z=dot(rel,lights[i].cone.xyz);
@@ -202,6 +211,7 @@ void main() {
         vec2 xy=vec2(dot(rel,normalize(lights[i].rectU.xyz)),
                      dot(rel,normalize(lights[i].rectV.xyz)));
         gl_Position=vec4(.25*xy,((f+n)*z-2.*n*f)/(f-n),z);
+// @end
         return;
     }
 // @end
