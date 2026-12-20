@@ -3,6 +3,20 @@
 uniform sampler2D t53;
 out vec4 fragColor;
 
+// Optional SCCARDS1 residual, matched by radiance/card_energy.rs.
+// Alpha 0 uses the original RGB. Codes 251–255 remain reserved.
+vec3 cardEmission(vec4 v) {
+    int n=int(v.a*255.+.5)-1;
+    if(n<0||n>=250)return exp2(8.*v.rgb)-1.;
+    vec3 code=floor(255.*v.rgb+.5);
+    vec3 digit=vec3((ivec3(n)/ivec3(1,5,25))%5);
+    vec3 d=digit-2.;
+    vec3 bias=n>=125?clamp(d,-1.,1.):vec3(0.);
+    vec3 low=digit*digit*digit*(n>=125?.0015625:.00625);
+    vec3 fine=mix(low,code+.1*(2.*d-bias),greaterThan(code,vec3(0.)));
+    return exp2(min(fine,vec3(255.))*(8./255.))-1.;
+}
+
 void main() {
     ivec2 tap=ivec2(gl_FragCoord.xy);
     ivec2 card=tap>>1;
@@ -17,6 +31,6 @@ void main() {
     vec4 normal=texelFetch(t52,tap,0);
     vec3 n=unpackNormal(normal.xy);
     vec3 reflected=(albedo.rgb*albedo.rgb)*cardIrradiance(grid,p,n);
-    vec3 emission=(exp2(8.*texelFetch(t53,tap,0).rgb)-1.)*uCardLo.w;
-    fragColor=vec4(log2(1.+min(emission+reflected,vec3(255.)))*.125,normal.b);
+    vec3 emission=cardEmission(texelFetch(t53,tap,0))*uCardLo.w;
+    fragColor=encodeCardLight(clamp(emission+reflected,vec3(0.),vec3(255.)));
 }

@@ -58,14 +58,16 @@ void main() {
     vec4 lit=texelFetch(t54,texel,0);
     if(lit.a==0.)return;
     if(uCardHi.w>3.5) {
-        fragColor.rgb=displayLight(exp2(lit.rgb*8.)-1.);
+        fragColor.rgb=displayLight(decodeCardLight(lit));
         return;
     }
-    vec3 normal=unpackNormal(texelFetch(t52,texel,0).xy);
+    vec4 surface=texelFetch(t52,texel,0);
+    if(surface.b<=0.)return;
+    vec3 normal=unpackNormal(surface.xy);
     float height=(255.*texelFetch(t51,texel,0).a-1.)/254.;
     vec3 centre=unpackAxes((vec2(quadrant)+.5)*.5,height,axis);
     if(abs(dot(normal,centre-local))>.17)return;
     vec3 axes=axis==0?vec3(.8,.33,.06):axis==1?vec3(.08,.74,.38):vec3(.04,.3,.85);
     float margin=min(min(st.x,st.y),min(1.-st.x,1.-st.y));
-    fragColor.rgb=axes*(.38+.62*lit.a)*(.52+.48*smoothstep(.0,.04,margin));
+    fragColor.rgb=axes*(.38+.62*surface.b)*(.52+.48*smoothstep(.0,.04,margin));
 }

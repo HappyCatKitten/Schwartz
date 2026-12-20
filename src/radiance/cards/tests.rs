@@ -168,6 +168,67 @@ fn sloped_open_quad_splits_even_a_sliver_at_the_depth_boundary() {
 }
 
 #[test]
+fn precise_capture_keeps_legacy_rgb_and_recovers_dim_light() {
+    let mut level = Level::new(VOID, 0);
+    let mut a = panel(&mut level, Z * 0.5, X, Y, 0.);
+    a.mat.glow = 0.003;
+    a.mat.color = X;
+    level.scene.spawn(a).unwrap();
+    let original = cook(&level, &[], config([1; 3])).unwrap();
+    let mut precise = cook_precise_emission(&level, &[], config([1; 3])).unwrap();
+    for i in [0, 1, 1024, 1025] {
+        let p = precise.len() - 1024 * 2 * 4 + 4 * i;
+        // A red base code of 0 with digit 3 from the coarse table.
+        assert_eq!(&precise[p..p + 4], &[0, 0, 0, 4]);
+        precise[p + 3] = 0;
+    }
+    assert_eq!(precise, original);
+}
+
+#[test]
+fn residual_never_reduces_accuracy_or_changes_black() {
+    // Independent unpack, sweeping combinations of weak and strong channels.
+    let mut before = 0.;
+    let mut after = 0.;
+    for i in 0..8192 {
+        let f = |k: usize| (k as f32 / 256. - 22.).exp2();
+        let light = [
+            f(i),
+            f(i * 151 % 8192),
+            if i % 2 == 0 { 0. } else { f(8191 - i) },
+        ];
+        let base = light.map(|x| byte((1. + x).log2() / 8.));
+        let extra = super::super::card_energy::residual(base, light);
+        assert!(extra <= 250);
+        for c in 0..3 {
+            let code = base[c] as f64;
+            let source = light[c].min(255.) as f64;
+            let delta = if extra == 0 {
+                0.
+            } else {
+                let idx = ((extra - 1) / [1, 5, 25][c] % 5) as usize;
+                match (code == 0., extra > 125) {
+                    (false, false) => [-0.4, -0.2, 0., 0.2, 0.4][idx],
+                    (false, true) => [-0.3, -0.1, 0., 0.1, 0.3][idx],
+                    (true, false) => [0., 1., 8., 27., 64.][idx] / 160.,
+                    (true, true) => [0., 1., 8., 27., 64.][idx] / 640.,
+                }
+            };
+            let error = |v: f64| ((v.min(255.) * 8. / 255.).exp2() - 1. - source).abs();
+            let a = error(code);
+            let b = error(code + delta);
+            assert!(b <= a + 1e-12);
+            if source == 0. || source == 255. {
+                assert_eq!(b, 0.);
+            }
+            before += a;
+            after += b;
+        }
+    }
+    assert!(after < before * 0.2);
+}
+
+#[test]
 fn thin_emissive_strip_contributes_only_when_in_front_of_opaque_panel() {
     for front in [true, false] {
         for reversed in [true, false] {

@@ -7,12 +7,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     use schwartz::{
         level::{Level, MAX_BYTES},
         math::v,
-        radiance::cards::{cook, Config},
+        radiance::cards::{cook, cook_precise_emission, Config},
     };
     use std::{env, fs, io::Read, path::Path};
 
     const HELP: &str =
-        "surface_cards LEVEL.scw BOUNCE.bin CARDS.bin [--center X Y Z] [--pitch M] [--dims X Y Z]
+        "surface_cards LEVEL.scw BOUNCE.bin CARDS.bin [--center X Y Z] [--pitch M] [--dims X Y Z] [--precise-emission]
 Use - as BOUNCE.bin for a procedural level with no imported materials.
 Defaults cover Lower Sector at (-4, 6.75, 7) with 160 × 80 × 160 cells of 0.375 m.";
 
@@ -33,10 +33,12 @@ Defaults cover Lower Sector at (-4, 6.75, 7) with 160 × 80 × 160 cells of 0.37
     let table = args.next().ok_or(HELP)?;
     let output = args.next().ok_or(HELP)?;
     let mut config = Config::default();
+    let mut precise = false;
     while let Some(flag) = args.next() {
         let mut next = || args.next().ok_or(HELP);
         match flag.as_str() {
             "--center" => config.center = v(next()?.parse()?, next()?.parse()?, next()?.parse()?),
+            "--precise-emission" => precise = true,
             "--pitch" => config.pitch = next()?.parse()?,
             "--dims" => config.dims = [next()?.parse()?, next()?.parse()?, next()?.parse()?],
             _ => return Err(HELP.into()),
@@ -55,7 +57,8 @@ Defaults cover Lower Sector at (-4, 6.75, 7) with 160 × 80 × 160 cells of 0.37
     } else {
         read(&table, 8 << 20)?
     };
-    let data = cook(&level, &maps, config)?;
+    let capture = if precise { cook_precise_emission } else { cook };
+    let data = capture(&level, &maps, config)?;
     let count = u32::from_le_bytes(data[20..24].try_into()?);
     fs::write(&output, &data)?;
     println!(

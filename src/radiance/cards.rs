@@ -45,6 +45,25 @@ impl Config {
 /// or an empty slice for levels without imported surface styles.
 /// See docs/card_cook.md for the image layout and limits.
 pub fn cook(level: &Level, maps: &[u8], config: Config) -> Result<Vec<u8>, &'static str> {
+    rasterize(level, maps, config, false)
+}
+
+/// As [cook], preserving the RGB bytes and using the optional emission
+/// residual in alpha. Legacy engines ignore the additional precision.
+pub fn cook_precise_emission(
+    level: &Level,
+    maps: &[u8],
+    config: Config,
+) -> Result<Vec<u8>, &'static str> {
+    rasterize(level, maps, config, true)
+}
+
+fn rasterize(
+    level: &Level,
+    maps: &[u8],
+    config: Config,
+    precise_emission: bool,
+) -> Result<Vec<u8>, &'static str> {
     if !config.center.finite()
         || config.center.abs().max_component() > 1e6
         || !(0.01..=256.).contains(&config.pitch)
@@ -63,7 +82,7 @@ pub fn cook(level: &Level, maps: &[u8], config: Config) -> Result<Vec<u8>, &'sta
     if capture.cells.is_empty() {
         return Err("No static surfaces in this volume, check the centre and pitch");
     }
-    Ok(capture.encode())
+    Ok(capture.encode(precise_emission))
 }
 
 // Dense 1-based cell IDs, sparse candidate tiles. At a corner, keep
@@ -137,7 +156,7 @@ impl Capture {
         result
     }
 
-    fn encode(self) -> Vec<u8> {
+    fn encode(self, precise_emission: bool) -> Vec<u8> {
         let [nx, ny, nz] = self.config.dims;
         let count = self.cells.len();
         let field_size = self.ids.len().next_multiple_of(FIELD_WIDTH) * 4;
@@ -181,12 +200,12 @@ impl Capture {
                 albedo[p + 3] = 1 + (s.depth.clamp(0., 1.) * 254.).round() as u8;
                 normals[p..p + 2].copy_from_slice(&oct(s.normal));
                 normals[p + 2] = byte(s.area).max(1);
-                light[p..p + 3].copy_from_slice(
-                    &s.material
-                        .emission
-                        .array()
-                        .map(|x| byte((1. + x).log2() / 8.)),
-                );
+                let energy = s.material.emission;
+                let rgb = energy.array().map(|x| byte((1. + x).log2() / 8.));
+                light[p..p + 3].copy_from_slice(&rgb);
+                if precise_emission && energy.max_component() > 0. {
+                    light[p + 3] = super::card_energy::residual(rgb, energy.array());
+                }
             }
             card += 1;
         }

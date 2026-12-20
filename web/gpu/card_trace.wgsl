@@ -18,14 +18,16 @@ struct CardHit {
 }
 
 fn cardRadiance(card: vec2i, lit: vec4f, width: f32) -> vec3f {
-    let fine = exp2(lit.rgb * 8.0) - 1.0;
+    let fine = decodeCardLight(lit);
     if width <= 0.08 { return fine; }
     // A hardware bilinear lookup can straddle unrelated cards. Restrict
     // the cone filter to the four texels of this projected patch.
     var sum = vec4f(0);
     for (var i = 0; i < 4; i++) {
-        let v = textureLoad(litCards, card * 2 + vec2i(i & 1, i >> 1u), 0);
-        sum += vec4f(exp2(v.rgb * 8.0) - 1.0, 1) * v.a;
+        let at = card * 2 + vec2i(i & 1, i >> 1u);
+        let v = textureLoad(litCards, at, 0);
+        let area = select(0.0, textureLoad(cardNormal, at, 0).b, v.a > 0.0);
+        sum += vec4f(decodeCardLight(v), 1) * area;
     }
     return mix(fine, sum.rgb / max(0.0001, sum.a), smoothstep(0.08, 0.75, width));
 }
@@ -53,19 +55,20 @@ fn traceCards(p: vec3f, n: vec3f, ray: vec3f, limit: f32, cone: f32, transfer: b
             var quadrant = cardQuadrant(local + 0.5 * leave * ray, axis);
             for (var j = 0; j < 2; j++) {
                 let at = 2 * card + quadrant;
-                let lit = textureLoad(litCards, at, 0);
-                if lit.a <= 0.0 { break; }
-                let normal = unpackNormal(textureLoad(cardNormal, at, 0).xy);
+                let surface = textureLoad(cardNormal, at, 0);
+                let alpha = textureLoad(cardBase, at, 0).a;
+                if surface.b <= 0.0 || alpha <= 0.0 { break; }
+                let normal = unpackNormal(surface.xy);
                 let slope = dot(normal, ray);
                 if abs(slope) < 0.009 { break; }
-                let center = cardPoint(quadrant, textureLoad(cardBase, at, 0).a, axis);
+                let center = cardPoint(quadrant, alpha, axis);
                 let h = dot(normal, center - local) / slope;
                 if h < -0.048 || h > leave + 0.048 || t + h < 0.16 || t + h > end { break; }
                 // Refine once if the plane hit falls in another quadrant.
                 let q = cardQuadrant(local + h * ray, axis);
                 if j == 0 && any(q != quadrant) { quadrant = q; continue; }
-                let coverage = smoothstep(0.03, 0.7, lit.a) * smoothstep(0.004, 0.19, abs(slope));
-                var light = cardRadiance(card, lit, cone * (t + h));
+                let coverage = smoothstep(0.03, 0.7, surface.b) * smoothstep(0.004, 0.19, abs(slope));
+                var light = cardRadiance(card, textureLoad(litCards, at, 0), cone * (t + h));
 // @if radiosity
                 if slope<0.0 {light+=cardIndirect(card);}
                 else if transfer {light=vec3f(0);}

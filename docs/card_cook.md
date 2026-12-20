@@ -24,6 +24,8 @@ Each axis allows 1–256 cells. Pitch can range from 0.01 to 256 m and each abso
 
 Rust hosts can call `schwartz::radiance::cards::cook(&level, &maps, config)` on a decoded [Level](../src/level.rs). The cooker is excluded from WebAssembly builds. The scene and card file must share a coordinate system.
 
+For low-luminance sources, add `--precise-emission` to the command or use `schwartz::radiance::cards::cook_precise_emission(&level, &maps, config)`. This option keeps the same file size, texture formats and RGB bytes. Older readers ignore the extra precision. The default still writes the original file byte for byte.
+
 ## Capture and limits
 
 The cooker transforms original indexed triangles into world space, including inverse-transpose vertex normals. Hidden and glass actors, point lights, linked or moving objects and animated foliage stay out of the static capture. Procedural tree trunks remain. A visible `NO_SHADOW` surface can still reflect light.
@@ -55,9 +57,24 @@ Five tightly packed RGBA8 images follow immediately, in the order below. Let `V 
 | Card metadata | 512 × R | RGB is the cell coordinate XYZ. A gives projection axis K as 0 for X, 1 for Y or 2 for Z. |
 | Diffuse and depth | 1024 × 2R | RGB is square root of linear diffuse reflectance. A is zero for a hole. Otherwise decode depth as `(A - 1) / 254`. |
 | Normal and area | 1024 × 2R | RG is the octahedral world normal using the [frame shader](../shaders/frame.glsl) convention. B is projected coverage, 1–255 for a valid sample. A is reserved. |
-| Emission | 1024 × 2R | RGB is `log2(1 + linear emission) / 8` with saturation. A is reserved. |
+| Emission | 1024 × 2R | RGB is `log2(1 + linear emission) / 8` with saturation. A is zero or an optional residual. |
 
 The distance image uses linear index `x + X × (z + Z × y)`. For nonzero IDs, `i = ID - 1` selects metadata pixel `(i % 512, floor(i / 512))`. The three material images start that card at twice this pixel coordinate. The two tile axes increase along world axes `(K + 1) % 3` and `(K + 2) % 3`, regardless of normal sign. Sample centres are at 0.25 and 0.75 of a cell along each axis. Depth increases along positive K within the cell. Colour, normal and coverage channels are normalized bytes. Use raw bytes for ID, distance, metadata and depth.
+
+### Optional emission precision
+
+Each alpha byte from 1 through 250 selects an RGB correction. For `n = A - 1`, the digits for red, green and blue are `n % 5`, `floor(n / 5) % 5` and `floor(n / 25) % 5`. Each digit selects a correction in the table. Values are fractions of one **byte** step.
+
+| Base RGB byte | A = 1…125 | A = 126…250 |
+| --- | --- | --- |
+| 0 | digit³ / 160 | digit³ / 640 |
+| 1…255 | −0.4, −0.2, 0, 0.2, 0.4 | −0.3, −0.1, 0, 0.1, 0.3 |
+
+Alpha zero and reserved values 251–255 contribute no correction. Decode each channel as `2 ** (min(255, code + correction) * 8 / 255) - 1`. The [cooker](../src/radiance/card_energy.rs) chooses the smallest absolute linear-light error per channel in each column, then the column with the lower total error. Both include the uncorrected value. The relight pass and [emitter guides](../src/render/cache/guides.rs) include these corrections.
+
+For the Lower Sector capture with 197,171 cards, 5,100 texels contain nonzero emission before quantization. The original RGB retained 2,946. The correction retained 5,026, and reduced the summed absolute error from 7.93% to 1.37% of total RGB emission. Very faint sources can still round to zero. This measures the material data before lighting and display processing.
+
+Run `node tests/card_range.mjs` to check all 256 alpha values on WebGPU and WebGL 2, including mixed colours, shadows and saturation. Run `node tests/transport_links.mjs --room --precise-emission --hardware` to compare ordinary and cached transfer on Lightwell.
 
 ## Lightwell lighting lab
 

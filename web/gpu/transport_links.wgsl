@@ -40,7 +40,7 @@ fn replayLinks(card:vec2u, indirect:bool) -> vec4f {
     for(var i=0u;i<header.y;i++){
         let link=linkInput[base+(i+2u)*512u];
         let at=vec2i(i32(link.x & 1023u),i32(link.x >> 10u));
-        var light=exp2(textureLoad(litCards,at,0).rgb*8.0)-1.0;
+        var light=decodeCardLight(textureLoad(litCards,at,0));
         if indirect {light+=cardIndirect(at/2);}
         sum+=light*bitcast<f32>(link.y);
     }

@@ -71,6 +71,20 @@ fn cardIrradiance(grid: vec3f, p: vec3f, n: vec3f) -> vec3f {
     return irradiance / PI + sky * (0.56 + 0.42 * n.y);
 }
 
+// Optional SCCARDS1 residual, matched by radiance/card_energy.rs.
+// Alpha 0 uses the original RGB. Codes 251–255 remain reserved.
+fn unpackCardEmission(v: vec4f) -> vec3f {
+    let n = i32(v.a * 255.0 + 0.5) - 1;
+    if n < 0 || n >= 250 { return exp2(8.0 * v.rgb) - 1.0; }
+    let code = floor(255.0 * v.rgb + 0.5);
+    let digit = vec3f((vec3i(n) / vec3i(1, 5, 25)) % vec3i(5));
+    let d = digit - 2.0;
+    let bias = select(vec3f(0), clamp(d, vec3f(-1), vec3f(1)), n >= 125);
+    let low = digit * digit * digit * select(0.00625, 0.0015625, n >= 125);
+    let fine = select(low, code + 0.1 * (2.0 * d - bias), code > vec3f(0));
+    return exp2(min(fine, vec3f(255)) * (8.0 / 255.0)) - 1.0;
+}
+
 @fragment fn cardLight(s: Screen) -> @location(0) vec4f {
     let at = vec2i(s.pos.xy);
     let card = at / 2;
@@ -86,6 +100,6 @@ fn cardIrradiance(grid: vec3f, p: vec3f, n: vec3f) -> vec3f {
     let normal = textureLoad(cardNormal, at, 0);
     let n = unpackNormal(normal.xy);
     let reflected = (base.rgb * base.rgb) * cardIrradiance(grid, p, n);
-    let emission = (exp2(8.0 * textureLoad(cardEmission, at, 0).rgb) - 1.0) * g.cardLo.w;
-    return vec4f(log2(1.0 + min(emission + reflected, vec3f(255))) * 0.125, normal.b);
+    let emission = unpackCardEmission(textureLoad(cardEmission, at, 0)) * g.cardLo.w;
+    return encodeCardLight(clamp(emission + reflected, vec3f(0), vec3f(255)));
 }

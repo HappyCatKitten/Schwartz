@@ -79,7 +79,8 @@ async function verify({backend,hardware}){
             const rgb=[0,0,0];
             for(let j=top;j<top+rh;j++)for(let i=left;i<left+rw;i++){
                 const k=4*((gl&&!byte?h-1-j:j)*w+i);
-                for(let c=0;c<3;c++)rgb[c]+=pixels[k+c];
+                for(let c=0;c<3;c++)rgb[c]+=byte?
+                    (pixels[k+c]/255)**2*Math.min(255,2**((pixels[k+3]-160)/8)):pixels[k+c];
             }
             return rgb.map(v=>v/(rw*rh));
         }
@@ -110,7 +111,7 @@ async function verify({backend,hardware}){
         const id=cards[index]+256*cards[index+1]+65536*cards[index+2]-1;
         check(id>=0,"Missing disk surface");
         const mean=await read(54,2*(id%512),2*Math.floor(id/512),2,2);
-        return 2**(8*mean()[0]/255)-1;
+        return mean()[0];
     }
     try{
         e.loadLevel(level);

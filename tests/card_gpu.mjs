@@ -36,7 +36,11 @@ async function surfacePixels(device, slot, x=0, y=0, w, h) {
             const out = pixels.subarray(row*w*4,(row+1)*w*4);
             if (byte) {
                 const input = new Uint8Array(raw,row*stride,w*4);
-                for (let i=0; i<input.length; i++) out[i] = input[i]/255;
+                for (let i=0; i<input.length; i+=4) {
+                    const scale = Math.min(255, 2 ** ((input[i+3]-160)/8));
+                    for(let k=0;k<3;k++) out[i+k] = (input[i+k]/255)**2*scale;
+                    out[i+3] = input[i+3]/255;
+                }
             } else if (fp16) out.set(new Float16Array(raw,row*stride,w*4));
             else {
                 const input = new Uint16Array(raw,row*stride,w*4);
@@ -73,7 +77,7 @@ async function cardSample(device, bytes, point) {
     const index = bytes[i] + 256*bytes[i+1] + 65536*bytes[i+2] - 1;
     check(index >= 0 && bytes[i+3] === 0, "Missing test surface at " + point);
     const cell = await surfacePixels(device,54,2*(index%512),2*Math.floor(index/512),2,2);
-    return cell.mean().map(c=>2**(8*c)-1);
+    return cell.mean();
 }
 
 export async function verifyCardGpu(sdk, {open,closed}, {signal,progress,geometry}={}) {

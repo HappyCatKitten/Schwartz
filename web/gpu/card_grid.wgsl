@@ -5,6 +5,18 @@
 @group(0) @binding(51) var cardBase: texture_2d<f32>;
 @group(0) @binding(52) var cardNormal: texture_2d<f32>;
 
+// Match card_grid.glsl. Eight scale codes per stop plus square-root RGB
+// retain both low diffuse energy and chroma next to saturated lights.
+fn encodeCardLight(light:vec3f) -> vec4f {
+    let peak=max(light.r,max(light.g,light.b));
+    let e=ceil(8.0*log2(max(0.0000152587890625,peak)));
+    let scale=select(exp2(-e*0.125),1.0/255.0,e>=64.0);
+    return vec4f(sqrt(light*scale),(e+160.0)/255.0);
+}
+fn decodeCardLight(v:vec4f) -> vec3f {
+    return v.rgb*v.rgb*min(255.0,exp2((floor(255.0*v.a+0.5)-160.0)*0.125));
+}
+
 fn insideCards(p: vec3f) -> bool {
     return all(p >= vec3f(0)) && all(p < g.cardShape.xyz);
 }

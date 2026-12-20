@@ -57,10 +57,19 @@ fn proposals(input: &Input<'_>) -> [Guide; LIMIT] {
                 let key = rgb[0].max(rgb[1]).max(rgb[2]);
                 let d = base.data[p + 3];
                 let area = normal.data[p + 2];
-                if key == 0 || d == 0 || area == 0 {
+                if d == 0 || area == 0 {
                     continue;
                 }
-                let score = power[key as usize] * (area as f32 / 255.);
+                let alpha = emission.data[p + 3];
+                let peak = if (1..=250).contains(&alpha) {
+                    crate::radiance::card_energy::peak(rgb, alpha).min(4.)
+                } else {
+                    power[key as usize]
+                };
+                if peak == 0. {
+                    continue;
+                }
+                let score = peak * (area as f32 / 255.);
                 flux += score;
                 coverage += area as f32 / 255.;
                 depth += score * (cell[axis] as f32 + (d - 1) as f32 / 254.);

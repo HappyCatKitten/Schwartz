@@ -6,6 +6,19 @@ uniform sampler2D t50;
 uniform sampler2D t51;
 uniform sampler2D t52;
 
+// Direct HDR without another texture. Subdivide each stop so the brightest
+// mantissa uses almost all eight bits. Square-root mantissas preserve weaker
+// channels in coloured lights. Zero alpha remains a missing texel.
+vec4 encodeCardLight(vec3 light) {
+    float peak=max(light.r,max(light.g,light.b));
+    float e=ceil(8.*log2(max(.0000152587890625,peak)));
+    float scale=e>=64.?1./255.:exp2(-e*.125);
+    return vec4(sqrt(light*scale),(e+160.)/255.);
+}
+vec3 decodeCardLight(vec4 v) {
+    return v.rgb*v.rgb*min(255.,exp2((floor(255.*v.a+.5)-160.)*.125));
+}
+
 bool insideField(vec3 point) {
     return all(greaterThanEqual(point,vec3(0.))) && all(lessThan(point,uCardShape.xyz));
 }

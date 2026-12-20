@@ -10,7 +10,7 @@ const {chromium}=await import(SCHWARTZ_PLAYWRIGHT?
 const root=fileURLToPath(new URL("../",import.meta.url));
 const args=process.argv.slice(2);
 const hardware=args.includes("--hardware"),timings=args.includes("--timings"),room=args.includes("--room");
-const guided=!args.includes("--unguided");
+const guided=!args.includes("--unguided"),precise=args.includes("--precise-emission");
 const images=args.includes("--images")?resolve(args[args.indexOf("--images")+1]):null;
 
 function build(dir){
@@ -19,14 +19,14 @@ function build(dir){
         command("cargo","run","--release","--example","card_room","--features","levels","--",dir);
         command("cargo","run","--release","--example","surface_cards","--features","radiance,surfaces,levels",
             "--",join(dir,"open.scw"),"-",join(dir,"open.bin"),"--center","0","1.875",".875",
-            "--dims","144","80","104","--pitch",".0625");
+            "--dims","144","80","104","--pitch",".0625",...(precise?["--precise-emission"]:[]));
     }
     const modules="transport_links,card_occluders,profiling,render_graph,reflections"+(guided?",card_guides":"");
     command(PYTHON||"python3","build.py","--modules",modules,...(room?["--level",join(dir,"open.scw")]:[]),
         "--sdk-only","--compact","--sdk",join(dir,"engine.mjs"));
 }
 
-async function verify({hardware,guided,room,timings,capture}){
+async function verify({hardware,guided,room,timings,capture,precise}){
     const {createEngine}=await import("/engine.mjs");
     const file=async name=>new Uint8Array(await(await fetch(name)).arrayBuffer());
     const check=(ok,message)=>{if(!ok)throw new Error(message)};
@@ -36,7 +36,7 @@ async function verify({hardware,guided,room,timings,capture}){
     const stats=()=>e.lightingStats();
     const links=()=>stats().transportLinks;
     const energy=()=>stats().radiosity;
-    const report={device:d.name,guided,room,images:{}};
+    const report={device:d.name,guided,room,precise,images:{}};
     function clean(){check(!errors.length&&!d.error,errors[0]||d.error?.message)}
     function draw(){
         e.draw(0);
@@ -123,7 +123,7 @@ async function verify({hardware,guided,room,timings,capture}){
                 const p=base+4*(first+q);
                 data.set([160+x,150+y,170+q%2*36,128],p);
                 data.set([z?255:128,z?255:128,(i%7===0?102:255),0],p+layer);
-                if(z&&x<11&&y>5&&y<16)data[p+2*layer]=62;
+                if(z&&x<11&&y>5&&y<16)data.set([62,0,0,precise?5:0],p+2*layer);
             }
         }
         return data;
@@ -153,6 +153,13 @@ async function verify({hardware,guided,room,timings,capture}){
             for(const i of [4,6,7,11,15,17,19,20,21,22,30,31,35,36,37,38,39])e.settings[i]=0;
             e.settings[18]=1;e.updateSettings();e.updateActors();
             cards=fixture();
+        }
+        if(precise){
+            const n=new DataView(cards.buffer,cards.byteOffset).getUint32(20,true);
+            const first=cards.length-Math.ceil(n/512)*512*16;
+            let found=false;
+            for(let i=first+3;i<cards.length;i+=4)if(cards[i]){found=true;break;}
+            check(found,"Missing precision test data");
         }
         e.setSurfaceCache(cards);e.configureSurfaceCache({specular:0});
         move(-1);
@@ -368,7 +375,7 @@ async function main(dir){
             return route.abort();
         });
         await page.goto("http://127.0.0.1/");
-        const {images:captures,...report}=await page.evaluate(verify,{hardware,guided,room,timings,capture:!!images});
+        const {images:captures,...report}=await page.evaluate(verify,{hardware,guided,room,timings,precise,capture:!!images});
         if(images){
             mkdirSync(images,{recursive:true});
             for(const [name,url] of Object.entries(captures))

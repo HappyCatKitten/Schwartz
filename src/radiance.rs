@@ -14,6 +14,11 @@ use crate::{
 };
 #[cfg(feature = "surfaces")]
 mod atlas;
+#[cfg(any(
+    feature = "card_guides",
+    all(feature = "surfaces", feature = "levels", not(target_arch = "wasm32"))
+))]
+pub(crate) mod card_energy;
 #[cfg(all(feature = "surfaces", feature = "levels", not(target_arch = "wasm32")))]
 pub mod cards;
 mod grid;

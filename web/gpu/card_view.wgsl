@@ -45,13 +45,15 @@ fn displayCardLight(light: vec3f) -> vec3f {
     let at = 2 * card + quadrant;
     let lit = textureLoad(litCards, at, 0);
     if lit.a == 0.0 { return missing; }
-    if g.cardHi.w > 3.5 { return vec4f(displayCardLight(exp2(lit.rgb * 8.0) - 1.0), alpha); }
-    let normal = unpackNormal(textureLoad(cardNormal, at, 0).xy);
+    if g.cardHi.w > 3.5 { return vec4f(displayCardLight(decodeCardLight(lit)), alpha); }
+    let surface = textureLoad(cardNormal, at, 0);
+    if surface.b <= 0.0 { return missing; }
+    let normal = unpackNormal(surface.xy);
     let center = cardPoint(quadrant, textureLoad(cardBase, at, 0).a, axis);
     if abs(dot(normal, center - local)) > 0.17 { return missing; }
     let axes = array(vec3f(0.8, 0.33, 0.06), vec3f(0.08, 0.74, 0.38), vec3f(0.04, 0.3, 0.85));
     let st = cardUV(local, axis);
     let edges = min(st, 1.0 - st);
     let margin = min(edges.x, edges.y);
-    return vec4f(axes[axis] * (0.38 + 0.62 * lit.a) * (0.52 + 0.48 * smoothstep(0.0,0.04,margin)), alpha);
+    return vec4f(axes[axis] * (0.38 + 0.62 * surface.b) * (0.52 + 0.48 * smoothstep(0.0,0.04,margin)), alpha);
 }

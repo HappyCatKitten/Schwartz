@@ -38,10 +38,11 @@ vec4 traceSurface(vec3 p,vec3 n,vec3 ray,float limit,float cone,bool transfer,ou
             // Iterate once if the plane crossing is on a different texel.
             for(int j=0;j<2;j++) {
                 ivec2 tap=2*card+quadrant;
-                vec4 lit=texelFetch(t54,tap,0);
-                if(lit.a<=0.)break;
-                float height=(255.*texelFetch(t51,tap,0).a-1.)/254.;
-                vec3 normal=unpackNormal(texelFetch(t52,tap,0).rg);
+                vec4 surface=texelFetch(t52,tap,0);
+                float alpha=texelFetch(t51,tap,0).a;
+                if(surface.b<=0.||alpha<=0.)break;
+                float height=(255.*alpha-1.)/254.;
+                vec3 normal=unpackNormal(surface.rg);
                 vec3 sampleAt=unpackAxes((vec2(quadrant)+.5)*.5,height,axis);
                 float slope=dot(normal,ray);
                 if(abs(slope)<.009)break;
@@ -51,8 +52,8 @@ vec4 traceSurface(vec3 p,vec3 n,vec3 ray,float limit,float cone,bool transfer,ou
                 ivec2 q=ivec2(step(vec2(.5),at));
                 if(j==0 && any(notEqual(q,quadrant))) {quadrant=q;continue;}
                 float incidence=abs(slope);
-                float coverage=smoothstep(.03,.7,lit.a)*smoothstep(.004,.19,incidence);
-                vec3 value=exp2(lit.rgb*8.)-1.;
+                float coverage=smoothstep(.03,.7,surface.b)*smoothstep(.004,.19,incidence);
+                vec3 value=decodeCardLight(texelFetch(t54,tap,0));
                 float width=cone*(t+h);
                 if(width>.08) {
                     // The four samples belong to the same patch. Different
@@ -61,9 +62,11 @@ vec4 traceSurface(vec3 p,vec3 n,vec3 ray,float limit,float cone,bool transfer,ou
                     vec3 sum=vec3(0.);
                     float count=0.;
                     for(int i=0;i<4;i++) {
-                        vec4 neighbor=texelFetch(t54,card*2+ivec2(i&1,i>>1),0);
-                        sum+=(exp2(neighbor.rgb*8.)-1.)*neighbor.a;
-                        count+=neighbor.a;
+                        ivec2 at=card*2+ivec2(i&1,i>>1);
+                        vec4 neighbor=texelFetch(t54,at,0);
+                        float area=neighbor.a>0.?texelFetch(t52,at,0).b:0.;
+                        sum+=decodeCardLight(neighbor)*area;
+                        count+=area;
                     }
                     value=mix(value,sum/max(.0001,count),smoothstep(.08,.75,width));
                 }

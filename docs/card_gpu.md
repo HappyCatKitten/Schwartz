@@ -40,7 +40,20 @@ Spacing uses internal render pixels. Diffuse probes require positive scene bounc
 
 ## Passes and verification
 
-The renderer keeps the uploaded card atlas in its original row order. The lit atlas stores log radiance and fractional projected area in RGBA8. Probe rows count upwards from the bottom of the view to keep the last partial tile and angular sequence consistent across APIs. Screen depths and G-buffer coordinates use WebGPU's top-left origin. Reprojection rejects inconsistent previous eye depth before blending valid samples. Glossy rays use the remaining weight after the screen reflection, replacing the same Fresnel-weighted environment term once.
+The renderer keeps the uploaded card atlas in its original row order. The lit RGBA8 atlas stores square-root RGB mantissas and a shared exponent. The normal atlas retains the fractional projected area. Probe rows count upwards from the bottom of the view to keep the last partial tile and angular sequence consistent across APIs. Screen depths and G-buffer coordinates use WebGPU's top-left origin. Reprojection rejects inconsistent previous eye depth before blending valid samples. Glossy rays use the remaining weight after the screen reflection, replacing the same Fresnel-weighted environment term once.
+
+The relight pass clamps each component to [0, 255] and picks the first eighth-stop scale above the brightest component, with a minimum scale of 2⁻¹⁶ and a maximum of 255. To inspect slot 54 in linear light, read each RGBA byte quartet independently before averaging.
+
+```js
+const scale = Math.min(255, 2 ** ((a - 160) / 8))
+const linear = [r, g, b].map(x => (x / 255) ** 2 * scale)
+```
+
+An alpha byte of zero marks an absent sample. Valid black has alpha 32 and can block a ray. Coverage comes from slot 52, blue. The wide glossy filter reads coverage for each neighbour inside that card. This reuses the same textures and samplers. The previous per-channel logarithmic encoding rounded all radiance below 0.01093 to black.
+
+For a direct precision and coverage check, run `node tests/card_range.mjs` with Playwright, or add `--hardware` for a native adapter. WebGPU and WebGL 2 on AMD RDNA 2 both measured a maximum absolute component error below 0.45% of the peak channel or the minimum scale, whichever was higher. The sweep includes black, 5,268 low-light component samples and saturation at 255. A partly covered emitter with a coverage byte of 93 gave 49.8% of the full transfer, matching the tracer’s smooth coverage weighting.
+
+In a Lower Sector daylight comparison against a temporary RGBA16F direct atlas, 696,561 direct texels had nonzero light. All survived the encoding, up from 425,334. The sum of absolute RGB errors divided by the summed reference RGB fell from 8.63% to 0.225% in the direct atlas, and from 4.16% to 0.137% after four diffuse transfers. At quality 2 and 768 × 432, those extra transfers changed the Street view by 0.0368 of a display code on average, close to the reference change of 0.0369. Dark surfaces attenuate light on each reflection.
 
 **GPU test** runs the [browser checks](../tests/card_gpu.mjs) on WebGPU or the [original checks](../tests/card_room.mjs) on WebGL 2. Only explicit tests read back HDR targets. In a WebGPU test harness, call `await verifyCardGpu(sdk, {open, closed})`. Each room contains `level` and `cards` as uncompressed byte arrays. The suite also accepts an optional third argument `{geometry: [[slot, bytes], ...]}` with matching Lightwell mesh archives for a visibility-buffer SDK. Slot 0 is the circular disk and slot 2 the metal trim.
 

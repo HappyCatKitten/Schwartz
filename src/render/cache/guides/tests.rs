@@ -50,6 +50,20 @@ fn clusters_share_a_plane_and_preserve_projected_bounds() {
 }
 
 #[test]
+fn residual_alone_can_define_a_guide() {
+    let mut bytes = row(&[0], 2, 255);
+    let layer = bytes.len() - WIDTH * 16;
+    for (alpha, code) in [(0, 0.), (5, 0.4), (130, 0.1), (255, 0.)] {
+        for sub in [0, 1, 1024, 1025] {
+            bytes[layer + 4 * sub + 3] = alpha;
+        }
+        let energy = proposals(&decode(&bytes, 2048).unwrap())[0].center[3];
+        let reference = ((code * 8.0f32 / 255.).exp2() - 1.) * 0.25 * 0.25;
+        assert!((energy - reference).abs() < 1e-7);
+    }
+}
+
+#[test]
 fn fragmented_and_dark_captures_fall_back_to_cosine() {
     for codes in [&[0; 3][..], &[51, 0, 51, 0].repeat(8)] {
         assert_eq!(guides(codes, 2, 255), [Guide::default(); LIMIT]);
