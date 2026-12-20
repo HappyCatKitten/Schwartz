@@ -65,10 +65,17 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `clusters` | geometry, culling | [Build, decode and select mesh pages](clusters.md) |
 | `virtual_geometry` | renderer, clusters | [Bounded GPU cache, network range reads and fallback meshes](virtual_geometry.md) |
 | `gpu_geometry` | virtual_geometry, webgpu | [GPU visibility, detail selection and indexed indirect draws](gpu_geometry.md) |
+| `geometry_feedback` | gpu_geometry | [Use GPU visibility to prioritize missing pages](gpu_geometry.md) |
+| `geometry_traversal` | geometry_feedback | [Search the full page hierarchy on the GPU](gpu_geometry.md#gpu-traversal-of-the-full-hierarchy) |
+| `visibility_buffer` | gpu_geometry | [Resolve the material of the visible triangle](visibility_buffer.md) |
+| `microtriangles` | visibility_buffer | [Experimental compute rasterization for tiny triangles](microtriangles.md) |
 | `radiance` | renderer | [Diffuse bounce and reflections from a nearby 3D grid](radiance.md) |
 | `surface_cache` | radiance, indirect | [GPU screen probes, relit surface cards and off-camera reflection rays](surface_cache.md) |
+| `card_occluders` | surface_cache | [Trace moving opaque boxes against the captured world](card_occluders.md) |
+| `card_guides` | surface_cache | [Importance sample compact emitters](card_guides.md) |
 | `radiosity` | surface_cache | [One to four extra diffuse transfers between captured surfaces](radiosity.md) |
 | `shadow_pages` | shadows | [Cached fine shadows in tiles](shadow_pages.md) |
+| `shadow_feedback` | webgpu, shadow_pages | [Use visible surfaces to choose shadow tiles](shadow_pages.md) |
 | `upscale` | taa | [Display-resolution temporal history and reprojection](upscale.md) |
 | `cinematic` | upscale, bloom | [Combined shutter, lens blur and glare](../examples/neon/README.md) |
 | `physics` | scene | Fixed-step rigid bodies, collision tests, contacts and spatial queries |
@@ -112,6 +119,7 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `shadows` | renderer | Cached static cascades and moving shadow map |
 | `indirect` | renderer | Screen-space ambient occlusion and secondary light approximation |
 | `reflections` | renderer | Screen-space reflections on glossy surfaces |
+| `hierarchical_reflections` | webgpu, reflections | [Trace thin reflective features in a depth pyramid](hierarchical_reflections.md) |
 | `reflection_maps` | reflections | Up to eight box-projected HDR captures. Load SCRE bytes with `setReflectionMaps(bytes, gain = 1)` or `--reflection-maps file.scre`. Pass `null` to clear. |
 | `volumetrics` | renderer | Light shafts and atmospheric scattering |
 | `aerial` | volumetrics | [Height-dependent molecular and aerosol scattering](air_and_foliage.md#light-in-the-atmosphere) |

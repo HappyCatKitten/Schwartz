@@ -155,6 +155,42 @@ try{
     await aerial(await play("upgrades/12/2","mode=coverage"),2);
     await back("upgrades/12/2");
 
+    const globe=await play("upgrades/13","view=globe");
+    const exhibitReady=async(frame,count,detail=false)=>{
+        await frame.waitForFunction(count=>{
+            const s=document.querySelector("#stats")?.textContent;
+            return s?.includes(count+" / "+count+" bounces");
+        },count);
+        assert.equal(await frame.locator("#room [aria-pressed=true]").getAttribute("data-value"),"globe");
+        assert.equal(await frame.locator("#bounces [aria-pressed=true]").getAttribute("data-value"),String(count));
+        assert.equal(await frame.locator("#reverse").getAttribute("aria-pressed"),String(detail));
+    };
+    await exhibitReady(globe,4);
+    await globe.locator('#bounces [data-value="0"]').click();
+    await exhibitReady(globe,0);
+    assert.equal(await globe.locator("#compare").isDisabled(),true);
+    await globe.locator('#bounces [data-value="2"]').click();
+    await exhibitReady(globe,2);
+    await globe.locator("#reverse").click();
+    await globe.locator("#compare").click();
+    await globe.locator("#pair").waitFor();
+    await exhibitReady(globe,2,true);
+    if(arg.renderers&&!arg.software){
+        const select=p.locator("#renderer");
+        await select.selectOption("webgl2");
+        await exhibitReady(await screen("backend=webgl2"),2,true);
+        await select.selectOption("auto");
+        await exhibitReady(await screen("bounces=2"),2,true);
+    }
+    await back("upgrades/13");
+    const detail=await play("upgrades/13/2","mode=detail");
+    await exhibitReady(detail,4,true);
+    await detail.locator('#room [data-value="mirror"]').click();
+    await detail.locator("#mix").waitFor();
+    await detail.locator('#room [data-value="globe"]').click();
+    await exhibitReady(detail,4);
+    await back("upgrades/13/2");
+
     const street=await play("upgrades/9/2","camera=1");
     await street.waitForFunction(()=>window.film?.e.lightingStats().surfaceCache?.history);
     assert.deepEqual(await street.evaluate(()=>[film.mode,film.inputs.get("cache-view").value,

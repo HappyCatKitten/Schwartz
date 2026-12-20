@@ -26,12 +26,15 @@ def encode(path, compress=False):
 
 
 def build(folder, *, backend="webgl2"):
-    run("cargo", "run", "--release", "--features", "levels", "--example", "card_room", "--", folder)
-    run("cargo", "run", "--release", "--example", "surface_cards",
-        "--features", "radiance,surfaces,levels", "--", folder / "open.scw", "-",
-        folder / "open.bin", "--center", "0", "1.875", ".875",
-        "--dims", "144", "80", "104", "--pitch", ".0625")
-    modules = "card_occluders,reflections" + (",webgpu" if backend != "webgl2" else "")
+    run("cargo", "run", "--release", "--features", "levels", "--example", "card_room", "--", folder, "--exhibit")
+    for room in ("open", "armillary"):
+        run("cargo", "run", "--release", "--example", "surface_cards",
+            "--features", "radiance,surfaces,levels", "--", folder / (room + ".scw"), "-",
+            folder / (room + ".bin"), "--center", "0", "1.875", ".875",
+            "--dims", "144", "80", "104", "--pitch", ".0625")
+    modules = "card_occluders,card_guides,radiosity,reflections,taa,bloom"
+    if backend != "webgl2":
+        modules += ",render_graph"
     run(sys.executable, "build.py", "--compact", "--modules", modules,
         "--level", folder / "open.scw", "--sdk-only", "--sdk", folder / "sdk.mjs")
 
@@ -45,8 +48,7 @@ def checks(name):
 
 
 def package(folder, output, *, backend="webgl2"):
-    # The startup level stays loaded. The moving door uses the same
-    # material capture throughout its travel, including on file:// URLs.
+    # Each exhibit needs one material capture for the entire shutter travel.
     style = (HERE / "lab.css").read_text()
     for font in sorted((GALLERY / "fonts").glob("*.woff2")):
         style = style.replace(f"url({font.name})", f"url(data:font/woff2;base64,{encode(font)})")
@@ -82,6 +84,8 @@ async function openLab(canvas) {
         (ROOT / "web" / "actors.mjs").read_text(),
         *tests,
         'const captureData = "' + encode(folder / "open.bin", True) + '";',
+        'const globeLevel = "' + encode(folder / "armillary.scw", True) + '";',
+        'const globeCards = "' + encode(folder / "armillary.bin", True) + '";',
         lab,
     ]
     values = {

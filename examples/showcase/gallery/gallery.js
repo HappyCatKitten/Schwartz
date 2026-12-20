@@ -211,7 +211,13 @@
                 if(options.pose!=null)suffix+="/"+options.pose;
                 if(options.demand)suffix+="/"+options.demand;
             }
-            if(mode==="demo"&&slug==="lightwell"&&options.opening!=null)suffix="/"+options.opening;
+            if(mode==="demo"&&slug==="lightwell"&&options.opening!=null){
+                suffix="/"+options.opening;
+                if(options.view==="globe"){
+                    suffix+="/globe/"+(options.bounces??4);
+                    if(options.mode==="detail")suffix+="/detail";
+                }
+            }
             if(mode==="demo"&&slug==="sundial"&&options.view){
                 suffix="/"+options.view;
                 if(options.mode)suffix+="/"+options.mode;
@@ -316,8 +322,13 @@
                 break;
             }
             case "schwartz:opening":
-                if(item.scene.slug==="lightwell"&&Number.isInteger(e.data.opening)&&e.data.opening>=0&&e.data.opening<=100)
+                if(item.scene.slug==="lightwell"&&Number.isInteger(e.data.opening)&&e.data.opening>=0&&e.data.opening<=100){
                     item.options.opening=e.data.opening;
+                    if(["mirror","globe"].includes(e.data.view))item.options.view=e.data.view;
+                    if([0,1,2,4].includes(e.data.bounces))item.options.bounces=e.data.bounces;
+                    if(e.data.detail===true)item.options.mode="detail";
+                    else delete item.options.mode;
+                }
                 break;
             case "schwartz:error":
                 if(canSwitch(item)&&renderer.value!=="auto")renderer.hidden=false;
@@ -534,6 +545,7 @@
             const options={};
             if(scene.extra){
                 if(view.opening!=null)options.opening=view.opening;
+                if(view.bounces!=null)options.bounces=view.bounces;
                 if(view.view)options.view=view.view;
                 if(view.mode)options.mode=view.mode;
                 return launch(scene,"demo",options);
@@ -598,7 +610,14 @@
             stop();showDialog($("library"));document.title="More demos · Schwartz Engine";
         }else if(view==="demo"&&others.some(s=>s.slug===id)){
             const options={};
-            if(id==="lightwell"&&/^\d{1,3}$/.test(detail)&&Number(detail)<=100)options.opening=Number(detail);
+            if(id==="lightwell"&&/^\d{1,3}$/.test(detail)&&Number(detail)<=100){
+                options.opening=Number(detail);
+                if(cam==="globe"){
+                    options.view=cam;
+                    if(["0","1","2","4"].includes(lighting))options.bounces=Number(lighting);
+                    if(option==="detail")options.mode=option;
+                }
+            }
             if(id==="sundial"&&["aerial","pergola"].includes(detail)){
                 options.view=detail;
                 if(["coverage","cascades"].includes(cam))options.mode=cam;

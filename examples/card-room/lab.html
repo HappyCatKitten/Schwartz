@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#090b0f">
-<meta name="description" content="Test how off-camera lights reach a mirror and two matte panels in the Schwartz engine.">
+<meta name="description" content="See light bounce around a room. Test a circular mirror, a moving shutter and a backlit armillary sphere in Schwartz.">
 <title>Lightwell · Schwartz lighting lab</title>
 <link rel="icon" type="image/svg+xml" href="%ICON%">
 <style>%STYLE%</style>
@@ -14,8 +14,12 @@
 <header>
     <div class="brand"><img src="%ICON%" alt="" width="31" height="29"><b>SCHWARTZ</b></div>
     <h1>Lightwell</h1>
+    <div class="choices" id="room" role="group" aria-label="Exhibit">
+        <button data-value="mirror" aria-pressed="true" disabled>Mirror</button>
+        <button data-value="globe" aria-pressed="false" disabled>Globe</button>
+    </div>
     <div class="actions">
-        <button id="tests" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h5l4-9 4 18 3-9h4"/></svg>GPU test</button>
+        <button id="tests" disabled aria-label="GPU test" title="GPU test"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h5l4-9 4 18 3-9h4"/></svg><span>GPU test</span></button>
         <button id="reset" aria-label="Reset controls" title="Reset controls" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 2 8M4 4v6h6"/></svg></button>
         <button id="full" aria-label="Toggle fullscreen" title="Fullscreen"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m12-6v6h-6"/></svg></button>
     </div>
@@ -31,7 +35,7 @@
         </div>
         <div class="mask" id="closed" hidden>
             <p class="kicker">Shutter closed</p>
-            <p>A black partition blocks the light behind the camera.</p>
+            <p>A black partition blocks all nine lights.</p>
             <button id="reopen">Open shutter</button>
         </div>
         <div class="tools">
@@ -51,12 +55,21 @@
                 <button data-value="off" aria-pressed="false">Off</button>
             </div>
         </div>
-        <div>
+        <div id="mix-group">
             <span id="mixes">Lighting</span>
             <div class="choices" id="mix" role="group" aria-labelledby="mixes">
                 <button data-value="both" aria-pressed="true">Both</button>
                 <button data-value="bounce" aria-pressed="false">Diffuse</button>
                 <button data-value="mirror" aria-pressed="false">Reflection</button>
+            </div>
+        </div>
+        <div id="bounce-group" hidden>
+            <span id="transfers">Extra bounces</span>
+            <div class="choices" id="bounces" role="group" aria-labelledby="transfers">
+                <button data-value="0" aria-pressed="false">0</button>
+                <button data-value="1" aria-pressed="false">1</button>
+                <button data-value="2" aria-pressed="false">2</button>
+                <button data-value="4" aria-pressed="true">4</button>
             </div>
         </div>
         <div id="door">

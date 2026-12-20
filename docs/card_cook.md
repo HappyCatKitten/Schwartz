@@ -67,14 +67,22 @@ Build the [test room](../examples/card_room.rs) and its [interactive page](../ex
 python3 examples/card-room/pack.py dist/card-room/index.html --auto
 ```
 
-Open the resulting file directly or copy it to a static host. It includes the engine, fonts, one level, one capture and the GPU checks. The build requests `card_occluders,reflections,webgpu` and disables the CPU radiance grid. Omit `--auto` to package WebGL 2 alone. The room uses a 144 × 80 × 104 grid with 6.25 cm cells centred at `(0, 1.875, 0.875)` metres and built-in materials (`-` for the table).
+Open the resulting file directly or copy it to a static host. It contains the engine, fonts, GPU checks and one capture for each exhibit. The build requests `card_occluders,card_guides,radiosity,reflections,taa,bloom`, adds `render_graph` for WebGPU, and disables the CPU radiance grid. Omit `--auto` to package WebGL 2 alone. Both exhibits use a 144 × 80 × 104 grid with 6.25 cm cells centred at `(0, 1.875, 0.875)` metres and built-in materials (`-` for the table).
 
-All eight emissive panels and the lamp sit behind the starting camera. The lamp illuminates the white disk behind you. The two matte walls and the mirror in front lie beyond its range.
+**Mirror** starts with all eight emissive panels and the lamp behind the camera. The lamp illuminates the white disk behind you. The two matte walls and the mirror in front lie beyond its range.
 
 - Select **Compare** and drag the divider. The left side shows the same camera with both cache contributions disabled. It should be black in the starting view.
 - **See lights** turns towards the sources. Changing the centre lamp relights the existing cards. The amber and cyan panels stay on.
 - **Diffuse** and **Reflection** isolate the two paths. Look for indirect colour on the matte walls and the off-camera source shapes in the circular mirror.
 - Drag **Shutter** from 100% to 50%. The [moving partition](card_occluders.md) hides one bank of panels in the mirror and reduces the spill on the wall. Drag it to 0% to block all the light. The material atlas stays resident.
+
+**Globe** shows a backlit [armillary sphere](../examples/card-room/armillary.rs). None of its five meshes emit light. Set **Extra bounces** to zero, one, two or four to change how many times the GPU [transfers diffuse light](radiosity.md) within the captured world before the screen gather. **Compare** keeps direct light and the surface cache active on both sides and disables extra transfers on the left. **Detail** turns towards the globe from one side. Both cameras are available as [matched comparisons](https://happycatkitten.github.io/Schwartz/#upgrades/13).
+
+The [capture script](../examples/card-room/capture.mjs) records the moving shutter and both globe cameras at 1920 × 1080. It waits for the requested world solve, then resets the temporal sequence and draws 48 equal-time frames on each side.
+
+```sh
+node examples/card-room/capture.mjs dist/card-room/index.html dist/Upgrades webgpu
+```
 
 **GPU test** runs [11 render cases](../tests/card_room.mjs) in a separate 640 × 360 context on the active renderer with floating-point colour targets. It measures scene-linear RGB before tone mapping, checks that visible surfaces receive zero direct light, isolates the two paths, switches the lamp from red to blue with the panels disabled and verifies that the barrier blocks both. A colour change should relight once. Unchanged frames and mix changes should reuse the lighting. The interactive view does no HDR readback.
 

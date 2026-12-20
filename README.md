@@ -8,6 +8,8 @@ Write gameplay in JavaScript for the browser or use the engine directly from Rus
 
 Schwartz is an experimental, editor-free runtime. The WebAssembly, Linux and Windows players share the Rust simulation, geometry, animation and rendering logic. A small JavaScript host connects the browser to WebGL 2, optional [WebGPU](docs/webgpu.md), input and Web Audio. The native players use OpenGL with X11 or EGL on Linux and WGL on Windows. The engine has no third-party Rust crates or npm runtime dependencies.
 
+The [rendering guide](docs/rendering.md) maps global illumination, virtualized geometry, GPU shaders and the rendering pipeline to their implementations, demos and current limits.
+
 ## Browser showcase
 
 [![Schwartz real-time gallery](docs/media/showcase.webp)](https://happycatkitten.github.io/Schwartz/)
@@ -15,6 +17,8 @@ Schwartz is an experimental, editor-free runtime. The WebAssembly, Linux and Win
 Choose [Lower Sector](https://happycatkitten.github.io/Schwartz/#lower-sector), [Namaqualand](https://happycatkitten.github.io/Schwartz/#namaqualand), [Smuggler’s Cove](https://happycatkitten.github.io/Schwartz/#smugglers-cove), [Neon Run](https://happycatkitten.github.io/Schwartz/#neon-run) or [Dyson Sphere](https://happycatkitten.github.io/Schwartz/#dyson-sphere). Use **Next scene** or **Auto-advance** to play them in sequence. **Run scene** renders locally. **Watch film** plays a 60 fps recording with stereo sound. [More demos](https://happycatkitten.github.io/Schwartz/#demos) includes Orbiter, Relay Arena, a converted Unreal level and the Relay starter alongside earlier projects.
 
 [Explore the rendering upgrades](https://happycatkitten.github.io/Schwartz/#upgrades/1) using the same camera before and after each change. [Temporal reconstruction](https://happycatkitten.github.io/Schwartz/#upgrades/7) includes synchronized footage so you can judge shimmer in motion.
+
+See how [visible surfaces guide shadow detail](https://happycatkitten.github.io/Schwartz/#upgrades/12) in Sundial. Compare [extra light bounces](https://happycatkitten.github.io/Schwartz/#upgrades/13) on an engraved globe, then [adjust the bounce count](https://happycatkitten.github.io/Schwartz/#demo/lightwell/100/globe/4) in Lightwell.
 
 Try [off-camera lighting](https://happycatkitten.github.io/Schwartz/#upgrades/9) in [Lightwell](https://happycatkitten.github.io/Schwartz/#demo/lightwell). Try the [half-open shutter](https://happycatkitten.github.io/Schwartz/#demo/lightwell/50), turn around to see the lights behind you, then [compare moving shadows and reflections](https://happycatkitten.github.io/Schwartz/#upgrades/11). In Smuggler’s Cove, [compare coarse and streamed cliffs](https://happycatkitten.github.io/Schwartz/#upgrades/10) or [inspect the individual pages](https://happycatkitten.github.io/Schwartz/#run/smugglers-cove/compact/pages/3/11.5).
 

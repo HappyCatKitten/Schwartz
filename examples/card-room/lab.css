@@ -47,6 +47,9 @@ canvas,#pair,.mask{display:block;position:absolute;inset:0;width:100%;height:100
 .choices,.slide{padding:3px;border:1px solid var(--edge);border-radius:10px;background:#101419;gap:2px}
 .choices button{min-height:36px;padding:0 clamp(10px,1.5cqw,22px);color:#c7cdd5;white-space:nowrap;border-radius:6px}
 .choices button[aria-pressed=true]{background:#2b313a;color:white;box-shadow:inset 0 0 0 1px #ffffff18}
+#room button{padding:0 12px;min-height:31px}
+#bounces button{min-width:37px}
+#room [aria-pressed=true],#bounces [aria-pressed=true]{background:var(--hot);color:#110f0d}
 #mix button[aria-pressed=true]{background:#f4f4f3;color:#101419}
 .choices i{width:9px;height:9px;border-radius:100%;background:white}
 [data-value=amber] i{background:#ff994b}
@@ -99,7 +102,10 @@ th:first-child,td:first-child{text-align:left}
   .mask{font-size:13px}
   #closed{padding-bottom:52px}
   .choices button,#shutter{font-size:12px;padding:0 7px;gap:6px}
-  #door,#controls>div:nth-of-type(2){grid-column:span 2;width:100%}
+  #door,#mix-group,#bounce-group{grid-column:span 2;width:100%}
+  .brand,#tests span{display:none}
+  #tests{width:32px;padding:0;margin-right:0}
+  #room button{padding:0 8px}
   #controls{gap:12px 8px}
   dialog{padding:21px 14px}
   table,th,td:first-child{font-size:10px}
@@ -109,7 +115,9 @@ th:first-child,td:first-child{text-align:left}
   .brand img{width:26px;height:auto}
   h1{font-size:24px}
   .choices button,#shutter{padding:0 5px;font-size:11px}
-  #tests svg{display:none}
+  header{gap:4px}
+  #room button{padding:0 7px;font-size:11px}
+  .actions button:not(#tests){width:29px}
 }
 @media (max-height:640px) and (orientation:landscape){
   .wrap{width:96vw;display:grid;grid-template-columns:minmax(0,1fr) 165px;column-gap:13px}
@@ -117,6 +125,7 @@ th:first-child,td:first-child{text-align:left}
   main{display:contents}
   #controls{display:flex;flex-direction:column;align-items:stretch;margin:0;gap:10px;justify-content:center}
   #controls>div>span{margin-bottom:5px;font-size:10px}
+  #bounces button{min-width:0}
   .choices{flex-wrap:wrap}
   .choices button{min-height:27px;font-size:11px;padding:0 4px;flex:1}
   #door{width:100%}

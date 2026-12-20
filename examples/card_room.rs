@@ -9,6 +9,9 @@ use schwartz::{
 };
 use std::path::PathBuf;
 
+#[path = "card-room/armillary.rs"]
+mod armillary;
+
 const LAMP: u32 = 42001;
 const SHUTTER: u32 = 42002;
 const EYE: V3 = v(0., 1.64, 2.14);
@@ -214,6 +217,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     for (closed, name) in [(false, "open.scw"), (true, "closed.scw")] {
         let path = dir.join(name);
         let bytes = gallery(closed)?.encode()?;
+        std::fs::write(&path, &bytes)?;
+        println!("Wrote {} ({} bytes)", path.display(), bytes.len());
+    }
+    if std::env::args_os().nth(2).as_deref() == Some(std::ffi::OsStr::new("--exhibit")) {
+        let path = dir.join("armillary.scw");
+        let bytes = armillary::build()?.encode()?;
         std::fs::write(&path, &bytes)?;
         println!("Wrote {} ({} bytes)", path.display(), bytes.len());
     }

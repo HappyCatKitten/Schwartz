@@ -247,5 +247,31 @@
         "note": "Teal marks pixels covered by fine shadow tiles. From this high angle, the teal area rises from 38% to nearly 100%. The tile count stays the same."
       }
     ]
+  },
+  {
+    "id": 13,
+    "title": "Light that bounces again",
+    "caption": "Every light is behind this armillary sphere. Both views gather light from the room. The second lets light travel between the captured surfaces up to four more times.",
+    "slug": "lightwell",
+    "scene": "Lightwell",
+    "views": [
+      {
+        "key": "globe",
+        "title": "Globe",
+        "opening": 100,
+        "view": "globe",
+        "bounces": 4,
+        "note": "Slide across the engraved outer scale. Its front stays in shadow until light reflected by the walls reaches it. The camera, exposure and lamps stay fixed."
+      },
+      {
+        "key": "meridian",
+        "title": "Meridian",
+        "opening": 100,
+        "view": "globe",
+        "mode": "detail",
+        "bounces": 4,
+        "note": "Look for the two colours on the face of the globe. In the live view try one extra bounce, then four, to see how much each contributes."
+      }
+    ]
   }
 ]
