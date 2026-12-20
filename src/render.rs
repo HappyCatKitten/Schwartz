@@ -12,6 +12,8 @@ use crate::visibility::{List, View, Visibility};
 pub mod cache;
 #[cfg(feature = "reflection_maps")]
 pub mod captures;
+#[cfg(feature = "contact_shadows")]
+pub mod contact;
 #[cfg(feature = "exposure")]
 pub mod exposure;
 #[cfg(feature = "horizon_ao")]
@@ -95,8 +97,7 @@ fn setup_programs() {
     #[cfg(feature = "contact_shadows")]
     let contactenv = [lighting, "\n", shader!("contact.glsl")].concat();
     #[cfg(feature = "contact_shadows")]
-    let compose = contactenv.as_str();
-    #[cfg(not(feature = "contact_shadows"))]
+    let lighting = contactenv.as_str();
     let compose = lighting;
     #[cfg(feature = "transmission")]
     gpu::program(
@@ -337,6 +338,8 @@ pub struct Renderer {
     pub rect: rect::Atlas,
     #[cfg(feature = "contact_shadows")]
     pub contacts_enabled: bool,
+    #[cfg(feature = "contact_shadows")]
+    pub(crate) contact: contact::State,
     #[cfg(feature = "texture_stream")]
     tiles: tiles::State,
     #[cfg(feature = "radiance")]
@@ -647,6 +650,8 @@ impl Renderer {
             rect: Default::default(),
             #[cfg(feature = "contact_shadows")]
             contacts_enabled: true,
+            #[cfg(feature = "contact_shadows")]
+            contact: contact::State::default(),
             #[cfg(feature = "texture_stream")]
             tiles: Default::default(),
             aurora: scene.preset == Some(4),
@@ -1034,10 +1039,6 @@ impl Renderer {
             }
         }
         self.visibility.begin(actors, transforms, hidden);
-        #[cfg(feature = "contact_shadows")]
-        if self.contacts_enabled {
-            self.visibility.contacts(&mut frame, eye);
-        }
         #[cfg(feature = "wildlife")]
         if let Some(flock) = self.flock.as_mut() {
             for (slot, mesh, transforms) in flock.sample(time, eye) {
@@ -1051,6 +1052,12 @@ impl Renderer {
             }
         }
         prepare(&mut self.visibility);
+        #[cfg(feature = "contact_shadows")]
+        if self.contacts_enabled {
+            self.visibility.contacts(&mut frame, eye, &mut self.contact);
+        } else {
+            self.contact.stats = contact::ContactStats::default();
+        }
         #[cfg(feature = "stable_sun")]
         let mut flush_pages = self.invalidate_sun;
         #[cfg(feature = "shadows")]

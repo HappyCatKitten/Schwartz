@@ -167,6 +167,16 @@ void main() {
     if(baked.a>0. && baked.a<.5)vis=baked.g;
 #endif
 // @end
+// @if contact_shadows
+    bool thin=foliage;
+// @if canopy
+#ifdef SC_LANDSCAPES
+    thin=thin||plant;
+#endif
+// @end
+    vec4 supportProfile=thin?vec4(0.):contactProfile(p,n);
+    vis=min(vis,contactRay(supportProfile,uSun.xyz));
+// @end
 // @if weather
     vis*=weatherShadow(p);
 // @end
@@ -296,6 +306,7 @@ void main() {
     }
 #endif
 // @end
+    vec2 environmentGain=vec2(1.);
 // @if horizon_ao
     if(!mirror&&uHorizon.x>0.) {
         float openMaterial=a.a;
@@ -305,11 +316,18 @@ void main() {
 #endif
 // @end
         vec4 field=horizonFilter(uv,p,n,t9,t7);
-        vec2 gains=horizonTerms(field,n,view,rough,openMaterial);
-        ambient*=gains.x;
-        specEnv*=gains.y;
+        environmentGain=horizonTerms(field,n,view,rough,openMaterial);
     }
 // @end
+// @if contact_shadows
+    vec2 materialOpen=vec2(a.a,glossyOcclusion(a.a,nv,rough));
+#ifdef SC_SURFACES
+    if (baked.a>0.)materialOpen*=specularVisibility(baked);
+#endif
+    environmentGain=contactTerms(environmentGain,1.-supportProfile.w,rough,materialOpen);
+// @end
+    ambient*=environmentGain.x;
+    specEnv*=environmentGain.y;
 // @if material_layers
     lit+=ambient*a.a*optical.throughput+layerEnvironment(energy.spec)*specEnv*glossyOcclusion(a.a,nv,rough);
 // @else
@@ -356,10 +374,15 @@ void main() {
 // @if spotlights
         falloff*=coneGain(i,-l);
 // @end
+        vec3 direction=unit(l);
+        float visibility=1.;
 // @if local_shadows
-        if(falloff>0. && lights[i].rectU.w>.5)falloff*=localVisibility(lights[i],l,receiver);
+        if(falloff>0. && lights[i].rectU.w>.5)visibility=localVisibility(lights[i],l,receiver);
 // @end
-        lit+=direct(n,view,unit(l),localDiffuse,f0,energy,a2,nv,foliage)*lights[i].power.rgb*falloff;
+// @if contact_shadows
+        visibility=min(visibility,contactRay(supportProfile,direction));
+// @end
+        lit+=direct(n,view,direction,localDiffuse,f0,energy,a2,nv,foliage)*lights[i].power.rgb*(falloff*visibility);
     }
     float glow=exp2(8.*meta.b)-1.;
     vec3 emission=base;

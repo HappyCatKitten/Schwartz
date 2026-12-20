@@ -1080,6 +1080,59 @@ pub extern "C" fn set_horizon_ao(radius: f32, strength: f32, thickness: f32, mod
 }
 #[cfg(feature = "contact_shadows")]
 #[no_mangle]
+pub extern "C" fn contact_mode(integrated: u32) {
+    use crate::render::contact::ContactMode;
+    with(|ctx| {
+        ctx.set_contact_mode(if integrated != 0 {
+            ContactMode::Integrated
+        } else {
+            ContactMode::Legacy
+        })
+    });
+}
+#[cfg(feature = "contact_shadows")]
+#[no_mangle]
+pub extern "C" fn contact_patches(count: usize) -> u32 {
+    use crate::render::contact::{decode, MAX_PATCHES};
+    if count > MAX_PATCHES {
+        return 0;
+    }
+    buffer(|b| {
+        let Some(rows) = b.get(..9 * count) else {
+            return 0;
+        };
+        let patches: Vec<_> = rows.chunks_exact(9).map(decode).collect();
+        with(|ctx| ctx.set_contact_patches(&patches).is_ok() as u32)
+    })
+}
+#[cfg(feature = "contact_shadows")]
+#[no_mangle]
+pub extern "C" fn contact_stats() {
+    use crate::render::contact::{ContactMode, SLOTS};
+    with(|ctx| {
+        let s = ctx.contact_stats();
+        let integrated = ctx.renderer.contact.mode == ContactMode::Integrated;
+        buffer(|b| {
+            b[..10].copy_from_slice(
+                &[
+                    s.marked,
+                    s.submitted,
+                    s.rejected,
+                    s.distant,
+                    s.offscreen,
+                    s.overflow,
+                    s.active,
+                    SLOTS as u32,
+                    integrated as u32,
+                    ctx.renderer.contacts_enabled as u32,
+                ]
+                .map(|n| n as f32),
+            )
+        });
+    });
+}
+#[cfg(feature = "contact_shadows")]
+#[no_mangle]
 pub extern "C" fn set_contact_shadows(active: u32) {
     with(|ctx| {
         ctx.renderer.contacts_enabled = active != 0;

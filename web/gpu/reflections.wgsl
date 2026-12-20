@@ -282,15 +282,26 @@ fn reflectedLight(s: Screen, color: vec3f, point: vec3f, dist: f32, depth: f32) 
 // @if reflection_maps
     sky = captureReflection(sky, point, ray, rough);
 // @end
+    var environmentGain=vec2f(1);
 // @if horizon_ao
     if g.horizon.x>0.0 {
         var openMaterial=base.a;
 // @if surfaces
         if baked.a>0.0 { openMaterial*=specularVisibility(baked); }
 // @end
-        sky*=horizonTerms(horizonFilter(s.uv,point,n),n,view,rough,openMaterial).y;
+        environmentGain=horizonTerms(horizonFilter(s.uv,point,n),n,view,rough,openMaterial);
     }
 // @end
+// @if contact_shadows
+    var materialOpen=vec2f(base.a,glossyOcclusion(base.a,nv,rough));
+// @if surfaces
+    if baked.a>0.0 {materialOpen*=specularVisibility(baked);}
+// @end
+    if abs(textureLoad(metaTex,pixel,0).a*255.0-1.0)>0.5 {
+        environmentGain=contactTerms(environmentGain,contactOpen(point,n),rough,materialOpen);
+    }
+// @end
+    sky*=environmentGain.y;
 // @if surface_cache
     // Both traces replace the same preintegrated environment lobe.
     // A confident screen hit takes precedence over the world capture.

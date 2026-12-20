@@ -1,0 +1,1091 @@
+{
+  "sdk": "75d5efcf43156eba239b613ec8e167ac607a984c78806ebba7c9a07b183d3f63",
+  "rig": "21e106bc7d9734fe80e4040b4d687e4ae64fad550d9869b5ecfb0f917ec7c1df",
+  "car": "09963c3096697beb4629de971fbdf929ae391fc53624dc3d02b8dbd55b33aa1e",
+  "size": [
+    960,
+    540
+  ],
+  "diagnosticSize": [
+    512,
+    288
+  ],
+  "frames": {
+    "workshop-before.png": "e1942dbb017e533f10fb541041de73cfcd402a38ec3af692b958285acbae2ed5",
+    "workshop-after.png": "a165923e8170de89b2865de46862e7d091156d97f8e9386d6dfd14954a2ea753",
+    "slipstream-before.png": "ff6bd4ef885881d9be0acef16ed52f5ca60911ffb56b83effafe311330b05c13",
+    "slipstream-after.png": "76f5e67b29c7598e257a4c99db68e20def8e25187332272ff7d41dd5e0db9dc5"
+  },
+  "webgpu": {
+    "backend": "webgpu",
+    "adapter": {
+      "vendor": "amd",
+      "architecture": "rdna-2",
+      "fallback": false
+    },
+    "errors": [],
+    "workshop": {
+      "camera": [
+        1.1200000047683716,
+        0.7900000214576721,
+        3.5399999618530273,
+        -0.2984989285469055,
+        -0.09944997727870941,
+        34
+      ],
+      "legacy": {
+        "marked": 2,
+        "submitted": 2,
+        "rejected": 0,
+        "distant": 0,
+        "offscreen": 0,
+        "overflow": 0,
+        "active": 4,
+        "slots": 8,
+        "mode": "legacy",
+        "enabled": true
+      },
+      "integrated": {
+        "marked": 2,
+        "submitted": 2,
+        "rejected": 0,
+        "distant": 0,
+        "offscreen": 0,
+        "overflow": 0,
+        "active": 4,
+        "slots": 8,
+        "mode": "integrated",
+        "enabled": true
+      },
+      "localShadows": {
+        "budget": 16,
+        "requested": 18,
+        "resident": 12,
+        "refreshed": 12,
+        "points": 2,
+        "spots": 0,
+        "panels": 0,
+        "skipped": 1,
+        "storage": 16,
+        "tileSize": 384
+      },
+      "sun": {
+        "enabled": true,
+        "near": 30,
+        "far": 14,
+        "missing": 41,
+        "retained": 0,
+        "invalidated": 0,
+        "heldSun": false,
+        "sunErrorRadians": 0
+      },
+      "offToLegacy": {
+        "changed": 7629,
+        "max": 110,
+        "mae": 0.2608275462962963,
+        "meanGain": -0.2604494598765432
+      },
+      "offToIntegrated": {
+        "changed": 2836,
+        "max": 100,
+        "mae": 0.07505208333333334,
+        "meanGain": -0.07428819444444444
+      },
+      "beforeToAfter": {
+        "changed": 7456,
+        "max": 108,
+        "mae": 0.1871360596707819,
+        "meanGain": 0.18616126543209877
+      }
+    },
+    "supports": {
+      "feet": {
+        "affected": 136,
+        "nearby": 136,
+        "nearestMetres": 0,
+        "changed": 148,
+        "max": 54,
+        "mae": 0.014164677372685185,
+        "meanGain": -0.013617621527777778,
+        "stats": {
+          "marked": 0,
+          "submitted": 2,
+          "rejected": 0,
+          "distant": 0,
+          "offscreen": 0,
+          "overflow": 0,
+          "active": 2,
+          "slots": 8,
+          "mode": "integrated",
+          "enabled": true
+        }
+      },
+      "tyre": {
+        "affected": 503,
+        "nearby": 497,
+        "nearestMetres": 0,
+        "changed": 590,
+        "max": 85,
+        "mae": 0.05970142505787037,
+        "meanGain": -0.05885145399305555,
+        "stats": {
+          "marked": 1,
+          "submitted": 0,
+          "rejected": 0,
+          "distant": 0,
+          "offscreen": 0,
+          "overflow": 0,
+          "active": 1,
+          "slots": 8,
+          "mode": "integrated",
+          "enabled": true
+        }
+      },
+      "case": {
+        "affected": 36,
+        "nearby": 36,
+        "nearestMetres": 0,
+        "changed": 83,
+        "max": 17,
+        "mae": 0.0022899486400462963,
+        "meanGain": -0.002185962818287037,
+        "stats": {
+          "marked": 1,
+          "submitted": 0,
+          "rejected": 0,
+          "distant": 0,
+          "offscreen": 0,
+          "overflow": 0,
+          "active": 1,
+          "slots": 8,
+          "mode": "integrated",
+          "enabled": true
+        }
+      }
+    },
+    "stride": [
+      {
+        "height": 0,
+        "dz": 0,
+        "repeat": {
+          "changed": 0,
+          "max": 0,
+          "mae": 0,
+          "meanGain": 0
+        },
+        "changed": 42,
+        "max": 28,
+        "mae": 0.0018400969328703704,
+        "meanGain": -0.0016230830439814814
+      },
+      {
+        "height": 0.045,
+        "dz": 0.045,
+        "repeat": {
+          "changed": 0,
+          "max": 0,
+          "mae": 0,
+          "meanGain": 0
+        },
+        "changed": 233,
+        "max": 33,
+        "mae": 0.01678240740740741,
+        "meanGain": -0.016633210358796297
+      },
+      {
+        "height": 0.12,
+        "dz": 0.17,
+        "repeat": {
+          "changed": 0,
+          "max": 0,
+          "mae": 0,
+          "meanGain": 0
+        },
+        "changed": 0,
+        "max": 0,
+        "mae": 0,
+        "meanGain": 0
+      },
+      {
+        "height": 0.19,
+        "dz": 0.26,
+        "repeat": {
+          "changed": 0,
+          "max": 0,
+          "mae": 0,
+          "meanGain": 0
+        },
+        "changed": 0,
+        "max": 0,
+        "mae": 0,
+        "meanGain": 0
+      },
+      {
+        "height": 0,
+        "dz": 0.38,
+        "repeat": {
+          "changed": 0,
+          "max": 0,
+          "mae": 0,
+          "meanGain": 0
+        },
+        "changed": 52,
+        "max": 14,
+        "mae": 0.001659252025462963,
+        "meanGain": -0.001591435185185185
+      },
+      {
+        "height": 0,
+        "dz": 0,
+        "repeat": {
+          "changed": 0,
+          "max": 0,
+          "mae": 0,
+          "meanGain": 0
+        },
+        "changed": 42,
+        "max": 28,
+        "mae": 0.0018400969328703704,
+        "meanGain": -0.0016230830439814814
+      }
+    ],
+    "overlap": {
+      "legacy": {
+        "single": {
+          "changed": 2463,
+          "max": 129,
+          "mae": 1.2334639937789351,
+          "meanGain": -1.2332424587673612
+        },
+        "duplicate": {
+          "changed": 2466,
+          "max": 51,
+          "mae": 0.38572636357060186,
+          "meanGain": -0.38556812427662035
+        },
+        "lifted": {
+          "changed": 3399,
+          "max": 18,
+          "mae": 0.21727385344328703,
+          "meanGain": -0.21723768446180555
+        }
+      },
+      "integrated": {
+        "single": {
+          "changed": 2419,
+          "max": 131,
+          "mae": 0.8641153971354166,
+          "meanGain": -0.8639978479456019
+        },
+        "duplicate": {
+          "changed": 0,
+          "max": 0,
+          "mae": 0,
+          "meanGain": 0
+        },
+        "lifted": {
+          "changed": 0,
+          "max": 0,
+          "mae": 0,
+          "meanGain": 0
+        }
+      }
+    },
+    "foliage": {
+      "transmission": {
+        "changed": 78562,
+        "max": 5,
+        "mae": 1.2720314308449074,
+        "meanGain": 1.2703993055555556
+      },
+      "legacy": {
+        "changed": 4302,
+        "max": 143,
+        "mae": 1.9912380642361112,
+        "meanGain": -1.9911476417824074
+      },
+      "integrated": {
+        "changed": 0,
+        "max": 0,
+        "mae": 0,
+        "meanGain": 0
+      }
+    },
+    "turn": [
+      {
+        "angle": 0,
+        "active": 1,
+        "offscreen": 0,
+        "changed": 2422,
+        "max": 131,
+        "mae": 0.8637672706886574,
+        "meanGain": -0.8636858904803241
+      },
+      {
+        "angle": 0.25,
+        "active": 1,
+        "offscreen": 0,
+        "changed": 2568,
+        "max": 131,
+        "mae": 0.9114899811921297,
+        "meanGain": -0.9113905164930556
+      },
+      {
+        "angle": 0.47,
+        "active": 1,
+        "offscreen": 0,
+        "changed": 3006,
+        "max": 131,
+        "mae": 1.055492259837963,
+        "meanGain": -1.0554154007523149
+      },
+      {
+        "angle": 0.58,
+        "active": 1,
+        "offscreen": 0,
+        "changed": 3342,
+        "max": 131,
+        "mae": 1.1740813078703705,
+        "meanGain": -1.1739682798032407
+      },
+      {
+        "angle": 0.68,
+        "active": 1,
+        "offscreen": 0,
+        "changed": 3774,
+        "max": 130,
+        "mae": 1.3202243381076388,
+        "meanGain": -1.3200887044270833
+      },
+      {
+        "angle": 0.79,
+        "active": 1,
+        "offscreen": 0,
+        "changed": 4445,
+        "max": 129,
+        "mae": 1.5375547055844907,
+        "meanGain": -1.5374100296585649
+      },
+      {
+        "angle": 0.95,
+        "active": 1,
+        "offscreen": 0,
+        "changed": 3104,
+        "max": 125,
+        "mae": 1.2257713035300926,
+        "meanGain": -1.2256763599537037
+      },
+      {
+        "angle": 1.15,
+        "active": 1,
+        "offscreen": 0,
+        "changed": 0,
+        "max": 1,
+        "mae": 0.000029387297453703702,
+        "meanGain": -0.000015823929398148147
+      },
+      {
+        "angle": 1.28,
+        "active": 1,
+        "offscreen": 0,
+        "changed": 0,
+        "max": 0,
+        "mae": 0,
+        "meanGain": 0
+      },
+      {
+        "angle": 1.47,
+        "active": 1,
+        "offscreen": 0,
+        "changed": 0,
+        "max": 0,
+        "mae": 0,
+        "meanGain": 0
+      },
+      {
+        "angle": 1.65,
+        "active": 0,
+        "offscreen": 1,
+        "changed": 0,
+        "max": 0,
+        "mae": 0,
+        "meanGain": 0
+      },
+      {
+        "angle": 1.84,
+        "active": 0,
+        "offscreen": 1,
+        "changed": 0,
+        "max": 0,
+        "mae": 0,
+        "meanGain": 0
+      },
+      {
+        "angle": 2.1,
+        "active": 0,
+        "offscreen": 1,
+        "changed": 0,
+        "max": 0,
+        "mae": 0,
+        "meanGain": 0
+      },
+      {
+        "angle": 2.12,
+        "active": 0,
+        "offscreen": 1,
+        "changed": 0,
+        "max": 0,
+        "mae": 0,
+        "meanGain": 0
+      },
+      {
+        "angle": 2.12,
+        "active": 0,
+        "offscreen": 1,
+        "changed": 0,
+        "max": 0,
+        "mae": 0,
+        "meanGain": 0
+      },
+      {
+        "angle": 2.12,
+        "active": 0,
+        "offscreen": 1,
+        "changed": 0,
+        "max": 0,
+        "mae": 0,
+        "meanGain": 0
+      },
+      {
+        "angle": 2.12,
+        "active": 0,
+        "offscreen": 1,
+        "changed": 0,
+        "max": 0,
+        "mae": 0,
+        "meanGain": 0
+      }
+    ],
+    "caps": {
+      "marked": 0,
+      "submitted": 14,
+      "rejected": 1,
+      "distant": 1,
+      "offscreen": 1,
+      "overflow": 3,
+      "active": 8,
+      "slots": 8,
+      "mode": "integrated",
+      "enabled": true,
+      "invalidRejected": 3
+    },
+    "car": {
+      "camera": [
+        3.619999885559082,
+        0.75,
+        -5.429999828338623,
+        -2.4592761993408203,
+        -0.012318643741309643,
+        36
+      ],
+      "legacy": {
+        "marked": 5,
+        "submitted": 0,
+        "rejected": 0,
+        "distant": 0,
+        "offscreen": 0,
+        "overflow": 0,
+        "active": 5,
+        "slots": 8,
+        "mode": "legacy",
+        "enabled": true
+      },
+      "integrated": {
+        "marked": 5,
+        "submitted": 0,
+        "rejected": 0,
+        "distant": 0,
+        "offscreen": 0,
+        "overflow": 0,
+        "active": 5,
+        "slots": 8,
+        "mode": "integrated",
+        "enabled": true
+      },
+      "localShadows": {
+        "budget": 16,
+        "requested": 177,
+        "resident": 15,
+        "refreshed": 15,
+        "points": 2,
+        "spots": 3,
+        "panels": 0,
+        "skipped": 27,
+        "storage": 16,
+        "tileSize": 384
+      },
+      "sun": {
+        "enabled": true,
+        "near": 0,
+        "far": 0,
+        "missing": 0,
+        "retained": 0,
+        "invalidated": 0,
+        "heldSun": false,
+        "sunErrorRadians": 0
+      },
+      "offToLegacy": {
+        "changed": 18544,
+        "max": 191,
+        "mae": 0.6186979166666666,
+        "meanGain": -0.6184278549382716
+      },
+      "offToIntegrated": {
+        "changed": 12478,
+        "max": 134,
+        "mae": 0.19917052469135801,
+        "meanGain": -0.19836033950617285
+      },
+      "beforeToAfter": {
+        "changed": 19079,
+        "max": 190,
+        "mae": 0.42874421296296295,
+        "meanGain": 0.42006751543209875
+      }
+    }
+  },
+  "webgl2": {
+    "backend": "webgl2",
+    "adapter": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+    "errors": [],
+    "workshop": {
+      "camera": [
+        1.1200000047683716,
+        0.7900000214576721,
+        3.5399999618530273,
+        -0.2984989285469055,
+        -0.09944997727870941,
+        34
+      ],
+      "legacy": {
+        "marked": 2,
+        "submitted": 2,
+        "rejected": 0,
+        "distant": 0,
+        "offscreen": 0,
+        "overflow": 0,
+        "active": 4,
+        "slots": 8,
+        "mode": "legacy",
+        "enabled": true
+      },
+      "integrated": {
+        "marked": 2,
+        "submitted": 2,
+        "rejected": 0,
+        "distant": 0,
+        "offscreen": 0,
+        "overflow": 0,
+        "active": 4,
+        "slots": 8,
+        "mode": "integrated",
+        "enabled": true
+      },
+      "localShadows": {
+        "budget": 16,
+        "requested": 18,
+        "resident": 12,
+        "refreshed": 12,
+        "points": 2,
+        "spots": 0,
+        "panels": 0,
+        "skipped": 1,
+        "storage": 16,
+        "tileSize": 384
+      },
+      "sun": {
+        "enabled": true,
+        "near": 30,
+        "far": 14,
+        "missing": 41,
+        "retained": 0,
+        "invalidated": 0,
+        "heldSun": false,
+        "sunErrorRadians": 0
+      },
+      "offToLegacy": {
+        "changed": 7626,
+        "max": 110,
+        "mae": 0.2608179012345679,
+        "meanGain": -0.2604642489711934
+      },
+      "offToIntegrated": {
+        "changed": 2850,
+        "max": 89,
+        "mae": 0.0750096450617284,
+        "meanGain": -0.0742457561728395
+      },
+      "beforeToAfter": {
+        "changed": 7447,
+        "max": 108,
+        "mae": 0.1871315586419753,
+        "meanGain": 0.1862184927983539
+      }
+    },
+    "supports": {
+      "feet": {
+        "affected": 137,
+        "nearby": 137,
+        "nearestMetres": 0,
+        "changed": 148,
+        "max": 52,
+        "mae": 0.014338740596064815,
+        "meanGain": -0.01386402271412037,
+        "stats": {
+          "marked": 0,
+          "submitted": 2,
+          "rejected": 0,
+          "distant": 0,
+          "offscreen": 0,
+          "overflow": 0,
+          "active": 2,
+          "slots": 8,
+          "mode": "integrated",
+          "enabled": true
+        }
+      },
+      "tyre": {
+        "affected": 502,
+        "nearby": 496,
+        "nearestMetres": 0,
+        "changed": 588,
+        "max": 85,
+        "mae": 0.05973533347800926,
+        "meanGain": -0.05887632016782408,
+        "stats": {
+          "marked": 1,
+          "submitted": 0,
+          "rejected": 0,
+          "distant": 0,
+          "offscreen": 0,
+          "overflow": 0,
+          "active": 1,
+          "slots": 8,
+          "mode": "integrated",
+          "enabled": true
+        }
+      },
+      "case": {
+        "affected": 35,
+        "nearby": 35,
+        "nearestMetres": 0,
+        "changed": 85,
+        "max": 17,
+        "mae": 0.0022786458333333335,
+        "meanGain": -0.0021656177662037037,
+        "stats": {
+          "marked": 1,
+          "submitted": 0,
+          "rejected": 0,
+          "distant": 0,
+          "offscreen": 0,
+          "overflow": 0,
+          "active": 1,
+          "slots": 8,
+          "mode": "integrated",
+          "enabled": true
+        }
+      }
+    },
+    "stride": [
+      {
+        "height": 0,
+        "dz": 0,
+        "repeat": {
+          "changed": 0,
+          "max": 0,
+          "mae": 0,
+          "meanGain": 0
+        },
+        "changed": 42,
+        "max": 28,
+        "mae": 0.0018446180555555555,
+        "meanGain": -0.0016637731481481482
+      },
+      {
+        "height": 0.045,
+        "dz": 0.045,
+        "repeat": {
+          "changed": 0,
+          "max": 0,
+          "mae": 0,
+          "meanGain": 0
+        },
+        "changed": 233,
+        "max": 33,
+        "mae": 0.016789189091435185,
+        "meanGain": -0.016635470920138888
+      },
+      {
+        "height": 0.12,
+        "dz": 0.17,
+        "repeat": {
+          "changed": 0,
+          "max": 0,
+          "mae": 0,
+          "meanGain": 0
+        },
+        "changed": 0,
+        "max": 0,
+        "mae": 0,
+        "meanGain": 0
+      },
+      {
+        "height": 0.19,
+        "dz": 0.26,
+        "repeat": {
+          "changed": 0,
+          "max": 0,
+          "mae": 0,
+          "meanGain": 0
+        },
+        "changed": 0,
+        "max": 0,
+        "mae": 0,
+        "meanGain": 0
+      },
+      {
+        "height": 0,
+        "dz": 0.38,
+        "repeat": {
+          "changed": 0,
+          "max": 0,
+          "mae": 0,
+          "meanGain": 0
+        },
+        "changed": 50,
+        "max": 14,
+        "mae": 0.0016615125868055555,
+        "meanGain": -0.001575611255787037
+      },
+      {
+        "height": 0,
+        "dz": 0,
+        "repeat": {
+          "changed": 0,
+          "max": 0,
+          "mae": 0,
+          "meanGain": 0
+        },
+        "changed": 42,
+        "max": 28,
+        "mae": 0.0018446180555555555,
+        "meanGain": -0.0016637731481481482
+      }
+    ],
+    "overlap": {
+      "legacy": {
+        "single": {
+          "changed": 2465,
+          "max": 129,
+          "mae": 1.2335544162326388,
+          "meanGain": -1.2333419234664351
+        },
+        "duplicate": {
+          "changed": 2465,
+          "max": 51,
+          "mae": 0.38576479311342593,
+          "meanGain": -0.38559751157407407
+        },
+        "lifted": {
+          "changed": 3403,
+          "max": 18,
+          "mae": 0.21733036747685186,
+          "meanGain": -0.21729871961805555
+        }
+      },
+      "integrated": {
+        "single": {
+          "changed": 2421,
+          "max": 131,
+          "mae": 0.8642804181134259,
+          "meanGain": -0.8641447844328703
+        },
+        "duplicate": {
+          "changed": 0,
+          "max": 0,
+          "mae": 0,
+          "meanGain": 0
+        },
+        "lifted": {
+          "changed": 0,
+          "max": 0,
+          "mae": 0,
+          "meanGain": 0
+        }
+      }
+    },
+    "foliage": {
+      "transmission": {
+        "changed": 78562,
+        "max": 5,
+        "mae": 1.2720427336516205,
+        "meanGain": 1.2703111436631944
+      },
+      "legacy": {
+        "changed": 4302,
+        "max": 143,
+        "mae": 1.9913330078125,
+        "meanGain": -1.9912425853587963
+      },
+      "integrated": {
+        "changed": 0,
+        "max": 0,
+        "mae": 0,
+        "meanGain": 0
+      }
+    },
+    "turn": [
+      {
+        "angle": 0,
+        "active": 1,
+        "offscreen": 0,
+        "changed": 2424,
+        "max": 131,
+        "mae": 0.8639029043692129,
+        "meanGain": -0.8638170030381944
+      },
+      {
+        "angle": 0.25,
+        "active": 1,
+        "offscreen": 0,
+        "changed": 2568,
+        "max": 131,
+        "mae": 0.9115917064525463,
+        "meanGain": -0.9114786783854166
+      },
+      {
+        "angle": 0.47,
+        "active": 1,
+        "offscreen": 0,
+        "changed": 3009,
+        "max": 131,
+        "mae": 1.0555985062210649,
+        "meanGain": -1.0555126048900463
+      },
+      {
+        "angle": 0.58,
+        "active": 1,
+        "offscreen": 0,
+        "changed": 3341,
+        "max": 131,
+        "mae": 1.1743435329861112,
+        "meanGain": -1.1742305049189814
+      },
+      {
+        "angle": 0.68,
+        "active": 1,
+        "offscreen": 0,
+        "changed": 3778,
+        "max": 130,
+        "mae": 1.3204616970486112,
+        "meanGain": -1.3203396267361112
+      },
+      {
+        "angle": 0.79,
+        "active": 1,
+        "offscreen": 0,
+        "changed": 4445,
+        "max": 129,
+        "mae": 1.5378463179976851,
+        "meanGain": -1.5377197265625
+      },
+      {
+        "angle": 0.95,
+        "active": 1,
+        "offscreen": 0,
+        "changed": 3101,
+        "max": 125,
+        "mae": 1.2258278175636574,
+        "meanGain": -1.2257871274594907
+      },
+      {
+        "angle": 1.15,
+        "active": 1,
+        "offscreen": 0,
+        "changed": 0,
+        "max": 1,
+        "mae": 0.000029387297453703702,
+        "meanGain": -0.000020345052083333332
+      },
+      {
+        "angle": 1.28,
+        "active": 1,
+        "offscreen": 0,
+        "changed": 0,
+        "max": 0,
+        "mae": 0,
+        "meanGain": 0
+      },
+      {
+        "angle": 1.47,
+        "active": 1,
+        "offscreen": 0,
+        "changed": 0,
+        "max": 0,
+        "mae": 0,
+        "meanGain": 0
+      },
+      {
+        "angle": 1.65,
+        "active": 0,
+        "offscreen": 1,
+        "changed": 0,
+        "max": 0,
+        "mae": 0,
+        "meanGain": 0
+      },
+      {
+        "angle": 1.84,
+        "active": 0,
+        "offscreen": 1,
+        "changed": 0,
+        "max": 0,
+        "mae": 0,
+        "meanGain": 0
+      },
+      {
+        "angle": 2.1,
+        "active": 0,
+        "offscreen": 1,
+        "changed": 0,
+        "max": 0,
+        "mae": 0,
+        "meanGain": 0
+      },
+      {
+        "angle": 2.12,
+        "active": 0,
+        "offscreen": 1,
+        "changed": 0,
+        "max": 0,
+        "mae": 0,
+        "meanGain": 0
+      },
+      {
+        "angle": 2.12,
+        "active": 0,
+        "offscreen": 1,
+        "changed": 0,
+        "max": 0,
+        "mae": 0,
+        "meanGain": 0
+      },
+      {
+        "angle": 2.12,
+        "active": 0,
+        "offscreen": 1,
+        "changed": 0,
+        "max": 0,
+        "mae": 0,
+        "meanGain": 0
+      },
+      {
+        "angle": 2.12,
+        "active": 0,
+        "offscreen": 1,
+        "changed": 0,
+        "max": 0,
+        "mae": 0,
+        "meanGain": 0
+      }
+    ],
+    "caps": {
+      "marked": 0,
+      "submitted": 14,
+      "rejected": 1,
+      "distant": 1,
+      "offscreen": 1,
+      "overflow": 3,
+      "active": 8,
+      "slots": 8,
+      "mode": "integrated",
+      "enabled": true,
+      "invalidRejected": 3
+    },
+    "car": {
+      "camera": [
+        3.619999885559082,
+        0.75,
+        -5.429999828338623,
+        -2.4592761993408203,
+        -0.012318643741309643,
+        36
+      ],
+      "legacy": {
+        "marked": 5,
+        "submitted": 0,
+        "rejected": 0,
+        "distant": 0,
+        "offscreen": 0,
+        "overflow": 0,
+        "active": 5,
+        "slots": 8,
+        "mode": "legacy",
+        "enabled": true
+      },
+      "integrated": {
+        "marked": 5,
+        "submitted": 0,
+        "rejected": 0,
+        "distant": 0,
+        "offscreen": 0,
+        "overflow": 0,
+        "active": 5,
+        "slots": 8,
+        "mode": "integrated",
+        "enabled": true
+      },
+      "localShadows": {
+        "budget": 16,
+        "requested": 177,
+        "resident": 15,
+        "refreshed": 15,
+        "points": 2,
+        "spots": 3,
+        "panels": 0,
+        "skipped": 27,
+        "storage": 16,
+        "tileSize": 384
+      },
+      "sun": {
+        "enabled": true,
+        "near": 0,
+        "far": 0,
+        "missing": 0,
+        "retained": 0,
+        "invalidated": 0,
+        "heldSun": false,
+        "sunErrorRadians": 0
+      },
+      "offToLegacy": {
+        "changed": 18490,
+        "max": 191,
+        "mae": 0.618287037037037,
+        "meanGain": -0.618014403292181
+      },
+      "offToIntegrated": {
+        "changed": 12482,
+        "max": 134,
+        "mae": 0.19917309670781894,
+        "meanGain": -0.1983423353909465
+      },
+      "beforeToAfter": {
+        "changed": 19023,
+        "max": 190,
+        "mae": 0.4283641975308642,
+        "meanGain": 0.41967206790123457
+      }
+    }
+  }
+}

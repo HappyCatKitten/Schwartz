@@ -359,12 +359,16 @@ fn localLighting(m: Surface, point: vec3f, uv: vec2f, mirror: bool) -> vec3f {
             gain *= smoothstep(cone.w, mix(cone.w, 1.0, 0.72), dot(cone.xyz, -direction));
         }
 // @end
+        var visibility=1.0;
 // @if local_shadows
         if gain>0.0 && light.rectU.w>0.5 {
-            gain *= localVisibility(light,delta,receiverPlane);
+            visibility=localVisibility(light,delta,receiverPlane);
         }
 // @end
-        result += directLight(local, direction) * light.power.rgb * gain;
+// @if contact_shadows
+        visibility=min(visibility,contactRay(direction));
+// @end
+        result += directLight(local, direction) * light.power.rgb * (gain*visibility);
     }
     return result;
 }
@@ -386,13 +390,20 @@ fn environment(m: Surface, roughness: f32, metal: f32, point: vec3f, occlusion: 
     m.energy.spec = layerEnvironment(substrate.energy.spec);
     let roughness = layerFilter(r,metal);
 // @end
+    var visibility=vec2f(1);
 // @if horizon_ao
-    let ao=occlusion*gains.x;
-    let specAO=glossyOcclusion(occlusion,m.nv,roughness)*gains.y;
-// @else
-    let ao=occlusion;
-    let specAO=glossyOcclusion(ao,m.nv,roughness);
+    visibility=gains;
 // @end
+    let glossy=glossyOcclusion(occlusion,m.nv,roughness);
+// @if contact_shadows
+    var materialOpen=vec2f(occlusion,glossy);
+// @if surfaces
+    if baked.a>0.0 { materialOpen*=specularVisibility(baked); }
+// @end
+    visibility=contactTerms(visibility,1.0-supportProfile.w,roughness,materialOpen);
+// @end
+    let ao=occlusion*visibility.x;
+    let specAO=glossy*visibility.y;
     let up = m.normal.y * 0.5 + 0.5;
     let day = smoothstep(-0.2, 0.18, g.sun.y);
 // @if surfaces
@@ -620,12 +631,22 @@ fn lightScene(s: Screen, mirror: bool) -> vec4f {
     let f0 = mix(vec3f(0.04), color, metal);
     let energy = ggxEnergy(f0, roughness, nv);
     let diffuse = color * (1.0 - metal) * (vec3f(1) - energy.spec);
+// @if contact_shadows
+    var thin=abs(properties.a*255.0-1.0)<0.5;
+// @if canopy
+    thin=thin || plant;
+// @end
+    if !thin { supportProfile=contactProfile(point,n); }
+// @end
 // @if surfaces
-    let surface = Surface(n, view, diffuse, f0, energy,
+    var surface = Surface(n, view, diffuse, f0, energy,
                           square(square(max(0.08, roughness))), nv,
                           abs(properties.a * 255.0 - 1.0) < 0.5, baked.a > 0.5);
     var vis = shadowVisibility(point, receiver);
     if baked.a > 0.0 && baked.a < 0.5 { vis = baked.g; }
+// @if contact_shadows
+    vis=min(vis,contactRay(g.sun.xyz));
+// @end
 // @if weather
     vis *= weatherShadow(point);
 // @end
@@ -645,7 +666,11 @@ fn lightScene(s: Screen, mirror: bool) -> vec4f {
     let surface = Surface(n, view, diffuse, f0, energy,
                           square(square(max(0.08, roughness))), nv,
                           abs(properties.a * 255.0 - 1.0) < 0.5);
-    var lit = directLight(surface, g.sun.xyz) * sunlight() * shadowVisibility(point, n);
+    var vis=shadowVisibility(point,n);
+// @if contact_shadows
+    vis=min(vis,contactRay(g.sun.xyz));
+// @end
+    var lit = directLight(surface, g.sun.xyz) * sunlight() * vis;
 // @if weather
     lit *= weatherShadow(point);
 // @end

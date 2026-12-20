@@ -1062,6 +1062,34 @@ class Schwartz {
     }
 // @end
 // @if contact_shadows
+    setContactMode(mode) {
+        this.assertActive();
+        if(mode!=="integrated"&&mode!=="legacy")throw new RangeError("Expected integrated or legacy contact shading.");
+        this.api.contact_mode(+(mode==="integrated"));
+    }
+    setContactPatches(patches) {
+        this.assertActive();
+        if(!Array.isArray(patches)||patches.length>64)throw new RangeError("Expected up to 64 contact patches.");
+        const b=this.buffer(Math.max(256,patches.length*9));
+        let offset=0;
+        for(const patch of patches){
+            const {point,halfSize,yaw=0,feather=0.04,strength=0.86,roundness=0}=patch??{};
+            if(!point||point.length!==3||!halfSize||halfSize.length!==2)
+                throw new TypeError("Expected a patch point and two half extents.");
+            const row=[...point,...halfSize,yaw,feather,strength,roundness];
+            if(row.length!==9||!row.every(Number.isFinite))throw new RangeError("Invalid contact patch.");
+            b.set(row,offset);
+            offset+=9;
+        }
+        if(!this.api.contact_patches(patches.length))throw new RangeError("Invalid contact patch.");
+    }
+    contactStats(){
+        this.assertActive();
+        this.api.contact_stats();
+        const [marked,submitted,rejected,distant,offscreen,overflow,active,slots,integrated,enabled]=this.buffer();
+        return {marked,submitted,rejected,distant,offscreen,overflow,active,slots,
+            mode:integrated?"integrated":"legacy",enabled:!!enabled};
+    }
     setContactShadows(enabled){
         this.assertActive();
         if(typeof enabled!=="boolean")throw new TypeError("Expected a boolean.");

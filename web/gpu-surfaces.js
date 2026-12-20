@@ -256,7 +256,7 @@ class GpuSurfaces {
     }
     dispose(){
 // @if landscapes
-        this.land.destroy();
+        this.land?.destroy();
 // @end
         this.filters=null;
     }

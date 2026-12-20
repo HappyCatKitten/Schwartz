@@ -106,6 +106,11 @@ impl Engine {
     }
     pub fn load(&mut self, scene: Scene) {
         self.stop();
+        #[cfg(feature = "contact_shadows")]
+        {
+            self.renderer.contact.patches.clear();
+            self.renderer.contact.stats = Default::default();
+        }
         #[cfg(feature = "partition")]
         self.unmount_partition();
         #[cfg(feature = "texture_stream")]

@@ -395,6 +395,7 @@ vec3 reflectedLight(vec3 color,vec3 p,vec3 ray,float dist,float depth) {
 // @if reflection_maps
     specEnv=captureReflection(specEnv,p,r,rough);
 // @end
+    vec2 environmentGain=vec2(1.);
 // @if horizon_ao
     if(uHorizon.x>0.) {
         float openMaterial=base.a;
@@ -403,9 +404,18 @@ vec3 reflectedLight(vec3 color,vec3 p,vec3 ray,float dist,float depth) {
         if(baked.a>0.)openMaterial*=specularVisibility(baked);
 #endif
 // @end
-        specEnv*=horizonTerms(horizonFilter(uv,p,n,t9,t7),n,-ray,rough,openMaterial).y;
+        environmentGain=horizonTerms(horizonFilter(uv,p,n,t9,t7),n,-ray,rough,openMaterial);
     }
 // @end
+// @if contact_shadows
+    vec2 materialOpen=vec2(base.a,glossyOcclusion(base.a,nv,rough));
+#ifdef SC_SURFACES
+    if(baked.a>0.)materialOpen*=specularVisibility(baked);
+#endif
+    if(abs(textureLod(t8,uv,0.).a*255.-1.)>.5)
+        environmentGain=contactTerms(environmentGain,contactOpen(p,n),rough,materialOpen);
+// @end
+    specEnv*=environmentGain.y;
 // @if surface_cache
     // Both traces replace the same preintegrated BRDF contribution. Never
     // add the reflection a second time where screen tracing already hit.
@@ -502,14 +512,21 @@ void main() {
 // @if indirect
     if(!background && (!water || uDebug.x>0.5) && (uEffects.x>0. || uEffects.y>0.)) {
         indirect=filterIndirect(dist);
-        color*=1.-min(0.86,indirect.a*uEffects.x);
+        float openLight=1.;
+// @if contact_shadows
+        if(uContacts[0].y>.5&&uContacts[0].x>0.&&abs(textureLod(t8,uv,0.).a*255.-1.)>.5)
+            openLight=contactOpen(p,unpackNormal(textureLod(t7,uv,0.).rg));
+// @end
+        // Standard SSAO, when enabled instead of the horizon pass, can
+        // only add the occlusion still missing from the lighting pass.
+        color*=min(1.,(1.-min(0.86,indirect.a*uEffects.x))/openLight);
         if(uEffects.y>0.) {
             vec3 base=toLinear(texture(t6,uv).rgb);
             vec4 m=texture(t7,uv);
             float nv=clamp(dot(unpackNormal(m.rg),-ray),.023,1.);
             vec3 f0=mix(vec3(.04),base,m.a);
             vec3 diffuse=base*(1.-m.a)*(1.-ggxEnergy(f0,m.b,nv).spec);
-            color+=diffuse*indirect.rgb*uEffects.y;
+            color+=diffuse*indirect.rgb*(uEffects.y*openLight);
         }
     }
 // @end
@@ -523,7 +540,7 @@ void main() {
 // @end
     if(!background) {
 // @if contact_shadows
-        if(uContacts[0].x>0. && dist<50.) color*=contactVisibility(p);
+        if(uContacts[0].y<.5 && uContacts[0].x>0. && dist<50.) color*=contactVisibility(p);
 // @end
 // @if aerial
         if(uAerial.x<=0.) {

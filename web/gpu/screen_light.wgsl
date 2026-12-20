@@ -105,7 +105,16 @@ fn screenLight(s: Screen, center: vec4f) -> vec4f {
     var ambient = vec4f(0);
     if !sky && (!water || mode != 0u) && (g.effects.x > 0.0 || g.effects.y > 0.0) {
         ambient = filterIndirect(s.uv, dist);
-        color *= 1.0 - min(0.86, ambient.a * g.effects.x);
+        var openLight=1.0;
+// @if contact_shadows
+        if g.contacts[0].y>0.5 && g.contacts[0].x>0.0 {
+            let at=vec2i(s.pos.xy);
+            if abs(textureLoad(metaTex,at,0).a*255.0-1.0)>0.5 {
+                openLight=contactOpen(point,unpackNormal(textureLoad(normalTex,at,0).rg));
+            }
+        }
+// @end
+        color *= min(1.0,(1.0-min(0.86,ambient.a*g.effects.x))/openLight);
         if g.effects.y > 0.0 {
             let pixel = vec2i(s.pos.xy);
             let albedo = linearize(textureLoad(baseTex, pixel, 0).rgb);
@@ -114,7 +123,7 @@ fn screenLight(s: Screen, center: vec4f) -> vec4f {
             let nv = clamp(dot(unpackNormal(m.rg), v), 0.023, 1.0);
             let f0 = mix(vec3f(0.04), albedo, m.a);
             let diffuse = albedo * (1.0 - m.a) * (vec3f(1) - ggxEnergy(f0, m.b, nv).spec);
-            color += diffuse * ambient.rgb * g.effects.y;
+            color += diffuse * ambient.rgb * (g.effects.y*openLight);
         }
     }
     if mode == 3u { return vec4f(vec3f(1.0 - saturate(ambient.a * 1.8)), center.a); }
@@ -132,7 +141,7 @@ fn screenLight(s: Screen, center: vec4f) -> vec4f {
     }
 // @end
 // @if contact_shadows
-    if !sky && g.contacts[0].x > 0.0 && dist < 50.0 {
+    if !sky && g.contacts[0].y<0.5 && g.contacts[0].x > 0.0 && dist < 50.0 {
         color *= contactVisibility(g.eye.xyz + ray * dist);
     }
 // @end

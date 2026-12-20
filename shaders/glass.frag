@@ -143,7 +143,7 @@ void main() {
 // @end
     vec3 front=slab.reflectance*reflected+glassLighting(p,n,-ray,ior,rough);
 // @if contact_shadows
-    if(uContacts[0].x>0. && dist<50.)front*=contactVisibility(p);
+    if(uContacts[0].y<.5 && uContacts[0].x>0. && dist<50.)front*=contactVisibility(p);
 // @end
     // The background already contains the eye-to-pane atmosphere. Keep
     // that segment once even where the glass absorbs background light.

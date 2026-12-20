@@ -13,27 +13,20 @@ impl Visibility {
     }
 
     #[cfg(feature = "contact_shadows")]
-    pub(crate) fn contacts(&self, frame: &mut gpu::Frame, eye: V3) {
+    pub(crate) fn contacts(
+        &self,
+        frame: &mut gpu::Frame,
+        eye: V3,
+        state: &mut crate::render::contact::State,
+    ) {
+        use crate::render::contact::{ContactPatch, Selection};
         use crate::scene::{CONTACT_SHADOW, ROLLER};
-        let mut nearest = [(f32::INFINITY, 0usize); 8];
-        for (i, item) in self.dynamic_items.iter().enumerate() {
+        let mut selection = Selection::new(eye, frame);
+        for item in &self.dynamic_items {
             if item.flags & CONTACT_SHADOW == 0 || item.no_shadow {
                 continue;
             }
-            let d2 = (item.center - eye).len2();
-            if d2 >= nearest[7].0 || d2 > (item.radius + 45.).powi(2) {
-                continue;
-            }
-            let pos = nearest.partition_point(|(d, _)| *d <= d2);
-            nearest.copy_within(pos..7, pos + 1);
-            nearest[pos] = (d2, i);
-        }
-        let mut count = 0;
-        for (d, i) in nearest {
-            if !d.is_finite() {
-                break;
-            }
-            let item = &self.dynamic_items[i];
+            selection.stats.marked += 1;
             let g = self.geometry[slot(item.kind, 0)];
             let [x, y, z] = item.data.rows;
             let col = |i: usize| v(x[i], y[i], z[i]);
@@ -41,6 +34,7 @@ impl Visibility {
             let (ex, ey, ez) = (a * g.extent.x, b * g.extent.y, c * g.extent.z);
             let dir = v(a.x, 0., a.z).norm();
             if dir.len2() < 0.99 {
+                selection.stats.rejected += 1;
                 continue;
             }
             let rolling = item.flags & ROLLER != 0;
@@ -63,17 +57,65 @@ impl Visibility {
                     (rx.min(rz) * 0.32 + half * 0.14).clamp(0.06, 1.7),
                 )
             };
-            let k = 1 + 3 * count;
-            frame.contacts[k] = item.center.with(h);
-            frame.contacts[k + 1] = [dir.x, dir.z, rx, rz];
-            frame.contacts[k + 2] = [
-                edge.max(0.025),
-                if rolling { 0.95 } else { 0.86 },
-                (1. - smooth(24., 45., d.sqrt() - item.radius)).clamp(0., 1.),
-                rolling as u32 as f32,
-            ];
-            count += 1;
+            selection.add(
+                ContactPatch {
+                    point: item.center - Y * h,
+                    half_size: [rx, rz],
+                    yaw: 0.,
+                    feather: edge.max(0.025),
+                    strength: if rolling { 0.95 } else { 0.86 },
+                    roundness: rolling as u32 as f32,
+                },
+                [dir.x, dir.z],
+            );
         }
-        frame.contacts[0][0] = count as f32;
+        selection.publish(frame, state);
+    }
+}
+
+#[cfg(all(test, feature = "contact_shadows"))]
+mod tests {
+    use super::*;
+    use crate::{
+        render::contact::State,
+        scene::{Camera, CONTACT_SHADOW, ROLLER},
+    };
+
+    #[test]
+    fn roller_support_does_not_pump_with_spin_and_no_shadow_is_respected() {
+        let mut visibility = Visibility::new();
+        visibility.geometry[slot(BOX, 0)].extent = v(0.15, 0.37, 0.37);
+        let eye = v(0., 1., 3.);
+        let c = Camera::new(eye, ZERO, 50.);
+        let mut state = State::default();
+        for i in 0..=32 {
+            let q = Quat::axis(Y, 0.45) * Quat::axis(X, i as f32 * TAU / 32.);
+            let mut item = visibility.item(
+                BOX,
+                M4::trs(Y * 0.37, q, ONE),
+                ONE,
+                Surface::default(),
+                1,
+                false,
+            );
+            item.flags = CONTACT_SHADOW | ROLLER;
+            visibility.dynamic_items = vec![
+                item,
+                Item {
+                    no_shadow: true,
+                    ..item
+                },
+            ];
+            let mut frame = gpu::Frame {
+                clip: c.matrices(1., [0.; 2]).0,
+                ..Default::default()
+            };
+            visibility.contacts(&mut frame, eye, &mut state);
+            assert_eq!((state.stats.active, state.stats.marked), (1, 1));
+            assert!(frame.contacts[1][1].abs() < 1e-6);
+            assert!((frame.contacts[2][2] - 0.15 * 1.04).abs() < 1e-6);
+            assert!((frame.contacts[2][3] - 0.37 * 0.52).abs() < 1e-6);
+            assert_eq!(frame.contacts[3][3], 1.);
+        }
     }
 }

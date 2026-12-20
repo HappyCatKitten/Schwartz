@@ -95,3 +95,5 @@ The timing mode leaves readback and PNG encoding out of the measured frames. Eac
 | Bridge 1920 × 1080 | 25.90 | 28.81 | 34.79 | 0.90 / 1.00 / 0.90 |
 
 At 1080p the half-resolution pass took about 2.8–2.9 ms extra here. Most frames looked similar to full resolution after temporal reconstruction. The gain from finer sampling depends on the camera and screen coverage. Downscaling the internal frame also reduces the work.
+
+For moving feet, wheels and props, see [contact shading](contact.md) for the controls and combined visibility tests.

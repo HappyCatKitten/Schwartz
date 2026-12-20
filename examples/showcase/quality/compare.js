@@ -107,6 +107,31 @@ one('#expand').onclick=async()=>{
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopReel()});
 reelLayout(matchMedia('(max-width:650px)').matches?'left':'both');
+// Clip the left viewport, not its scaled contents. Both captures always
+// project the same source pixel to the same point on the divider.
+function setupDetails(parts){
+  const menu=one('#look');
+  const pictures=[one('#left'),one('#right')];
+  menu.replaceChildren();
+  menu.hidden=!parts?.length;
+  function show(button,x=50,y=50,k=1){
+    const edge=50/k;
+    const clamp=v=>Math.min(100-edge,Math.max(edge,v));
+    const transform=k===1?'none':
+      'translate(50%,50%) scale('+k+') translate(-'+clamp(x)+'%,-'+clamp(y)+'%)';
+    for(const img of pictures)img.style.transform=transform;
+    for(const b of menu.children)b.setAttribute('aria-pressed',String(b===button));
+  }
+  show(null);
+  if(menu.hidden)return;
+  for(const [label,x,y,scale] of [['Full frame',50,50,1],...parts]){
+    const b=document.createElement('button');
+    b.textContent=label+(scale===1?'':' ×'+scale);
+    b.onclick=()=>show(b,x,y,scale);
+    b.setAttribute('aria-pressed',String(scale===1));
+    menu.append(b);
+  }
+}
 function divide(pos){
   const pair=pairs[selected];
   split.value=String(pos);
@@ -436,6 +461,7 @@ async function selectPair(id){
     Motion:'The same route runs twice in Schwartz. The control disables the animated lamp. Both passes use identical camera motion, simulation time and temporal jitter.'
   })[row.group]||'Drag the divider across the same shot to compare the original frame and the change.';
   one('#pair h2').textContent=row.scene||'Lower Sector · 1080p';
+  setupDetails(row.details);
   changeReel(row);
   if(row.film)return;
   pairBox.setAttribute('aria-busy','true');

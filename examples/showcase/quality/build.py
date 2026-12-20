@@ -70,6 +70,12 @@ def validate(plan, progress):
                     not isinstance(values, list) or len(values) != 2 or
                     not all(type(v) in (int, float) and math.isfinite(v) and v >= 0 for v in values)):
                 raise ValueError(f"Invalid measurement in {pair['id']}")
+        for part in pair.get("details", []):
+            if (not isinstance(part, list) or len(part) != 4 or
+                    not isinstance(part[0], str) or not part[0] or
+                    not all(type(v) in (float, int) and 0 <= v <= 100 for v in part[1:]) or
+                    not 1 < part[3] <= 12):
+                raise ValueError(f"Bad close-up in {pair['id']}")
         if "film" in pair:
             frames = pair.get("frames", 1200)
             if (not re.fullmatch(r"[a-z0-9-]+", pair["film"]) or

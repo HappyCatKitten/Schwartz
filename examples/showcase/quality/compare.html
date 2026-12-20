@@ -112,12 +112,13 @@
   </div>
 </details>
 <div class="compare-frame" data-split style="--cut:50%">
-<img id="right" alt=""><img id="left" alt="">
+<img id="right" alt=""><div class="left-window"><img id="left" alt=""></div>
 <span id="caption-left"></span><span id="caption-right"></span>
 <div class="divider" aria-hidden="true"><b>↔</b></div>
 <input type="range" min="0" max="100" step="1" value="50" aria-label="Comparison split">
 </div>
 <div class="pair-choices" id="splits"><button data-split="100">Left</button><button data-split="50">Split</button><button data-split="0">Right</button></div>
+<div id="look" role="group" aria-label="Inspect a detail" class="pair-choices" hidden></div>
 <p id="compare-note" class="intro"></p>
 <div class="links"><a id="download-reel" hidden target="_blank" rel="noopener">Open MP4 ↗</a><a href="https://github.com/HappyCatKitten/Schwartz/tree/main/benchmarks/Parity" target="_blank" rel="noopener">Measurements and reproduction</a><a href="https://michaelaltuna.com/lowersector" target="_blank" rel="noopener">Original CC0 scene · Michael Altuna</a></div>
 <p class="hint">WebP previews use the original frame dimensions. The measurements use the lossless captures. Neither renderer’s frame rate can be inferred from this slider.</p>

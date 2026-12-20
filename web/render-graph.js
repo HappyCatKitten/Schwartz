@@ -271,7 +271,13 @@ class RenderPrefix {
                 if(h.cardGuides&&n.program===19)slots.push("emitter guides");
                 break;
             case 5:slots=["frame",9,4,5,20];break;
-            case 6:slots=["frame",6,7,9,21,31,37,39,41,44,62];break;
+            case 6:slots=["frame",6,7,9,21,31,37,39,41,44,62];
+// @if contact_shadows
+// @if screen_materials
+                slots.push(8);
+// @end
+// @end
+                break;
             case 7:slots=["frame",8];break;
             case 9:slots=["frame",8,9];break;
             case 13:slots=["frame",9];break;

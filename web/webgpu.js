@@ -874,6 +874,9 @@ class WebGpuDevice {
 // @end
 // @if screen_materials
                 bind(1,view(6));bind(2,view(7));
+// @if contact_shadows
+                bind(3,view(8));
+// @end
 // @end
 // @if indirect
                 bind(15,view(10));

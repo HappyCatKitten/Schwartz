@@ -179,7 +179,7 @@ fn glassLighting(pos: vec2f, point: vec3f, n: vec3f, view: vec3f, ior: f32, roug
 // @end
     var front = slab.reflectance*reflected+glassLighting(v.pos.xy,v.world,n,-incident,ior,rough);
 // @if contact_shadows
-    if g.contacts[0].x>0.0 && dist<50.0 {front *= contactVisibility(v.world);}
+    if g.contacts[0].y<0.5 && g.contacts[0].x>0.0 && dist<50.0 {front *= contactVisibility(v.world);}
 // @end
     // The background already contains the atmospheric segment to the pane.
     let clear = transmission(v.world.y,dist,g.eye.y);

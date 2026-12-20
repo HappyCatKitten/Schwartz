@@ -1079,5 +1079,25 @@
         "note": "Putting the lamp back restores the original lit frame. Switching it off also restores the original dark frame. We checked RGB at all 518,400 positions on WebGPU and WebGL 2."
       }
     ]
+  },
+  {
+    "id": 47,
+    "title": "Ground the workshop props",
+    "scene": "Workshop & Slipstream",
+    "caption": "The renderer now combines nearby contact shadows with existing visibility. Adding the same support twice leaves the ground unchanged. Lifting a foot removes its contact patch.",
+    "views": [
+      {
+        "key": "workshop",
+        "title": "Feet, tyre and case",
+        "captureWidth": 960,
+        "note": "A separate 512 × 288 diagnostic sampled the floor under each support. Over 98% of the affected samples lay within 17 cm of the support. All contacts reached its footprint."
+      },
+      {
+        "key": "slipstream",
+        "title": "Under the car",
+        "captureWidth": 960,
+        "note": "The live car uses the same contact code. The comparison changes 20,785 pixels by more than one code. The frame includes glossy asphalt, wet paint and direct light."
+      }
+    ]
   }
 ]

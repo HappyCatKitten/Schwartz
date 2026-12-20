@@ -23,7 +23,7 @@ try {
             await p.waitForFunction(title=>{
                 const img=document.getElementById('left'),right=document.getElementById('right');
                 return img.alt.startsWith(title)&&img.naturalWidth===1920&&right.naturalHeight===1080&&
-                       img.parentNode.getAttribute('aria-busy')==='false';
+                       img.closest('.compare-frame').getAttribute('aria-busy')==='false';
             },view);
             for(const percent of [0,100,50]){
                 await p.locator('button[data-split="'+percent+'"]').click();
@@ -58,8 +58,27 @@ try {
                         return left.alt.startsWith(t+' · ')&&right.alt.startsWith(t+' · ')&&
                             left.src!==right.src&&left.naturalWidth>0&&left.naturalWidth===right.naturalWidth&&
                             left.naturalHeight===right.naturalHeight&&
-                            left.parentNode.getAttribute('aria-busy')==='false';
+                            left.closest('.compare-frame').getAttribute('aria-busy')==='false';
                     },title);
+                    const details=await p.locator('#look button').all();
+                    if(hash==='#pair/workshop')assert.equal(details.length,4);
+                    if(details.length){
+                        for(const b of details.slice(1)){
+                            await b.click();
+                            assert.equal(await b.getAttribute('aria-pressed'),'true');
+                            assert.ok(await p.evaluate(()=>{
+                                const box=s=>document.querySelector(s).getBoundingClientRect();
+                                const area=box('.compare-frame'),a=box('#left'),b=box('#right');
+                                return a.width>area.width&&a.left===b.left&&a.top===b.top&&
+                                    a.width===b.width&&a.height===b.height&&a.left<=area.left+0.5&&
+                                    a.top<=area.top+0.5&&a.right>=area.right-0.5&&a.bottom>=area.bottom-0.5;
+                            }),hash);
+                        }
+                        await p.click('#splits [data-split="50"]');
+                        assert.ok(await p.evaluate(()=>getComputedStyle(document.querySelector('.left-window')).clipPath.includes('50%')));
+                        await details[0].click();
+                        assert.equal(await p.locator('#left').evaluate(el=>el.style.transform),'none');
+                    }
                     if(['#pair/load-gpu','#pair/load-gl'].includes(hash)){
                         const gpu=hash.endsWith('gpu');
                         assert.equal(await p.locator('#bars i').count(),gpu?153:183);

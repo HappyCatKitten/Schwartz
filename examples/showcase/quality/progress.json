@@ -1,6 +1,6 @@
 {
   "lede": "Two cameras, two real-time renderers. Inspect the first 1080p reference frames and track 65 tests for lighting, geometry, materials and frame delivery.",
-  "latest": "Turn on the live work lamp beside the truck in Lower Sector. The original lighting and reflections stay in place as the lamp moves.",
+  "latest": "Magnify the sole, tyre and case in the workshop. The same contact shading also runs under the wheels in Slipstream.",
   "items": {
     "01.1": {
       "state": "Verified",
@@ -206,6 +206,12 @@
       "note": "Three paired trials per API verified the output of 12 fresh browser launches. All six point faces, an oblique seam, a rotating spot and ten page budgets passed. Mean panel width error fell from 5.11 to 1.91 mm on WebGPU. The nearest pose was worse.",
       "path": "benchmarks/LocalShadows/evidence.md",
       "pair": "point"
+    },
+    "07.5": {
+      "state": "Verified",
+      "note": "In the workshop and Slipstream, WebGPU and WebGL 2 exercised contact anchors, overlap, foliage and camera turns. All three props met the floor. Duplicating the same support changed 2,465 pixels before and zero after on WebGPU. A turn left no persistent patch.",
+      "path": "docs/contact.md",
+      "pair": "workshop"
     }
   },
   "pairs": [
@@ -1859,6 +1865,14 @@
           ],
           "unit": ""
         }
+      ],
+      "details": [
+        [
+          "Cage",
+          43,
+          56,
+          3
+        ]
       ]
     },
     {
@@ -1973,6 +1987,20 @@
           "digits": 0,
           "unit": ""
         }
+      ],
+      "details": [
+        [
+          "Balcony",
+          44,
+          63,
+          3
+        ],
+        [
+          "Branch tips",
+          61,
+          46,
+          3
+        ]
       ]
     },
     {
@@ -2020,6 +2048,14 @@
           "digits": 0,
           "unit": ""
         }
+      ],
+      "details": [
+        [
+          "Rail detail",
+          49,
+          61,
+          3
+        ]
       ]
     },
     {
@@ -2058,6 +2094,14 @@
           "digits": 0,
           "unit": ""
         }
+      ],
+      "details": [
+        [
+          "Rail detail",
+          49,
+          63,
+          3
+        ]
       ]
     },
     {
@@ -2125,6 +2169,14 @@
           "digits": 0,
           "unit": ""
         }
+      ],
+      "details": [
+        [
+          "Dial shadow",
+          68,
+          58,
+          3
+        ]
       ]
     },
     {
@@ -2192,6 +2244,14 @@
           "digits": 2,
           "unit": " mm"
         }
+      ],
+      "details": [
+        [
+          "Soft edge",
+          68,
+          63,
+          3
+        ]
       ]
     },
     {
@@ -2210,7 +2270,21 @@
       "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Lighting/lower-lamps.json",
       "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Lighting/lamps.mjs",
       "author": "Test harness ↗",
-      "help": "Compare the tall yellow housing, the bumper and the street. Open the night scene and change Test light in the first shot. The pictures hold the camera fixed with exposure metering and temporal jitter disabled."
+      "help": "Compare the tall yellow housing, the bumper and the street. Open the night scene and change Test light in the first shot. The pictures hold the camera fixed with exposure metering and temporal jitter disabled.",
+      "details": [
+        [
+          "Truck",
+          54,
+          54,
+          3
+        ],
+        [
+          "Puddle",
+          34,
+          79,
+          3
+        ]
+      ]
     },
     {
       "id": "amber",
@@ -2228,7 +2302,15 @@
       "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Lighting/lower-lamps.json",
       "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Lighting/lamps.mjs",
       "author": "Test harness ↗",
-      "help": "Compare the tall yellow housing, the bumper and the street. Open the night scene and change Test light in the first shot. The pictures hold the camera fixed with exposure metering and temporal jitter disabled."
+      "help": "Compare the tall yellow housing, the bumper and the street. Open the night scene and change Test light in the first shot. The pictures hold the camera fixed with exposure metering and temporal jitter disabled.",
+      "details": [
+        [
+          "Grille",
+          59,
+          59,
+          3
+        ]
+      ]
     },
     {
       "id": "move-cyan",
@@ -2247,6 +2329,105 @@
       "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Lighting/lamps.mjs",
       "author": "Test harness ↗",
       "help": "Compare the tall yellow housing, the bumper and the street. Open the night scene and change Test light in the first shot. The pictures hold the camera fixed with exposure metering and temporal jitter disabled."
+    },
+    {
+      "id": "workshop",
+      "title": "Feet, tyre and case",
+      "group": "Direct light",
+      "scene": "Workshop · WebGPU",
+      "description": "The renderer now combines nearby contact shadows with existing visibility. Adding the same support twice leaves the ground unchanged. Lifting a foot removes its contact patch.",
+      "left": "Stacked",
+      "right": "Combined",
+      "a": "upgrade-47-workshop-before",
+      "b": "upgrade-47-workshop-after",
+      "note": "A separate 512 × 288 diagnostic sampled the floor under each support. Over 98% of the affected samples lay within 17 cm of the support. All contacts reached its footprint.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/docs/contact.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Lighting/contact.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/tests/showcase/contact_rig.mjs",
+      "author": "Test harness ↗",
+      "help": "Choose a close-up and drag the divider across the ground. The measurements below use a separate diagnostic that duplicates one support and lifts another.",
+      "stats": [
+        {
+          "name": "Duplicate pixels",
+          "values": [
+            2465,
+            0
+          ],
+          "digits": 0,
+          "unit": ""
+        },
+        {
+          "name": "Lifted patch",
+          "values": [
+            3390,
+            0
+          ],
+          "digits": 0,
+          "unit": ""
+        },
+        {
+          "name": "Foliage changes",
+          "values": [
+            4305,
+            0
+          ],
+          "digits": 0,
+          "unit": ""
+        }
+      ],
+      "details": [
+        [
+          "Soles",
+          31,
+          65,
+          3
+        ],
+        [
+          "Tyre",
+          54,
+          66,
+          4
+        ],
+        [
+          "Case",
+          76,
+          72,
+          3
+        ]
+      ]
+    },
+    {
+      "id": "slipstream",
+      "title": "Under the car",
+      "group": "Direct light",
+      "scene": "Slipstream · Night street",
+      "description": "See the contact test on a second scene. Bright signs reflect across the wet street while the nearest tyres shade the small area below them.",
+      "left": "Stacked",
+      "right": "Combined",
+      "a": "upgrade-47-slipstream-before",
+      "b": "upgrade-47-slipstream-after",
+      "note": "The live car uses the same contact code. The comparison changes 20,785 pixels by more than one code. The frame includes glossy asphalt, wet paint and direct light.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/docs/contact.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Lighting/contact.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/tests/showcase/contact_rig.mjs",
+      "author": "Test harness ↗",
+      "help": "Inspect the asphalt just beneath the wheels. Both night renders come from the same camera. The two delivered WebP images preserve the original RGB samples.",
+      "details": [
+        [
+          "Front tyre",
+          50,
+          68,
+          4
+        ],
+        [
+          "Rear tyre",
+          22,
+          61,
+          4
+        ]
+      ]
     }
   ]
 }

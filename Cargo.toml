@@ -191,6 +191,9 @@ required-features=["clusters","levels"]
 name="sundial"
 required-features=["levels"]
 [[example]]
+name="contact_rig"
+required-features=["levels"]
+[[example]]
 name="slipstream"
 required-features=["levels"]
 [[example]]
