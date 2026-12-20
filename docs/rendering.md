@@ -19,7 +19,9 @@ In Schwartz, a screen probe first searches visible pixels. On a miss, the GPU fo
 
 The [adaptive gather](adaptive_probes.md) adds a probe in a tile when a thin foreground receiver falls between samples. [Try the rails](https://happycatkitten.github.io/Schwartz/#upgrades/15). It recovered ten unlit rails in the test. In two imported street views the mean error relative to a denser gather fell about 5%, with more bright outliers.
 
-**Scope.** The surface capture covers a bounded volume. One projection per cell can miss thin edges and overlapping geometry. Dynamic occluders are limited to eight opaque boxes. Extra diffuse transfers settle in slices and restart after lighting changes. There is no hardware triangle-ray path or continuously rebuilt city-scale lighting scene.
+For stationary geometry and changing lamps, [cached ray hits](transport_links.md) can update several diffuse transfers in the same frame. Open [Lower Sector with cached lighting](https://happycatkitten.github.io/Schwartz/#run/lower-sector/compact/1/day/links/2), press **R** and switch **Test light** between amber and cyan. WebGPU shows the cache status and allocated memory. WebGL 2 recomputes the transfers over multiple frames.
+
+**Scope.** The surface capture covers a bounded volume. One projection per cell can miss thin edges and overlapping geometry. Dynamic occluders are limited to eight opaque boxes. Changes to visibility can invalidate the ray hits. There is no hardware triangle-ray path or continuously rebuilt city-scale lighting scene.
 
 ## Virtualized geometry
 
@@ -27,7 +29,7 @@ The [adaptive gather](adaptive_probes.md) adds a probe in a tile when a thin for
 
 Schwartz builds its own [mesh archives](virtual_geometry.md). Coarse geometry remains visible while finer pages arrive. The WebGPU path can test visibility and projected error, reject occluded detail using hierarchical depth, walk a catalog and return a bounded request list. The host still schedules downloads and maintains the cache. [Visibility-buffer shading](visibility_buffer.md) identifies the visible triangle before computing its material. The [hybrid rasterizer](microtriangles.md) also experiments with GPU compute for tiny triangles. It was slower than hardware rasterization in the measured cases and remains optional.
 
-**Scope.** The Cove demonstration streams four rock meshes across 30 placements. Surrounding content uses conventional detail tiers. Across eight Compact views GPU traversal reduced measured mesh traffic from 8,275,852 to 7,494,524 bytes. The Full profile saved less. See [measurements and limitations](../benchmarks/Hierarchy/README.md). These are transfer sizes for the paged assets alone.
+**Scope.** The Cove demonstration streams four rock meshes across 30 placements. Surrounding content uses conventional detail tiers. Across eight Compact views [lossless encoding](clusters.md#lossless-page-compression) reduced mesh traffic from 8,275,852 to 5,499,717 bytes. GPU traversal brought that to 4,978,114 bytes. See [measurements and limitations](../benchmarks/Hierarchy/README.md#combined-delivery-results) for whole-scene totals.
 
 ## GPU shaders
 
@@ -39,11 +41,14 @@ Schwartz builds its own [mesh archives](virtual_geometry.md). Coarse geometry re
 
 [Epic’s Render Dependency Graph](https://dev.epicgames.com/documentation/en-us/unreal-engine/render-dependency-graph-in-unreal-engine) includes resource lifetime tracking, memory reuse and dependency validation. Schwartz's [optional graph](render_graph.md) records the passes from main lighting through display, determines which transient textures can share memory, and protects persistent history and explicitly pinned outputs. A four-layer glass test at 1920 × 1080 saved 32.63 MiB of nominal texture allocations. Driver memory usage and timing depend on the scene.
 
+The compiler validates the version of each target required by a pass. It can skip unused work such as tracing glossy reflections while inspecting diffuse probes. Open [the memory test](https://happycatkitten.github.io/Schwartz/#run/lower-sector/compact/2/day/graph) on WebGPU and press **R** to see how much memory **Reuse textures** saves at your resolution.
+
 **Scope.** Geometry, shadow pages and surface updates run before this graph. The graph preserves the existing submission order. It does not schedule asynchronous compute queues or alias unrelated native heaps.
 
 ## Reading the evidence
 
 - [Matched before and after frames](https://happycatkitten.github.io/Schwartz/#upgrades/1) change individual features in Schwartz.
+- [Lower Sector trials](../benchmarks/Surface/transfers.md) measure the cost of additional light bounces, reuse of ray hits and temporary render targets across two quality profiles.
 - [Browser benchmarks](../benchmarks/WebGPU/README.md) compare WebGPU with WebGL 2 on the same scenes. Results vary by tour, resolution and device.
 - [Unreal reference views](https://happycatkitten.github.io/Schwartz/#compare) use converted geometry with different materials, exposure and lighting. They are visual references. There is no matched cross-engine frame-time benchmark here.
 - The [conversion guide](unreal-conversion.md) explains how artwork and level data enter the engine. A converted level uses Schwartz's renderer and assets cooked for it.

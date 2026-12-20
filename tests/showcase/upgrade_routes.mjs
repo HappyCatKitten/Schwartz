@@ -327,6 +327,45 @@ try{
     const lower=await screen("lighting=coverage");
     await lower.waitForFunction(()=>window.film?.inputs.get("cache-view").value==="coverage");
     assert.equal(await lower.evaluate(()=>film.mode),1);
+    if(arg.renderers&&!arg.software){
+        // Enabling four transfers needs more frames than the ordinary
+        // temporal settle. Opening the panel must keep the clock frozen.
+        await open("run/lower-sector/compact/1/day/combined/4");
+        const full=await screen("bounces=4");
+        const settled=async(frame,count)=>{
+            await frame.waitForFunction(n=>{
+                const r=window.film?.e.lightingStats().radiosity;
+                return r?.visible===n&&r.bounces===n&&!r.written;
+            },count);
+        };
+        await settled(full,4);
+        assert.equal(await full.evaluate(()=>film.e.lightingStats().transportLinks.ready),true);
+        assert.deepEqual(await full.evaluate(()=>[
+            film.paused,film.e.lightingStats().adaptiveProbes.active,film.e.renderGraphStats().active,
+            film.e.hierarchicalReflectionStats().active,film.time
+        ]),[true,true,true,true,0]);
+        await full.locator("#effects").click();
+        await full.locator("#fx-bounces").selectOption("2");
+        await settled(full,2);
+        await full.locator("#fx-lamp").selectOption("cyan");
+        await settled(full,2);
+        await full.locator("#fx-links").click();
+        await full.waitForFunction(()=>!film.e.lightingStats().transportLinks.allocatedBytes);
+        await full.locator("#fx-bounces").selectOption("0");
+        assert.equal(await full.locator("#fx-links").isDisabled(),true);
+        await full.locator("#fx-graph").click();
+        await full.waitForFunction(()=>!film.e.renderGraphStats().active);
+        assert.equal(await full.evaluate(()=>film.time),0);
+        await p.locator("#renderer").selectOption("webgl2");
+        const gl=await screen("backend=webgl2");
+        await settled(gl,4);
+        assert.equal(await gl.locator("#fx-links").count(),0);
+        assert.deepEqual(await gl.evaluate(()=>[film.e.backend,film.e.lightingStats().adaptiveProbes.active,
+            film.inputs.has("graph"),film.inputs.has("hierarchical")]),["webgl2",true,false,false]);
+        await p.locator("#renderer").selectOption("auto");
+        await open("run/lower-sector/compact/2/day/bounces/1");
+        await settled(await screen("bounces=1"),1);
+    }
     assert.deepEqual(errors,[]);
     console.log("PASS lighting and geometry deep links");
 }finally{

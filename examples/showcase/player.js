@@ -61,7 +61,7 @@ async function startTour(){
         engine.mountDetail(first,tier,await decodePayload(blobs[file]));
         delete blobs[file];
     }
-    let settle=0;
+    let settle=0,monitorLighting;
     const pages=geometry?await mountTourGeometry(engine,geometry,compact,blobs,()=>{
         settle=Math.max(5,settle);
     },meta.geometryError):null;
@@ -116,6 +116,7 @@ async function startTour(){
         if(effects.hidden)return;
         panel.hidden=!open;
         if(open)pages?.update();
+        if(open&&monitorLighting)settle=Math.max(24,settle);
         effects.setAttribute("aria-expanded",String(open));
         if(open)keys.clear();
         previous=0;
@@ -149,6 +150,7 @@ async function startTour(){
         };
         row.append(title,input);tourUI("options").append(row);
         effects.hidden=false;
+        return help;
     }
     function resize(){
         if(captureMode)return;
@@ -258,7 +260,10 @@ async function startTour(){
         const running=panel.hidden&&(!paused||mode===2&&keys.size);
         if(!document.hidden&&!about.open&&(running||settle)){
             if(settle)settle--;
-            try{draw(!running||paused?0:dt,running?dt:0)}catch(err){showFailure(err);return}
+            try{
+                draw(!running||paused?0:dt,running?dt:0);
+                if(!running)monitorLighting?.();
+            }catch(err){showFailure(err);return}
         }
         requestAnimationFrame(tick);
     }
@@ -295,12 +300,72 @@ async function startTour(){
         option("gloss","World rays","Trace reflections beyond the camera.",specular,on=>{
             specular=on;apply();
         });
+        if(engine.setAdaptiveProbes){
+            const adaptive=queryParams.get("adaptive")==="1";
+            engine.setAdaptiveProbes(adaptive);
+            option("adaptive","Adaptive probes","Find thin surfaces between screen probes.",adaptive,
+                enabled=>engine.setAdaptiveProbes(enabled));
+        }
+        let count=0,bounceInfo,graphInfo,linkInfo;
+        if(engine.setRadiosity){
+            const b=queryParams.get("bounces");
+            count=["1","2","4"].includes(b)?Number(b):0;
+            engine.setRadiosity(count);
+            bounceInfo=option("bounces","Extra bounces","Reflect diffuse light between surfaces.",String(count),
+                n=>{
+                    count=Number(n);
+                    engine.setRadiosity(count);
+                    if(linkInfo)inputs.get("links").disabled=!count;
+                },{"0":"Off","1":"1","2":"2","4":"4"});
+        }
+        if(engine.backend==="webgpu"&&engine.setTransportLinks){
+            // This city's 197,171 cards need 33.2 MiB at Ultra. Allow
+            // two complete iterations per edit at both quality levels.
+            const cache=enabled=>engine.setTransportLinks(enabled,{maxBytes:36<<20,maxLookups:8<<20});
+            const links=queryParams.get("links")==="1";
+            cache(links);
+            linkInfo=option("links","Reuse ray hits","Update bounced light when a lamp moves.",links,cache);
+            inputs.get("links").disabled=!count;
+        }
         if(engine.backend==="webgpu"&&engine.setHierarchicalReflections){
             const sharp=queryParams.get("rays")==="hierarchical";
             engine.setHierarchicalReflections(sharp);
             option("hierarchical","Fine reflections","Follow thin features in polished surfaces at High and Ultra.",
                 sharp,on=>engine.setHierarchicalReflections(on));
         }
+        if(engine.backend==="webgpu"&&engine.setRenderGraph){
+            const graph=queryParams.get("graph")==="1";
+            engine.setRenderGraph(graph);
+            graphInfo=option("graph","Reuse textures","Share memory between render passes.",graph,
+                enabled=>engine.setRenderGraph(enabled));
+        }
+        if(bounceInfo||graphInfo)monitorLighting=()=>{
+            if(bounceInfo){
+                let label="Reflect diffuse light between surfaces.";
+                if(count){
+                    const {radiosity:r,transportLinks:links}=engine.lightingStats();
+                    // A slice writes only part of one bounce. After the last
+                    // slice the next frame publishes it to the screen gather.
+                    if(r.active&&(r.written||links?.iterations))settle=Math.max(24,settle);
+                    label=r.active?r.visible+" of "+count+" bounces complete.":"Enable screen probes or world rays.";
+                }
+                if(bounceInfo.textContent!==label)bounceInfo.textContent=label;
+            }
+            if(linkInfo&&!panel.hidden){
+                const links=engine.lightingStats().transportLinks;
+                const label=!count?"Choose an extra bounce first.":
+                    !links.enabled?"Reuse surface hits during light changes.":
+                    links.ready?"Ready · "+(links.allocatedBytes/1048576).toFixed(1)+" MiB cached.":
+                    links.state==="recording"?"Recording surface hits…":"Using ordinary tracing.";
+                if(linkInfo.textContent!==label)linkInfo.textContent=label;
+            }
+            if(graphInfo&&!panel.hidden){
+                const g=engine.renderGraphStats();
+                const label=g.active?(g.savedBytes/1048576).toFixed(1)+" MiB saved in render targets.":
+                    "Share memory between render passes.";
+                if(graphInfo.textContent!==label)graphInfo.textContent=label;
+            }
+        };
     }
     if(meta.radiance){
         option("radiance","Dynamic bounce","Light from surfaces beyond the screen.",true,on=>engine.setRadiance(on));

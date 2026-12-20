@@ -19,7 +19,7 @@ ROOT = HERE.parents[1]
 LANDSCAPE = "landscapes,instancing,shadows,cinematic,indirect,volumetrics,exposure,canopy,aerial"
 SCENES = {
     "lower": ("lower-sector", "Lower Sector",
-              "surfaces,shadows,cinematic,reflections,indirect,spotlights,weather,volumetrics,skies,radiance,rect_lights,reflection_maps,transmission,exposure,surface_cache"),
+              "surfaces,shadows,cinematic,reflections,indirect,spotlights,weather,volumetrics,skies,radiance,rect_lights,reflection_maps,transmission,exposure,surface_cache,radiosity,adaptive_probes"),
     "nama": ("namaqualand", "Namaqualand", LANDSCAPE),
     "cove": ("smugglers-cove", "Smugglers Cove", LANDSCAPE + ",ocean"),
 }
@@ -306,7 +306,7 @@ def rebuild(args):
             if args.graph:
                 modules += ",geometry_traversal"
             if args.scene == "lower":
-                modules += ",hierarchical_reflections"
+                modules += ",hierarchical_reflections,render_graph,transport_links"
         run(python, ROOT / "build.py", "--level", cooked / "stage.scw", "--compact",
             "--modules", modules, "--sdk-only", "--sdk", cooked / "sdk.mjs",
             "--report", cooked / "build.json")

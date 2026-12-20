@@ -1,0 +1,1735 @@
+{
+  "browser": "155.0.8059.40",
+  "frames": 16,
+  "batches": 4,
+  "views": [
+    {
+      "profile": "compact",
+      "backend": "webgpu",
+      "device": "WebGPU amd rdna-2",
+      "shot": "street",
+      "width": 960,
+      "height": 540,
+      "position": [
+        -17.48269899789823,
+        0.7001847675241559,
+        -21.144617456032005,
+        2.6005406727027016,
+        0.26529004432567355,
+        56.57575641747414
+      ],
+      "time": 0,
+      "rows": {
+        "regular": {
+          "steps": 0,
+          "delta": {
+            "mae": 0,
+            "signed": 0,
+            "max": 0,
+            "changedPct": 0
+          },
+          "transfers": 0,
+          "passes": 0,
+          "triangles": 234443,
+          "atlasBytes": 0,
+          "extraBytes": 0,
+          "savedBytes": 0,
+          "ms": [
+            6.5125,
+            6.5375,
+            6.6125,
+            6.6125
+          ],
+          "medianMs": 6.575
+        },
+        "adaptive": {
+          "steps": 0,
+          "delta": {
+            "mae": 0.1412,
+            "signed": 0.0342,
+            "max": 47,
+            "changedPct": 1.2429
+          },
+          "transfers": 0,
+          "passes": 0,
+          "triangles": 234443,
+          "atlasBytes": 0,
+          "extraBytes": 207360,
+          "savedBytes": 0,
+          "ms": [
+            7.2,
+            7.175,
+            7.175,
+            7.175
+          ],
+          "medianMs": 7.175
+        },
+        "twice": {
+          "steps": 26,
+          "delta": {
+            "mae": 0.0377,
+            "signed": 0.0121,
+            "max": 4,
+            "changedPct": 0.0046
+          },
+          "transfers": 2,
+          "passes": 26,
+          "triangles": 234443,
+          "atlasBytes": 1581056,
+          "extraBytes": 0,
+          "savedBytes": 0,
+          "ms": [
+            6.7125,
+            6.6063,
+            6.6563,
+            6.5812
+          ],
+          "medianMs": 6.6313
+        },
+        "four": {
+          "steps": 52,
+          "delta": {
+            "mae": 0.0377,
+            "signed": 0.0121,
+            "max": 4,
+            "changedPct": 0.0048
+          },
+          "transfers": 4,
+          "passes": 52,
+          "triangles": 234443,
+          "atlasBytes": 1581056,
+          "extraBytes": 0,
+          "savedBytes": 0,
+          "ms": [
+            6.675,
+            6.5687,
+            6.6062,
+            6.5938
+          ],
+          "medianMs": 6.6
+        },
+        "pooled": {
+          "steps": 0,
+          "delta": {
+            "mae": 0,
+            "signed": 0,
+            "max": 0,
+            "changedPct": 0
+          },
+          "transfers": 0,
+          "passes": 0,
+          "triangles": 234443,
+          "atlasBytes": 0,
+          "extraBytes": 0,
+          "savedBytes": 8553600,
+          "ms": [
+            6.6375,
+            6.5938,
+            6.4938,
+            6.6062
+          ],
+          "medianMs": 6.6
+        }
+      },
+      "edits": [
+        {
+          "colour": "amber",
+          "steps": 53
+        },
+        {
+          "colour": "cyan",
+          "steps": 53
+        },
+        {
+          "colour": "off",
+          "steps": 53
+        }
+      ],
+      "links": {
+        "steps": 13,
+        "bytes": 22134784,
+        "immediate": [
+          {
+            "colour": "amber",
+            "lookups": 4743168
+          },
+          {
+            "colour": "cyan",
+            "lookups": 4743168
+          },
+          {
+            "colour": "off",
+            "lookups": 4743168
+          }
+        ],
+        "replay": {
+          "mae": 0,
+          "signed": 0,
+          "max": 0,
+          "changedPct": 0
+        }
+      }
+    },
+    {
+      "profile": "compact",
+      "backend": "webgl2",
+      "device": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+      "shot": "street",
+      "width": 960,
+      "height": 540,
+      "position": [
+        -17.48269899789823,
+        0.7001847675241559,
+        -21.144617456032005,
+        2.6005406727027016,
+        0.26529004432567355,
+        56.57575641747414
+      ],
+      "time": 0,
+      "rows": {
+        "regular": {
+          "steps": 0,
+          "delta": {
+            "mae": 0,
+            "signed": 0,
+            "max": 0,
+            "changedPct": 0
+          },
+          "transfers": 0,
+          "passes": 0,
+          "triangles": 234443,
+          "atlasBytes": 0,
+          "extraBytes": 0,
+          "savedBytes": 0,
+          "ms": [
+            6.5125,
+            6.5,
+            6.4938,
+            6.5813
+          ],
+          "medianMs": 6.5063
+        },
+        "adaptive": {
+          "steps": 0,
+          "delta": {
+            "mae": 0.1392,
+            "signed": 0.0357,
+            "max": 47,
+            "changedPct": 1.2432
+          },
+          "transfers": 0,
+          "passes": 0,
+          "triangles": 234443,
+          "atlasBytes": 0,
+          "extraBytes": 207360,
+          "savedBytes": 0,
+          "ms": [
+            7.025,
+            7.0313,
+            7.0438,
+            7.0875
+          ],
+          "medianMs": 7.0376
+        },
+        "twice": {
+          "steps": 26,
+          "delta": {
+            "mae": 0.0376,
+            "signed": 0.0122,
+            "max": 10,
+            "changedPct": 0.005
+          },
+          "transfers": 2,
+          "passes": 26,
+          "triangles": 234443,
+          "atlasBytes": 1581056,
+          "extraBytes": 0,
+          "savedBytes": 0,
+          "ms": [
+            6.5375,
+            6.6125,
+            6.5438,
+            6.5437
+          ],
+          "medianMs": 6.5438
+        },
+        "four": {
+          "steps": 52,
+          "delta": {
+            "mae": 0.0376,
+            "signed": 0.0122,
+            "max": 10,
+            "changedPct": 0.005
+          },
+          "transfers": 4,
+          "passes": 52,
+          "triangles": 234443,
+          "atlasBytes": 1581056,
+          "extraBytes": 0,
+          "savedBytes": 0,
+          "ms": [
+            6.5437,
+            6.6125,
+            6.6,
+            6.5313
+          ],
+          "medianMs": 6.5719
+        }
+      },
+      "edits": [
+        {
+          "colour": "amber",
+          "steps": 53
+        },
+        {
+          "colour": "cyan",
+          "steps": 53
+        },
+        {
+          "colour": "off",
+          "steps": 53
+        }
+      ]
+    },
+    {
+      "profile": "compact",
+      "backend": "webgpu",
+      "device": "WebGPU amd rdna-2",
+      "shot": "bridge",
+      "width": 960,
+      "height": 540,
+      "position": [
+        -14.233926743494065,
+        14.064498788998051,
+        30.653196710699348,
+        0.4468050041320635,
+        -0.22689281024884367,
+        56.57575641747414
+      ],
+      "time": 0,
+      "rows": {
+        "regular": {
+          "steps": 0,
+          "delta": {
+            "mae": 0,
+            "signed": 0,
+            "max": 0,
+            "changedPct": 0
+          },
+          "transfers": 0,
+          "passes": 0,
+          "triangles": 245645,
+          "atlasBytes": 0,
+          "extraBytes": 0,
+          "savedBytes": 0,
+          "ms": [
+            7.3812,
+            7.3937,
+            7.3063,
+            7.3063
+          ],
+          "medianMs": 7.3438
+        },
+        "adaptive": {
+          "steps": 0,
+          "delta": {
+            "mae": 0.1864,
+            "signed": 0.0373,
+            "max": 59,
+            "changedPct": 1.7218
+          },
+          "transfers": 0,
+          "passes": 0,
+          "triangles": 245645,
+          "atlasBytes": 0,
+          "extraBytes": 207360,
+          "savedBytes": 0,
+          "ms": [
+            8.1625,
+            8.2188,
+            8.175,
+            8.2375
+          ],
+          "medianMs": 8.1969
+        },
+        "twice": {
+          "steps": 26,
+          "delta": {
+            "mae": 0.0776,
+            "signed": 0.0362,
+            "max": 12,
+            "changedPct": 0.001
+          },
+          "transfers": 2,
+          "passes": 26,
+          "triangles": 245645,
+          "atlasBytes": 1581056,
+          "extraBytes": 0,
+          "savedBytes": 0,
+          "ms": [
+            7.6,
+            7.3625,
+            7.3688,
+            7.4375
+          ],
+          "medianMs": 7.4032
+        },
+        "four": {
+          "steps": 52,
+          "delta": {
+            "mae": 0.0777,
+            "signed": 0.0363,
+            "max": 12,
+            "changedPct": 0.001
+          },
+          "transfers": 4,
+          "passes": 52,
+          "triangles": 245645,
+          "atlasBytes": 1581056,
+          "extraBytes": 0,
+          "savedBytes": 0,
+          "ms": [
+            7.4,
+            7.4063,
+            7.3812,
+            7.375
+          ],
+          "medianMs": 7.3906
+        },
+        "pooled": {
+          "steps": 0,
+          "delta": {
+            "mae": 0,
+            "signed": 0,
+            "max": 0,
+            "changedPct": 0
+          },
+          "transfers": 0,
+          "passes": 0,
+          "triangles": 245645,
+          "atlasBytes": 0,
+          "extraBytes": 0,
+          "savedBytes": 8553600,
+          "ms": [
+            7.3375,
+            7.55,
+            7.2875,
+            7.325
+          ],
+          "medianMs": 7.3313
+        }
+      },
+      "edits": [
+        {
+          "colour": "amber",
+          "steps": 53
+        },
+        {
+          "colour": "cyan",
+          "steps": 53
+        },
+        {
+          "colour": "off",
+          "steps": 53
+        }
+      ],
+      "links": {
+        "steps": 13,
+        "bytes": 22134784,
+        "immediate": [
+          {
+            "colour": "amber",
+            "lookups": 4743168
+          },
+          {
+            "colour": "cyan",
+            "lookups": 4743168
+          },
+          {
+            "colour": "off",
+            "lookups": 4743168
+          }
+        ],
+        "replay": {
+          "mae": 0,
+          "signed": 0,
+          "max": 0,
+          "changedPct": 0
+        }
+      }
+    },
+    {
+      "profile": "compact",
+      "backend": "webgl2",
+      "device": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+      "shot": "bridge",
+      "width": 960,
+      "height": 540,
+      "position": [
+        -14.233926743494065,
+        14.064498788998051,
+        30.653196710699348,
+        0.4468050041320635,
+        -0.22689281024884367,
+        56.57575641747414
+      ],
+      "time": 0,
+      "rows": {
+        "regular": {
+          "steps": 0,
+          "delta": {
+            "mae": 0,
+            "signed": 0,
+            "max": 0,
+            "changedPct": 0
+          },
+          "transfers": 0,
+          "passes": 0,
+          "triangles": 245645,
+          "atlasBytes": 0,
+          "extraBytes": 0,
+          "savedBytes": 0,
+          "ms": [
+            7.2313,
+            7.2438,
+            7.1875,
+            7.2625
+          ],
+          "medianMs": 7.2376
+        },
+        "adaptive": {
+          "steps": 0,
+          "delta": {
+            "mae": 0.1867,
+            "signed": 0.0374,
+            "max": 57,
+            "changedPct": 1.7267
+          },
+          "transfers": 0,
+          "passes": 0,
+          "triangles": 245645,
+          "atlasBytes": 0,
+          "extraBytes": 207360,
+          "savedBytes": 0,
+          "ms": [
+            8,
+            8.0125,
+            8.0313,
+            8.1
+          ],
+          "medianMs": 8.0219
+        },
+        "twice": {
+          "steps": 26,
+          "delta": {
+            "mae": 0.0777,
+            "signed": 0.0361,
+            "max": 18,
+            "changedPct": 0.0014
+          },
+          "transfers": 2,
+          "passes": 26,
+          "triangles": 245645,
+          "atlasBytes": 1581056,
+          "extraBytes": 0,
+          "savedBytes": 0,
+          "ms": [
+            7.4438,
+            7.2875,
+            7.3,
+            7.3687
+          ],
+          "medianMs": 7.3344
+        },
+        "four": {
+          "steps": 52,
+          "delta": {
+            "mae": 0.0778,
+            "signed": 0.0362,
+            "max": 18,
+            "changedPct": 0.0015
+          },
+          "transfers": 4,
+          "passes": 52,
+          "triangles": 245645,
+          "atlasBytes": 1581056,
+          "extraBytes": 0,
+          "savedBytes": 0,
+          "ms": [
+            7.3562,
+            7.3125,
+            7.825,
+            7.5375
+          ],
+          "medianMs": 7.4469
+        }
+      },
+      "edits": [
+        {
+          "colour": "amber",
+          "steps": 53
+        },
+        {
+          "colour": "cyan",
+          "steps": 53
+        },
+        {
+          "colour": "off",
+          "steps": 53
+        }
+      ]
+    },
+    {
+      "profile": "compact",
+      "backend": "webgpu",
+      "device": "WebGPU amd rdna-2",
+      "shot": "freight",
+      "width": 960,
+      "height": 450,
+      "position": [
+        -13.560224800000002,
+        0.6489120000000005,
+        -15.742037599999998,
+        2.818755439391608,
+        0.16672069568060496,
+        40.5924
+      ],
+      "time": 1.2000000000000028,
+      "rows": {
+        "regular": {
+          "steps": 0,
+          "delta": {
+            "mae": 0,
+            "signed": 0,
+            "max": 0,
+            "changedPct": 0
+          },
+          "transfers": 0,
+          "passes": 0,
+          "triangles": 192577,
+          "atlasBytes": 0,
+          "extraBytes": 0,
+          "savedBytes": 0,
+          "ms": [
+            7.2375,
+            7.0875,
+            7.0875,
+            7.2188
+          ],
+          "medianMs": 7.1532
+        },
+        "adaptive": {
+          "steps": 0,
+          "delta": {
+            "mae": 0.0467,
+            "signed": 0.0044,
+            "max": 23,
+            "changedPct": 0.1215
+          },
+          "transfers": 0,
+          "passes": 0,
+          "triangles": 192577,
+          "atlasBytes": 0,
+          "extraBytes": 172800,
+          "savedBytes": 0,
+          "ms": [
+            7.8562,
+            7.8312,
+            7.7625,
+            7.7062
+          ],
+          "medianMs": 7.7969
+        },
+        "twice": {
+          "steps": 26,
+          "delta": {
+            "mae": 0.0096,
+            "signed": 0.0026,
+            "max": 2,
+            "changedPct": 0
+          },
+          "transfers": 2,
+          "passes": 26,
+          "triangles": 192577,
+          "atlasBytes": 1581056,
+          "extraBytes": 0,
+          "savedBytes": 0,
+          "ms": [
+            7.1625,
+            7.2438,
+            7.4437,
+            7.1687
+          ],
+          "medianMs": 7.2063
+        },
+        "four": {
+          "steps": 52,
+          "delta": {
+            "mae": 0.0096,
+            "signed": 0.0026,
+            "max": 2,
+            "changedPct": 0
+          },
+          "transfers": 4,
+          "passes": 52,
+          "triangles": 192577,
+          "atlasBytes": 1581056,
+          "extraBytes": 0,
+          "savedBytes": 0,
+          "ms": [
+            7.3438,
+            7.2125,
+            7.4187,
+            7.3063
+          ],
+          "medianMs": 7.3251
+        },
+        "pooled": {
+          "steps": 0,
+          "delta": {
+            "mae": 0,
+            "signed": 0,
+            "max": 0,
+            "changedPct": 0
+          },
+          "transfers": 0,
+          "passes": 0,
+          "triangles": 192577,
+          "atlasBytes": 0,
+          "extraBytes": 0,
+          "savedBytes": 7127040,
+          "ms": [
+            7.1375,
+            7.1687,
+            7.2188,
+            7.6312
+          ],
+          "medianMs": 7.1938
+        }
+      },
+      "edits": [
+        {
+          "colour": "amber",
+          "steps": 53
+        },
+        {
+          "colour": "cyan",
+          "steps": 53
+        },
+        {
+          "colour": "off",
+          "steps": 53
+        }
+      ],
+      "links": {
+        "steps": 13,
+        "bytes": 22134784,
+        "immediate": [
+          {
+            "colour": "amber",
+            "lookups": 4743168
+          },
+          {
+            "colour": "cyan",
+            "lookups": 4743168
+          },
+          {
+            "colour": "off",
+            "lookups": 4743168
+          }
+        ],
+        "replay": {
+          "mae": 0,
+          "signed": 0,
+          "max": 0,
+          "changedPct": 0
+        }
+      }
+    },
+    {
+      "profile": "compact",
+      "backend": "webgl2",
+      "device": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+      "shot": "freight",
+      "width": 960,
+      "height": 450,
+      "position": [
+        -13.560224800000002,
+        0.6489120000000005,
+        -15.742037599999998,
+        2.818755439391608,
+        0.16672069568060496,
+        40.5924
+      ],
+      "time": 1.2000000000000028,
+      "rows": {
+        "regular": {
+          "steps": 0,
+          "delta": {
+            "mae": 0,
+            "signed": 0,
+            "max": 0,
+            "changedPct": 0
+          },
+          "transfers": 0,
+          "passes": 0,
+          "triangles": 192577,
+          "atlasBytes": 0,
+          "extraBytes": 0,
+          "savedBytes": 0,
+          "ms": [
+            7.05,
+            7.1375,
+            6.9813,
+            7.0313
+          ],
+          "medianMs": 7.0407
+        },
+        "adaptive": {
+          "steps": 0,
+          "delta": {
+            "mae": 0.0468,
+            "signed": 0.0045,
+            "max": 23,
+            "changedPct": 0.1215
+          },
+          "transfers": 0,
+          "passes": 0,
+          "triangles": 192577,
+          "atlasBytes": 0,
+          "extraBytes": 172800,
+          "savedBytes": 0,
+          "ms": [
+            7.7313,
+            7.5938,
+            7.5875,
+            7.6
+          ],
+          "medianMs": 7.5969
+        },
+        "twice": {
+          "steps": 26,
+          "delta": {
+            "mae": 0.0094,
+            "signed": 0.0026,
+            "max": 2,
+            "changedPct": 0
+          },
+          "transfers": 2,
+          "passes": 26,
+          "triangles": 192577,
+          "atlasBytes": 1581056,
+          "extraBytes": 0,
+          "savedBytes": 0,
+          "ms": [
+            7.0687,
+            7.1,
+            7.1125,
+            7.0813
+          ],
+          "medianMs": 7.0907
+        },
+        "four": {
+          "steps": 52,
+          "delta": {
+            "mae": 0.0094,
+            "signed": 0.0026,
+            "max": 2,
+            "changedPct": 0
+          },
+          "transfers": 4,
+          "passes": 52,
+          "triangles": 192577,
+          "atlasBytes": 1581056,
+          "extraBytes": 0,
+          "savedBytes": 0,
+          "ms": [
+            7.0313,
+            7.0812,
+            7.0875,
+            7.0313
+          ],
+          "medianMs": 7.0563
+        }
+      },
+      "edits": [
+        {
+          "colour": "amber",
+          "steps": 53
+        },
+        {
+          "colour": "cyan",
+          "steps": 53
+        },
+        {
+          "colour": "off",
+          "steps": 53
+        }
+      ]
+    },
+    {
+      "profile": "full",
+      "backend": "webgpu",
+      "device": "WebGPU amd rdna-2",
+      "shot": "street",
+      "width": 960,
+      "height": 540,
+      "position": [
+        -17.48269899789823,
+        0.7001847675241559,
+        -21.144617456032005,
+        2.6005406727027016,
+        0.26529004432567355,
+        56.57575641747414
+      ],
+      "time": 0,
+      "rows": {
+        "regular": {
+          "steps": 0,
+          "delta": {
+            "mae": 0,
+            "signed": 0,
+            "max": 0,
+            "changedPct": 0
+          },
+          "transfers": 0,
+          "passes": 0,
+          "triangles": 234443,
+          "atlasBytes": 0,
+          "extraBytes": 0,
+          "savedBytes": 0,
+          "ms": [
+            8.5187,
+            8.6063,
+            8.5375,
+            8.5688
+          ],
+          "medianMs": 8.5531
+        },
+        "adaptive": {
+          "steps": 0,
+          "delta": {
+            "mae": 0.1398,
+            "signed": 0.0294,
+            "max": 68,
+            "changedPct": 1.2332
+          },
+          "transfers": 0,
+          "passes": 0,
+          "triangles": 234443,
+          "atlasBytes": 0,
+          "extraBytes": 326400,
+          "savedBytes": 0,
+          "ms": [
+            9.6125,
+            9.625,
+            9.6125,
+            9.6563
+          ],
+          "medianMs": 9.6188
+        },
+        "twice": {
+          "steps": 42,
+          "delta": {
+            "mae": 0.0397,
+            "signed": 0.0131,
+            "max": 5,
+            "changedPct": 0.0085
+          },
+          "transfers": 2,
+          "passes": 42,
+          "triangles": 234443,
+          "atlasBytes": 1581056,
+          "extraBytes": 0,
+          "savedBytes": 0,
+          "ms": [
+            8.625,
+            8.6875,
+            8.6125,
+            8.7063
+          ],
+          "medianMs": 8.6563
+        },
+        "four": {
+          "steps": 84,
+          "delta": {
+            "mae": 0.0397,
+            "signed": 0.0131,
+            "max": 5,
+            "changedPct": 0.0085
+          },
+          "transfers": 4,
+          "passes": 84,
+          "triangles": 234443,
+          "atlasBytes": 1581056,
+          "extraBytes": 0,
+          "savedBytes": 0,
+          "ms": [
+            8.7188,
+            8.7,
+            8.7312,
+            8.5938
+          ],
+          "medianMs": 8.7094
+        },
+        "pooled": {
+          "steps": 0,
+          "delta": {
+            "mae": 0,
+            "signed": 0,
+            "max": 0,
+            "changedPct": 0
+          },
+          "transfers": 0,
+          "passes": 0,
+          "triangles": 234443,
+          "atlasBytes": 0,
+          "extraBytes": 0,
+          "savedBytes": 8553600,
+          "ms": [
+            8.525,
+            8.4875,
+            8.625,
+            8.625
+          ],
+          "medianMs": 8.575
+        }
+      },
+      "edits": [
+        {
+          "colour": "amber",
+          "steps": 85
+        },
+        {
+          "colour": "cyan",
+          "steps": 85
+        },
+        {
+          "colour": "off",
+          "steps": 85
+        }
+      ],
+      "links": {
+        "steps": 21,
+        "bytes": 34783232,
+        "immediate": [
+          {
+            "colour": "amber",
+            "lookups": 7905280
+          },
+          {
+            "colour": "cyan",
+            "lookups": 7905280
+          },
+          {
+            "colour": "off",
+            "lookups": 7905280
+          }
+        ],
+        "replay": {
+          "mae": 0,
+          "signed": 0,
+          "max": 0,
+          "changedPct": 0
+        }
+      }
+    },
+    {
+      "profile": "full",
+      "backend": "webgl2",
+      "device": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+      "shot": "street",
+      "width": 960,
+      "height": 540,
+      "position": [
+        -17.48269899789823,
+        0.7001847675241559,
+        -21.144617456032005,
+        2.6005406727027016,
+        0.26529004432567355,
+        56.57575641747414
+      ],
+      "time": 0,
+      "rows": {
+        "regular": {
+          "steps": 0,
+          "delta": {
+            "mae": 0,
+            "signed": 0,
+            "max": 0,
+            "changedPct": 0
+          },
+          "transfers": 0,
+          "passes": 0,
+          "triangles": 234443,
+          "atlasBytes": 0,
+          "extraBytes": 0,
+          "savedBytes": 0,
+          "ms": [
+            8.7375,
+            8.7813,
+            8.7625,
+            8.7875
+          ],
+          "medianMs": 8.7719
+        },
+        "adaptive": {
+          "steps": 0,
+          "delta": {
+            "mae": 0.1398,
+            "signed": 0.0301,
+            "max": 64,
+            "changedPct": 1.234
+          },
+          "transfers": 0,
+          "passes": 0,
+          "triangles": 234443,
+          "atlasBytes": 0,
+          "extraBytes": 326400,
+          "savedBytes": 0,
+          "ms": [
+            9.7188,
+            9.7813,
+            9.8937,
+            9.7562
+          ],
+          "medianMs": 9.7688
+        },
+        "twice": {
+          "steps": 42,
+          "delta": {
+            "mae": 0.0394,
+            "signed": 0.0132,
+            "max": 5,
+            "changedPct": 0.0077
+          },
+          "transfers": 2,
+          "passes": 42,
+          "triangles": 234443,
+          "atlasBytes": 1581056,
+          "extraBytes": 0,
+          "savedBytes": 0,
+          "ms": [
+            8.7937,
+            9.0563,
+            9,
+            9.15
+          ],
+          "medianMs": 9.0282
+        },
+        "four": {
+          "steps": 84,
+          "delta": {
+            "mae": 0.0394,
+            "signed": 0.0132,
+            "max": 5,
+            "changedPct": 0.0077
+          },
+          "transfers": 4,
+          "passes": 84,
+          "triangles": 234443,
+          "atlasBytes": 1581056,
+          "extraBytes": 0,
+          "savedBytes": 0,
+          "ms": [
+            8.9563,
+            9.2125,
+            8.8187,
+            8.9125
+          ],
+          "medianMs": 8.9344
+        }
+      },
+      "edits": [
+        {
+          "colour": "amber",
+          "steps": 85
+        },
+        {
+          "colour": "cyan",
+          "steps": 85
+        },
+        {
+          "colour": "off",
+          "steps": 85
+        }
+      ]
+    },
+    {
+      "profile": "full",
+      "backend": "webgpu",
+      "device": "WebGPU amd rdna-2",
+      "shot": "bridge",
+      "width": 960,
+      "height": 540,
+      "position": [
+        -14.233926743494065,
+        14.064498788998051,
+        30.653196710699348,
+        0.4468050041320635,
+        -0.22689281024884367,
+        56.57575641747414
+      ],
+      "time": 0,
+      "rows": {
+        "regular": {
+          "steps": 0,
+          "delta": {
+            "mae": 0,
+            "signed": 0,
+            "max": 0,
+            "changedPct": 0
+          },
+          "transfers": 0,
+          "passes": 0,
+          "triangles": 245645,
+          "atlasBytes": 0,
+          "extraBytes": 0,
+          "savedBytes": 0,
+          "ms": [
+            9.6,
+            9.7437,
+            10.025,
+            9.6
+          ],
+          "medianMs": 9.6718
+        },
+        "adaptive": {
+          "steps": 0,
+          "delta": {
+            "mae": 0.1668,
+            "signed": 0.0212,
+            "max": 38,
+            "changedPct": 1.4109
+          },
+          "transfers": 0,
+          "passes": 0,
+          "triangles": 245645,
+          "atlasBytes": 0,
+          "extraBytes": 326400,
+          "savedBytes": 0,
+          "ms": [
+            11.1125,
+            11.2625,
+            11.1563,
+            11.1125
+          ],
+          "medianMs": 11.1344
+        },
+        "twice": {
+          "steps": 42,
+          "delta": {
+            "mae": 0.0917,
+            "signed": 0.0424,
+            "max": 7,
+            "changedPct": 0.0116
+          },
+          "transfers": 2,
+          "passes": 42,
+          "triangles": 245645,
+          "atlasBytes": 1581056,
+          "extraBytes": 0,
+          "savedBytes": 0,
+          "ms": [
+            9.9688,
+            9.9688,
+            9.95,
+            10.225
+          ],
+          "medianMs": 9.9688
+        },
+        "four": {
+          "steps": 84,
+          "delta": {
+            "mae": 0.0918,
+            "signed": 0.0425,
+            "max": 7,
+            "changedPct": 0.012
+          },
+          "transfers": 4,
+          "passes": 84,
+          "triangles": 245645,
+          "atlasBytes": 1581056,
+          "extraBytes": 0,
+          "savedBytes": 0,
+          "ms": [
+            9.9125,
+            9.7813,
+            10.2937,
+            9.9688
+          ],
+          "medianMs": 9.9407
+        },
+        "pooled": {
+          "steps": 0,
+          "delta": {
+            "mae": 0,
+            "signed": 0,
+            "max": 0,
+            "changedPct": 0
+          },
+          "transfers": 0,
+          "passes": 0,
+          "triangles": 245645,
+          "atlasBytes": 0,
+          "extraBytes": 0,
+          "savedBytes": 8553600,
+          "ms": [
+            9.8812,
+            9.7,
+            9.7688,
+            9.7875
+          ],
+          "medianMs": 9.7782
+        }
+      },
+      "edits": [
+        {
+          "colour": "amber",
+          "steps": 85
+        },
+        {
+          "colour": "cyan",
+          "steps": 85
+        },
+        {
+          "colour": "off",
+          "steps": 85
+        }
+      ],
+      "links": {
+        "steps": 21,
+        "bytes": 34783232,
+        "immediate": [
+          {
+            "colour": "amber",
+            "lookups": 7905280
+          },
+          {
+            "colour": "cyan",
+            "lookups": 7905280
+          },
+          {
+            "colour": "off",
+            "lookups": 7905280
+          }
+        ],
+        "replay": {
+          "mae": 0,
+          "signed": 0,
+          "max": 0,
+          "changedPct": 0
+        }
+      }
+    },
+    {
+      "profile": "full",
+      "backend": "webgl2",
+      "device": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+      "shot": "bridge",
+      "width": 960,
+      "height": 540,
+      "position": [
+        -14.233926743494065,
+        14.064498788998051,
+        30.653196710699348,
+        0.4468050041320635,
+        -0.22689281024884367,
+        56.57575641747414
+      ],
+      "time": 0,
+      "rows": {
+        "regular": {
+          "steps": 0,
+          "delta": {
+            "mae": 0,
+            "signed": 0,
+            "max": 0,
+            "changedPct": 0
+          },
+          "transfers": 0,
+          "passes": 0,
+          "triangles": 245645,
+          "atlasBytes": 0,
+          "extraBytes": 0,
+          "savedBytes": 0,
+          "ms": [
+            9.6688,
+            9.625,
+            9.7687,
+            9.6687
+          ],
+          "medianMs": 9.6688
+        },
+        "adaptive": {
+          "steps": 0,
+          "delta": {
+            "mae": 0.1675,
+            "signed": 0.021,
+            "max": 38,
+            "changedPct": 1.4151
+          },
+          "transfers": 0,
+          "passes": 0,
+          "triangles": 245645,
+          "atlasBytes": 0,
+          "extraBytes": 326400,
+          "savedBytes": 0,
+          "ms": [
+            10.9938,
+            10.975,
+            10.9437,
+            11.0062
+          ],
+          "medianMs": 10.9844
+        },
+        "twice": {
+          "steps": 42,
+          "delta": {
+            "mae": 0.0917,
+            "signed": 0.0426,
+            "max": 4,
+            "changedPct": 0.0129
+          },
+          "transfers": 2,
+          "passes": 42,
+          "triangles": 245645,
+          "atlasBytes": 1581056,
+          "extraBytes": 0,
+          "savedBytes": 0,
+          "ms": [
+            9.8313,
+            9.8313,
+            9.8438,
+            9.8125
+          ],
+          "medianMs": 9.8313
+        },
+        "four": {
+          "steps": 84,
+          "delta": {
+            "mae": 0.0919,
+            "signed": 0.0428,
+            "max": 4,
+            "changedPct": 0.0133
+          },
+          "transfers": 4,
+          "passes": 84,
+          "triangles": 245645,
+          "atlasBytes": 1581056,
+          "extraBytes": 0,
+          "savedBytes": 0,
+          "ms": [
+            9.8812,
+            9.8812,
+            9.8625,
+            9.825
+          ],
+          "medianMs": 9.8719
+        }
+      },
+      "edits": [
+        {
+          "colour": "amber",
+          "steps": 85
+        },
+        {
+          "colour": "cyan",
+          "steps": 85
+        },
+        {
+          "colour": "off",
+          "steps": 85
+        }
+      ]
+    },
+    {
+      "profile": "full",
+      "backend": "webgpu",
+      "device": "WebGPU amd rdna-2",
+      "shot": "freight",
+      "width": 960,
+      "height": 450,
+      "position": [
+        -13.560224800000002,
+        0.6489120000000005,
+        -15.742037599999998,
+        2.818755439391608,
+        0.16672069568060496,
+        40.5924
+      ],
+      "time": 1.2000000000000028,
+      "rows": {
+        "regular": {
+          "steps": 0,
+          "delta": {
+            "mae": 0,
+            "signed": 0,
+            "max": 0,
+            "changedPct": 0
+          },
+          "transfers": 0,
+          "passes": 0,
+          "triangles": 204567,
+          "atlasBytes": 0,
+          "extraBytes": 0,
+          "savedBytes": 0,
+          "ms": [
+            9.2937,
+            9.325,
+            9.3938,
+            9.4063
+          ],
+          "medianMs": 9.3594
+        },
+        "adaptive": {
+          "steps": 0,
+          "delta": {
+            "mae": 0.0379,
+            "signed": 0.0048,
+            "max": 19,
+            "changedPct": 0.0618
+          },
+          "transfers": 0,
+          "passes": 0,
+          "triangles": 204567,
+          "atlasBytes": 0,
+          "extraBytes": 273600,
+          "savedBytes": 0,
+          "ms": [
+            10.4375,
+            10.375,
+            10.3,
+            10.3187
+          ],
+          "medianMs": 10.3469
+        },
+        "twice": {
+          "steps": 42,
+          "delta": {
+            "mae": 0.0098,
+            "signed": 0.0027,
+            "max": 2,
+            "changedPct": 0
+          },
+          "transfers": 2,
+          "passes": 42,
+          "triangles": 204567,
+          "atlasBytes": 1581056,
+          "extraBytes": 0,
+          "savedBytes": 0,
+          "ms": [
+            9.6688,
+            9.5062,
+            9.375,
+            9.4938
+          ],
+          "medianMs": 9.5
+        },
+        "four": {
+          "steps": 84,
+          "delta": {
+            "mae": 0.0098,
+            "signed": 0.0027,
+            "max": 2,
+            "changedPct": 0
+          },
+          "transfers": 4,
+          "passes": 84,
+          "triangles": 204567,
+          "atlasBytes": 1581056,
+          "extraBytes": 0,
+          "savedBytes": 0,
+          "ms": [
+            9.4938,
+            9.4688,
+            9.475,
+            9.4375
+          ],
+          "medianMs": 9.4719
+        },
+        "pooled": {
+          "steps": 0,
+          "delta": {
+            "mae": 0,
+            "signed": 0,
+            "max": 0,
+            "changedPct": 0
+          },
+          "transfers": 0,
+          "passes": 0,
+          "triangles": 204567,
+          "atlasBytes": 0,
+          "extraBytes": 0,
+          "savedBytes": 7127040,
+          "ms": [
+            9.4125,
+            9.3562,
+            9.3313,
+            9.3
+          ],
+          "medianMs": 9.3438
+        }
+      },
+      "edits": [
+        {
+          "colour": "amber",
+          "steps": 85
+        },
+        {
+          "colour": "cyan",
+          "steps": 85
+        },
+        {
+          "colour": "off",
+          "steps": 85
+        }
+      ],
+      "links": {
+        "steps": 21,
+        "bytes": 34783232,
+        "immediate": [
+          {
+            "colour": "amber",
+            "lookups": 7905280
+          },
+          {
+            "colour": "cyan",
+            "lookups": 7905280
+          },
+          {
+            "colour": "off",
+            "lookups": 7905280
+          }
+        ],
+        "replay": {
+          "mae": 0,
+          "signed": 0,
+          "max": 0,
+          "changedPct": 0
+        }
+      }
+    },
+    {
+      "profile": "full",
+      "backend": "webgl2",
+      "device": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+      "shot": "freight",
+      "width": 960,
+      "height": 450,
+      "position": [
+        -13.560224800000002,
+        0.6489120000000005,
+        -15.742037599999998,
+        2.818755439391608,
+        0.16672069568060496,
+        40.5924
+      ],
+      "time": 1.2000000000000028,
+      "rows": {
+        "regular": {
+          "steps": 0,
+          "delta": {
+            "mae": 0,
+            "signed": 0,
+            "max": 0,
+            "changedPct": 0
+          },
+          "transfers": 0,
+          "passes": 0,
+          "triangles": 204567,
+          "atlasBytes": 0,
+          "extraBytes": 0,
+          "savedBytes": 0,
+          "ms": [
+            9.1563,
+            9.2188,
+            9.15,
+            9.2813
+          ],
+          "medianMs": 9.1876
+        },
+        "adaptive": {
+          "steps": 0,
+          "delta": {
+            "mae": 0.0379,
+            "signed": 0.0049,
+            "max": 19,
+            "changedPct": 0.0657
+          },
+          "transfers": 0,
+          "passes": 0,
+          "triangles": 204567,
+          "atlasBytes": 0,
+          "extraBytes": 273600,
+          "savedBytes": 0,
+          "ms": [
+            10.15,
+            10.275,
+            10.1438,
+            10.0812
+          ],
+          "medianMs": 10.1469
+        },
+        "twice": {
+          "steps": 42,
+          "delta": {
+            "mae": 0.0098,
+            "signed": 0.0028,
+            "max": 2,
+            "changedPct": 0
+          },
+          "transfers": 2,
+          "passes": 42,
+          "triangles": 204567,
+          "atlasBytes": 1581056,
+          "extraBytes": 0,
+          "savedBytes": 0,
+          "ms": [
+            9.4688,
+            9.2937,
+            9.3812,
+            9.3
+          ],
+          "medianMs": 9.3406
+        },
+        "four": {
+          "steps": 84,
+          "delta": {
+            "mae": 0.0099,
+            "signed": 0.0027,
+            "max": 2,
+            "changedPct": 0
+          },
+          "transfers": 4,
+          "passes": 84,
+          "triangles": 204567,
+          "atlasBytes": 1581056,
+          "extraBytes": 0,
+          "savedBytes": 0,
+          "ms": [
+            9.325,
+            9.3562,
+            9.3187,
+            9.325
+          ],
+          "medianMs": 9.325
+        }
+      },
+      "edits": [
+        {
+          "colour": "amber",
+          "steps": 85
+        },
+        {
+          "colour": "cyan",
+          "steps": 85
+        },
+        {
+          "colour": "off",
+          "steps": 85
+        }
+      ]
+    }
+  ]
+}

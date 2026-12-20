@@ -84,6 +84,14 @@ node tests/showcase/upgrade_routes.mjs --offline --site dist/Showcase
 
 For the offline check the local comparison gallery, Lightwell, Lower Sector, Smuggler’s Cove and all matched images must exist. The check rejects HTTP requests in this mode. Use `--software` to select SwiftShader.
 
+Add `--renderers` to exercise switching between WebGPU and WebGL 2, the Lower Sector lighting controls and live geometry selection. To reproduce the [settled frame and moving lamp checks](../../benchmarks/Surface/transfers.md) separately, run
+
+```sh
+node tests/showcase/sector_lighting.mjs --site dist/site/scenes/lower-sector --profile both --backend both
+```
+
+Use `--batches 0` for correctness alone or `--png` to save the matching captures in the output directory.
+
 ## Cove geometry
 
 Build the [hosted Cove edition](../../examples/showcase/REBUILD.md#streamed-cliffs-in-smugglers-cove) with `--geometry`. Run against that generated scene directory directly.

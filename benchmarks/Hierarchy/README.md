@@ -114,3 +114,20 @@ The [recorded run](demand.json) used AMD RDNA 2 at 900 × 506. Each row starts w
 | Full | Traversal | 162 | 11,505,206 | 28,728 | 9 |
 
 Both GPU modes reduced Compact mesh transfers by 9.4%. In Full, feedback transferred the least geometry. Traversal can request descendants before their parents arrive, at the cost of a larger GPU readback. The largest mean absolute RGB change from the standard planner was 0.01134 on a 0–255 scale across all settled frames. Network and callback timing affect convergence counts. These results do not establish an FPS advantage.
+
+## Combined delivery results
+
+The [new run](packed-demand.json) repeated that same eight-view test with the lossless page encoding. The [live Cove](https://happycatkitten.github.io/Schwartz/#run/smugglers-cove/compact/stream/2/5/traversal) uses these archives. The table counts only mesh response bodies. Both runs made the same number of requests in each corresponding row.
+
+| Profile | Selection | Prior bytes | New bytes | New requests | GPU readback bytes |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Compact | Standard | 8,275,852 | 5,499,717 | 118 | 0 |
+| Compact | Feedback | 7,494,524 | 4,978,114 | 106 | 780 |
+| Compact | Traversal | 7,494,524 | 4,978,114 | 106 | 17,080 |
+| Full | Standard | 11,667,046 | 7,764,586 | 165 | 0 |
+| Full | Feedback | 11,419,857 | 7,599,205 | 161 | 904 |
+| Full | Traversal | 11,505,206 | 7,656,116 | 162 | 25,832 |
+
+On Compact, changing the encoding alone saved 33.5% with Standard selection. Adding GPU traversal saved another 9.5% of the smaller total, for a combined 39.8% reduction. The worst mean pixel difference between request methods was 0.01134 on a 0–255 scale. The decoder tests cover exact geometry. Selecting different cuts can still change a pixel.
+
+The [separate delivery test](packed.json) at 960 × 450 counts **all scene bytes**, including the player. A conventional Full load took 146,161,450 bytes. Streaming opened at 140,148,502 and reached 147,411,366 after eight views. The streamed version still transferred slightly more over a whole tour. Compact opened at 60,866,245 bytes conventionally and 61,114,431 with the four streamed roots. After eight views it reached 65,836,051 with high-detail geometry omitted from the conventional Compact scene. No mesh was requested twice.
