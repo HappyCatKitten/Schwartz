@@ -95,6 +95,9 @@ struct Frame {
 // @if adaptive_probes
     adaptive: vec4f,       // Regular columns, side columns, capacity, rows
 // @end
+// @if horizon_ao
+    horizon: vec4f,
+// @end
 // @if stellar
     star: vec4f,
     plasma: vec4f,

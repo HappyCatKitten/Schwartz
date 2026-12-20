@@ -1,10 +1,11 @@
 // End-to-end local lighting, comparing scene-linear HDR before and after SSR.
-//   node tests/local_lighting_webgpu.mjs [--hardware] [--sector path/to/lower-sector] [--graph | --adaptive]
+//   node tests/local_lighting_webgpu.mjs [--hardware] [--sector path/to/lower-sector] [--graph | --adaptive | --horizon <out> [--day] [--timings] [--hd]]
 // The optional directory is an unpacked showcase scene with index.html and chunks/.
+import {measureHorizonSector} from "./horizon_sector.mjs";
 import {measureAdaptiveSector} from "./adaptive_sector.mjs";
 import {execFileSync} from "node:child_process";
 import {createHash} from "node:crypto";
-import {mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join,resolve} from "node:path";
 import {fileURLToPath,pathToFileURL} from "node:url";
@@ -17,18 +18,21 @@ const args=process.argv.slice(2);
 const hardware=args.includes("--hardware");
 const sector=args.includes("--sector")?resolve(args[args.indexOf("--sector")+1]):null;
 const adaptive=args.includes("--adaptive");
-const graph=args.includes("--graph")||adaptive;
-if(graph&&!sector)throw Error("--graph and --adaptive require --sector path/to/lower-sector");
+const horizon=args.includes("--horizon")?resolve(args[args.indexOf("--horizon")+1]):null;
+const day=!!horizon&&args.includes("--day");
+const timings=args.includes("--timings");
+const graph=args.includes("--graph")||adaptive||!!horizon;
+if(graph&&!sector)throw Error("--graph, --adaptive and --horizon require --sector path/to/lower-sector");
 const root=fileURLToPath(new URL("../",import.meta.url));
 const dir=mkdtempSync(join(tmpdir(),"schwartz-panels-"));
 
-// Read the same byte ranges as the gallery. No scene-specific SDK or page
-// scripts run in the test. The checkout builds both renderers from source.
+// Read the same byte ranges as the gallery. The checkout builds both
+// renderers from source. Only --horizon loads the local film presets.
 function unpack(folder,resources){
     const text=readFileSync(join(folder,"index.html"),"utf8");
     const {meta,pack,network}=JSON.parse(text.match(/<script id="stage" type="application\/json">(.*?)<\/script>/s)[1]);
     const version=network.compact, buffers=[];
-    const capture=network.reflections.night;
+    const capture=day?network.reflections.day:network.reflections.night;
     for(const [hash,size,spans] of [...network.shared,...version.chunks,...capture.chunks]){
         if(!/^[a-f0-9]{64}$/.test(hash))throw Error("Invalid scene chunk name");
         const block=readFileSync(join(folder,"chunks",hash+".bin"));
@@ -43,7 +47,7 @@ function unpack(folder,resources){
     }
     for(const [file,id] of Object.entries(version.files))
         resources.set("/"+file,file.endsWith(".webp")?buffers[id]:gunzipSync(buffers[id]));
-    resources.set("/night.scre",gunzipSync(buffers[capture.id]));
+    resources.set(day?"/day.scre":"/night.scre",gunzipSync(buffers[capture.id]));
     resources.set("/scene.json",Buffer.from(JSON.stringify({meta,pack})));
     const level=join(dir,"stage.scw");
     writeFileSync(level,gunzipSync(buffers[network.sdk.project]));
@@ -322,7 +326,14 @@ async function main(){
         resources.set("/"+name+".mjs",readFileSync(file));
     };
     if(!graph)build("test",modules);
-    const extra=graph?",render_graph,radiosity,card_guides,transmission,volumetrics,hierarchical_reflections":"";
+    if(horizon){
+        mkdirSync(horizon,{recursive:true});
+        const film=readFileSync(join(root,"examples/lower-sector/film.js"),"utf8");
+        resources.set("/film.mjs",Buffer.from(film+"\nexport {prepareTour,createTour};"));
+        resources.set("/read.mjs",readFileSync(join(root,"tests/indirect_gpu.mjs")));
+    }
+    const extra=horizon?",render_graph,horizon_ao,profiling,transmission,volumetrics,weather,shadows,bloom":
+        graph?",render_graph,radiosity,card_guides,transmission,volumetrics,hierarchical_reflections":"";
     if(sector)build("city",modules+extra+",skies,surfaces,surface_cache,radiance,indirect,cinematic,exposure",
         ["--level",unpack(sector,resources)]);
     const browser=await chromium.launch({executablePath:CHROME_BIN,headless:true,
@@ -340,9 +351,14 @@ async function main(){
             if(!body)return route.abort();
             return route.fulfill({body,contentType:path.endsWith(".mjs")?"text/javascript":"application/octet-stream"});
         });
-        await page.goto("http://127.0.0.1/");
+        if(horizon)await page.exposeFunction("savePng",(file,value)=>{
+            if(!/^[a-z-]+\.png$/.test(file))throw Error("Invalid image name");
+            writeFileSync(join(horizon,file),Buffer.from(value.split(",")[1],"base64"));
+        });
+        await page.goto("http://127.0.0.1/"+(day?"?light=day":""));
         for(const name of graph?["city"]:sector?["test","city"]:["test"]){
-            const result=await page.evaluate(adaptive?measureAdaptiveSector:exercise,{name,sector:name==="city",hardware,graph});
+            const result=await page.evaluate(horizon?measureHorizonSector:adaptive?measureAdaptiveSector:exercise,
+                {name,sector:name==="city",hardware,graph,day,timings,hd:args.includes("--hd")});
             console.log(name,JSON.stringify(result));
         }
     }finally{await browser.close()}

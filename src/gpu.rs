@@ -169,6 +169,8 @@ pub struct Frame {
     pub exposure: [[f32; 4]; 6],
     #[cfg(feature = "surface_cache")]
     pub cards: crate::render::cache::Uniforms,
+    #[cfg(feature = "horizon_ao")]
+    pub horizon: [f32; 4],
     #[cfg(feature = "stellar")]
     pub stellar: [[f32; 4]; 3],
     #[cfg(feature = "canopy")]

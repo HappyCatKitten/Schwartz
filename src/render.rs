@@ -14,6 +14,8 @@ pub mod cache;
 pub mod captures;
 #[cfg(feature = "exposure")]
 pub mod exposure;
+#[cfg(feature = "horizon_ao")]
+pub mod horizon;
 mod lights;
 #[cfg(feature = "probes")]
 pub mod probes;
@@ -190,7 +192,17 @@ fn setup_programs() {
     let adaptive_field = [field, "\n", extra_probes].concat();
     #[cfg(feature = "adaptive_probes")]
     let field = adaptive_field.as_str();
+    #[cfg(feature = "horizon_ao")]
+    let horizon_light = [lighting, "\n", shader!("horizon_filter.glsl"), "\n"].concat();
+    #[cfg(feature = "horizon_ao")]
+    let lighting = horizon_light.as_str();
+    #[cfg(feature = "horizon_ao")]
+    let horizon_compose = [compose, "\n", shader!("horizon_filter.glsl"), "\n"].concat();
+    #[cfg(feature = "horizon_ao")]
+    let compose = horizon_compose.as_str();
     for (id, extra, src) in [
+        #[cfg(feature = "horizon_ao")]
+        (horizon::PASS, "", shader!("horizon_ao.frag")),
         #[cfg(feature = "surface_cache")]
         (cache::RELIGHT, direct, shader!("card_light.frag")),
         #[cfg(feature = "radiosity")]
@@ -283,6 +295,8 @@ pub struct Renderer {
     pub(crate) captures: captures::Uniforms,
     #[cfg(feature = "surface_cache")]
     pub(crate) cache: cache::State,
+    #[cfg(feature = "horizon_ao")]
+    pub(super) horizon: Option<horizon::HorizonAO>,
     #[cfg(feature = "exposure")]
     pub exposure: exposure::Config,
     #[cfg(feature = "exposure")]
@@ -499,6 +513,8 @@ impl Renderer {
             view: Default::default(),
             #[cfg(feature = "taa")]
             sequence: Default::default(),
+            #[cfg(feature = "horizon_ao")]
+            horizon: None,
             visibility,
             #[cfg(feature = "weather")]
             weather: crate::weather::Weather::from_settings(&scene.settings),
@@ -831,6 +847,8 @@ impl Renderer {
             frame.sky_tint = sky.with(1.);
             frame.sunlight = (V3::from(&frame.sunlight) * solar).with(s[AMBIENT]);
         }
+        #[cfg(feature = "horizon_ao")]
+        horizon::prepare(self.horizon, &mut frame);
         local_lights(&mut frame, actors, transforms, hidden, time);
         #[cfg(feature = "rect_lights")]
         self.rect.configure(&mut frame);
@@ -1051,6 +1069,10 @@ impl Renderer {
             self.screen(LIGHTING, 21, 1., 0.);
         }
         self.main_geometry(&primary);
+        #[cfg(feature = "horizon_ao")]
+        if frame.horizon[0] > 0. {
+            self.screen(horizon::PASS, horizon::IMAGE, 0., 0.);
+        }
         self.screen(LIGHTING, 11, 0., 0.);
         #[cfg(feature = "radiosity")]
         let bounce_atlas = cards.transfer.read as f32;
@@ -1065,7 +1087,7 @@ impl Renderer {
         if cards.reflect {
             self.screen(cache::REFLECT, cache::GLOSS, bounce_atlas, 0.);
         }
-        if cfg!(feature = "indirect") && (s[AO] > 0. || s[BOUNCE] > 0.) {
+        if cfg!(feature = "indirect") && (frame.effects[0] > 0. || frame.effects[1] > 0.) {
             #[cfg(feature = "surface_cache")]
             let probes = cards.write as f32;
             #[cfg(not(feature = "surface_cache"))]

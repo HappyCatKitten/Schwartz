@@ -252,6 +252,9 @@ class WebGpuDevice {
             fragment:{module,entryPoint,targets:[{format}]}
         });
         screen(src.lighting,"lighting");
+// @if horizon_ao
+        screen(src.lighting,"horizonAO","rgba8unorm");
+// @end
 // @if shadow_feedback
         work.push(d.createComputePipelineAsync({label:"shadow receivers",layout:"auto",
             compute:{module:src.lighting,entryPoint:"shadowReceivers"}})
@@ -327,6 +330,9 @@ class WebGpuDevice {
 
     program(id){
         const name=({2:"nearDepth",3:"lighting",4:"indirect",6:"resolve",7:"temporal",8:"brightPass",9:"present",10:"ground",11:"mesh",
+// @if horizon_ao
+            24:"horizonAO",
+// @end
 // @if flora
             12:"mesh",
 // @end
@@ -530,6 +536,9 @@ class WebGpuDevice {
                     (slot===17||slot===18?GPUTextureUsage.COPY_DST:0)|
 // @end
 // @end
+// @if horizon_ao
+                    (slot===62?GPUTextureUsage.COPY_SRC:0)|
+// @end
                     ([8,10,11,17,18,19].includes(slot)?GPUTextureUsage.COPY_SRC:0)});
             const view=tex.createView();
             this.textures[slot]={tex,view};
@@ -553,7 +562,7 @@ class WebGpuDevice {
 // @if rect_lights
         else if(format===6)t.depth=storage(id,"depth24plus");
 // @end
-// @if surface_cache
+// @if color_byte
         else if(format===4)t.colors.push(storage(id,"rgba8unorm"));
 // @end
         else t.colors.push(storage(id,"rgba16float"));
@@ -605,6 +614,9 @@ class WebGpuDevice {
         const image=slot=>{bind(1,view(slot));bind(2,this.linear);};
         const source=slot=>{bind(13,view(slot));bind(14,this.linear);};
         switch(key){
+// @if horizon_ao
+            case "horizonAO":frame();bind(2,view(7));bind(4,view(9));break;
+// @end
 // @if volumetrics
             case "scatter":
                 frame();bind(4,view(9));
@@ -618,6 +630,9 @@ class WebGpuDevice {
 // @end
             case "lighting":
                 frame();
+// @if horizon_ao
+                bind(62,view(62));
+// @end
 // @if rect_lights
                 bind(72,view(43));
 // @end
@@ -736,6 +751,9 @@ class WebGpuDevice {
 // @end
             case "resolve":
                 frame();bind(13,view(11));
+// @if horizon_ao
+                bind(62,view(62));
+// @end
 // @if hierarchical_reflections
                 this.reflectionDepth.bind(bind);
 // @end
@@ -911,6 +929,9 @@ class WebGpuDevice {
             case 3:key="lighting";break;
 // @end
             case 4:key="indirect";break;
+// @if horizon_ao
+            case 24:key="horizonAO";break;
+// @end
 // @if volumetrics
             case 5:key="scatter";break;
 // @end

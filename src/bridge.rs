@@ -927,6 +927,22 @@ pub extern "C" fn probe_stats() {
         ])
     })
 }
+#[cfg(feature = "horizon_ao")]
+#[no_mangle]
+pub extern "C" fn set_horizon_ao(radius: f32, strength: f32, thickness: f32, mode: u32) -> u32 {
+    use crate::render::horizon::HorizonAO;
+    let value = match mode {
+        0 => None,
+        1 | 2 => Some(HorizonAO {
+            radius,
+            strength,
+            thickness,
+            full: mode == 2,
+        }),
+        _ => return 0,
+    };
+    with(|e| e.set_horizon_ao(value).is_ok() as u32)
+}
 #[cfg(feature = "contact_shadows")]
 #[no_mangle]
 pub extern "C" fn set_contact_shadows(active: u32) {

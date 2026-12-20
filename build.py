@@ -24,7 +24,7 @@ MODULES = set(FEATURES) - {"default", "desktop", "mesh_replay", "lifecycle"}
 
 # The whole frame must be supported. A selected effect must not disappear
 # silently when the packager includes the second rendering backend.
-WEBGPU_MODULES = set(("webgpu render_graph gpu_geometry geometry_feedback geometry_traversal visibility_buffer visibility_batching microtriangles renderer culling geometry scene levels models gameplay physics "
+WEBGPU_MODULES = set(("webgpu render_graph horizon_ao gpu_geometry geometry_feedback geometry_traversal visibility_buffer visibility_batching microtriangles renderer culling geometry scene levels models gameplay physics "
                       "audio navigation multiplayer checkpoint constraints physics_api jobs "
                       "profiling partition clusters virtual_geometry occlusion spotlights "
                       "shadows bloom terrain skies textures scans animation radiance shadow_pages shadow_feedback indirect reflections hierarchical_reflections "
@@ -465,6 +465,8 @@ def package(args, project, enabled, catalog, assets, wasm, report):
     scripts = ["bytes.js"]
     if "webgpu" in enabled and not report["webgpu_unsupported"]:
         flags.add("wgsl")
+        if enabled & {"surface_cache", "horizon_ao"}:
+            flags.add("color_byte")
         if enabled & {"surfaces", "texture_stream", "stellar", "flora", "terrain"}:
             flags.add("mesh_uv")
         if enabled & {"surfaces", "flora"}:
@@ -613,7 +615,7 @@ def package(args, project, enabled, catalog, assets, wasm, report):
             if "hierarchical_reflections" in flags:
                 code["lighting"] += specialize(WEB / "gpu" / "reflection_trace.wgsl", flags)
             if "screen_effects" in flags:
-                for effect in ("indirect", "reflections", "water", "ocean", "volumetrics", "screen_light"):
+                for effect in ("horizon_ao", "indirect", "reflections", "water", "ocean", "volumetrics", "screen_light"):
                     if effect == "screen_light" or effect in flags:
                         code["lighting"] += specialize(WEB / "gpu" / (effect + ".wgsl"), flags)
                 code["lighting"] += code.pop("compose")

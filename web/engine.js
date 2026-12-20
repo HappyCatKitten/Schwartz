@@ -343,6 +343,19 @@ class Schwartz {
         this.api.set_rect_lights(+enabled,+shadows);
     }
 // @end
+// @if horizon_ao
+    setHorizonAO(options){
+        this.assertActive();
+        if(options===null){this.api.set_horizon_ao(0,0,0,0);return;}
+        if(Object.prototype.toString.call(options)!=="[object Object]")throw new TypeError("Expected AO options or null.");
+        const {radius=1.6,strength=1,thickness=.15,full=false}=options;
+        if(Object.keys(options).some(k=>!["radius","strength","thickness","full"].includes(k))||
+           typeof full!=="boolean"||![radius,strength,thickness].every(Number.isFinite)||
+           radius<.05||radius>8||strength<0||strength>2||thickness<.005||thickness>2||
+           !this.api.set_horizon_ao(radius,strength,thickness,full?2:1))
+            throw new RangeError("Invalid horizon AO settings.");
+    }
+// @end
 // @if surface_cache
     setSurfaceCache(data){
         this.assertActive();

@@ -121,6 +121,7 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `transmission` | renderer | [Refractive glass](transmission.md) with angular reflections, absorption and overlapping panes |
 | `shadows` | renderer | Cached static cascades and moving shadow map |
 | `indirect` | renderer | Screen-space ambient occlusion and secondary light approximation |
+| `horizon_ao` | indirect | [Near-field ambient occlusion and bent normals](horizon_ao.md) |
 | `reflections` | renderer | Screen-space reflections on glossy surfaces |
 | `hierarchical_reflections` | webgpu, reflections | [Trace thin reflective features in a depth pyramid](hierarchical_reflections.md) |
 | `reflection_maps` | reflections | Up to eight box-projected HDR captures. Load SCRE bytes with `setReflectionMaps(bytes, gain = 1)` or `--reflection-maps file.scre`. Pass `null` to clear. |

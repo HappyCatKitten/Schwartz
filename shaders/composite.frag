@@ -375,6 +375,17 @@ vec3 reflectedLight(vec3 color,vec3 p,vec3 ray,float dist,float depth) {
 // @if reflection_maps
     specEnv=captureReflection(specEnv,p,r,rough);
 // @end
+// @if horizon_ao
+    if(uHorizon.x>0.) {
+        float openMaterial=base.a;
+// @if surfaces
+#ifdef SC_SURFACES
+        if(baked.a>0.)openMaterial*=specularVisibility(baked);
+#endif
+// @end
+        specEnv*=horizonTerms(horizonFilter(uv,p,n,t9,t7),n,-ray,rough,openMaterial).y;
+    }
+// @end
 // @if surface_cache
     // Both traces replace the same preintegrated BRDF contribution. Never
     // add the reflection a second time where screen tracing already hit.
@@ -526,6 +537,10 @@ void main() {
         if(mode==1)color=toLinear(texture(t6,uv).rgb);
         if(mode==2)color=toLinear(unpackNormal(m.rg)*0.5+0.5);
         if(mode==3)color=vec3(1.-sat(indirect.a*1.8));
+// @if horizon_ao
+        if(mode==3&&uHorizon.x>0.)
+            color=vec3(1.-horizonFilter(uv,reconstruct(uv,depth),unpackNormal(m.rg),t9,t7).w);
+// @end
         if(mode==4)color=indirect.rgb*2.;
 // @if radiance
         if(mode==4 && !background && uRadiance.w>0.)color=radianceDiffuse(p,unpackNormal(m.rg),vec3(0.));

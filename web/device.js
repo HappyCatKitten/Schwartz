@@ -143,6 +143,9 @@ class WebDevice {
 // @if radiosity
             lastSlot=59;
 // @end
+// @if horizon_ao
+            lastSlot=62;
+// @end
             for (let slot = 0; slot <= lastSlot; slot++) {
                 const loc = gl.getUniformLocation(handle,"t"+slot);
                 if (loc === null) continue;

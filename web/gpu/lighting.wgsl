@@ -275,10 +275,20 @@ fn localLighting(m: Surface, point: vec3f, uv: vec2f, mirror: bool) -> vec3f {
     }
     return result;
 }
+fn environment(m: Surface, roughness: f32, metal: f32, point: vec3f, occlusion: f32,
 // @if surfaces
-fn environment(m: Surface, roughness: f32, metal: f32, point: vec3f, ao: f32, baked: vec4f) -> vec3f {
+    baked: vec4f,
+// @end
+// @if horizon_ao
+    gains: vec2f,
+// @end
+) -> vec3f {
+// @if horizon_ao
+    let ao=occlusion*gains.x;
+    let specAO=glossyOcclusion(occlusion,m.nv,roughness)*gains.y;
 // @else
-fn environment(m: Surface, roughness: f32, metal: f32, point: vec3f, ao: f32) -> vec3f {
+    let ao=occlusion;
+    let specAO=glossyOcclusion(ao,m.nv,roughness);
 // @end
     let up = m.normal.y * 0.5 + 0.5;
     let day = smoothstep(-0.2, 0.18, g.sun.y);
@@ -345,9 +355,9 @@ fn environment(m: Surface, roughness: f32, metal: f32, point: vec3f, ao: f32) ->
 // @end
 // @if reflection_maps
         m.energy.spec * captureReflection(reflection, point, reflect(-m.view,m.normal), roughness) *
-        glossyOcclusion(ao, m.nv, roughness);
+        specAO;
 // @else
-        m.energy.spec * reflection * glossyOcclusion(ao, m.nv, roughness);
+        m.energy.spec * reflection * specAO;
 // @end
 }
 
@@ -474,6 +484,16 @@ fn lightScene(s: Screen, mirror: bool) -> vec4f {
         default: {}
     }
     let view = safeUnit(eye - point);
+// @if horizon_ao
+    var gains=vec2f(1);
+    if !mirror && g.horizon.x>0.0 {
+        var openMaterial=base.a;
+// @if surfaces
+        if baked.a>0.0 { openMaterial*=specularVisibility(baked); }
+// @end
+        gains=horizonTerms(horizonFilter(s.uv,point,n),n,view,roughness,openMaterial);
+    }
+// @end
     let nv = clamp(dot(n, view), 0.023, 1.0);
     let f0 = mix(vec3f(0.04), color, metal);
     let energy = ggxEnergy(f0, roughness, nv);
@@ -494,7 +514,11 @@ fn lightScene(s: Screen, mirror: bool) -> vec4f {
 // @if canopy
     if plant { lit += through * sunlight() * (canopySun(n,view)*vis); }
 // @end
-    lit += environment(surface, roughness, metal, point, base.a, baked);
+    lit += environment(surface, roughness, metal, point, base.a, baked,
+// @if horizon_ao
+        gains,
+// @end
+    );
     // The full night atlas already contains local diffuse lighting.
     if baked.a > 0.5 { surface.diffuse = vec3f(0); }
 // @else
@@ -505,7 +529,11 @@ fn lightScene(s: Screen, mirror: bool) -> vec4f {
 // @if weather
     lit *= weatherShadow(point);
 // @end
-    lit += environment(surface, roughness, metal, point, base.a);
+    lit += environment(surface, roughness, metal, point, base.a,
+// @if horizon_ao
+        gains,
+// @end
+    );
 // @end
 // @if stellar
     if g.star.w>0.0 {

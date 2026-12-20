@@ -271,6 +271,20 @@ void main() {
     }
 #endif
 // @end
+// @if horizon_ao
+    if(!mirror&&uHorizon.x>0.) {
+        float openMaterial=a.a;
+// @if surfaces
+#ifdef SC_SURFACES
+        if(baked.a>0.)openMaterial*=specularVisibility(baked);
+#endif
+// @end
+        vec4 field=horizonFilter(uv,p,n,t9,t7);
+        vec2 gains=horizonTerms(field,n,view,rough,openMaterial);
+        ambient*=gains.x;
+        specEnv*=gains.y;
+    }
+// @end
     lit+=ambient*a.a+energy.spec*specEnv*glossyOcclusion(a.a,nv,rough);
     vec3 localDiffuse=diffuse;
 // @if surfaces

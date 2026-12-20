@@ -234,7 +234,9 @@ struct Target {
 // Slots 43–45 hold local shadows, reflection maps and the glass colour copy.
 // Exposure adds metering at 46 and two alternating history targets at 47–48.
 // Surface cards occupy 49–54, screen probes 55–57 and world reflections 58.
-const TARGET_COUNT: usize = if cfg!(feature = "radiosity") {
+const TARGET_COUNT: usize = if cfg!(feature = "horizon_ao") {
+    63
+} else if cfg!(feature = "radiosity") {
     61
 } else if cfg!(feature = "surface_cache") {
     59
@@ -250,7 +252,9 @@ const TARGET_COUNT: usize = if cfg!(feature = "radiosity") {
     32
 };
 const TEXTURE_COUNT: usize = if TARGET_COUNT == 32 { 33 } else { TARGET_COUNT };
-const PROGRAM_COUNT: usize = if cfg!(feature = "radiosity") {
+const PROGRAM_COUNT: usize = if cfg!(feature = "horizon_ao") {
+    25
+} else if cfg!(feature = "radiosity") {
     24
 } else if cfg!(feature = "surface_cache") {
     23

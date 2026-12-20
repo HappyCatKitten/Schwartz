@@ -264,6 +264,15 @@ fn reflectedLight(s: Screen, color: vec3f, point: vec3f, dist: f32, depth: f32) 
 // @if reflection_maps
     sky = captureReflection(sky, point, ray, rough);
 // @end
+// @if horizon_ao
+    if g.horizon.x>0.0 {
+        var openMaterial=base.a;
+// @if surfaces
+        if baked.a>0.0 { openMaterial*=specularVisibility(baked); }
+// @end
+        sky*=horizonTerms(horizonFilter(s.uv,point,n),n,view,rough,openMaterial).y;
+    }
+// @end
 // @if surface_cache
     // Both traces replace the same preintegrated environment lobe.
     // A confident screen hit takes precedence over the world capture.

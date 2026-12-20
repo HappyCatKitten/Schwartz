@@ -62,6 +62,12 @@ fn screenLight(s: Screen, center: vec4f) -> vec4f {
     var sky = depth >= 0.9999999;
     if sky && mode != 0u { return center; }
     let point = reconstruct(s.uv, depth);
+// @if horizon_ao
+    if mode==3u && g.horizon.x>0.0 {
+        let n=unpackNormal(textureLoad(normalTex,vec2i(s.pos.xy),0).rg);
+        return vec4f(vec3f(1.0-horizonFilter(s.uv,point,n).w),center.a);
+    }
+// @end
     let ray = safeUnit(point - g.eye.xyz);
     var dist = distance(point, g.eye.xyz);
     var color = center.rgb;

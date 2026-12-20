@@ -64,6 +64,9 @@ layout(std140) uniform Globals {
 // @if adaptive_probes
     vec4 uAdaptive;
 // @end
+// @if horizon_ao
+    vec4 uHorizon;
+// @end
 // @if stellar
     vec4 uStar, uPlasma;
     vec4 uStellarCycle;

@@ -69,6 +69,7 @@ const exportsByModule = {
     multiplayer: ["net_host", "net_connect", "net_predict", "net_receive", "net_reconcile", "net_snapshot", "net_drop"],
     navigation: ["nav_new", "nav_node", "nav_link", "nav_find", "nav_advance", "nav_drop"],
     occlusion: ["set_occlusion", "occlusion_stats"],
+    horizon_ao: ["set_horizon_ao"],
     weather: ["weather_control", "weather_state"], probes: ["set_probe", "probe_stats"],
     rect_lights: ["set_rect_lights"], reflection_maps: ["set_reflection_maps"],
     surface_cache: ["set_surface_cache", "configure_surface_cache"],
@@ -588,7 +589,7 @@ async function checkRenderer() {
         stellar:"fn stellarSky(", surfaces:"class GpuSurfaces", landscapes:"fn skyIrradiance(",
         volumetrics:"@fragment fn scatter(", aerial:"fn marchAir(", water:"fn lakeColor(", ocean:"fn seaHit(",
         transmission:"@fragment fn glass(", finishes:"fn finishSurface(", coatings:"fn coatSurface(",
-        contact_shadows:"fn contactVisibility(",
+        contact_shadows:"fn contactVisibility(", horizon_ao:"@fragment fn horizonAO(",
         particles:"@vertex fn particleVertex(", weather:"fn weatherSky(",
         flora:"fn shadePlant(", worlds:"fn polarSky(",
         hierarchical_reflections:"fn walkReflection(",
@@ -701,6 +702,7 @@ async function checkRenderer() {
     if (has("navigation")) checkNavigation(new api.Navigation(engine.api));
     if (has("physics_api")) checkPhysics(new api.PhysicsWorld(engine.api));
     for (const [name, module] of Object.entries({
+        setHorizonAO: "horizon_ao",
         setOcclusion: "occlusion", occlusionStats: "occlusion",
         startProfile: "profiling", stopProfile: "profiling", profileReport: "profiling",
         setGpuGeometry: "gpu_geometry", gpuGeometryStats: "gpu_geometry", readGpuGeometry: "gpu_geometry",
@@ -743,14 +745,14 @@ async function checkRenderer() {
         taa: [7], bloom: [8], terrain: [10], flora: [12], particles: [13], probes: [14],
         transmission: [15], exposure: [16, 17],
         surface_cache: [18, 19, 20, ...(has("reflections") ? [21] : []), 22],
-        radiosity: [23],
+        radiosity: [23], horizon_ao: [24],
     });
     const targetIds = expected({
         renderer: [6, 11, 19], shadows: [4, 5, 20], indirect: [10], volumetrics: [13],
         bloom: [14, 15, 16], taa: [17, 18], water: [21, 22], shadow_pages: [27], probes: [31],
         rect_lights: [43], exposure: [46, 47, 48],
         surface_cache: [54, 55, 56, 57, ...(has("reflections") ? [58] : [])],
-        radiosity: [59,60],
+        radiosity: [59,60], horizon_ao: [62],
     });
     const extraTextures = expected({ textures: [0, 1], skies: [2], flora: [3], renderer: [7, 8, 9],
         surface_cache: [49, 50, 51, 52, 53],
@@ -770,6 +772,7 @@ async function checkRenderer() {
         weather: "float pool=", probes: "sampler2D t31;", contact_shadows: "float contactVisibility(", coatings: "void coatSurface(", spotlights: "float coneGain(",
         rect_lights: "sampler2D t43;", reflection_maps: "sampler2D t44;",
         transmission: "sampler2D t45;", exposure: "sampler2D t46;",
+        horizon_ao: "vec4 uHorizon;",
         adaptive_probes: "float chooseProbe(",
         surface_cache: "vec4 traceSurface(",
         radiosity: "vec4 uCardBounce;",
@@ -782,7 +785,7 @@ async function checkRenderer() {
     assert.equal(sources.includes("Sample terrain("), has("textures") && has("terrain"), "Nested terrain shader gate");
 
     for (const [slot, feature] of [[26, "radiance"], [27, "shadow_pages"], [31,"probes"],
-            [43, "rect_lights"], [44, "reflection_maps"]])
+            [43, "rect_lights"], [44, "reflection_maps"], [62,"horizon_ao"]])
         assert.equal(programs[3].samplers.includes(slot), has(feature), "Lighting texture slot " + slot);
     for (const slot of [28, 29])
         assert.equal(programs[11].samplers.includes(slot), has("texture_stream"), "Texture stream sampler " + slot);
@@ -815,10 +818,10 @@ async function checkRenderer() {
         1: [22], 2: [4, 5, 20, 27, 43], 3: [11, 21], 4: [10], 5: [13], 6: [19], 7: [17, 18],
         8: [14, 15, 16], 9: [0], 10: [6], 11: [6], 12: [6], 13: [19], 14: [31],
         15: [19], 16: [46], 17: [47, 48],
-        18: [54], 19: [55], 20: [56, 57], 21: [58], 22: [19], 23:[59,60],
+        18: [54], 19: [55], 20: [56, 57], 21: [58], 22: [19], 23:[59,60], 24:[62],
     };
     let scale = has("upscale") ? 75 : 100;
-    let metering = false, previousExposure = null;
+    let metering = false, previousExposure = null, horizon = 0;
     function checkMeter() {
         const samples = submissions.filter(([p]) => p === programs[16].handle);
         const adapts = submissions.filter(([p]) => p === programs[17].handle);
@@ -884,6 +887,13 @@ async function checkRenderer() {
                 assert.equal(format,6);
                 const side=4*engine.lightingStats().panels.tileSize||1;
                 assert.deepEqual([width,height],[side,side]);
+                continue;
+            }
+            if(id===62){
+                const active=horizon>0&&engine.quality>0&&engine.settings[17]>0;
+                assert.equal(format,4);
+                assert.deepEqual([width,height],active?internal.map(n=>n/horizon):[1,1]);
+                assert.equal(submissions.some(([p])=>p===programs[24].handle),active);
                 continue;
             }
             if (id >= 54 && id <= 58) {
@@ -993,6 +1003,15 @@ async function checkRenderer() {
         const rain=engine.weatherState().rain;
         assert(rain>0&&rain<1,"Weather transition did not advance");
         engine.setWeather(null);
+    }
+    if(has("horizon_ao")){
+        assert.throws(()=>engine.setHorizonAO({radius:NaN}),RangeError);
+        assert.throws(()=>engine.setHorizonAO({strength:2.01}),RangeError);
+        assert.throws(()=>engine.setHorizonAO({thickness:.001}),RangeError);
+        assert.throws(()=>engine.setHorizonAO({full:1}),RangeError);
+        engine.setHorizonAO({}); horizon=2; frame();
+        engine.setHorizonAO({full:true}); horizon=1; frame();
+        engine.setHorizonAO(null); horizon=0; frame();
     }
     if(has("contact_shadows")){
         assert.throws(()=>engine.setContactShadows(1),TypeError);

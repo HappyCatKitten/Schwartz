@@ -7,7 +7,7 @@ function check(ok, message) {
 
 // All targets in this test are RGBA16F. The WebGPU copy alignment is
 // independent of the width the renderer selected for the half-size pass.
-async function read(e, slot) {
+export async function read(e, slot) {
     const d = e.device;
     const {width, height, fbo} = d.targets[slot];
     const stride = width * 4;
