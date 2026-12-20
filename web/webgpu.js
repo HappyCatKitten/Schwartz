@@ -63,6 +63,9 @@ class WebGpuDevice {
         this.geometryJobs=new GpuGeometryJobs(this);
         this.imports.geometry_jobs=this.geometryJobs.stage.bind(this.geometryJobs);
 // @end
+// @if visibility_buffer
+        this.visibility=new VisibilityBuffer(this);
+// @end
         gpu.onuncapturederror=event=>{
             if(!this.disposed&&!this.error)this.error=new Error("WebGPU: "+event.error.message);
         };
@@ -169,6 +172,9 @@ class WebGpuDevice {
             depthStencil:{format:"depth24plus",depthWriteEnabled:true,depthCompare:"less"}});
         work.push(this.geometryJobs.prepare(src["geometry-jobs"]));
 // @end
+// @if visibility_buffer
+        this.visibility.prepare(src.geometry,pipeline);
+// @end
         await Promise.all(work);
     }
 
@@ -190,17 +196,29 @@ class WebGpuDevice {
     }
     mesh(id,vertices,bytes,indices,count){
         const m=this.meshes[id]??={};
-        m.vertices=this.write(m.vertices,GPUBufferUsage.VERTEX,vertices,bytes,"vertices "+id);
-        if(indices||count)m.indices=this.write(m.indices,GPUBufferUsage.INDEX,indices,count*4,"indices "+id);
 // @if gpu_geometry
         // Pinned roots use the normal custom mesh slots 1 + 3*(100..355).
         // Other streamed slots start at virtual_geometry::BASE. Catalog
         // bounds don't include the exceptional wind vertex displacement.
-        if(id>=2048||(id>=301&&id<=1066&&(id-301)%3===0)){
+        const page=id>=2048||(id>=301&&id<=1066&&(id-301)%3===0);
+        if(page){
             const data=new Float32Array(this.memory.buffer,vertices,bytes/4);
             m.deformed=false;
             for(let i=11;i<data.length;i+=12)if(data[i]===-4){m.deformed=true;break;}
+// @if visibility_buffer
+            m.vertexBytes=bytes;
+            m.indexBytes=count*4;
+            m.revision=++this.visibility.revision;
+// @end
         }
+// @end
+// @if visibility_buffer
+        const copy=page?GPUBufferUsage.COPY_SRC:0;
+        m.vertices=this.write(m.vertices,GPUBufferUsage.VERTEX|copy,vertices,bytes,"vertices "+id);
+        if(indices||count)m.indices=this.write(m.indices,GPUBufferUsage.INDEX|copy,indices,count*4,"indices "+id);
+// @else
+        m.vertices=this.write(m.vertices,GPUBufferUsage.VERTEX,vertices,bytes,"vertices "+id);
+        if(indices||count)m.indices=this.write(m.indices,GPUBufferUsage.INDEX,indices,count*4,"indices "+id);
 // @end
     }
     release(id){
@@ -277,6 +295,9 @@ class WebGpuDevice {
         const storage=(slot,fmt)=>{
             const tex=this.gpu.createTexture({label:"target "+slot,size:[width,height],format:fmt,
                 usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.TEXTURE_BINDING|
+// @if visibility_buffer
+                    (slot===6||slot===7?GPUTextureUsage.COPY_SRC:0)|
+// @end
                     ([8,10,11,17,18,19].includes(slot)?GPUTextureUsage.COPY_SRC:0)});
             const view=tex.createView();
             this.textures[slot]={tex,view};
@@ -314,6 +335,9 @@ class WebGpuDevice {
         this.triangles=0;
 // @if gpu_geometry
         this.geometryJobs.encode();
+// @end
+// @if visibility_buffer
+        this.visibility.reset();
 // @end
     }
     group(key,offset=0,input=0){
@@ -383,6 +407,15 @@ class WebGpuDevice {
                 bind(5,view(14));bind(6,view(16));
 // @end
                 break;
+// @if visibility_buffer
+            case "visibilityId":
+                frame();
+                this.visibility.bind(bind,false);
+                break;
+            case "visibilityMaterial":
+                this.visibility.bind(bind,true);
+                // Fall through and share all material bindings with direct draws.
+// @end
             case "mesh":case "ground":
                 frame();
 // @if textures
@@ -407,7 +440,11 @@ class WebGpuDevice {
         // The solid list starts with virtual geometry. Wait for the list
         // before opening its render pass so cheap real draws can seed depth.
         this.open=null;
-        this.deferSolid=id===11&&out===6&&flags===1&&this.geometryJobs.hierarchicalZ&&!!this.geometryJobs.current;
+        this.deferSolid=id===11&&out===6&&flags===1&&!!this.geometryJobs.current&&(
+// @if visibility_buffer
+            this.visibility.enabled||
+// @end
+            this.geometryJobs.hierarchicalZ);
         if(this.deferSolid)return;
         this.beginPass(id,out,flags,x,y,z,w);
     }
@@ -445,11 +482,18 @@ class WebGpuDevice {
         if(t?.depth)attachments.depthStencilAttachment={
             view:t.depth,depthClearValue:1,depthLoadOp:loadOp,depthStoreOp:"store"
         };
+// @if visibility_buffer
+        const resolve=id===11&&out===6&&flags===1&&this.visibility.active;
+        if(resolve)attachments.depthStencilAttachment.depthLoadOp="load";
+// @end
 // @if profiling
         this.profileTimer?.stamp(attachments);
 // @end
         const pass=this.encoder.beginRenderPass(attachments);
         this.open=pass;
+// @if visibility_buffer
+        if(resolve)this.visibility.resolve(pass);
+// @end
 // @if shadow_pages
         if(out===27){
             // Clear exactly this tile. Reusing the atlas requires retaining
@@ -472,6 +516,9 @@ class WebGpuDevice {
         if(this.deferSolid){
             this.deferSolid=false;
             this.geometryJobs.occlude(cmd,this.targets[6]);
+// @if visibility_buffer
+            if(this.visibility.enabled)this.visibility.encode(cmd,this.targets[6]);
+// @end
             this.beginPass(11,6,1,0,0,0,0);
         }
 // @end
@@ -518,6 +565,9 @@ class WebGpuDevice {
 // @end
 // @if gpu_geometry
         this.geometryJobs.dispose();
+// @end
+// @if visibility_buffer
+        this.visibility.setEnabled(false);
 // @end
         this.instances?.destroy();
         this.globals?.destroy();

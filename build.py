@@ -24,7 +24,7 @@ MODULES = set(FEATURES) - {"default", "desktop", "mesh_replay", "lifecycle"}
 
 # The whole frame must be supported. A selected effect must not disappear
 # silently when the packager includes the second rendering backend.
-WEBGPU_MODULES = set(("webgpu gpu_geometry renderer culling geometry scene levels models gameplay physics "
+WEBGPU_MODULES = set(("webgpu gpu_geometry visibility_buffer renderer culling geometry scene levels models gameplay physics "
                       "audio navigation multiplayer checkpoint constraints physics_api jobs "
                       "profiling partition clusters virtual_geometry occlusion spotlights "
                       "shadows bloom terrain skies textures scans animation radiance shadow_pages indirect reflections "
@@ -467,6 +467,8 @@ def package(args, project, enabled, catalog, assets, wasm, report):
             flags.add("screen_effects")
         if "gpu_geometry" in flags:
             scripts.append("gpu-geometry.js")
+        if "visibility_buffer" in flags:
+            scripts.append("visibility-buffer.js")
         scripts.append("webgpu.js")
     if {"virtual_geometry", "partition", "texture_stream", "jobs"} & enabled:
         scripts.append("pages.js")
@@ -504,6 +506,8 @@ def package(args, project, enabled, catalog, assets, wasm, report):
             code = {name: specialize(WEB / "gpu" / (name + ".wgsl"), flags) for name in names}
             if "texture_stream" in flags:
                 code["geometry"] += specialize(WEB / "gpu" / "texture_stream.wgsl", flags)
+            if "visibility_buffer" in flags:
+                code["geometry"] += specialize(WEB / "gpu" / "visibility-buffer.wgsl", flags)
             if "radiance" in flags:
                 code["lighting"] = specialize(WEB / "gpu" / "radiance.wgsl", flags) + code["lighting"]
             if "shadow_pages" in flags:

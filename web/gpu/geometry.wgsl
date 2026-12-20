@@ -45,6 +45,11 @@ fn project(matrix: mat4x4f, p: vec3f) -> vec4f {
     return vec4f(h.xy, (h.z + h.w) * 0.5, h.w);
 }
 @vertex fn mesh(v: Vertex) -> Varyings {
+// @if visibility_buffer
+    return meshOutput(v);
+}
+fn meshOutput(v: Vertex) -> Varyings {
+// @end
     let p = worldPosition(v);
     let cofactors = mat3x3f(cross(v.r1.xyz,v.r2.xyz), cross(v.r2.xyz,v.r0.xyz), cross(v.r0.xyz,v.r1.xyz));
     return Varyings(project(g.clip,p),p,safeUnit(v.normal*cofactors),v.tint.rgb,v.tint.w,v.tintID,v.surface,
@@ -122,6 +127,33 @@ struct GBuffer {
     @location(2) metadata: vec4f,
 }
 @fragment fn material(v: Varyings) -> GBuffer {
+// @if texture_stream
+    let stx = dpdx(v.uv);
+    let sty = dpdy(v.uv);
+// @end
+// @if textures
+    let dx = dpdx(v.world);
+    let dy = dpdy(v.world);
+// @end
+// @if visibility_buffer
+    return shadeMaterial(v,
+// @if texture_stream
+        stx,sty,
+// @end
+// @if textures
+        dx,dy,
+// @end
+    );
+}
+fn shadeMaterial(v: Varyings,
+// @if texture_stream
+    stx: vec2f, sty: vec2f,
+// @end
+// @if textures
+    dx: vec3f, dy: vec3f,
+// @end
+) -> GBuffer {
+// @end
     var n = safeUnit(v.normal);
     var base = v.tintID.rgb * v.tint;
     var rough = v.surface.x;
@@ -129,15 +161,11 @@ struct GBuffer {
     var glow = v.surface.z;
     var ao = 1.0;
 // @if texture_stream
-    let stx = dpdx(v.uv);
-    let sty = dpdy(v.uv);
     if (v.style==0.0 || v.style==8.0 || v.style==9.0) && v.surface.w == -6.0 && g.tiled.x>0.0 {
         base *= streamedColor(v.uv,stx,sty);
     }
 // @end
 // @if textures
-    let dx = dpdx(v.world);
-    let dy = dpdy(v.world);
     if v.style == 0.0 && v.surface.w >= 0.0 {
         let sample = triplanar(v.world,dx,dy,n,i32(v.surface.w),select(0.276,0.63,v.surface.w==3.0));
         base *= sample.base;

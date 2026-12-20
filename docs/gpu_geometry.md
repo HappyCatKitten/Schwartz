@@ -4,6 +4,8 @@
 
 Use this feature to experiment with GPU detail selection on static meshes and rigid actors. It keeps downloads, decompression, cache admission and eviction in Rust. It still pays for CPU planning plus a draw command for every candidate batch, including batches where the shader selects zero instances. Measure it with the target scene and adapter.
 
+The optional [visibility buffer](visibility_buffer.md) consumes the same selected commands and resolves the material of the winning streamed triangle at each pixel. It can reduce the cost of heavy opaque overdraw. The indexed path remains the default.
+
 ## Try it
 
 Run from the repository root. This module list uses Windward's level, actors and two real mesh archives with a WebGPU-compatible subset of its effects. It omits the water surface.

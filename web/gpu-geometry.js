@@ -77,6 +77,9 @@ class GpuGeometryJobs {
             if(this.groups.length<groups.length)
                 this.groups=new Uint32Array(4*2**Math.ceil(Math.log2(nb)));
             this.groups.set(groups);
+// @if visibility_buffer
+            if(h.visibility.enabled)h.visibility.identify(new Uint32Array(memory,nodes,nn*12),groups);
+// @end
             const upload=(name,p,count,stride)=>{
                 const buffer=this.reserve(name,count,stride,GPUBufferUsage.COPY_DST);
                 d.queue.writeBuffer(buffer,0,new Uint8Array(memory,p,count*stride));

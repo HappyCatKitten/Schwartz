@@ -564,8 +564,16 @@ async function checkRenderer() {
     assert.equal(sdk.includes("class WebGpuTimers"), wgsl && has("profiling"));
     for (const [module, marker] of Object.entries({
         gpu_geometry:"class GpuGeometryJobs", taa:"@fragment fn temporal", upscale:"g.motion[",
+        visibility_buffer:"class VisibilityBuffer",
         shadow_pages:"@vertex fn pageDepth", texture_stream:"fn streamedColor(", indirect:"@fragment fn indirect",
     })) assert.equal(sdk.includes(marker), wgsl && has(module), "WebGPU module " + module);
+    assert.equal(sdk.includes("@fragment fn visibilityMaterial"), wgsl && has("visibility_buffer"));
+    if(has("visibility_buffer")){
+        assert.throws(()=>engine.setVisibilityBuffer(1), TypeError);
+        engine.setVisibilityBuffer(true);
+        assert.equal(engine.visibilityBufferStats().active, false);
+        assert.equal(engine.visibilityBufferStats().workspaceBytes, 0);
+    }
     if(has("webgpu")){
         assert.equal(engine.backend,"webgl2","Node host must use WebGL fallback");
         assert(engine.fallbackReason,"Missing diagnostic");
@@ -611,6 +619,7 @@ async function checkRenderer() {
         setOcclusion: "occlusion", occlusionStats: "occlusion",
         startProfile: "profiling", stopProfile: "profiling", profileReport: "profiling",
         setGpuGeometry: "gpu_geometry", gpuGeometryStats: "gpu_geometry", readGpuGeometry: "gpu_geometry",
+        setVisibilityBuffer: "visibility_buffer", visibilityBufferStats: "visibility_buffer",
         jobStats: "jobs",
         mountPartition: "partition", partitionStats: "partition", setPartitionBudget: "partition",
         mountTexture: "texture_stream", textureStats: "texture_stream", setTextureBudget: "texture_stream",

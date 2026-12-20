@@ -424,6 +424,17 @@ class Schwartz {
         return this.device.geometryJobs?.read()??null;
     }
 // @end
+// @if visibility_buffer
+    setVisibilityBuffer(enabled=true){
+        this.assertActive();
+        if(typeof enabled!=="boolean")throw new TypeError("Expected a boolean visibility mode.");
+        this.device.visibility?.setEnabled(enabled);
+    }
+    visibilityBufferStats(){
+        this.assertActive();
+        return this.device.visibility?.stats()??{enabled:false,active:false,workspaceBytes:0,reason:"WebGPU required"};
+    }
+// @end
     setGeometryBudget(options){this.virtual.configure(options);}
     setGeometryMode(enabled,colors=false,flush=false){this.virtual.mode(enabled,colors,flush);}
 // @end
