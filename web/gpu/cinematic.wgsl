@@ -16,6 +16,12 @@ fn shutter(s: Screen, center: vec4f, dist: f32, px: vec2f) -> vec3f {
         let old=g.previous*vec4f(p,1);
         if old.w>0.0 {spread=(old.xy*vec2f(0.5,-0.5)/old.w+0.5-s.uv)*0.44;}
     }
+// @if supersample
+    let dense=g.size.x*px.x>1.001;
+    // A longer effective shutter on fast surfaces integrates the gap
+    // between adjacent frames. Leave stationary and in-focus detail intact.
+    if dense {spread*=mix(1.5,2.05,smoothstep(1.5,4.0,length(spread/px)));}
+// @end
     let travel=length(spread/px);
     spread*=min(1.0,0.026/max(1.e-6,length(spread)));
     let radius=clamp(g.focus.y*abs(1.0-g.focus.x/max(0.35,dist)),0.0,16.0);
@@ -35,6 +41,9 @@ fn shutter(s: Screen, center: vec4f, dist: f32, px: vec2f) -> vec3f {
         weight+=w;
         phase=mat2x2f(vec2f(-0.73737,0.67549),vec2f(-0.67549,-0.73737))*phase;
     }
+// @if supersample
+    if dense {return mix(center.rgb,sum/weight,smoothstep(0.6,1.35,travel+radius));}
+// @end
     return sum/weight;
 }
 

@@ -21,6 +21,42 @@ The default is 75%. Both axes round to the nearest even size with a 16-pixel min
 
 For Rust use `engine.renderer.set_scale(75)` and `engine.options.taa = true`. The native player accepts `--scale 50` through `--scale 100`. A screen resize, scale change, scene load, quality change, large camera discontinuity or re-enabling temporal accumulation drops stale history. Set `engine.reset = true` in the browser or `engine.renderer.reset = true` in Rust when a scripted cut happens below the automatic thresholds.
 
+## Supersampling for fine detail
+
+Add `supersample` when thin geometry or bright metal shimmers in motion. It includes `upscale` and `taa`. The default stays at 75% until you request a higher scale.
+
+```sh
+python3 build.py --compact --modules webgpu,supersample --sdk-only --sdk dist/detail.mjs
+```
+
+```js
+import {createEngine} from "./dist/detail.mjs"
+
+const engine = await createEngine(canvas)
+engine.resize()
+engine.setSupersampling(150)
+engine.draw(1 / 60)
+const {scale, width, height, outputWidth, outputHeight} = engine.lightingStats()
+console.table([{scale, width, height, outputWidth, outputHeight}])
+```
+
+In the browser, `setSupersampling` accepts integer percentages from 100 through 200. Use `setRenderScale` for 50 through 100. Both control the same setting and reject out-of-range or fractional values with a `RangeError`. In Rust, enabling `supersample` raises the upper limit of `engine.renderer.set_scale` to 200. The native player's `--scale` option still stops at 100.
+
+| Scale | Shading grid for 1920 × 900 output | Main-view pixel count vs. native | Camera jitter with TAA |
+| ---: | ---: | ---: | ---: |
+| 100% | 1920 × 900 | 1× | Full |
+| 125% | 2400 × 1126 | ≈1.56× | Half |
+| 150% | 2880 × 1350 | 2.25× | Off |
+| 200% | 3840 × 1800 | 4× | Off |
+
+Above native resolution, WebGL 2 and WebGPU combine a 4 × 4 neighbourhood with Gaussian weights measured in display pixels. At 200%, each output pixel covers four shaded positions, and the filter also samples neighbouring pixels. Jitter fades linearly between 100% and 150% of the output width. The fixed grid keeps lens depth steadier on thin edges. Temporal reprojection continues while `engine.taa` is enabled. Set it to `false` for a purely spatial resolve.
+
+### Budgeting the shading grid
+
+The main colour and geometry buffers grow with the pixel count. Both history buffers stay at output resolution. Bloom targets stop growing at one quarter of each output dimension. The renderer reduces the scale on both axes together to keep the longest side within 8192 pixels. After drawing, check `lightingStats().width` and `height` for the actual grid. The `scale` field reports the request.
+
+[Dyson Sphere](../examples/dyson/film.js) adds its own pixel budget. Press **Q** to cycle through Ultra (200%), High (150%), Native (100%) and Fast (75%). The demo limits supersampling to about 7.2 million shaded pixels, or 3.3 million for live playback with a coarse pointer. It rounds the allowed scale down in 10-point steps, keeping at least native resolution unless you choose Fast. At 1920 × 900, Ultra reaches 200% on the larger budget and 130% on the smaller one. Hover over the quality control to check the selected scale.
+
 ## Rebuild Slipstream
 
 Run in the engine folder. The Rust example cooks a shared curved bridge span, a mountain basin and a seven-part vehicle. The standalone HTML drives the car and spins each wheel according to its track radius. The native command captures the starting camera.

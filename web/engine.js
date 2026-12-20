@@ -243,6 +243,13 @@ class Schwartz {
         if(!Number.isInteger(percent)||percent<50||percent>100)throw new RangeError("Render scale must be an integer from 50 to 100.");
         this.api.set_render_scale(percent);
     }
+// @if supersample
+    setSupersampling(percent){
+        this.assertActive();
+        if(!Number.isInteger(percent)||percent<100||percent>200)throw new RangeError("Supersampling must be an integer from 100 to 200.");
+        this.api.set_render_scale(percent);
+    }
+// @end
 // @end
 // @if buoyancy
     createBoat(options={}){

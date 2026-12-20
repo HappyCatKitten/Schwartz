@@ -161,6 +161,11 @@ vec3 shutter(vec4 current, float dist, vec2 px) {
         vec4 old=uPrevious*vec4(p,1.);
         if(old.w>0.)spread=(.5*old.xy/old.w+.5-uv)*.44;
     }
+// @if supersample
+    bool dense=uSize.x*px.x>1.001;
+    // Extend the effective shutter only on the fastest moving surfaces.
+    if(dense)spread*=mix(1.5,2.05,smoothstep(1.5,4.,length(spread/px)));
+// @end
     float travel=length(spread/px);
     spread*=min(1.,.026/max(1.e-6,length(spread)));
     float radius=clamp(uFocus.y*abs(1.-uFocus.x/max(.35,dist)),0.,16.);
@@ -181,6 +186,9 @@ vec3 shutter(vec4 current, float dist, vec2 px) {
         amount+=w;
         phase=mat2(-.73737,.67549,-.67549,-.73737)*phase;
     }
+// @if supersample
+    if(dense)return mix(current.rgb,sum/amount,smoothstep(.6,1.35,travel+radius));
+// @end
     return sum/amount;
 }
 // The first blur pass creates a continuous horizontal profile. Convolve

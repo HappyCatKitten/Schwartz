@@ -24,7 +24,7 @@ const filter=[
     "tile=2x1:nb_frames=2","pad=1138:546:0:54:color=0x090c12",
     "drawbox=x=567:y=0:w=2:h=546:color=0x090c12:t=fill",
     "drawtext=font='DejaVu Sans Bold':fontsize=18:x=20:y=16:fontcolor=white:text='SCHWARTZ   /   Previous'",
-    "drawtext=font='DejaVu Sans Bold':fontsize=18:x=588:y=16:fontcolor=0xffac82:text='SCHWARTZ   /   Updated'",
+    "drawtext=font='DejaVu Sans Bold':fontsize=18:x=588:y=16:fontcolor=0xffac82:text='SCHWARTZ   /   Ultra'",
     "drawtext=font='DejaVu Sans':fontsize=16:x=w-112:y=18:fontcolor=white:text='0.5x speed'",
     "format=yuv420p"
 ].join(",");

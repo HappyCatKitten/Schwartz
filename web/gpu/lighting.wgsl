@@ -544,7 +544,15 @@ fn exhaustLight(eye:vec3f,ray:vec3f,distanceToSurface:f32,mirror:bool,uv:vec2f) 
         p+=entry*ray;
         let core=gasColumn(p,ray,axis,reach*0.24,radius*0.46,exitAt-entry);
         let tail=gasColumn(p,ray,axis,reach*0.455,radius*0.79,exitAt-entry);
-        sum+=lamp.power.rgb*(core*2.0+tail*0.25);
+        // Hot axial filament surrounded by a hollow, cooler jacket.
+        if tail>0.0001 {
+            let thread=gasColumn(p-0.085*reach*axis,ray,axis,reach*0.221,radius*0.211,exitAt-entry);
+            let jacket=gasColumn(p-0.196*reach*axis,ray,axis,reach*0.307,radius*0.56,exitAt-entry);
+            let body=gasColumn(p-0.196*reach*axis,ray,axis,reach*0.307,radius*0.41,exitAt-entry);
+            let inner=vec3f(2.6,1.43,1)*thread*0.79;
+            let outer=vec3f(0.37,1.12,1.54)*max(0.0,jacket-body)*1.12;
+            sum+=lamp.power.rgb*(inner+outer+core*1.45+tail*0.167);
+        }
     }
     return sum;
 }

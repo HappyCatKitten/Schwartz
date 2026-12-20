@@ -80,8 +80,21 @@ fn sampleHistory(uv: vec2f) -> vec4f {
     var front=vec3f(nearest,center.a);
     // Walk rows in bottom-up order to preserve previous-frame motion
     // references when equally distant foreground samples are available.
+// @if supersample
+    // Integrate in display pixels. The extra row and column sit on
+    // the side nearest the subpixel centre for each jitter phase.
+    let density=g.size.xy*texel;
+    let dense=density.x>1.001;
+    let extra=select(0,1,dense);
+    let first=vec2i(-1)-select(vec2i(0),vec2i(extra),delta<vec2f(0));
+    let last=first+vec2i(2+extra);
+    let samples=f32((3+extra)*(3+extra));
+    for(var y=last.y;y>=first.y;y--){
+        for(var x=first.x;x<=last.x;x++){
+// @else
     for(var y=1;y>=-1;y--){
         for(var x=-1;x<=1;x++){
+// @end
             let shift=vec2f(f32(x),f32(y));
             let tap=sceneSample((nearest+shift)*g.size.zw);
 // @if upscale
@@ -100,6 +113,12 @@ fn sampleHistory(uv: vec2f) -> vec4f {
             // Positive pixel footprint, including near-centre jitter phases.
             if g.star.w>0.0 {broad=exp2(-2.61*dot(d,d));}
 // @end
+// @if supersample
+            if dense {
+                let sub=d/density;
+                broad=exp2(-1.91*dot(sub,sub));
+            }
+// @end
             wide+=cc*broad;
             wideWeight+=broad;
             sum+=cc*w;
@@ -114,6 +133,9 @@ fn sampleHistory(uv: vec2f) -> vec4f {
 // @if stellar
     let coverage=select(0.0,0.42+0.58*smoothstep(0.04,0.40,hi.x-lo.x),g.star.w>0.0);
     now=mix(now,wide/wideWeight,coverage);
+// @end
+// @if supersample
+    if dense {now=wide/wideWeight;}
 // @end
     let spatial=vec4f(expandColor(now),center.a);
     if g.lens.z<=0.0 {return spatial;}
@@ -170,8 +192,13 @@ fn sampleHistory(uv: vec2f) -> vec4f {
     }
 // @end
     let prior=compressColor(old.rgb);
+// @if supersample
+    let mean=total/samples;
+    let sigma=sqrt(abs(moment/samples-mean*mean));
+// @else
     let mean=total/9.0;
     let sigma=sqrt(abs(moment/9.0-mean*mean));
+// @end
     let radius=sigma*mix(2.42,1.55,speed)+0.002;
     let lower=max(lo-0.001,mean-radius);
     let upper=min(hi+0.001,mean+radius);
@@ -199,7 +226,7 @@ fn sampleHistory(uv: vec2f) -> vec4f {
     let surfaceKeep=mix(1.0,0.65,smoothstep(0.05,0.95,motion));
     let layeredKeep=mix(1.0,0.91,smoothstep(0.3,5.0,motion));
     confidence*=mix(surfaceKeep,layeredKeep,layered)*mix(1.0,0.65,smoothstep(3.0,16.0,motion));
-    let scale=texel.x*g.size.x;
+    let scale=min(1.0,texel.x*g.size.x);
     let phase=dot(delta,delta)-0.155;
     var keep=clamp(g.lens.z+0.053+mix(0.51,0.19,scale)*phase,0.6,0.974)*confidence;
 // @if stellar

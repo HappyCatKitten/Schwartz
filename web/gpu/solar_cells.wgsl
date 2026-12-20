@@ -6,6 +6,22 @@ fn conductor(phase: f32, span: f32, thickness: f32) -> f32 {
     let amount = max(0.0,min(x+h,thickness)-max(x-h,-thickness))/(2.0*h);
     return mix(amount,2.0*thickness,smoothstep(0.35,1.0,span));
 }
+// Integrate unresolved curvature into GGX slope variance. Apply twice
+// the box pixel variance (1/12 per axis) to the reflected lobe. Bound
+// the contribution of helper lanes extrapolated beyond a thin silhouette.
+fn stellarBend(nx: vec3f, ny: vec3f) -> f32 {
+    return min(0.19,(dot(nx,nx)+dot(ny,ny))*(1.0/6.0));
+}
+// Preserve the sharp highlight on resolved blades. As the UV patch
+// shrinks, use its curvature or, for subpixel metal, the unresolved
+// edge footprint. Both describe the same patch so take the larger one.
+fn stellarRoughness(rough: f32, metal: f32, footprint: vec2f, bend: f32) -> f32 {
+    let span = max(footprint.x,footprint.y);
+    let curve = smoothstep(0.055,0.175,span)*bend;
+    let edge = 0.24*smoothstep(0.72,2.5,span)*smoothstep(0.14,0.42,metal);
+    let alpha = rough*rough;
+    return sqrt(sqrt(alpha*alpha+max(curve,edge)));
+}
 fn solarFinish(kind: f32, point: vec3f, width: vec3f, st: vec2f, footprint: vec2f, nv: f32,
                stx: vec2f, sty: vec2f, dx: vec3f, dy: vec3f, normal: ptr<function,vec3f>,
                base: ptr<function,vec3f>, rough: ptr<function,f32>, metal: ptr<function,f32>,

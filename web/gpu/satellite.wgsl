@@ -7,6 +7,157 @@ fn moonHit(eye:vec3f,ray:vec3f) -> vec3f {
     let entry=(z-sqrt(max(0.,1.-b*b)))*g.satellite.w;
     return vec3f(z,b,select(-1.,entry,b<=1.));
 }
+// Estimate the ground swept by the shutter. Transform a projected motion
+// vector back onto the local tangent. Ignore the subpixel jitter cycle.
+fn moonTravel(n:vec3f,ray:vec3f,cosine:f32) -> vec3f {
+// @if taa
+    let point=vec4f(g.satellite.xyz+g.satellite.w*n,1.0);
+    let clip=g.clip*point;
+    let prev=g.previous*point;
+    if(min(clip.w,prev.w)<0.01||g.lens.z<=0.0){return vec3f(0.0);}
+    let delta=prev.xy/prev.w-clip.xy/clip.w-2.0*g.outputGrid.zw;
+    let speed=length(0.5*delta*g.size.xy);
+    let travel=(g.world*vec4f(delta*clip.w,0.0,0.0)).xyz/g.satellite.w;
+    let tangent=travel+ray*(dot(travel,n)/max(0.15,cosine));
+    return tangent*(smoothstep(0.85,2.0,speed)*0.8/max(1.0,length(tangent)*10.0));
+// @else
+    return vec3f(0.0);
+// @end
+}
+
+// A pair of road networks connects the towns along the continental
+// shelf. Average a narrow Gaussian line over its projected footprint.
+fn portLights(n:vec3f,warp:vec3f,basin:f32,path:f32) -> vec3f {
+    let p=spinBasis*n;
+    let curve=fieldNoise(18.0*n+warp*2.7);
+    let route=fieldNoise(29.0*p+warp*1.6);
+    let line=sqrt(0.00028+square(path*13.0));
+    let trunk=exp(-square((curve-0.51)/line))*(0.0167/line);
+    let lane=exp(-square((route-0.53)/line))*(0.0167/line);
+    let pavement=fieldNoise(166.0*p+warp*4.7+1.9*route);
+    let lamps=fieldNoise(314.0*n+3.1*warp+curve);
+    let blocks=mix(0.48,pavement,1.0-smoothstep(0.0024,0.008,path))+
+        1.14*(lamps-0.5)*(1.0-smoothstep(0.0012,0.0047,path));
+    let urban=smoothstep(0.51,0.87,blocks);
+    let hubs=trunk*lane+0.59*square(urban)*basin;
+    let roads=(trunk+0.65*lane)*(0.27+0.67*urban);
+    let lights=0.057+3.27*roads+1.7*square(urban);
+    let emitted=vec3f(1.3,0.577,0.112)*lights+vec3f(0.81,1.11,1.3)*hubs;
+    return emitted/(1.0+lights*0.8);
+}
+
+fn moonCities(n:vec3f,ray:vec3f,warp:vec3f,cosine:f32,elevation:f32,path:f32) -> vec3f {
+    let motion=moonTravel(n,ray,cosine);
+    let swept=length(motion);
+    let width=sqrt(square(path)+square(swept*0.19));
+    let town=fieldFractal(n*17.0+warp*1.72);
+    let basin=smoothstep(0.32,0.731,town);
+    let shore=0.047+1.82*width;
+    let coast=exp(-square((elevation-0.516)/shore))*(0.047/shore);
+    let land=smoothstep(0.45-0.37*width,0.51+0.37*width,elevation);
+    let meadow=1.0-smoothstep(0.53,0.74,elevation);
+    let ports=(0.031+0.969*basin)*land*(coast+0.14*meadow);
+    var total=vec3f(0.0);
+    for(var i=0;i<5;i++){
+        let sampleNormal=n+motion*(0.2*f32(i)-0.4);
+        total+=portLights(sampleNormal,warp,basin,width);
+    }
+    let pool=vec3f(0.158,0.055,0.011);
+    let resolved=1.0-smoothstep(0.00126,0.007,width);
+    let movement=smoothstep(0.001,0.01,swept);
+    let scatter=0.27+0.73*resolved*(1.0-0.21*movement);
+    let gleam=mix(pool,0.2*total,scatter);
+    let compression=1.0+movement*ports*gleam.r*2.48;
+    return ports*gleam*(1.0-smoothstep(0.006,0.021,path))/compression;
+}
+
+// Intersect the ray to the surface with a concentric weather shell.
+// The segment grows towards the limb, creating parallax between decks.
+fn shellDistance(cosine:f32,altitude:f32) -> f32 {
+    return sqrt(square(cosine)+altitude*(2.0+altitude))-cosine;
+}
+
+// The low pressure system winds a moist marine layer around its eye.
+// Small changes in the shear radius break the outer bands into fronts.
+fn moonWeather(n:vec3f,clock:f32,path:f32) -> vec3f {
+    let pole=safeUnit(vec3f(-0.064,0.901,0.43));
+    let storm=length(n-pole);
+    let shear=vec3f(fieldNoise(n*13.0+1.0),fieldNoise(n*21.0+5.0),fieldNoise(n*33.0+15.0))-0.5;
+    let radius=storm+dot(shear,vec3f(0.009,0.013,0.012));
+    let spin=exp(-7.46*radius)*(5.31+0.31*sin(0.14*clock));
+    let wind=n*cos(spin)+cross(pole,n)*sin(spin)+pole*(dot(pole,n)*(1.0-cos(spin)));
+    let flow=wind+vec3f(clock*0.0024,0.0,0.0);
+    let moisture=fieldFractal(flow*4.2);
+    let weather=flow*9.6+1.64*moisture+0.35*shear;
+    let curl=fieldFractal(weather);
+    let strand=fieldFractal(flow*37.0+shear*1.6+curl*2.2);
+    let across=wind-pole*dot(wind,pole);
+    let jet=dot(across,vec3f(0.943,0.217,-0.265))/max(0.018,length(across));
+    let vapor=smoothstep(0.15,0.87,abs(jet)+0.44*(strand-0.5));
+    let wall=exp(-square((radius-0.033)*47.0));
+    let cyclone=exp(-square(storm*4.68))*(0.062+0.144*vapor+0.046*jet)+0.105*wall;
+    let eye=smoothstep(0.003,0.022+0.021*(strand-0.5),radius);
+    let bands=(strand-0.5)*(1.0-smoothstep(0.004,0.023,path));
+    let cover=(curl+0.349*bands+0.214*(moisture-0.48)+cyclone-0.021)*mix(0.49,1.0,eye);
+    let canopy=cover-0.75*max(0.0,cover-0.775);
+    return vec3f(canopy,moisture+0.51*cyclone,bands*eye);
+}
+
+// Erode a bank of cloud with volume noise at two condensation scales.
+// The upper surface and the underside have different density profiles.
+fn moonVapor(q:vec3f,h:f32,cover:f32,detail:f32) -> f32 {
+    let turb=fieldNoise(q*92.0);
+    let fine=fieldNoise(spinBasis*q*196.0+turb*0.77);
+    let tower=cover+0.256*(turb-0.5)+0.161*(fine-0.5)*detail;
+    let cap=smoothstep(0.084,0.45,h);
+    return smoothstep(0.47+0.199*h*h,0.66+0.22*h*h,tower)*(0.33+0.67*cap)*(1.0-smoothstep(0.74,1.04,h));
+}
+
+fn moonClouds(n:vec3f,sun:vec3f,ray:vec3f,path:f32,clock:f32,ground:vec3f) -> vec3f {
+    let cosine=saturate(dot(n,-ray));
+    let mid=shellDistance(cosine,0.007);
+    let column=safeUnit(n-ray*mid);
+    let forecast=moonWeather(column,clock,path);
+    let nl=dot(column,sun);
+    let day=smoothstep(-0.23,0.17,nl);
+    let detail=1.0-smoothstep(0.0022,0.0087,path);
+    let cumulus=smoothstep(0.25,0.79,forecast.y);
+    let ceiling=0.007+0.008*cumulus;
+    let top=shellDistance(cosine,ceiling);
+    let floorRay=shellDistance(cosine,0.0013);
+    let stepLength=(top-floorRay)/8.0;
+    let ambient=safeUnit(vec3f(-0.8,0.56,-0.21));
+    let key=vec3f(3.21,1.56,0.655)*day*max(0.0,nl+0.16)*g.plasma.x;
+    let blue=vec3f(0.114,0.175,0.276)*(0.64+0.62*max(0.0,dot(column,ambient)));
+    let drift=vec3f(0.0019,0.0004,0.0002)*clock;
+    let glow=exp(-square((nl+0.051)*6.4));
+    var lit=vec3f(0.0);
+    var trans=1.0;
+    // Front-to-back integration over the curved shell. Follow short
+    // shadow rays towards the star and the cool sky fill at each step.
+    for(var i=0;i<8;i++){
+        let distanceAlong=top-stepLength*(0.5+f32(i));
+        let p=n-ray*distanceAlong;
+        let h=(length(p)-1.0)/ceiling;
+        let q=p+drift;
+        let density=moonVapor(q,h,forecast.x,detail);
+        var shadow=moonVapor(q+sun*0.0057,h+(0.09+0.4*nl),forecast.x,detail);
+        let fill=moonVapor(q+ambient*0.0043,h+(0.09+0.18*dot(column,ambient)),forecast.x,detail);
+        let beam=exp(-1.79*shadow)*(0.45+0.93*h)*(0.79+0.67*density);
+        let sky=exp(-1.53*fill)*(0.28+0.97*h)*(0.68+0.69*density);
+        let bronze=vec3f(0.348,0.119,0.021)*glow*beam*g.plasma.x;
+        let source=key*(0.21+beam)+blue*(0.069+sky)+bronze;
+        let opacity=1.0-exp(-density*stepLength*418.0);
+        lit+=trans*opacity*source;
+        trans*=1.0-opacity;
+    }
+    // A separate high cirrus layer moves across the turbulent tops.
+    let cirrus=safeUnit(n-ray*shellDistance(cosine,0.017));
+    let fibers=fieldFractal(cirrus*56.0+forecast.z+drift*45.0);
+    let mist=0.32*smoothstep(0.396,0.775,fibers+forecast.z*0.7)*smoothstep(0.32,0.68,forecast.x);
+    return mix(ground*trans+lit,blue+key,mist);
+}
+
 // A rocky, inhabited ocean world. Geometry, atmosphere and the history
 // pass share the same ray interval. Distances below are in moon radii.
 fn moonSurface(n:vec3f,sun:vec3f,ray:vec3f,pixelWidth:f32,clock:f32) -> vec3f {
@@ -17,7 +168,6 @@ fn moonSurface(n:vec3f,sun:vec3f,ray:vec3f,pixelWidth:f32,clock:f32) -> vec3f {
     let dusk=smoothstep(-0.39,0.12,nl);
     let edge=square(square(1.0-cosine));
     let fine=1.0-smoothstep(0.004,0.016,path);
-    let detail=1.0-smoothstep(0.0008,0.0046,path);
 
     // Continental shelves meet folded uplands. Offset the relief along
     // the illumination tangent to pick out slopes in the low polar sun.
@@ -39,74 +189,20 @@ fn moonSurface(n:vec3f,sun:vec3f,ray:vec3f,pixelWidth:f32,clock:f32) -> vec3f {
     let landColor=mix(rock,vec3f(0.78,0.88,0.92),ice)*(0.29+1.42*face);
     let bed=mix(ocean,landColor,land);
 
-    // Rotate the air about the local storm axis. Shear falls off with
-    // distance, winding the outer cloud deck into broken spiral bands.
-    let pole=safeUnit(vec3f(-0.064,0.901,0.43));
-    let storm=length(n-pole);
-    let falloff=exp(-square(storm*4.68));
-    let spin=exp(-7.7*storm)*(5.02+0.38*sin(0.13*clock));
-    let wind=n*cos(spin)+cross(pole,n)*sin(spin)+pole*(dot(pole,n)*(1.0-cos(spin)));
-    let flow=wind+vec3f(clock*0.0024,0.0,0.0);
-    let cells=vec3f(fieldNoise(n*41.0),fieldNoise(n*51.0+11.0),fieldNoise(n*57.0+3.0))-0.5;
-    let weather=flow*9.6+warp*1.72+fieldFractal(flow*4.2)+cells*0.23;
-    let curl=fieldFractal(weather);
-    let shade=fieldFractal(weather+sun*0.16);
-    let wisps=fieldFractal(flow*59.0+warp*3.8+curl*2.2);
-    let billows=fieldNoise(flow*213.0+wisps*2.4);
-    let eddies=(wisps-0.49)*fine+0.48*(billows-0.5)*detail;
-    let radius=storm+dot(cells,vec3f(0.006,0.009,0.006));
-    let wall=exp(-square((radius-0.031)*56.0));
-    let across=wind-pole*dot(wind,pole);
-    let arm=dot(across,vec3f(0.943,0.217,-0.265))/max(0.018,length(across));
-    let spiral=smoothstep(0.22,0.96,abs(arm)+0.26*eddies);
-    let vortex=falloff*(0.081+0.166*spiral+0.042*arm)+0.22*wall;
-    let coverage=curl+0.34*eddies+vortex+0.019;
-    let eyeWall=smoothstep(0.008,0.021+0.004*eddies,radius);
-    let cloud=smoothstep(0.49,0.783,coverage)*eyeWall;
-    // Small convection towers catch the blue sky light. A second,
-    // higher veil softens the boundary between the storm and the sea.
-    let tops=fieldNoise(n*157.0+weather+wisps*1.7);
-    let billowLight=0.65*(tops-0.5)*fine+1.6*eddies;
-    let bevel=saturate(0.53+3.1*(curl-shade)+billowLight+0.21*wall);
-    let shadow=1.0-0.56*smoothstep(0.49,0.71,shade+0.48*vortex)*eyeWall;
-    let veil=mix(vec3f(0.077,0.126,0.225),vec3f(0.89,0.97,1.0),bevel);
     let ambient=vec3f(0.114,0.171,0.264)*(0.68+0.69*max(0.0,dot(n,vec3f(-0.8,0.56,-0.21))));
     let key=vec3f(3.9,1.93,0.74)*day*max(0.0,nl+0.086)*g.plasma.x;
-    let vapor=smoothstep(0.43,0.64,coverage)*eyeWall;
-    let albedo=mix(bed*shadow,veil,cloud)+vec3f(0.095,0.17,0.25)*vapor*(1.0-cloud);
-    var color=albedo*(ambient+key);
+    var color=bed*(ambient+key);
     let glint=pow(saturate(dot(reflect(ray,n),sun)),51.0);
-    color+=vec3f(2.9,1.67,0.68)*glint*(1.0-land)*(1.0-cloud)*day*g.plasma.x;
-    color+=vec3f(0.005,0.014,0.026)*(1.0-cloud)*(1.0-land)*(0.52+0.75*coast);
-
-    // The port cities follow the shelf. Two warped families of contour
-    // lines form their trunk routes. Integrate their widths at the limb.
-    let town=fieldFractal(p*39.0+warp);
-    let basin=smoothstep(0.38,0.73,town);
-    let ports=(0.032+0.968*basin)*(coast+0.221*(1.0-ice)*ridge)*land;
-    let grid=fieldFractal(spinBasis*n*146.0+warp*5.0+relief*0.7);
-    let grit=fieldNoise(spinBasis*(spinBasis*n)*427.0+3.7*warp);
-    let lamps=mix(0.47,grid,fine)+0.51*(grit-0.5)*detail;
-    let blocks=smoothstep(0.491,0.85,lamps);
-    let mainRoad=fieldNoise(n*24.0+warp*2.1);
-    let sideRoad=fieldNoise(spinBasis*n*42.0+warp*2.7+town*0.55);
-    let width=0.012+12.0*path;
-    let artery=exp(-abs(mainRoad-0.48)/width)*(0.012/width);
-    let lane=exp(-abs(sideRoad-0.54)/width)*(0.012/width);
-    let roads=(artery+0.6*lane)*(0.38+0.62*blocks);
-    let lights=ports*(0.049+3.62*roads+2.17*blocks*blocks);
-    let hubs=ports*ports*square(blocks+roads);
-    let cities=vec3f(1.0,0.381,0.074)*lights+vec3f(0.91,0.97,0.99)*hubs;
-    // Merge unresolved lights into a dim pool at oblique angles.
-    let resolved=1.0-smoothstep(0.0011,0.0055,path);
-    let pool=vec3f(0.188,0.071,0.016)*ports;
-    color+=mix(pool,cities/(1.0+0.82*lights),0.42+0.58*resolved)*(1.0-day)*(1.0-0.92*cloud)*fine;
+    color+=vec3f(2.9,1.67,0.68)*glint*(1.0-land)*day*g.plasma.x;
+    color+=vec3f(0.005,0.014,0.026)*(1.0-land)*(0.52+0.75*coast);
+    color+=moonCities(n,ray,warp,cosine,elevation,path)*(1.0-day);
+    let overcast=moonClouds(n,sun,ray,path,clock,color);
 
     // A long view through the lower atmosphere attenuates surface
     // contrast before the blue airglow and amber sunrise are added.
     let haze=exp(-cosine*3.82);
     let air=mix(vec3f(0.018,0.19,0.598),vec3f(1.0,0.297,0.055),dusk);
-    return color*(1.0-0.67*haze)+air*(0.014+0.51*haze+1.1*edge)*(0.17+0.83*dusk)*g.plasma.x;
+    return overcast*(1.0-0.67*haze)+air*(0.014+0.51*haze+1.1*edge)*(0.17+0.83*dusk)*g.plasma.x;
 }
 
 fn moonAtmosphere(n:vec3f,sun:vec3f,height:f32,pixelWidth:f32) -> vec3f {

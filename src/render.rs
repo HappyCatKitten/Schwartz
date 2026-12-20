@@ -740,7 +740,12 @@ impl Renderer {
     /// Percent of the output dimensions to shade. History remains at display resolution.
     #[cfg(feature = "upscale")]
     pub fn set_scale(&mut self, percent: u32) {
-        let s = percent.clamp(50, 100);
+        let ceiling = if cfg!(feature = "supersample") {
+            200
+        } else {
+            100
+        };
+        let s = percent.clamp(50, ceiling);
         if self.scale != s {
             self.scale = s;
             self.reset = true;
@@ -804,6 +809,10 @@ impl Renderer {
             gpu::target(13, w / 4, h / 4, gpu::COLOR);
         }
         if cfg!(feature = "bloom") {
+            // Bloom reads the resolved image. Supersampling the scene
+            // must not tighten the lens halo or grow these targets.
+            #[cfg(feature = "supersample")]
+            let (w, h) = (w.min(self.display[0]), h.min(self.display[1]));
             for id in [14, 15, 16] {
                 gpu::target(id, w / 4, h / 4, gpu::COLOR);
             }
@@ -888,7 +897,12 @@ impl Renderer {
                 self.display = [width, height];
                 self.size = [0; 3];
             }
-            let scaled = |n: u32| ((n * self.scale + 100) / 200 * 2).max(16);
+            // Restrict both axes together at the maximum target dimension.
+            #[cfg(feature = "supersample")]
+            let scale = self.scale.min(8192 * 100 / width.max(height));
+            #[cfg(not(feature = "supersample"))]
+            let scale = self.scale;
+            let scaled = |n: u32| ((n * scale + 100) / 200 * 2).max(16);
             (scaled(width), scaled(height))
         };
         self.targets(width, height, q, shadow);
@@ -908,6 +922,15 @@ impl Renderer {
         }
         #[cfg(feature = "taa")]
         let (jitter, history) = self.sequence.next(w, h, self.reset, o.taa);
+        // Once spatial samples straddle the output pixel, camera jitter
+        // can flip the depth used by the lens between unrelated surfaces.
+        // At 150% and above keep the grid still, but continue reprojecting
+        // temporal history for motion, reflection and indirect-light noise.
+        #[cfg(feature = "supersample")]
+        let jitter = {
+            let gain = (3. - 2. * w / self.display[0] as f32).clamp(0., 1.);
+            jitter.map(|v| v * gain)
+        };
         #[cfg(not(feature = "taa"))]
         let (jitter, history) = ([0.; 2], 0.);
         #[cfg(feature = "upscale")]

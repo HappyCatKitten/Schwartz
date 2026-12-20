@@ -32,6 +32,8 @@ async function launchDyson(){
     const backend=["webgpu","webgl2"].includes(requested)?requested:"auto";
     const e=await createEngine(canvas,0,{backend}),score=createDysonSound();
     e.quality=3;
+    e.setExposure({strength:0,grade:.45,warmth:.035,tint:-.08,toe:-.35,
+        shadows:[-.31,-.06,.08],midtones:[.09,.035,-.09],highlights:[.02,.08,.08]});
     // The flyover opens just above the night side of an inhabited moon.
     e.setSatellite({center:[-48.8,92.67,160.91],radius:13});
     const control=document.querySelector("nav"),button=id=>document.getElementById(id);
@@ -41,12 +43,29 @@ async function launchDyson(){
     const start=!offline&&Number.isInteger(shot)&&shot>=1&&shot<=shots.length?(shot-1)*step:0;
     let time=start,last=-1,previous=0,stopped=false,audio=false,idle,settle=0;
     let paused=!offline&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Keep the output canvas stable. Only the internal shading grid changes.
+    // The highest mode shades four locations per pixel where memory allows.
+    const modes=["Ultra","High","Native","Fast"];
+    const requestedQuality=params.get("quality")?.toLowerCase();
+    let quality=Math.max(0,modes.findIndex(label=>label.toLowerCase()===requestedQuality));
+    function setQuality(){
+        const budget=!offline&&matchMedia("(pointer: coarse)").matches?3300000:7200000;
+        const ceiling=Math.floor(100*Math.sqrt(budget/(canvas.width*canvas.height)));
+        const scale=Math.min([200,150,100,75][quality],Math.max(100,Math.floor(ceiling/10)*10));
+        if(scale<=100)e.setRenderScale(scale);
+        else e.setSupersampling(scale);
+        const b=button("quality"),label=modes[quality];
+        b.textContent=label;
+        b.title=label+" · "+scale+"% render scale (Q)";
+        b.setAttribute("aria-label","Render quality "+b.title);
+        e.reset=true;
+    }
     function resize(){
         const width=Math.min(4096,innerWidth*devicePixelRatio,innerHeight*devicePixelRatio*aspect);
         const scale=Math.min(1,Math.sqrt((offline?8300000:2260000)*aspect/(width*width)));
         canvas.width=Math.max(2,Math.round(width*scale/2)*2);
         canvas.height=Math.max(2,Math.round(width*scale/aspect/2)*2);
-        e.reset=true;
+        setQuality();
     }
     function rotate(index,angle){
         const a=e.actors[index];
@@ -244,6 +263,10 @@ async function launchDyson(){
     button("play").onclick=()=>{paused=!paused;previous=0;playState();applySound();wake()};
     button("next").onclick=()=>next();
     button("audio").onclick=()=>{audio=!audio;applySound()};
+    button("quality").onclick=()=>{
+        quality=(quality+1)%modes.length;
+        setQuality();draw(0);wake();
+    };
     button("full").hidden=!document.fullscreenEnabled;
     button("full").onclick=async()=>{
         if(embedded)return gallery("full");
@@ -256,6 +279,7 @@ async function launchDyson(){
             case "Space":button("play").click();break;
             case "ArrowRight":next();break;
             case "ArrowLeft":next(-1);break;
+            case "KeyQ":button("quality").click();break;
             case "KeyM":button("audio").click();break;
             case "KeyF":button("full").click();break;
             case "Escape":if(!embedded)return;gallery("back");break;

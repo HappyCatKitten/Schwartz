@@ -19,6 +19,8 @@ opacity:0;transition:opacity .25s;pointer-events:none}
 nav.on,nav:focus-within,.paused nav{opacity:1;pointer-events:auto}
 button{color:white;border:0;background:transparent;cursor:pointer;line-height:0;padding:12px;border-radius:50%}
 button:hover,button:focus-visible{background:#ffffff25}
+#quality{font:650 12px/1 system-ui;letter-spacing:.01em;border-radius:22px;min-width:62px;padding:12px 9px;color:#ffe1c1;background:#ffffff0d}
+#quality:hover,#quality:focus-visible{background:#ffffff2e}
 svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 #wait svg{height:auto;stroke:none}
 .paused .pause,body:not(.paused) .play,[aria-pressed=true] .muted,[aria-pressed=false] .sound{display:none}
@@ -26,11 +28,12 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;strok
 </style>
 </head>
 <body>
-<canvas aria-label="Dyson Sphere. The orbital collectors and the star they surround. Press Space to pause, M for sound and the arrow keys to change shots."></canvas>
+<canvas aria-label="Dyson Sphere. The orbital collectors and the star they surround. Press Space to pause, Q for render quality, M for sound and the arrow keys to change shots."></canvas>
 <nav aria-label="Playback">
 <button id="play" title="Play or pause (Space)" aria-label="Pause"><svg viewBox="0 0 24 24"><path class="play" fill="currentColor" d="M7 4L20 12 7 20Z"/><path class="pause" stroke-width="4" d="M8 5V19M16 5V19"/></svg></button>
 <button id="next" title="Next shot (→)" aria-label="Next shot"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M5 5L15 12 5 19Z"/><path d="M19 5V19"/></svg></button>
 <button id="audio" aria-pressed="false" title="Sound (M)" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path class="sound" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/><path class="muted" d="M16 10L21 15M21 10L16 15"/></svg></button>
+<button id="quality" title="Cycle render quality (Q)" aria-keyshortcuts="Q">Ultra</button>
 <button id="full" title="Fullscreen (F)" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
 </nav>
 <div id="wait" role="status"><svg aria-label="Loading Dyson Sphere" viewBox="0 0 42 39"><path d="M12 1H42L34 10H15L11 14H30L22 23H0V15Z"/><path fill="#ff892b" d="M30 38H0L8 29H27L31 25H24L33 15H42V24Z"/></svg></div>

@@ -94,7 +94,16 @@ vec3 exhaustLight(vec3 eye,vec3 ray,float limit,bool mirror) {
         p+=entry*ray;
         float core=gasColumn(p,ray,axis,reach*.24,radius*.46,exitAt-entry);
         float tail=gasColumn(p,ray,axis,reach*.455,radius*.79,exitAt-entry);
-        sum+=lamp.power.rgb*(core*2.+tail*.25);
+        // A hot axial filament inside a broader, cooler annular sheath.
+        // Shift the waist downstream and clip it to the same visible ray.
+        if(tail>.0001){
+            float thread=gasColumn(p-.085*reach*axis,ray,axis,reach*.221,radius*.211,exitAt-entry);
+            float jacket=gasColumn(p-.196*reach*axis,ray,axis,reach*.307,radius*.56,exitAt-entry);
+            float body=gasColumn(p-.196*reach*axis,ray,axis,reach*.307,radius*.41,exitAt-entry);
+            vec3 inner=vec3(2.6,1.43,1.)*thread*.79;
+            vec3 outer=vec3(.37,1.12,1.54)*max(0.,jacket-body)*1.12;
+            sum+=lamp.power.rgb*(inner+outer+core*1.45+tail*.167);
+        }
     }
     return sum;
 }

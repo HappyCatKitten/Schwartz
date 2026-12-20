@@ -16,9 +16,18 @@ import {pipeline} from "node:stream/promises";
 import {resolve,join,dirname} from "node:path";
 import {tmpdir} from "node:os";
 import {randomUUID,createHash} from "node:crypto";
+import {pathToFileURL} from "node:url";
 
-const [page,output,width="2560",rate="30",...variants]=process.argv.slice(2);
+if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url)
+    await record(process.argv.slice(2));
+
+// A single-view offline renderer can prepare the tour inside the browser
+// and supply captureFrame(index) returning bottom-up RGBA for the encoder.
+// Its function must be self-contained. Only JSON options cross the boundary.
+export async function record(args,{prepareFilm,options={},webgpu=false,crf=15,timeout=3600000}={}){
+const [page,output,width="2560",rate="30",...variants]=args;
 const pair=variants.length>0;
+if(pair&&prepareFilm)throw Error("Custom sampling requires one view.");
 if(pair&&variants.length!==2)throw Error("Supply two capture queries for a paired video.");
 const w=Number(width),fps=Number(rate);
 if(!page||!output||!existsSync(page)||existsSync(output)||!Number.isInteger(w)||w%2||w<480||w>4096||
@@ -33,9 +42,10 @@ const route="/"+randomUUID();
 let finish;
 const status=new Promise(resolve=>finish=resolve);
 const err=error=>finish({error:String(error)});
-process.once("SIGINT",()=>err("Interrupted"));
-process.once("SIGTERM",()=>err("Terminated"));
-const worker=(async function run(w,rate,root,pair){
+const interrupt=()=>err("Interrupted"),terminate=()=>err("Terminated");
+process.once("SIGINT",interrupt);
+process.once("SIGTERM",terminate);
+const worker=(async function run(w,rate,root,pair,prepareFilm,options){
     const send=async(path,data)=>{
         const res=await fetch(root+path,{method:"POST",body:data});
         if(!res.ok)throw Error(path+" "+res.status);
@@ -51,7 +61,8 @@ const worker=(async function run(w,rate,root,pair){
             }
             await new Promise(resolve=>setTimeout(resolve,50));
         }
-        const [f,other]=views.map(v=>v.film),e=f?.e;
+        const [source,other]=views.map(v=>v.film);
+        const f=prepareFilm?await prepareFilm(source,w,rate,options):source,e=f?.e;
         const canvas=e?.canvas??f?.canvas,gl=e?.device?.gl??f?.gl;
         if(!canvas||(!gl&&e?.backend!=="webgpu")||!f.draw||(!pair&&!f.renderAudio))throw Error("Missing film capture interface");
         if(pair&&(e?.backend!=="webgpu"||other?.e?.backend!=="webgpu"||!other.draw||f.step!==other.step||
@@ -105,19 +116,20 @@ const worker=(async function run(w,rate,root,pair){
         let pixels;
         // The encoder expects bottom-up RGBA. Flip WebGPU canvas copies here
         // to use the same FFmpeg graph and the same per-frame backpressure.
-        const readback=gl?null:new OffscreenCanvas(w,h).getContext("2d",{willReadFrequently:true});
+        const readback=gl||f.captureFrame?null:new OffscreenCanvas(w,h).getContext("2d",{willReadFrequently:true});
         if(gl)pixels=new Uint8Array(w*h*4);
-        else readback.setTransform(1,0,0,-1,0,h);
+        else readback?.setTransform(1,0,0,-1,0,h);
         let last=-1;
         for(let i=0;i<total;i++){
             const shot=Math.floor((i/rate+1e-8)/step),cut=shot!==last;
             last=shot;
             const dt=i===0?0:1/rate;
-            f.draw(dt);
+            if(f.captureFrame)pixels=await f.captureFrame(i);
+            else f.draw(dt);
             other?.draw(dt);
             // After a cut, fill temporal history with subpixel samples
             // of the exact same instant. This never advances the clock.
-            if(cut&&!(pair&&f.prime))for(let k=0;k<(pair?23:8);k++){
+            if(!f.captureFrame&&cut&&!(pair&&f.prime))for(let k=0;k<(pair?23:8);k++){
                 f.draw(0);other?.draw(0);
             }
             if(canvas.width!==w||canvas.height!==viewHeight)throw Error("Unexpected canvas size");
@@ -127,7 +139,9 @@ const worker=(async function run(w,rate,root,pair){
                     other.e.canvas.width!==w||other.e.canvas.height!==viewHeight)
                     throw Error("Paired cameras diverged at frame "+i);
             }
-            if(gl){
+            if(f.captureFrame){
+                if(pixels.byteLength!==w*h*4)throw Error("Incorrect frame length at "+i);
+            }else if(gl){
                 if(gl.drawingBufferWidth!==w||gl.drawingBufferHeight!==h)throw Error("Unexpected framebuffer size");
                 gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
                 if(gl.getError()!==0||gl.isContextLost())throw Error("Readback failed at "+i);
@@ -160,7 +174,9 @@ const server=createServer(async(req,res)=>{
     try{
         if(req.method==="GET"&&path===route+"?capture"){
             res.setHeader("Content-Type","text/html; charset=utf-8");
-            const script="<script>("+worker+")("+[w,fps,JSON.stringify(route),pair].join(",")+")</script>";
+            const values=[w,fps,JSON.stringify(route),pair,prepareFilm?.toString()??"null",
+                JSON.stringify(options).replaceAll("<","\\u003c")];
+            const script="<script>("+worker+")("+values.join(",")+")</script>";
             if(pair){
                 const frames=variants.map((_,i)=>'<iframe src="'+route+'/'+i+'?capture&'+
                     new URLSearchParams(variants[i])+'"></iframe>');
@@ -199,7 +215,7 @@ const server=createServer(async(req,res)=>{
                 "-r",String(fps),"-i","pipe:0",...(pair?[]:["-f","f32le","-ar",String(sampleRate),"-ac","2","-i",audio]),
                 "-filter_threads","2","-vf","vflip,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
                 "-colorspace","bt709","-color_primaries","bt709","-color_trc","bt709","-c:v","libx264",
-                "-threads:v","5","-preset","fast","-crf","15","-g",String(Math.max(1,Math.round(step*fps))),
+                "-threads:v","5","-preset","fast","-crf",String(crf),"-g",String(Math.max(1,Math.round(step*fps))),
                 "-force_key_frames","expr:gte(t,n_forced*"+step+")",...(pair?["-an"]:["-c:a","aac","-b:a","192k","-ar","48000"]),
                 "-movflags","+faststart",movie],{stdio:["pipe","ignore","inherit"]});
             encoder.stdin.on("error",err);
@@ -288,14 +304,14 @@ try{
         "--window-size="+w+","+(Math.round(w*15/64)*2+130)];
     if(process.env.SCHWARTZ_VULKAN)flags.push("--use-angle=vulkan","--enable-features=Vulkan",
         "--use-vulkan=native","--ignore-gpu-blocklist");
-    if(pair||process.env.SCHWARTZ_WEBGPU)flags.push("--enable-unsafe-webgpu");
+    if(pair||webgpu||process.env.SCHWARTZ_WEBGPU)flags.push("--enable-unsafe-webgpu");
     const url="http://127.0.0.1:"+server.address().port+route+"?capture";
     browser=spawn(process.env.CHROME_BIN||"chromium",[...flags,url],{stdio:["ignore","ignore","inherit"]});
     browser.on("error",err);
     const closed=new Promise(done=>browser.once("close",done));
     browser.on("exit",()=>err("Browser closed early"));
     watchdog();
-    deadline=setTimeout(()=>err("Capture timeout"),3600000);
+    deadline=setTimeout(()=>err("Capture timeout"),timeout);
     const result=await status;
     browser.kill();
     await closed;
@@ -305,9 +321,12 @@ try{
     linkSync(movie,resolve(output));
     console.log(JSON.stringify({w,h,fps,count,sampleRate,...result}));
 }finally{
+    process.off("SIGINT",interrupt);
+    process.off("SIGTERM",terminate);
     clearTimeout(deadline);clearTimeout(timer);
     connection?.destroy();browser?.kill();encoder?.kill();
     server.closeAllConnections();server.close();
     rmSync(movie,{force:true});
     rmSync(root,{recursive:true,force:true,maxRetries:5,retryDelay:300});
+}
 }

@@ -167,6 +167,29 @@ fn deepSpace(ray: vec3f, width:f32) -> vec3f {
             clusters+stars*(0.61+2.74*band*extinct))*g.plasma.z;
 }
 
+// Sample the surface in a 3D cellular field without a pole or seam.
+// A cool boundary forms where adjacent upwellings converge. Integrate
+// the narrowest walls over the projected width of a pixel.
+fn granulation(local:vec3f,pixel:f32) -> f32 {
+    let fade=1.0-smoothstep(0.085,0.46,pixel);
+    if fade<=0.0 {return 0.0;}
+    let cell=floor(local);
+    let f=fract(local);
+    var first=9.0;
+    var second=9.0;
+    for(var z=-1;z<=1;z++){for(var y=-1;y<=1;y++){for(var x=-1;x<=1;x++){
+        let delta=vec3f(f32(x),f32(y),f32(z));
+        let seed=dot(cell+delta,vec3f(1,157,79));
+        let centre=0.18+0.64*fieldHash(vec4f(seed)+vec4f(0,36,113,3)).xyz;
+        let d=delta+centre-f;
+        let d2=dot(d,d);
+        second=min(second,max(d2,first));
+        first=min(first,d2);
+    }}}
+    let walls=exp(-(sqrt(second)-sqrt(first))/(0.070+pixel));
+    return fade*((0.37-first)*0.94+(0.26-walls)*(0.09/(0.07+pixel)));
+}
+
 // A broad convective flow twists the surface into ribbons. Use the same
 // magnetic potential for the dark channels, hot edges and penumbral strands.
 // The fine structure fades towards the horizon and in distant wide shots.
@@ -205,7 +228,8 @@ fn photosphere(n:vec3f,cosine:f32,clock:f32,footprint:f32) -> vec3f {
     let convect=(smoothstep(0.21,0.72,granules)-0.55)*fibrils;
     let fold=abs(eddy-0.45+0.19*billow+0.071*convect);
     let filament=exp(-fold/bank)*(0.019/bank);
-    let heat=max(0.08,0.69+1.31*(braid-0.5)+1.35*(flux-0.5)+1.15*billow+
+    let convection=granulation(246.0*n+9.4*flow+vec3f(eddy,grain,curl)*1.59+drift,pixel*246.0);
+    let heat=max(0.08,0.69+0.27*convection+1.31*(braid-0.5)+1.35*(flux-0.5)+1.15*billow+
         0.76*knots+0.48*convect);
     let limb=0.16+0.96*square(cosine);
     let radiant=heat*limb;

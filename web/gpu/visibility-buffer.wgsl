@@ -102,7 +102,8 @@ fn weights(a: vec2f, b: vec2f, c: vec2f) -> vec3f {
     let dx = (weights(qa-a.pos.w*sx,qb-b.pos.w*sx,qc-c.pos.w*sx)-w)*side.x;
     let dy = (weights(qa-a.pos.w*sy,qb-b.pos.w*sy,qc-c.pos.w*sy)-w)*side.y;
     var v = a;
-    v.normal = mat3x3f(a.normal,b.normal,c.normal)*w;
+    let normals = mat3x3f(a.normal,b.normal,c.normal);
+    v.normal = normals*w;
     v.tint = mat3x3f(a.tint,b.tint,c.tint)*w;
 // @if mesh_uv
     let uv = mat2x2f(b.uv-a.uv,c.uv-a.uv);
@@ -121,6 +122,11 @@ fn weights(a: vec2f, b: vec2f, c: vec2f) -> vec3f {
 // @end
 // @if stellar
     let localWidth = abs(localAxes*dx.yz) + abs(localAxes*dy.yz);
+    // Reconstruct normalized helper samples on this triangle, matching
+    // the fragment path without reading normals across a silhouette.
+    let n = safeUnit(v.normal);
+    let bend = stellarBend(safeUnit(normals*(w+side.x*dx))-n,
+                           safeUnit(normals*(w+side.y*dy))-n);
 // @end
 // @if surfaces
     if v.style >= 32.0 {
@@ -128,13 +134,12 @@ fn weights(a: vec2f, b: vec2f, c: vec2f) -> vec3f {
         v.tangent = mat3x4f(a.tangent,b.tangent,c.tangent)*w;
         let uv1 = mat2x2f(b.tint.xy-a.tint.xy,c.tint.xy-a.tint.xy);
         let imported = importSurface(v,uv*dx.yz,uv*dy.yz,world*dx.yz,world*dy.yz,uv1*dx.yz,uv1*dy.yz,false);
-        let normals = mat3x3f(a.normal,b.normal,c.normal);
         return surfaceBuffer(v,imported,normalSpread(normals*dx,normals*dy));
     }
 // @end
     return shadeMaterial(v,
 // @if stellar
-        localWidth,
+        localWidth,bend,
 // @end
 // @if mesh_uv
         uv*dx.yz,uv*dy.yz,

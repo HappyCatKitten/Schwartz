@@ -1,3 +1,154 @@
+// Estimate the ground swept by the shutter. Transform a projected motion
+// vector back onto the local tangent. Ignore the subpixel jitter cycle.
+vec3 moonTravel(vec3 n,vec3 ray,float cosine) {
+// @if taa
+    vec4 point=vec4(uSatellite.xyz+uSatellite.w*n,1.);
+    vec4 clip=uClip*point;
+    vec4 prev=uPrevious*point;
+    if(min(clip.w,prev.w)<.01||uLens.z<=0.){return vec3(0.);}
+    vec2 delta=prev.xy/prev.w-clip.xy/clip.w-2.*uResolve.zw;
+    float speed=length(.5*delta*uSize.xy);
+    vec3 travel=(uWorld*vec4(delta*clip.w,0.,0.)).xyz/uSatellite.w;
+    vec3 tangent=travel+ray*(dot(travel,n)/max(.15,cosine));
+    return tangent*(smoothstep(.85,2.,speed)*.8/max(1.,length(tangent)*10.));
+// @else
+    return vec3(0.);
+// @end
+}
+
+// A pair of road networks connects the towns along the continental
+// shelf. Average a narrow Gaussian line over its projected footprint.
+vec3 portLights(vec3 n,vec3 warp,float basin,float path) {
+    vec3 p=axisTurn*n;
+    float curve=fieldNoise(18.*n+warp*2.7);
+    float route=fieldNoise(29.*p+warp*1.6);
+    float line=sqrt(.00028+sq(path*13.));
+    float trunk=exp(-sq((curve-.51)/line))*(.0167/line);
+    float lane=exp(-sq((route-.53)/line))*(.0167/line);
+    float pavement=fieldNoise(166.*p+warp*4.7+1.9*route);
+    float lamps=fieldNoise(314.*n+3.1*warp+curve);
+    float blocks=mix(.48,pavement,1.-smoothstep(.0024,.008,path))+
+        1.14*(lamps-.5)*(1.-smoothstep(.0012,.0047,path));
+    float urban=smoothstep(.51,.87,blocks);
+    float hubs=trunk*lane+.59*sq(urban)*basin;
+    float roads=(trunk+.65*lane)*(.27+.67*urban);
+    float lights=.057+3.27*roads+1.7*sq(urban);
+    vec3 emitted=vec3(1.3,.577,.112)*lights+vec3(.81,1.11,1.3)*hubs;
+    return emitted/(1.+lights*.8);
+}
+
+vec3 moonCities(vec3 n,vec3 ray,vec3 warp,float cosine,float elevation,float path) {
+    vec3 motion=moonTravel(n,ray,cosine);
+    float swept=length(motion);
+    float width=sqrt(sq(path)+sq(swept*.19));
+    float town=fieldFractal(n*17.+warp*1.72);
+    float basin=smoothstep(.32,.731,town);
+    float shore=.047+1.82*width;
+    float coast=exp(-sq((elevation-.516)/shore))*(.047/shore);
+    float land=smoothstep(.45-.37*width,.51+.37*width,elevation);
+    float meadow=1.-smoothstep(.53,.74,elevation);
+    float ports=(.031+.969*basin)*land*(coast+.14*meadow);
+    vec3 total=vec3(0.);
+    for(int i=0;i<5;i++){
+        vec3 sampleNormal=n+motion*(.2*float(i)-.4);
+        total+=portLights(sampleNormal,warp,basin,width);
+    }
+    vec3 pool=vec3(.158,.055,.011);
+    float resolved=1.-smoothstep(.00126,.007,width);
+    float movement=smoothstep(.001,.01,swept);
+    float scatter=.27+.73*resolved*(1.-.21*movement);
+    vec3 gleam=mix(pool,.2*total,scatter);
+    float compression=1.+movement*ports*gleam.r*2.48;
+    return ports*gleam*(1.-smoothstep(.006,.021,path))/compression;
+}
+
+// Intersect the ray to the surface with a concentric weather shell.
+// The segment grows towards the limb, creating parallax between decks.
+float shellDistance(float cosine,float altitude) {
+    return sqrt(sq(cosine)+altitude*(2.+altitude))-cosine;
+}
+
+// The low pressure system winds a moist marine layer around its eye.
+// Small changes in the shear radius break the outer bands into fronts.
+vec3 moonWeather(vec3 n,float clock,float path) {
+    vec3 pole=unit(vec3(-.064,.901,.43));
+    float storm=length(n-pole);
+    vec3 shear=vec3(fieldNoise(n*13.+1.),fieldNoise(n*21.+5.),fieldNoise(n*33.+15.))-.5;
+    float radius=storm+dot(shear,vec3(.009,.013,.012));
+    float spin=exp(-7.46*radius)*(5.31+.31*sin(.14*clock));
+    vec3 wind=n*cos(spin)+cross(pole,n)*sin(spin)+pole*(dot(pole,n)*(1.-cos(spin)));
+    vec3 flow=wind+vec3(clock*.0024,0.,0.);
+    float moisture=fieldFractal(flow*4.2);
+    vec3 weather=flow*9.6+1.64*moisture+.35*shear;
+    float curl=fieldFractal(weather);
+    float strand=fieldFractal(flow*37.+shear*1.6+curl*2.2);
+    vec3 across=wind-pole*dot(wind,pole);
+    float jet=dot(across,vec3(.943,.217,-.265))/max(.018,length(across));
+    float vapor=smoothstep(.15,.87,abs(jet)+.44*(strand-.5));
+    float wall=exp(-sq((radius-.033)*47.));
+    float cyclone=exp(-sq(storm*4.68))*(.062+.144*vapor+.046*jet)+.105*wall;
+    float eye=smoothstep(.003,.022+.021*(strand-.5),radius);
+    float bands=(strand-.5)*(1.-smoothstep(.004,.023,path));
+    float cover=(curl+.349*bands+.214*(moisture-.48)+cyclone-.021)*mix(.49,1.,eye);
+    float canopy=cover-.75*max(0.,cover-.775);
+    return vec3(canopy,moisture+.51*cyclone,bands*eye);
+}
+
+// Erode a bank of cloud with volume noise at two condensation scales.
+// The upper surface and the underside have different density profiles.
+float moonVapor(vec3 q,float h,float cover,float detail) {
+    float turb=fieldNoise(q*92.);
+    float fine=fieldNoise(axisTurn*q*196.+turb*.77);
+    float tower=cover+.256*(turb-.5)+.161*(fine-.5)*detail;
+    float cap=smoothstep(.084,.45,h);
+    return smoothstep(.47+.199*h*h,.66+.22*h*h,tower)*(.33+.67*cap)*(1.-smoothstep(.74,1.04,h));
+}
+
+vec3 moonClouds(vec3 n,vec3 sun,vec3 ray,float path,float clock,vec3 ground) {
+    float cosine=sat(dot(n,-ray));
+    float mid=shellDistance(cosine,.007);
+    vec3 column=unit(n-ray*mid);
+    vec3 forecast=moonWeather(column,clock,path);
+    float nl=dot(column,sun);
+    float day=smoothstep(-.23,.17,nl);
+    float detail=1.-smoothstep(.0022,.0087,path);
+    float cumulus=smoothstep(.25,.79,forecast.y);
+    float ceiling=.007+.008*cumulus;
+    float top=shellDistance(cosine,ceiling);
+    float floorRay=shellDistance(cosine,.0013);
+    float stepLength=(top-floorRay)/8.;
+    vec3 ambient=unit(vec3(-.8,.56,-.21));
+    vec3 key=vec3(3.21,1.56,.655)*day*max(0.,nl+.16)*uPlasma.x;
+    vec3 blue=vec3(.114,.175,.276)*(.64+.62*max(0.,dot(column,ambient)));
+    vec3 drift=vec3(.0019,.0004,.0002)*clock;
+    float glow=exp(-sq((nl+.051)*6.4));
+    vec3 lit=vec3(0.);
+    float trans=1.;
+    // Front-to-back integration over the curved shell. Follow short
+    // shadow rays towards the star and the cool sky fill at each step.
+    for(int i=0;i<8;i++){
+        float distanceAlong=top-stepLength*(.5+float(i));
+        vec3 p=n-ray*distanceAlong;
+        float h=(length(p)-1.)/ceiling;
+        vec3 q=p+drift;
+        float density=moonVapor(q,h,forecast.x,detail);
+        float shadow=moonVapor(q+sun*.0057,h+(.09+.4*nl),forecast.x,detail);
+        float fill=moonVapor(q+ambient*.0043,h+(.09+.18*dot(column,ambient)),forecast.x,detail);
+        float beam=exp(-1.79*shadow)*(.45+.93*h)*(.79+.67*density);
+        float sky=exp(-1.53*fill)*(.28+.97*h)*(.68+.69*density);
+        vec3 bronze=vec3(.348,.119,.021)*glow*beam*uPlasma.x;
+        vec3 source=key*(.21+beam)+blue*(.069+sky)+bronze;
+        float opacity=1.-exp(-density*stepLength*418.);
+        lit+=trans*opacity*source;
+        trans*=1.-opacity;
+    }
+    // A separate high cirrus layer moves across the turbulent tops.
+    vec3 cirrus=unit(n-ray*shellDistance(cosine,.017));
+    float fibers=fieldFractal(cirrus*56.+forecast.z+drift*45.);
+    float mist=.32*smoothstep(.396,.775,fibers+forecast.z*.7)*smoothstep(.32,.68,forecast.x);
+    return mix(ground*trans+lit,blue+key,mist);
+}
+
 // A rocky, inhabited ocean world. Geometry, atmosphere and the history
 // pass share the same ray interval. Distances below are in moon radii.
 vec3 moonSurface(vec3 n,vec3 sun,vec3 ray,float pixel,float clock) {
@@ -8,7 +159,6 @@ vec3 moonSurface(vec3 n,vec3 sun,vec3 ray,float pixel,float clock) {
     float dusk=smoothstep(-.39,.12,nl);
     float edge=sq(sq(1.-cosine));
     float fine=1.-smoothstep(.004,.016,path);
-    float detail=1.-smoothstep(.0008,.0046,path);
 
     // Continental shelves meet folded uplands. Offset the relief along
     // the illumination tangent to pick out slopes in the low polar sun.
@@ -30,74 +180,20 @@ vec3 moonSurface(vec3 n,vec3 sun,vec3 ray,float pixel,float clock) {
     vec3 landColor=mix(rock,vec3(.78,.88,.92),ice)*(.29+1.42*face);
     vec3 bed=mix(ocean,landColor,land);
 
-    // Rotate the air about the local storm axis. Shear falls off with
-    // distance, winding the outer cloud deck into broken spiral bands.
-    vec3 pole=unit(vec3(-.064,.901,.43));
-    float storm=length(n-pole);
-    float falloff=exp(-sq(storm*4.68));
-    float spin=exp(-7.7*storm)*(5.02+.38*sin(.13*clock));
-    vec3 wind=n*cos(spin)+cross(pole,n)*sin(spin)+pole*(dot(pole,n)*(1.-cos(spin)));
-    vec3 flow=wind+vec3(clock*.0024,0.,0.);
-    vec3 cells=vec3(fieldNoise(n*41.),fieldNoise(n*51.+11.),fieldNoise(n*57.+3.))-.5;
-    vec3 weather=flow*9.6+warp*1.72+fieldFractal(flow*4.2)+cells*.23;
-    float curl=fieldFractal(weather);
-    float shade=fieldFractal(weather+sun*.16);
-    float wisps=fieldFractal(flow*59.+warp*3.8+curl*2.2);
-    float billows=fieldNoise(flow*213.+wisps*2.4);
-    float eddies=(wisps-.49)*fine+.48*(billows-.5)*detail;
-    float radius=storm+dot(cells,vec3(.006,.009,.006));
-    float wall=exp(-sq((radius-.031)*56.));
-    vec3 across=wind-pole*dot(wind,pole);
-    float arm=dot(across,vec3(.943,.217,-.265))/max(.018,length(across));
-    float spiral=smoothstep(.22,.96,abs(arm)+.26*eddies);
-    float vortex=falloff*(.081+.166*spiral+.042*arm)+.22*wall;
-    float coverage=curl+.34*eddies+vortex+.019;
-    float eyeWall=smoothstep(.008,.021+.004*eddies,radius);
-    float cloud=smoothstep(.49,.783,coverage)*eyeWall;
-    // Small convection towers catch the blue sky light. A second,
-    // higher veil softens the boundary between the storm and the sea.
-    float tops=fieldNoise(n*157.+weather+wisps*1.7);
-    float billowLight=.65*(tops-.5)*fine+1.6*eddies;
-    float bevel=sat(.53+3.1*(curl-shade)+billowLight+.21*wall);
-    float shadow=1.-.56*smoothstep(.49,.71,shade+.48*vortex)*eyeWall;
-    vec3 veil=mix(vec3(.077,.126,.225),vec3(.89,.97,1.),bevel);
     vec3 ambient=vec3(.114,.171,.264)*(.68+.69*max(0.,dot(n,vec3(-.8,.56,-.21))));
     vec3 key=vec3(3.9,1.93,.74)*day*max(0.,nl+.086)*uPlasma.x;
-    float vapor=smoothstep(.43,.64,coverage)*eyeWall;
-    vec3 albedo=mix(bed*shadow,veil,cloud)+vec3(.095,.17,.25)*vapor*(1.-cloud);
-    vec3 color=albedo*(ambient+key);
+    vec3 color=bed*(ambient+key);
     float glint=pow(sat(dot(reflect(ray,n),sun)),51.);
-    color+=vec3(2.9,1.67,.68)*glint*(1.-land)*(1.-cloud)*day*uPlasma.x;
-    color+=vec3(.005,.014,.026)*(1.-cloud)*(1.-land)*(.52+.75*coast);
-
-    // The port cities follow the shelf. Two warped families of contour
-    // lines form their trunk routes. Integrate their widths at the limb.
-    float town=fieldFractal(p*39.+warp);
-    float basin=smoothstep(.38,.73,town);
-    float ports=(.032+.968*basin)*(coast+.221*(1.-ice)*ridge)*land;
-    float grid=fieldFractal(axisTurn*n*146.+warp*5.+relief*.7);
-    float grit=fieldNoise(axisTurn*(axisTurn*n)*427.+3.7*warp);
-    float lamps=mix(.47,grid,fine)+.51*(grit-.5)*detail;
-    float blocks=smoothstep(.491,.85,lamps);
-    float mainRoad=fieldNoise(n*24.+warp*2.1);
-    float sideRoad=fieldNoise(axisTurn*n*42.+warp*2.7+town*.55);
-    float width=.012+12.*path;
-    float artery=exp(-abs(mainRoad-.48)/width)*(.012/width);
-    float lane=exp(-abs(sideRoad-.54)/width)*(.012/width);
-    float roads=(artery+.6*lane)*(.38+.62*blocks);
-    float lights=ports*(.049+3.62*roads+2.17*blocks*blocks);
-    float hubs=ports*ports*sq(blocks+roads);
-    vec3 cities=vec3(1.,.381,.074)*lights+vec3(.91,.97,.99)*hubs;
-    // Merge unresolved lights into a dim pool at oblique angles.
-    float resolved=1.-smoothstep(.0011,.0055,path);
-    vec3 pool=vec3(.188,.071,.016)*ports;
-    color+=mix(pool,cities/(1.+.82*lights),.42+.58*resolved)*(1.-day)*(1.-.92*cloud)*fine;
+    color+=vec3(2.9,1.67,.68)*glint*(1.-land)*day*uPlasma.x;
+    color+=vec3(.005,.014,.026)*(1.-land)*(.52+.75*coast);
+    color+=moonCities(n,ray,warp,cosine,elevation,path)*(1.-day);
+    vec3 overcast=moonClouds(n,sun,ray,path,clock,color);
 
     // A long view through the lower atmosphere attenuates surface
     // contrast before the blue airglow and amber sunrise are added.
     float haze=exp(-cosine*3.82);
     vec3 air=mix(vec3(.018,.19,.598),vec3(1.,.297,.055),dusk);
-    return color*(1.-.67*haze)+air*(.014+.51*haze+1.1*edge)*(.17+.83*dusk)*uPlasma.x;
+    return overcast*(1.-.67*haze)+air*(.014+.51*haze+1.1*edge)*(.17+.83*dusk)*uPlasma.x;
 }
 
 vec3 moonAtmosphere(vec3 n,vec3 sun,float height,float pixel) {

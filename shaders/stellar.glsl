@@ -90,6 +90,27 @@ vec3 deepSpace(vec3 ray,float width) {
             clusters+stars*(.61+2.74*band*extinct))*uPlasma.z;
 }
 
+// A 3D cellular field has no longitude seam. Neighbouring upwellings
+// meet at cooler, narrow boundaries. Widen these with projected area
+// and replace the network by its average on distant or grazing rays.
+float granulation(vec3 local,float pixel) {
+    float fade=1.-smoothstep(.085,.46,pixel);
+    if(fade<=0.)return 0.;
+    vec3 cell=floor(local),f=fract(local);
+    float first=9.,second=9.;
+    for(int z=-1;z<=1;z++)for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
+        vec3 delta=vec3(float(x),float(y),float(z));
+        float seed=dot(cell+delta,vec3(1.,157.,79.));
+        vec3 centre=.18+.64*fieldHash(vec4(seed)+vec4(0.,36.,113.,3.)).xyz;
+        vec3 d=delta+centre-f;
+        float d2=dot(d,d);
+        second=min(second,max(d2,first));
+        first=min(first,d2);
+    }
+    float walls=exp(-(sqrt(second)-sqrt(first))/(.070+pixel));
+    return fade*((.37-first)*.94+(.26-walls)*(.09/(.07+pixel)));
+}
+
 // A broad convective flow twists the surface into ribbons. Use the same
 // magnetic potential for the dark channels, hot edges and penumbral strands.
 // The fine structure fades towards the horizon and in distant wide shots.
@@ -128,7 +149,8 @@ vec3 photosphere(vec3 n,float cosine,float clock,float footprint) {
     float convect=(smoothstep(.21,.72,granules)-.55)*fibrils;
     float fold=abs(eddy-.45+.19*billow+.071*convect);
     float filament=exp(-fold/bank)*(.019/bank);
-    float heat=max(.08,.69+1.31*(braid-.5)+1.35*(flux-.5)+1.15*billow+
+    float convection=granulation(246.*n+9.4*flow+vec3(eddy,grain,curl)*1.59+drift,pixel*246.);
+    float heat=max(.08,.69+.27*convection+1.31*(braid-.5)+1.35*(flux-.5)+1.15*billow+
         .76*knots+.48*convect);
     float limb=.16+.96*sq(cosine);
     float radiant=heat*limb;

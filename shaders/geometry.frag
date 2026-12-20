@@ -317,6 +317,7 @@ void main() {
 #ifdef SOLID_ONLY
     vec2 cellX=dFdx(st),cellY=dFdy(st);
     vec3 surfaceFootprint=fwidth(localSurface);
+    float bend=stellarBend(dFdx(n),dFdy(n));
 #endif
 // @end
 // @if terrain
@@ -480,8 +481,10 @@ void main() {
 // @if stellar
 #ifdef SOLID_ONLY
     if(uStar.w>0. && style>0. && style<=16.) {
-        solarFinish(style,localSurface,surfaceFootprint,st,abs(cellX)+abs(cellY),
+        vec2 cellFootprint=abs(cellX)+abs(cellY);
+        solarFinish(style,localSurface,surfaceFootprint,st,cellFootprint,
                     dot(n,unit(uEye.xyz-p)),cellX,cellY,dx,dy,n,base,rough,metal,glow,ao);
+        rough=stellarRoughness(rough,metal,cellFootprint,bend);
     }
 #endif
 // @end

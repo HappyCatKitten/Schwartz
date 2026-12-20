@@ -756,7 +756,7 @@ async function checkRenderer() {
         saveCheckpoint: "checkpoint", loadCheckpoint: "checkpoint",
         play: "gameplay", setReducedMotion:"gameplay", loadLevel: "levels", importModel: "models", preset: "worlds",
         mountGeometry: "virtual_geometry", geometryStats: "virtual_geometry", setGeometryBudget: "virtual_geometry",
-        setGeometryMode: "virtual_geometry", setRenderScale: "upscale", setRadiance: "radiance",
+        setGeometryMode: "virtual_geometry", setRenderScale: "upscale", setSupersampling: "supersample", setRadiance: "radiance",
         setShadowPages: "shadow_pages", setShadowFeedback: "shadow_feedback", setWeather: "weather", weatherState: "weather", setLightning: "storm_sky",
         setProbe: "probes", probeStats: "probes", setContactShadows: "contact_shadows",
         setTiledLights:"tiled_lights", setLightProfile:"tiled_lights", tiledLightStats:"tiled_lights",
@@ -969,7 +969,9 @@ async function checkRenderer() {
             else {
                 const mirrorDiv = [4, 3, 2, 2][engine.quality];
                 const div = [13, 14, 15, 16].includes(id) ? 4 : [21, 22].includes(id) ? mirrorDiv : id === 10 ? 2 : 1;
-                const size = [17, 18].includes(id) ? display : internal;
+                // The bloom input is already resolved to the display grid.
+                const post = [17, 18].includes(id) || (scale > 100 && [14, 15, 16].includes(id));
+                const size = post ? display : internal;
                 assert.deepEqual([width, height], size.map(n => Math.floor(n / div)), "Target dimensions " + id);
             }
         }
@@ -1247,6 +1249,15 @@ async function checkRenderer() {
         for (scale of [50, 61, 100, 75]) {
             engine.setRenderScale(scale);
             frame();
+        }
+        if (has("supersample")) {
+            for (const invalid of [99, 150.25, 201, NaN])
+                assert.throws(() => engine.setSupersampling(invalid), RangeError);
+            for (scale of [125, 150, 200, 100]) {
+                engine.setSupersampling(scale);
+                frame();
+            }
+            engine.setRenderScale(scale = 75);
         }
         // Resizing by two pixels can leave the internal size unchanged.
         // TAA history must still follow the new output resolution.

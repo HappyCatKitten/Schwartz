@@ -56,7 +56,7 @@ The Agent Toolkit extracted the ocean map, weather presets, wave settings and hu
 
 [**Watch the 60 fps film**](https://happycatkitten.github.io/Schwartz/#watch/dyson-sphere) · [**Run in Schwartz**](https://happycatkitten.github.io/Schwartz/#run/dyson-sphere) · [Compare the two cuts](https://happycatkitten.github.io/Schwartz/extras/dyson-compare.html) · [Offline HTML](https://happycatkitten.github.io/Schwartz/extras/dyson-sphere.html) · [Source and build guide](examples/dyson/README.md)
 
-Watch the sunrise over a storm on an ocean moon. Five service ships cross the solar disk, then pass beneath the gantry. Cool service lights and amber reflections sweep over the turbine as Receiver 07 powers six orbital rings. The same browser scene drives the 32-second film and the live player.
+Watch the sunrise over a storm on an ocean moon. Five service ships cross the solar disk, then pass beneath the gantry. Cool service lights and amber reflections sweep over the turbine as Receiver 07 powers six orbital rings. The live player starts in [Ultra](examples/dyson/README.md#checking-shimmer-in-motion). Press **Q** to lower GPU load. The 32-second film samples the same scene several times per frame to capture fast motion.
 
 [Jump to the ring ignition](https://happycatkitten.github.io/Schwartz/extras/dyson-sphere.html?shot=8) · [Compare four shots at half speed](https://happycatkitten.github.io/Schwartz/extras/dyson-motion.mp4)
 

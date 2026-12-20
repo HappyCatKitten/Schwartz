@@ -66,7 +66,19 @@ void main() {
     vec3 foreground=vec3(nearest,center.a);
     // Edge-aware reconstruction and a local variance envelope. Logarithmic
     // distance permits one threshold for nearby faces and far silhouettes.
+// @if supersample
+    // At higher shading densities integrate in display pixels. The
+    // four closest rows and columns track the actual jittered centre.
+    vec2 density=uSize.xy*uResolve.xy;
+    bool dense=density.x>1.001;
+    int extra=dense?1:0;
+    ivec2 first=ivec2(-1)-ivec2(lessThan(delta,vec2(0.)))*extra;
+    ivec2 last=first+ivec2(2+extra);
+    float samples=float((3+extra)*(3+extra));
+    for(int y=first.y;y<=last.y;y++) for(int x=first.x;x<=last.x;x++){
+// @else
     for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){
+// @end
         vec2 shift=vec2(float(x),float(y));
         vec4 tap=texture(t19,(nearest+shift)*uSize.zw);
 // @if upscale
@@ -86,6 +98,12 @@ void main() {
         // continuous footprint as it crosses a pixel boundary.
         if(uStar.w>0.)broad=exp2(-2.61*dot(d,d));
 // @end
+// @if supersample
+        if(dense){
+            vec2 sub=d/density;
+            broad=exp2(-1.91*dot(sub,sub));
+        }
+// @end
         wide+=cc*broad;
         wideWeight+=broad;
         sum+=cc*w;
@@ -101,6 +119,9 @@ void main() {
     // grid. Use more of the footprint where the surrounding contrast is high.
     float coverage=uStar.w>0.?.42+.58*smoothstep(.04,.40,hi.x-lo.x):0.;
     now=mix(now,wide/wideWeight,coverage);
+// @end
+// @if supersample
+    if(dense)now=wide/wideWeight;
 // @end
     fragColor=vec4(expandYCoCg(now),center.a);
     if(uLens.z<=0.)return;
@@ -163,8 +184,13 @@ void main() {
     }
 // @end
     vec3 history=compressYCoCg(old.rgb);
+// @if supersample
+    vec3 mean=total/samples;
+    vec3 sigma=sqrt(abs(square/samples-mean*mean));
+// @else
     vec3 mean=total*(1./9.);
     vec3 sigma=sqrt(abs(square*(1./9.)-mean*mean));
+// @end
     vec3 radius=sigma*mix(2.42,1.55,speed)+.002;
     vec3 lower=max(lo-.001,mean-radius);
     vec3 upper=min(hi+.001,mean+radius);
@@ -199,7 +225,7 @@ void main() {
     confidence*=mix(surfaceKeep,layeredKeep,layered)*mix(1.,.65,smoothstep(3.,16.,motion));
     // At low resolution an off-centre sample can lie almost a whole
     // display pixel away. Accumulate it more slowly than a direct hit.
-    float scale=uResolve.x*uSize.x;
+    float scale=min(1.,uResolve.x*uSize.x);
     float phase=dot(delta,delta)-.155;
     float keep=clamp(uLens.z+.053+mix(.51,.19,scale)*phase,.6,.974)*confidence;
 // @if stellar

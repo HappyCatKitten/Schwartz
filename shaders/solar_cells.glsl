@@ -6,6 +6,22 @@ float conductor(float phase, float span, float thickness) {
     float amount=max(0.,min(x+h,thickness)-max(x-h,-thickness))/(2.*h);
     return mix(amount,2.*thickness,smoothstep(.35,1.,span));
 }
+// Integrate unresolved curvature into GGX slope variance. Apply twice
+// the box pixel variance (1/12 per axis) to the reflected lobe. Bound
+// the contribution of helper lanes extrapolated beyond a thin silhouette.
+float stellarBend(vec3 nx,vec3 ny) {
+    return min(0.19,(dot(nx,nx)+dot(ny,ny))*(1.0/6.0));
+}
+// Preserve the sharp highlight on resolved blades. As the UV patch
+// shrinks, use its curvature or, for subpixel metal, the unresolved
+// edge footprint. Both describe the same patch so take the larger one.
+float stellarRoughness(float rough,float metal,vec2 footprint,float bend) {
+    float span=max(footprint.x,footprint.y);
+    float curve=smoothstep(.055,.175,span)*bend;
+    float edge=.24*smoothstep(.72,2.5,span)*smoothstep(.14,.42,metal);
+    float alpha=rough*rough;
+    return sqrt(sqrt(alpha*alpha+max(curve,edge)));
+}
 void solarFinish(float kind, vec3 point, vec3 width, vec2 st, vec2 footprint, float nv,
                  vec2 stx, vec2 sty, vec3 dx, vec3 dy, inout vec3 normal,
                  inout vec3 base, inout float rough, inout float metal, inout float glow, inout float ao) {

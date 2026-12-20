@@ -43,6 +43,12 @@ function capture(){
         expect(square/(w*h)-mean*mean>9,"blank or saturated frame");
         return bins.map(x=>x*bins.length/(w*h));
     }
+    expect(e.lightingStats().scale===200,"Ultra should shade four samples per pixel here");
+    for(const scale of [99,150.5,201,NaN]){
+        let invalid=false;
+        try{e.setSupersampling(scale)}catch(error){invalid=error instanceof RangeError}
+        expect(invalid,"invalid supersampling factor");
+    }
     const shots=[],convoy=()=>e.actors.filter(a=>a[0]>=210&&a[0]<=214).flatMap(a=>a.slice(3,9));
     const sails=e.actors.find(a=>a[0]===3001);
     const jets=e.actors.filter(a=>a[0]>=220&&a[0]<230);
@@ -206,6 +212,11 @@ async function live(page){
     const label=()=>page.locator("#play").getAttribute("aria-label");
     const sound=()=>page.locator("#audio").getAttribute("aria-pressed");
     assert.equal(await label(),"Play");
+    for(const quality of ["High","Native","Fast","Ultra"]){
+        await page.keyboard.press("q");
+        assert.equal(await page.locator("#quality").innerText(),quality);
+        assert.equal(await label(),"Play","switching quality resumed playback");
+    }
     for(const key of ["ArrowRight","ArrowRight","ArrowLeft"])await page.keyboard.press(key);
     const [a,b,c]=await page.evaluate(()=>window.cuts);
     assert.ok(Math.abs(a-b)>.1&&Math.abs(a-c)<2,"live cut or rewind did not change shots");

@@ -233,6 +233,8 @@ fn commonMaterial(v: Varyings, mirror: bool) -> GBuffer {
 // @end
 // @if stellar
     let localWidth = fwidth(v.local);
+    let starNormal = safeUnit(v.normal);
+    let bend = stellarBend(dpdx(starNormal),dpdy(starNormal));
 // @end
 // @if mesh_dx
     let dx = dpdx(v.world);
@@ -259,7 +261,7 @@ fn commonMaterial(v: Varyings, mirror: bool) -> GBuffer {
 // @if visibility_buffer
     return shadeMaterial(v,
 // @if stellar
-        localWidth,
+        localWidth,bend,
 // @end
 // @if mesh_uv
         stx,sty,
@@ -274,7 +276,7 @@ fn commonMaterial(v: Varyings, mirror: bool) -> GBuffer {
 }
 fn shadeMaterial(v: Varyings,
 // @if stellar
-    localWidth: vec3f,
+    localWidth: vec3f, bend: f32,
 // @end
 // @if mesh_uv
     stx: vec2f, sty: vec2f,
@@ -421,8 +423,10 @@ fn shadeMaterial(v: Varyings,
     }
 // @if stellar
     if g.star.w>0.0 && v.style>0.0 && v.style<=16.0 {
-        solarFinish(v.style,v.local,localWidth,v.uv,abs(stx)+abs(sty),dot(n,safeUnit(g.eye.xyz-v.world)),
+        let cellFootprint = abs(stx)+abs(sty);
+        solarFinish(v.style,v.local,localWidth,v.uv,cellFootprint,dot(n,safeUnit(g.eye.xyz-v.world)),
                     stx,sty,dx,dy,&n,&base,&rough,&metal,&glow,&ao);
+        rough = stellarRoughness(rough,metal,cellFootprint,bend);
     }
 // @end
     let id = u32(v.tintID.a) & 65535u;
