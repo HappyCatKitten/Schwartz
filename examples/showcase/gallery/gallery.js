@@ -46,7 +46,8 @@
     renderer.value=["webgpu","webgl2"].includes(requested)?requested:"auto";
     renderer.options[1].disabled=!navigator.gpu;
     let angle="street",light="day",returnTo="";
-    const dialogs=[$("pair"),$("library"),$("player"),$("upgrades")];
+    const physics=[];
+    const dialogs=[$("pair"),$("library"),$("player"),$("upgrades"),$("physics")];
     const open=()=>dialogs.find(e=>e.open);
     const buttonFocus=()=>document.activeElement?.matches("button,a")?document.activeElement:null;
     const galleryURL=()=>scenes[selected].slug;
@@ -246,10 +247,11 @@
         }
         $("problem").hidden=true;
         const destination=returnTo.startsWith("upgrades/")?"Upgrades":
-            returnTo.startsWith("compare/")?"Compare":returnTo==="demos"?"Demos":"Gallery";
+            returnTo.startsWith("compare/")?"Compare":returnTo==="physics"?"Physics Lab":returnTo==="demos"?"Demos":"Gallery";
         $("return").querySelector("span").textContent=destination;
         $("return").setAttribute("aria-label","Back to "+destination);
         $("playing").textContent=name;
+        $("restart-lab").hidden=!scene.physics;
         renderer.hidden=true;
         renderer.options[0].textContent="Auto";
         $("kind").textContent=extra?"Demo":isFilm?"Film":"Live";
@@ -295,12 +297,15 @@
             el.muted=true;el.play().catch(()=>{});
         });
     }
+    $("restart-lab").onclick=()=>{
+        if(active?.scene.physics)launch(active.scene,"demo",{},true);
+    };
     function advance(direction){
         if(!active)return;
-        const group=active.scene.extra?others:scenes;
+        const group=active.scene.physics?physics:active.scene.extra?others:scenes;
         const next=(group.indexOf(active.scene)+direction+group.length)%group.length;
         if(group===scenes)select(next);
-        if(returnTo!=="demos")returnTo="";
+        if(returnTo!=="demos"&&returnTo!=="physics")returnTo="";
         launch(group[next],active.mode,{},true);
     }
     $("run").onclick=()=>{returnTo="";launch(scenes[selected],"run")};
@@ -628,6 +633,28 @@
     for(const g of others)demoCard(g,$("games"));
     const moreLink=document.querySelector('[href="#demos"]');
     moreLink.hidden=!others.length;
+    // Each player is standalone. The lab only loads its small manifest on startup.
+    if(!offline)fetch("physics/demos.json").then(res=>res.ok?res.json():[]).then(entries=>{
+        if(!entries.length)return;
+        for(const entry of entries){
+            const g={...entry,extra:true,physics:true,thumb:"physics/"+entry.thumb,url:"physics/"+entry.url};
+            physics.push(g);
+            const b=document.createElement("button");
+            b.innerHTML='<img loading="lazy" alt=""><span class="lab-title"><b></b><small></small></span><span class="lab-hint"></span><span class="lab-play">'+icon("play")+'</span>';
+            b.firstElementChild.src=g.thumb;
+            b.querySelector("b").textContent=g.name;
+            b.title=g.stat+" · "+g.description;
+            b.querySelector("small").textContent=g.bytes<1e6?mb(g.bytes):(g.bytes/1e6).toFixed(2)+" MB";
+            b.querySelector(".lab-hint").textContent=g.description;
+            b.onclick=()=>{returnTo="physics";launch(g,"demo")};
+            $("lab-cards").append(b);
+        }
+        $("physics-link").hidden=false;
+        $("lab-entry").querySelector("img").src=physics[0].thumb;
+        $("lab-entry").hidden=false;
+        const [view,id]=hash();
+        if(view==="physics"||view==="demo"&&physics.some(g=>g.slug===id))route();
+    }).catch(()=>{});
     // The toolkit is an independent bundle. Older and offline galleries can run without it.
     if(!offline)fetch("toolkit/demos.json").then(response=>response.ok?response.json():[]).then(entries=>{
         if(!entries.length)return;
@@ -655,6 +682,10 @@
             const index=Number(detail)-1;
             inspect(item,item.views[index]?index:0);
             showDialog($("upgrades"));
+        }else if(view==="physics"&&physics.length){
+            stop();showDialog($("physics"));document.title="Physics Lab · Schwartz Engine";
+        }else if(view==="demo"&&physics.some(s=>s.slug===id)){
+            returnTo="physics";launch(physics.find(s=>s.slug===id),"demo",{},false,false);
         }else if(view==="demos"&&others.length){
             stop();showDialog($("library"));document.title="More demos · Schwartz Engine";
         }else if(view==="demo"&&others.some(s=>s.slug===id)){

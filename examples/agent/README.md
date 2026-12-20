@@ -46,4 +46,6 @@ The [physics importer](../../docs/chaos.md) produces self-contained players. To 
 python3 examples/agent/physics_lab.py SportsCar ChaosLab ShardLab ClothLab --out PhysicsLab.html
 ```
 
-The [template](physics_lab.html) describes the four test scenes, including a cloth panel with 150 particles and 15 pins. Adjust its captions when using other scenes. The bundle includes the input models and materials. Keep it local unless you have permission to publish those assets.
+Add `--course DriveLab/levels/level-0003 --ragdoll RagdollLab` for the six-scene version. Confirm the course ID in the [startup project](../../docs/unreal-startup.md) report. [Play the public demos](https://happycatkitten.github.io/Schwartz/#physics) or follow the [showcase build steps](../showcase/REBUILD.md#physics-lab).
+
+The [template](physics_lab.html) describes the four original test scenes, including a cloth panel with 150 particles and 15 pins. Adjust its captions when using other scenes. The bundle includes the input models and materials. Keep it local unless you have permission to publish those assets.

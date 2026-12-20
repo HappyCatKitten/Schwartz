@@ -225,3 +225,15 @@ The Lower Sector `sdk` stage uses the level and material table to produce `cards
 The Lower Sector cook also writes `bounce.bin` from the full-resolution material layers. Both tiers share this small table. Re-run the cook and package after changing a surface, even if the mesh files are unchanged. Press **R** in the running scene to isolate [dynamic indirect light](../../docs/radiance.md#lower-sector).
 
 The browser uses conventional mesh tiers or Schwartz mesh pages, Schwartz lighting and its own water and atmosphere. Unreal Nanite and Lumen are absent from this runtime. The original artwork is CC0. Source and dependency notices are included with the [material](materials/README.md), [Lower Sector lighting](bake/lower/LICENSES.md) and [landscape lighting](bake/landscapes/LICENSES.md) recipes.
+
+## Physics Lab
+
+Build the [five single-map projects](../agent/README.md) with the current release player. Use folders named `SportsCar`, `ChaosLab`, `ShardLab`, `ClothLab` and `RagdollLab`. Add the [three-map DriveLab](../../docs/unreal-startup.md) conversion with `--all-maps --physics-bridges --landscapes`. Use a new destination and the same Playwright, Chromium and FFmpeg installation as the render tests.
+
+```sh
+python3 examples/showcase/physics.py /path/to/players /path/to/DriveLab site/physics
+```
+
+The builder stages the compiled HTML players, captures six WebP covers with the HUD hidden, and writes `physics/demos.json`. Serve this directory alongside the gallery. The navigation item and the entry in More demos appear when the manifest loads. Test `#physics`, `#demo/physics-course` and `#demo/physics-ragdoll`. Next and Previous stay within the six simulations. The three-map launcher opens the game's default map separately.
+
+Keep the generated `physics/` folder when refreshing the rest of the site. Publish only players you have rights to distribute. The public examples use converted Unreal Engine 5.9 template and tutorial content from Epic Games. The original source projects, editable assets, engine binaries, local paths and conversion diagnostics are excluded. The optional editor readers run at conversion time. See [Epic's Unreal Engine licence](https://www.unrealengine.com/eula/unreal).

@@ -32,6 +32,8 @@ Try [off-camera lighting](https://happycatkitten.github.io/Schwartz/#upgrades/9)
 
 [Compare renders](https://happycatkitten.github.io/Schwartz/#compare) shows two matched camera views of Lower Sector in Unreal Engine and Schwartz. Lighting, materials and exposure differ. These ports use CC0 art and layouts from [Michael Altuna](https://michaelaltuna.com/lowersector) and [Poly Haven](https://polyhaven.com/collections). All six live tours offer WebGPU and WebGL 2 in the same Rust and WebAssembly player. See the [per-scene rendering comparisons](benchmarks/WebGPU/README.md). Unreal Editor is only used for offline extraction and reference captures.
 
+[Physics Lab](https://happycatkitten.github.io/Schwartz/#physics) runs six Unreal 5.9 imports using Schwartz physics. [Drive the course](https://happycatkitten.github.io/Schwartz/#demo/physics-course), [drop a ragdoll](https://happycatkitten.github.io/Schwartz/#demo/physics-ragdoll), or [switch between three maps](https://happycatkitten.github.io/Schwartz/physics/drive/index.html). See the [physics import guide](docs/chaos.md) for what transfers.
+
 [Showcase source](examples/showcase/) · [Rebuild the scenes](examples/showcase/REBUILD.md) · [Generated site](https://github.com/HappyCatKitten/Schwartz/tree/gh-pages)
 
 ## Ocean Research
