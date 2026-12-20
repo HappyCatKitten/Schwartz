@@ -80,6 +80,7 @@ def convert_scene(source, root, size=256, selected=None, extra_warnings=()):
     from .asset_maps import check_size
     from .assets import import_asset
     from .scene import assemble
+    from . import unreal_shot
 
     check_size(size)
     data = read(source)
@@ -157,11 +158,22 @@ def convert_scene(source, root, size=256, selected=None, extra_warnings=()):
         meshes[ref] = (key, info)
         return key, info
 
+    if any(row["cls"] == "DecalActor" for row in data["actors"]):
+        from .unreal_decals import convert_projectors
+
+        projected = convert_projectors(data, source, root, size, issues, skipped)
+        if projected:
+            doc["projectors"] = projected
+
     for row in data["actors"]:
         if not row.get("visible", True):
             skipped["Hidden"] += 1
             continue
         cls = row["cls"]
+        if "shot" in data and cls in unreal_shot.LIGHTS:
+            continue
+        if cls == "DecalActor":
+            continue
         label = row.get("label") or row["name"]
         key = unique(label, used)
         settings = row.get("settings", {})
@@ -283,6 +295,13 @@ def convert_scene(source, root, size=256, selected=None, extra_warnings=()):
             "No visible static geometry converted. Check the map, export log and mesh files. "
             + " ".join(issues[-3:])
         )
+    if "shot" in data:
+        chosen = (choices[0] if selected else cameras[0])["name"] if cameras else None
+        camera_actor = next((r.get("actor", chosen) for r in data["actors"] if r["name"] == chosen), None)
+        lights, sun = unreal_shot.attach(
+            data, doc, rows, camera_actor, issues, skipped, unsupported, used, unique
+        )
+        instances += lights
     if instances > 4096:
         raise ValueError(f"{instances} instances exceed the 4096 limit. Export a smaller level.")
     if "ocean" not in data:
@@ -295,7 +314,7 @@ def convert_scene(source, root, size=256, selected=None, extra_warnings=()):
         else:
             issues.append("Static map only. Lighting is approximate. No physics bodies imported.")
         issues.append("Port Blueprint and C++ behaviour, UI and gameplay systems separately.")
-    if not texture_count:
+    if not texture_count and not doc.get("projectors"):
         issues.append("No mapped textures were exported. The scene uses material factors only.")
     if skipped:
         issues.extend(f"{reason} ({count})" for reason, count in skipped.items() if count)
@@ -319,6 +338,13 @@ def convert_scene(source, root, size=256, selected=None, extra_warnings=()):
     if "ocean" in data:
         stats.update(waves=2, weather_presets=len(data["ocean"]["weather"]),
                      buoyancy_points=len(data["ocean"]["boat"]["points"]))
+    if pack["decals"]:
+        assigned = {i for actor in pack["instances"] for i in actor["refs"]}
+        stats.update(projectors=len(pack["decals"]), decalImages=len(pack["images"]),
+                     assignedProjectors=len(assigned))
+        for i, entry in enumerate(doc["projectors"]["entries"]):
+            if i not in assigned:
+                issues.append(f"{entry['source']} has no intersecting mesh bounds.")
     stats.update(physics)
     return dict(
         **({"chaos": doc["chaos"]} if physics else {}),
@@ -334,6 +360,7 @@ def convert_scene(source, root, size=256, selected=None, extra_warnings=()):
         warnings=list(dict.fromkeys(issues)),
         actors=rows,
         cameras=cameras,
+        **({"shot": doc["unreal"]["shot"]} if "shot" in data else {}),
     )
 
 

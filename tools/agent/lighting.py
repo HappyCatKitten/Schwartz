@@ -152,13 +152,13 @@ def _lamp_light(scene, lamps, p, n):
                 cutoff *= t * t * (3 - 2 * t)
             else:
                 cutoff *= np.maximum(0, c)
-        hit = scene.run(p[near], np.ascontiguousarray(ray, "f"), query="DISTANCE")
+        hit = np.inf if flags & 4 else scene.run(p[near], np.ascontiguousarray(ray, "f"), query="DISTANCE")
         flux = cosine[near] / length * (hit >= length) * cutoff / ((0.18 + d2) * math.pi)
         radiance[near] += flux[:, None] * (a[12:15] ** 2 * a[17])
     return radiance
 
 
-def _trace(scene, sun, lamps, reflectance, origin, n, samples, rng, local, eps):
+def _trace(scene, sun, lamps, reflectance, origin, n, samples, rng, local, eps, sun_shadows=True):
     """Trace stratified cosine samples, plus four directions over the sun disk."""
     count = len(origin)
     phase = rng.random(count) * (2 * math.pi)
@@ -168,8 +168,8 @@ def _trace(scene, sun, lamps, reflectance, origin, n, samples, rng, local, eps):
     axis = np.eye(3)[np.argmin(np.abs(sun))]
     a = _unit(np.cross(axis, sun))
     b = np.cross(sun, a)
-    sun_visibility = np.zeros(count)
-    for i in range(4):
+    sun_visibility = np.zeros(count) if sun_shadows else np.ones(count)
+    for i in range(4 if sun_shadows else 0):
         angle = phase + i * 2.39996323
         spread = math.sqrt((i + 0.5) / 4) * 0.00465
         direction = sun + spread * (np.cos(angle)[:, None] * a + np.sin(angle)[:, None] * b)
@@ -201,7 +201,7 @@ def _trace(scene, sun, lamps, reflectance, origin, n, samples, rng, local, eps):
         other[np.sum(other * ray[mask], axis=1) > 0] *= -1
         p = origin[mask] + ray[mask] * distance[:, None] + eps * other
         color = reflectance[hit["primID"][mask]]
-        visible = scene.run(p, np.tile(sun, (len(p), 1))) < 0
+        visible = scene.run(p, np.tile(sun, (len(p), 1))) < 0 if sun_shadows else True
         lum = color[:, :3] @ np.array([0.2126, 0.7152, 0.0722])
         bounce[mask] += np.maximum(other @ sun, 0) * visible * lum
         if local:
@@ -335,6 +335,7 @@ def bake(world, pack: dict, dest: Path, *, resolution: int = 128, samples: int =
                 rng,
                 local,
                 eps,
+                sun_shadows=pack.get("shot", {}).get("sunShadows", True),
             )
             sky[batch] = rgba
             if local:

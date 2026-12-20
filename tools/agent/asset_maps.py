@@ -54,13 +54,13 @@ def _decode(file, side):
         ) as src:
             if src.width * src.height > 64 * 1024**2:
                 raise ValueError("Reduce images to at most 64 megapixels before import")
-            return np.stack(
-                [
-                    np.asarray(c.resize((side, side), Image.Resampling.LANCZOS))
-                    for c in src.convert("RGBA").split()
-                ],
-                axis=-1,
-            )
+            # Stay bounded for 4K source maps. Pillow's split() materialises all
+            # four full-size planes and convert("RGBA") copies an RGBA image.
+            pixels = src if src.mode == "RGBA" else src.convert("RGBA")
+            return np.stack([
+                np.asarray(pixels.getchannel(c).resize((side, side), Image.Resampling.LANCZOS))
+                for c in "RGBA"
+            ], axis=-1)
     except UnidentifiedImageError as exc:
         raise ValueError(
             f"Unsupported texture {file if isinstance(file, Path) else 'in glTF'}"
@@ -105,6 +105,25 @@ def _detail(height, strength):
     return _byte(0.5 + 0.5 * n)
 
 
+def _product(m, side):
+    """Decode a graph multiplier before filtering. Keep RGB modulation if it is not grey."""
+    channel = m["mask_channel"].upper()
+    if channel not in ("RGB", "RGBA", "R", "G", "B", "A"):
+        raise ValueError("Unsupported base multiplier channel")
+    lut = list(range(256))
+    if m["mask_srgb"] and channel != "A":
+        lut = _byte(_linear(np.arange(256, dtype=np.uint8))).tolist()
+    with Image.open(BytesIO(m["paint"]), formats=["PNG", "WEBP", "JPEG"]) as source:
+        if source.width * source.height > 64 * 1024**2:
+            raise ValueError("Reduce paint masks to 64 megapixels")
+        raw = source.convert("RGBA")
+        planes = [np.asarray(raw.getchannel(c).point(lut).resize((side, side), Image.Resampling.BOX))
+                  for c in channel[:3]]
+    if len(planes) == 1 or all(np.array_equal(planes[0], x) for x in planes[1:]):
+        return planes[0]
+    return np.stack(planes, axis=-1)
+
+
 def pack_material(m, dest, side, layers, warnings):
     color = m.get("albedo", [1.0, 1.0, 1.0])
     opacity = m.get("opacity_factor", color[3] if len(color) == 4 else 1.0)
@@ -126,13 +145,15 @@ def pack_material(m, dest, side, layers, warnings):
     ):
         raise ValueError(f"Invalid surface factors for {m['name']}")
     flags = (64 if m.get("two_sided") else 0) | (1 if alpha in ("MASK", "BLEND") else 0)
+    if m.get("sine"):
+        flags |= 8
     layer, gain = -1, 0.0
     if (
         flags & 1
         or emission.max()
         or any(
             key in m
-            for key in ("base", "normal", "bump", "ao", "orm", "rough", "metal", "light", "opacity")
+            for key in ("base", "normal", "bump", "ao", "orm", "rough", "metal", "light", "opacity", "paint")
         )
     ):
         layer = len(layers)
@@ -146,6 +167,16 @@ def pack_material(m, dest, side, layers, warnings):
             if "opacity" in m:
                 coverage *= read_pixels(m["opacity"], side)[..., 0] / 255.0
             c[..., 3] = _byte(opacity * coverage)
+        if "paint" in m:
+            product = _product(m, side)
+            if product.ndim == 2 and not flags & 1:
+                c[..., 3] = product
+                flags |= 2
+            else:
+                # Coverage already owns C.a, or colour modulation needs three channels.
+                if product.ndim == 2:
+                    product = product[..., None]
+                a[..., :3] = _srgb(_linear(a[..., :3]) * (product / 255.0))
         a[..., 3] = 255
         if "ao" in m:
             occlusion = read_pixels(m["ao"], side)[..., 0] / 255.0

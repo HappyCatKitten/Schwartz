@@ -103,8 +103,13 @@ def assemble(root, doc, dest):
         ("elevation", 3, -90, 90),
         ("power", 4, 0, 100),
         ("ambient", 6, 0, 16),
+        ("fog", 7, 0, 100),
+        ("fogHeight", 8, 2, 100000),
         ("exposure", 12, -8, 8),
+        ("contrast", 13, 0.01, 4),
+        ("saturation", 14, 0, 4),
         ("bloom", 15, 0, 4),
+        ("vignette", 16, 0, 1),
     ]:
         if field in doc.get("lighting", {}):
             world.settings[i] = number(doc["lighting"][field], lo, hi, field)
@@ -112,9 +117,14 @@ def assemble(root, doc, dest):
         version=1, materials=[], layers=[], images=[], instances=[], decals=[], lightmaps=[]
     )
     cache, mat_ids, metadata = {}, {}, []
+    if "shot" in doc.get("unreal", {}) and "ocean" not in doc["unreal"]:
+        from .unreal_shot import configure
+
+        configure(world, pack, doc)
     names = set()
     maximum = 0
     layer_ids = {}
+    glass = {}
 
     def surfaces(key, path, data, actor):
         overrides = tuple(actor.get(field) for field in ("roughness", "metallic", "glow"))
@@ -136,7 +146,11 @@ def assemble(root, doc, dest):
                 layer_ids[fingerprint] = len(pack["layers"])
                 pack["layers"].append(files)
             remap.append(layer_ids[fingerprint])
-        for record in rows:
+        for index, record in enumerate(rows):
+            pane = data.get("transmission", {}).get(str(index))
+            if pane:
+                glass[start + index] = (number(pane["opacity"], 0, 1, "opacity"),
+                                        number(pane["ior"], 1, 2.5, "index of refraction"))
             m = list(record)
             if len(m) != 12 or not all(type(v) in (int, float) and math.isfinite(v) for v in m):
                 raise ValueError(f"Malformed material record in {key}")
@@ -271,11 +285,24 @@ def assemble(root, doc, dest):
                 energy=a.get("glow", 30 if model == 15 else 0),
                 radius=a.get("range", 6 if model == 15 else 1),
             )
+            slot = int(v[0, 11]) - 32 if v is not None else -1
+            if slot in glass:
+                surface = pack["materials"][slot]
+                tint = np.multiply(surface[:3], color)
+                row[2] = int(row[2]) | 1028  # Transmissive pane, no opaque shadow.
+                row[12:15] = np.where(tint <= .0031308, 12.92*tint, 1.055*tint**(1/2.4)-.055)
+                row[15:19] = [surface[5], *glass[slot], -1]
+                row[27] = np.clip(np.min(np.ptp(v[:, :3], axis=0)*size)*1000, .05, 500)
             row[19] = BODIES.index(a.get("body", "ghost"))
             row[22] = 0.6
             row[23] = ACTIONS.index(a.get("action", "still"))
             row[24] = a.get("speed", 1)
             row[25] = a.get("amplitude", 1)
+            if "light" in a:
+                from .unreal_shot import flags
+
+                row[2] = flags(a)
+                pack.setdefault("lightShapes", {})[a["light"]["shape"]] = True
             world.items.append(row)
             if v is not None:
                 points.extend(bounds((v[:, :3] * size) @ basis.T + pos))
@@ -341,6 +368,12 @@ def assemble(root, doc, dest):
                     (dest / label).write_bytes(path.read_bytes())
             layer[c] = label
     scene = dict(title=doc["title"], bounds=area, actors=metadata, camera=world.cameras[0], target=aim)
+    if glass:
+        scene["transmission"] = True
+    if doc.get("projectors"):
+        from .unreal_decals import assemble_projectors
+
+        assemble_projectors(root, doc["projectors"], metadata, pack, dest)
     if "chaos" in doc or any("physics" in a for a in doc["actors"]):
         from .chaos import cook
 

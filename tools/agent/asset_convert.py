@@ -128,6 +128,14 @@ def gltf(path, nodes, warnings):
             cutoff=m.get("alphaCutoff", 0.5),
             two_sided=m.get("doubleSided", False),
         )
+        extras = m.get("extras", {})
+        extras = extras if isinstance(extras, dict) else {}
+        multiplier = extras.get("schwartzBaseProduct", {})
+        if multiplier:
+            recipe["mask_channel"] = multiplier["channel"]
+            recipe["mask_srgb"] = multiplier["srgb"]
+        if extras.get("schwartzSineHz") == 1:
+            recipe["sine"] = True
         coords = []
         for name, info in (
             ("base", p.get("baseColorTexture")),
@@ -135,6 +143,7 @@ def gltf(path, nodes, warnings):
             ("ao", m.get("occlusionTexture")),
             ("normal", m.get("normalTexture")),
             ("light", m.get("emissiveTexture")),
+            ("paint", multiplier.get("multiplierTexture")),
         ):
             if not info:
                 continue
@@ -159,6 +168,13 @@ def gltf(path, nodes, warnings):
                 sampler = entry(doc["samplers"], tex["sampler"])
                 if any(sampler.get(key, 10497) != 10497 for key in ["wrapS", "wrapT"]):
                     warnings.append("Sampler wrapping converted to repeat.")
+        if ("schwartzGlassIOR" in extras and recipe["alpha"] == "BLEND" and not coords
+                and not any(recipe["emission"])):
+            ior = extras["schwartzGlassIOR"]
+            if type(ior) not in (int, float) or not 1 < ior <= 2.5:
+                raise ValueError("Invalid glass index of refraction")
+            recipe["transmission"] = dict(ior=ior, opacity=recipe["albedo"][3])
+            recipe["alpha"] = "OPAQUE"
         if coords:
             if any(c != coords[0] for c in coords[1:]):
                 warnings.append("Multiple texture transforms use the first texture's UV mapping.")
@@ -212,8 +228,7 @@ def gltf(path, nodes, warnings):
                     ("POSITION", "VEC3"),
                     ("NORMAL", "VEC3"),
                     ("TANGENT", "VEC4"),
-                    ("TEXCOORD_0", "VEC2"),
-                    ("TEXCOORD_1", "VEC2"),
+                    *((f"TEXCOORD_{i}", "VEC2") for i in range(8)),
                 )
                 if k in attrs
             }

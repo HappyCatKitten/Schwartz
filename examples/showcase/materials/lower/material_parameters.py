@@ -40,8 +40,8 @@ SPECIAL = {
     "FlickerlIght": _surface([0.854167, 0.0, 0.0], 0.25, sineHz=1.0),
     "Emiss_blue": _surface([0.141639, 0.664807, 0.854167], 0.1),
     "NewMaterial4": _surface([0.146537, 0.694463, 0.916667], 0.2),
-    # ColorMaterialInput stores FColor as BGRA 0a 19 95 ff.
-    "M_Hose_temp": _surface([0.300544, 0.009721, 0.003035]),
+    # UE 5.9 migrates BGRA 0a 19 95 ff to this linear inline BaseColor.
+    "M_Hose_temp": _surface([0.584314, 0.098039, 0.039216]),
 }
 
 DECAL_NAMES = (

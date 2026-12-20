@@ -33,6 +33,7 @@ async function boot(){
     engine.quality=3;
     const bytes=key=>Uint8Array.from(atob(files[key]),c=>c.charCodeAt(0));
     await engine.mountSurfaces(pack,bytes);
+    if(pack.shot)engine.setIllumination(pack.shot.illumination);
     if(files.reflection)engine.setReflectionMaps(bytes("reflection"));
     for(const k in files)delete files[k];
     if(scene.chaos)engine.mountChaos(scene.chaos);

@@ -143,7 +143,7 @@ class _Writer:
         self.lo, self.hi = np.full(3, np.inf), np.full(3, -np.inf)
         self.info.update(meshes=[], triangles=0, vertices=0)
 
-    def mesh(self, v, ix, name, node, material):
+    def mesh(self, v, ix, name, node, material, extra_uv=None):
         idx = len(self.info["meshes"])
         if idx >= 256:
             raise ValueError("Merge meshes by material before importing more than 256 primitives")
@@ -152,7 +152,12 @@ class _Writer:
         self.lo = np.minimum(self.lo, v[:, :3].min(axis=0))
         self.hi = np.maximum(self.hi, v[:, :3].max(axis=0))
         filename = f"mesh{idx}.npz"
-        np.savez_compressed(self.dest / filename, v=v.astype("<f4"), ix=ix.astype("<u4"))
+        # Keep spare authoring channels in the editable project only. The game
+        # consumes just the material UV pair and the second (lightmap) pair in v.
+        extra = {key: values.astype("<f4") for key, values in (extra_uv or {}).items()}
+        if any(uv.shape != (len(v), 2) or not np.isfinite(uv).all() for uv in extra.values()):
+            raise ValueError(f"Invalid spare UV coordinates in {name}")
+        np.savez_compressed(self.dest / filename, v=v.astype("<f4"), ix=ix.astype("<u4"), **extra)
         self.info["meshes"].append(
             dict(
                 name=name,
@@ -213,16 +218,22 @@ def import_asset(source: Path, dest: Path, *, size=512, blender=None):
                 if key not in slots:
                     slots[key] = len(materials)
                     names.append(m["name"])
+                    if "transmission" in m:
+                        writer.info.setdefault("transmission", {})[str(slots[key])] = m["transmission"]
                     materials.append(pack_material(m, dest, size, layers, warnings))
                 slot = slots[key]
                 v, ix = _mesh(attr, ix, transform, slot, m, warnings)
-                writer.mesh(v, ix, name, node, slot)
+                spare = {k: attr[k] for k in (f"TEXCOORD_{i}" for i in range(2, 8)) if k in attr}
+                original = attr.get("TEXCOORD_0")
+                if original is not None and not np.array_equal(v[:, 6:8], original.astype("<f4")):
+                    spare["TEXCOORD_0"] = original
+                writer.mesh(v, ix, name, node, slot, spare)
         except (IndexError, KeyError, TypeError, struct.error, np.linalg.LinAlgError) as exc:
             raise ValueError(f"Invalid or unsupported {ext} data: {exc}") from exc
     return writer.finish()
 
 
-def _decimate(v, ix, ratio):
+def _decimate(v, ix, ratio, spare=None):
     # Keep open edges (including split UV seams) fixed. Track each edge
     # collapse to preserve the surviving UV islands and hard normals.
     if ratio == 1 or len(ix) < 4:
@@ -247,6 +258,9 @@ def _decimate(v, ix, ratio):
     active = np.unique(mapped[(a != b) & (b != c) & (a != c)])
     if len(active) != len(pos):
         raise ValueError("Unable to transfer UVs after decimation")
+    if spare:
+        for key in spare:
+            spare[key] = spare[key][active]
     out = v[active].copy()
     out[:, :3] = pos
     mat = int(out[0, 11]) - 32
@@ -289,6 +303,9 @@ def optimise_asset(source: Path, dest: Path, *, ratio=0.5, size=256):
                 raise ValueError("Saved mesh exceeds the SCWORLD geometry limits")
         with np.load(filename, allow_pickle=False) as data:
             v, ix = data["v"], data["ix"]
+            spare = {k: data[k] for k in (f"TEXCOORD_{i}" for i in range(8)) if k in data}
+            if any(uv.shape != (len(v), 2) or uv.dtype.kind != "f" for uv in spare.values()):
+                raise ValueError("Invalid spare UV coordinates")
         if (
             v.ndim != 2
             or v.shape[1] != 12
@@ -303,8 +320,8 @@ def optimise_asset(source: Path, dest: Path, *, ratio=0.5, size=256):
             or not (v[:, 11] == mesh["material"] + 32).all()
         ):
             raise ValueError(f"Invalid mesh data for {filename.name}")
-        v, ix = _decimate(v, ix, ratio)
-        writer.mesh(v, ix, mesh["name"], mesh["node"], mesh["material"])
+        v, ix = _decimate(v, ix, ratio, spare)
+        writer.mesh(v, ix, mesh["name"], mesh["node"], mesh["material"], spare)
 
     if info["triangles"] > round(original * ratio):
         info["warnings"].append("Open edges, UV seams or small primitives limited the reduction.")

@@ -115,6 +115,8 @@ class Materials:
         self.warnings = warnings
         self.cache = {}
         self.images = {}
+        self.sources = {}
+        self.decals = {}
 
     def image(self, texture, normal):
         if not isinstance(texture, u.Texture2D):
@@ -141,9 +143,125 @@ class Materials:
                 if flip:
                     temporary.unlink(missing_ok=True)
             self.images[key] = path.relative_to(self.folder).as_posix()
+            self.sources[self.images[key]] = dict(
+                asset=asset(texture),
+                srgb=bool(get(texture, "srgb", True)),
+                flipGreenChannel=bool(get(texture, "flip_green_channel", False)),
+                invertedGreenOnExport=flip,
+            )
         return self.images[key]
 
-    def channel(self, root, overrides, prop, normal=False):
+    def inline_base(self, root):
+        """Read a literal input with no expression node, using UE's own versioned loader."""
+        editor_data = get(root, "editor_only_data")
+        if not editor_data:
+            return None
+        path = self.folder / (filename(root, asset(root)) + ".t3d")
+        task = u.AssetExportTask()
+        task.object = editor_data
+        task.automated = True
+        task.prompt = False
+        task.replace_identical = True
+        task.filename = str(path)
+        task.exporter = u.ObjectExporterT3D()
+        try:
+            if not u.Exporter.run_asset_export_task(task) or not path.is_file():
+                raise ValueError("could not inspect inline material inputs")
+            raw = path.read_bytes()
+        finally:
+            path.unlink(missing_ok=True)
+        text = raw.decode("utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig")
+        match = re.search(
+            r"^\s*BaseColor=\(UseConstant=True,Constant=\(R=([^,]+),G=([^,]+),B=([^,)]+)",
+            text, re.M,
+        )
+        if not match:
+            return None
+        rgb = [float(v) for v in match.groups()]
+        if not all(math.isfinite(x) for x in rgb):
+            raise ValueError("invalid inline base colour")
+        # UE 5.9 presents linear FLinearColor here, including migrated older projects.
+        return rgb
+
+    @staticmethod
+    def resolve(obj):
+        overrides = {}
+        root = obj
+        interchange = False
+        while isinstance(root, u.MaterialInstance):
+            interchange |= asset(root).startswith("/InterchangeAssets/gltf/MaterialInstances/MI_Default_")
+            for kind in ("scalar", "vector", "texture"):
+                for param in get(root, kind + "_parameter_values", []):
+                    overrides.setdefault(
+                        (kind, str(param.parameter_info.name)), param.parameter_value
+                    )
+            root = get(root, "parent")
+        return root, overrides, interchange
+
+    def decal(self, obj):
+        """Keep projector inputs separate from glTF mesh materials and their UVs."""
+        key = asset(obj)
+        if key in self.decals:
+            return key
+        root, overrides, _ = self.resolve(obj)
+        if not isinstance(root, u.Material):
+            raise ValueError(f"{key} has no decal graph")
+        params = dict(name=obj.get_name(), parent=asset(root))
+        for prop in ("BASE_COLOR", "EMISSIVE_COLOR", "OPACITY", "ROUGHNESS", "NORMAL", "METALLIC"):
+            try:
+                sample = self.channel(root, overrides, prop)
+                if not sample:
+                    continue
+                image, channel, factor = sample
+                if prop in ("NORMAL", "METALLIC"):
+                    if image or any(factor):
+                        raise ValueError("unsupported projector channel")
+                    continue
+                if image and (image.get("texCoord") or image.get("extensions")):
+                    raise ValueError("transformed projector UV")
+                params[prop] = dict(image=image, channel=channel or "RGB", factor=factor)
+            except Exception as exc:
+                self.warnings.add(f"{key} omitted decal {prop}: {exc}")
+        self.decals[key] = params
+        return key
+
+    @staticmethod
+    def glass_ior(root):
+        """Read a scalar IOR or an authored air/glass Fresnel interpolation."""
+        api = u.MaterialEditingLibrary
+        pin = api.get_material_property_input_node(root, u.MaterialProperty.MP_REFRACTION)
+        if isinstance(pin, u.MaterialExpressionConstant):
+            return float(get(pin, "r"))
+        if isinstance(pin, u.MaterialExpressionLinearInterpolate):
+            a, b, weight = api.get_inputs_for_material_expression(root, pin)
+            if (isinstance(weight, u.MaterialExpressionFresnel)
+                    and isinstance(a, u.MaterialExpressionConstant)
+                    and isinstance(b, u.MaterialExpressionConstant)
+                    and get(a, "r") > 0):
+                return float(get(b, "r") / get(a, "r"))
+        if pin:
+            raise ValueError(pin.get_class().get_name())
+
+    @staticmethod
+    def unit_sine(root, node, overrides):
+        """The runtime supports positive-half-wave emissive flicker at one Hz."""
+        api = u.MaterialEditingLibrary
+        if get(node, "period", 1.0) != 1.0:
+            return False
+        expr, = api.get_inputs_for_material_expression(root, node)
+        if isinstance(expr, u.MaterialExpressionTime):
+            return True
+        if not isinstance(expr, u.MaterialExpressionMultiply):
+            return False
+        inputs = api.get_inputs_for_material_expression(root, expr)
+        if len(inputs) != 2 or not any(isinstance(v, u.MaterialExpressionTime) for v in inputs):
+            return False
+        param = next((v for v in inputs if isinstance(v, u.MaterialExpressionScalarParameter)), None)
+        return bool(param) and overrides.get(
+            ("scalar", str(get(param, "parameter_name"))), get(param, "default_value")
+        ) == 1.0
+
+    def channel(self, root, overrides, prop, normal=False, extras=None):
         api = u.MaterialEditingLibrary
         pin = getattr(u.MaterialProperty, "MP_" + prop)
         expr = api.get_material_property_input_node(root, pin)
@@ -153,21 +271,32 @@ class Materials:
         samples = []
         factor = [1.0, 1.0, 1.0]
         # Visit direct inputs first. Detail masks often sit deeper in a graph.
-        pending = deque([expr])
+        pending = deque([(expr, channel)])
+        count = 0
         while pending:
-            node = pending.popleft()
+            count += 1
+            if count > 256:
+                raise ValueError("material graph exceeds direct-sample budget")
+            node, output = pending.popleft()
             param = str(get(node, "parameter_name", ""))
             if isinstance(node, u.MaterialExpressionTextureSample):
                 texture = overrides.get(("texture", param), get(node, "texture"))
-                samples.append((texture, node))
+                samples.append((texture, node, output))
                 continue
             if isinstance(node, u.MaterialExpressionMultiply):
                 inputs = api.get_inputs_for_material_expression(root, node)
-                for name, child in zip(("const_a", "const_b"), inputs):
+                outputs = getattr(api, "get_input_node_output_names_for_material_expression", None)
+                pins = outputs(node) if outputs else ["", ""]
+                for i, (name, child) in enumerate(zip(("const_a", "const_b"), inputs)):
                     if child:
-                        pending.append(child)
+                        pending.append((child, str(pins[i])))
                     else:
                         factor = [x * get(node, name, 1.0) for x in factor]
+                continue
+            if (extras is not None and prop == "EMISSIVE_COLOR"
+                    and isinstance(node, u.MaterialExpressionSine)
+                    and not extras.get("schwartzSineHz") and self.unit_sine(root, node, overrides)):
+                extras["schwartzSineHz"] = 1.0
                 continue
             if isinstance(node, u.MaterialExpressionConstant):
                 value = [get(node, "r")] * 3
@@ -180,15 +309,12 @@ class Materials:
             ):
                 value = rgba(get(node, "constant"))[:3]
             else:
-                raise ValueError(node.get_class().get_name())
+                function = get(node, "material_function")
+                suffix = " " + str(asset(function)) if function else ""
+                raise ValueError(node.get_class().get_name() + suffix)
             factor = [a * b for a, b in zip(factor, value)]
-        image = None
-        if samples:
-            if len(samples) > 1:
-                # Preserve the colour sample rather than a greyscale detail mask.
-                samples.sort(key=lambda pair: not get(pair[0], "srgb", False))
-                self.warnings.add(f"{asset(root)} simplified {prop} to one texture sample.")
-            texture, node = samples[0]
+        def reference(sample):
+            texture, node, _ = sample
             image = dict(uri=self.image(texture, normal))
             uv = get(node, "const_coordinate", 0)
             inputs = api.get_inputs_for_material_expression(root, node)
@@ -202,6 +328,22 @@ class Materials:
                 self.warnings.add(f"{asset(root)} omitted a computed UV transform.")
             if uv:
                 image["texCoord"] = uv
+            return image
+
+        image = None
+        if samples:
+            if len(samples) > 1:
+                samples.sort(key=lambda pair: not get(pair[0], "srgb", False))
+            image, channel = reference(samples[0]), samples[0][2]
+            if len(samples) == 2 and prop == "BASE_COLOR" and extras is not None:
+                # The shared UV multiplier lives in the linear mask lane at runtime.
+                # Preserve the selected source pin even for sRGB paint masks.
+                extras["schwartzBaseProduct"] = dict(
+                    multiplierTexture=reference(samples[1]), channel=samples[1][2] or "RGB",
+                    srgb=bool(get(samples[1][0], "srgb", True)),
+                )
+            elif len(samples) > 1:
+                self.warnings.add(f"{asset(root)} simplified {prop} to one texture sample.")
         return image, channel, factor
 
     def interchange(self, key, overrides, mat):
@@ -252,17 +394,7 @@ class Materials:
         key = asset(obj)
         if key in self.cache:
             return self.cache[key]
-        overrides = {}
-        root = obj
-        interchange = False
-        while isinstance(root, u.MaterialInstance):
-            interchange |= asset(root).startswith("/InterchangeAssets/gltf/MaterialInstances/MI_Default_")
-            for kind in ("scalar", "vector", "texture"):
-                for param in get(root, kind + "_parameter_values", []):
-                    overrides.setdefault(
-                        (kind, str(param.parameter_info.name)), param.parameter_value
-                    )
-            root = get(root, "parent")
+        root, overrides, interchange = self.resolve(obj)
         pbr = dict(baseColorFactor=[0.5, 0.5, 0.5, 1.0], metallicFactor=0.0, roughnessFactor=0.5)
         mat = dict(name=obj.get_name() if obj else "Default", pbrMetallicRoughness=pbr)
         self.cache[key] = mat
@@ -274,6 +406,22 @@ class Materials:
         if "MASKED" in blend:
             mat.update(alphaMode="MASK", alphaCutoff=get(root, "opacity_mask_clip_value", 0.333))
             self.warnings.add(f"{key} uses base image alpha as its cutout.")
+        elif "TRANSLUCENT" in blend:
+            try:
+                opacity = self.channel(root, overrides, "OPACITY")
+                if not opacity or opacity[0]:
+                    raise ValueError("expected constant opacity")
+                mat["alphaMode"] = "BLEND"
+                pbr["baseColorFactor"][3] = min(1.0, max(0.0, opacity[2][0]))
+            except Exception as exc:
+                self.warnings.add(f"{key} uses {blend}. Exported as opaque: {exc}")
+            if mat.get("alphaMode") == "BLEND":
+                try:
+                    ior = self.glass_ior(root)
+                    if ior is not None and 1 < ior <= 2.5:
+                        mat.setdefault("extras", {})["schwartzGlassIOR"] = ior
+                except Exception as exc:
+                    self.warnings.add(f"{key} omitted REFRACTION: {exc}")
         elif "OPAQUE" not in blend:
             self.warnings.add(f"{key} uses {blend}. Exported as opaque.")
         if interchange:
@@ -288,12 +436,22 @@ class Materials:
             "METALLIC",
         ):
             try:
-                sample = self.channel(root, overrides, prop, prop == "NORMAL")
+                extras = {}
+                sample = self.channel(root, overrides, prop, prop == "NORMAL", extras)
+                if not sample and prop == "BASE_COLOR":
+                    literal = self.inline_base(root)
+                    if literal is not None:
+                        sample = (None, "RGB", literal)
+                        extras["schwartzInlineBase"] = True
+                    else:
+                        self.warnings.add(f"{key} has no readable BASE_COLOR. Used neutral grey.")
                 if not sample:
                     continue
+                if extras:
+                    mat.setdefault("extras", {}).update(extras)
                 image, channel, factor = sample
                 if prop == "BASE_COLOR":
-                    pbr["baseColorFactor"] = [min(1.0, max(0.0, f)) for f in factor] + [1.0]
+                    pbr["baseColorFactor"][:3] = [min(1.0, max(0.0, f)) for f in factor]
                     if image:
                         pbr["baseColorTexture"] = image
                 elif prop == "EMISSIVE_COLOR":
@@ -405,6 +563,7 @@ LIGHT = """intensity intensity_units light_color attenuation_radius source_radiu
          volumetric_scattering_intensity"""
 KINDS = (
     (u.StaticMeshComponent, "StaticMeshActor"),
+    (u.DecalComponent, "DecalActor"),
     (u.CineCameraComponent, "CineCameraActor"),
     (u.CameraComponent, "CameraActor"),
     (u.DirectionalLightComponent, "DirectionalLight"),
@@ -473,6 +632,11 @@ class Scene:
             or get(comp, "visible_in_scene_capture_only", False)
         ):
             self.skipped["hidden component"] += 1
+            return
+        if cls == "DecalActor":
+            key = self.materials.decal(comp.get_decal_material())
+            self.add(actor, cls, comp.get_world_transform(), comp, material=key,
+                     size=xyz(comp.decal_size), order=get(comp, "sort_order", 0))
             return
         if cls != "StaticMeshActor":
             self.add(actor, cls, comp.get_world_transform(), comp, settings=settings(comp, LIGHT))
@@ -602,6 +766,8 @@ def run():
         actors=scene.rows,
         meshes=scene.meshes,
         materials={k: v for k, v in scene.materials.cache.items() if k},
+        decalMaterials=scene.materials.decals,
+        textureSources=scene.materials.sources,
         unsupported=scene.unsupported,
         skipped=scene.skipped,
         warnings=sorted(scene.warnings),
@@ -613,6 +779,8 @@ def run():
     if os.getenv("SCHWARTZ_OCEAN_RESEARCH") == "1":
         adapter = runpy.run_path(str(Path(__file__).with_name("unreal_ocean.py")))
         result["ocean"] = adapter["collect"](actors)
+    shot = runpy.run_path(str(Path(__file__).with_name("unreal_shot_export.py")))
+    result["shot"] = shot["collect"](actors, source, u)
     (folder / "scene.json").write_text(
         json.dumps(result, indent=2, allow_nan=False), encoding="utf-8"
     )

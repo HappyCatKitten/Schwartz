@@ -69,6 +69,12 @@ def scene_id(root, doc):
     key = hashlib.sha256(json.dumps(doc, sort_keys=True, allow_nan=False).encode())
     for module in ("scene.py", "lighting.py"):
         key.update((HERE / module).read_bytes())
+    if "shot" in (doc.get("unreal") or {}) or any("light" in a for a in doc["actors"]):
+        key.update((HERE / "unreal_shot.py").read_bytes())
+    if doc.get("projectors"):
+        key.update((HERE / "unreal_decals.py").read_bytes())
+        for file in doc["projectors"]["images"]:
+            key.update(digest(inside(root, "decals", file)).encode())
     if "ocean" in (doc.get("unreal") or {}):
         for module in ("ocean_scene.py", "unreal_ocean.py"):
             key.update((HERE / module).read_bytes())
@@ -137,8 +143,19 @@ def compile_game(folder, dest, temp, agent, reflection=False):
         modules.extend(("storm_sky", "buoyancy", "webgpu", "transmission"))
         if not agent:
             modules.remove("gameplay")
+    elif scene.get("transmission"):
+        modules.append("transmission")
     if agent:
         modules.append("profiling")
+    pack = read(folder / "pack.json")
+    shapes = pack.get("lightShapes", {})
+    if "rect" in shapes:
+        modules.append("rect_lights")
+    else:
+        if "spot" in shapes:
+            modules.append("spotlights")
+        if not pack.get("shot", {}).get("sunShadows", True):
+            modules.remove("shadows")
     if reflection:
         modules.append("reflection_maps")
     cmd = [
