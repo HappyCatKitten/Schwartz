@@ -79,7 +79,7 @@ const exportsByModule = {
     transport_links: ["set_transport_links"],
     exposure: ["set_exposure"], canopy: ["set_canopy"], aerial: ["set_aerial"],
     stellar: ["set_stellar"], swell: ["set_swell", "sample_swell"],
-    buoyancy: ["boat_init", "boat_step"],
+    buoyancy: ["boat_init", "boat_step", "set_wake"],
     contact_shadows:["set_contact_shadows"],
     checkpoint:["cp_buffer", "cp_apply", "cp_clear"],
     partition: ["wp_directory", "wp_mount", "wp_unmount", "wp_config", "wp_requests", "wp_pending",
@@ -733,7 +733,7 @@ async function checkRenderer() {
         setHierarchicalReflections: "hierarchical_reflections", hierarchicalReflectionStats: "hierarchical_reflections",
         setExposure: "exposure", setCanopy: "canopy", setAerial: "aerial",
         setStellar: "stellar", setSwell: "swell", sampleSwell: "swell",
-        createBoat: "buoyancy",
+        createBoat: "buoyancy", setWake: "buoyancy",
     })) assert.equal(typeof engine[name] === "function", has(module), "SDK " + name);
 
     assert.equal(typeof engine.lightingStats === "function", advanced, "SDK lightingStats");
@@ -782,6 +782,7 @@ async function checkRenderer() {
         layered_cards: "ivec2 pairedCard(",
         canopy: "vec4 uCanopy;", aerial: "vec4 uAerial, uAerialWind;",
         stellar: "vec4 uStar, uPlasma;", swell: "uvec4 uSwell;",
+        buoyancy: "uvec4 uWake, uTrail;",
     })) {
         assert.equal(sources.includes(needle), has(module), "Submitted GLSL for " + module);
         assert.equal(wasm.includes(needle), has(module), "Embedded GLSL for " + module);
@@ -1415,6 +1416,12 @@ async function checkRenderer() {
         twin.step(0.25,12);
         assert.deepEqual(boat.position,twin.position);
         assert(Math.abs(boat.roll)>1e-4);
+        const prop={origin:[0,1],heading:0,speed:2,halfWidth:1.4,trail:[[-1,1],[-3,1],[-5,1.1],[-7,1.5]]};
+        engine.setWake(prop);
+        assert.throws(()=>engine.setWake({...prop,speed:-1}),RangeError);
+        assert.throws(()=>engine.setWake({...prop,trail:prop.trail.slice(1)}),TypeError);
+        assert.throws(()=>engine.setWake({...prop,origin:[512,0]}),RangeError);
+        engine.setWake(null);
         engine.setSwell(null);
     }
     const info = engine.resources();

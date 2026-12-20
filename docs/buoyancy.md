@@ -78,10 +78,21 @@ water velocity. The solver applies thrust at the propeller, steers around the
 local up axis with a speed-dependent response and reverses steering astern.
 
 This is an independent rigid-body approximation. It omits contact solving,
-gyroscopic precession, wakes and high-frequency surface detail. A calm
+gyroscopic precession and high-frequency surface detail. A calm
 12-second run at rest settles at pivot Y ≈ 3.32 m on the 4 m sea. The 12 m/s
 forward and 4 m/s reverse settings gate thrust. At the measured mass and
 drag, full forward throttle reaches about 2.16 m/s on still water.
+
+## Draw a wake
+
+Call `engine.setWake({origin, heading, speed, halfWidth, trail})` before drawing.
+Use the centre of the stern in world XZ metres for `origin`, heading in radians,
+absolute speed in m/s and half the port-to-starboard emitter separation in
+metres. Supply four XZ positions in `trail`, newest first. The OceanResearch
+player samples the stern two, four, six and eight seconds ago, repeating its
+first position while the history fills. A turn leaves foam along the actual
+path. This is a shading effect, with no change to the hull forces. Clear it
+with `engine.setWake(null)` when the boat leaves the scene.
 
 ## Reproduce the checks
 

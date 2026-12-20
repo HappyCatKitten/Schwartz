@@ -138,6 +138,10 @@ fn local_light_reuses_geometry_after_an_illumination_change() {
     frame.lights[0] = Light {
         #[cfg(feature = "spotlights")]
         cone: [0.; 4],
+        #[cfg(feature = "rect_lights")]
+        rect_u: [0.; 4],
+        #[cfg(feature = "rect_lights")]
+        rect_v: [0.; 4],
         pos_radius: v(0., 1.8, 0.).with(7.),
         power: Z.with(0.).map(|x| x * 42.),
     };
@@ -327,6 +331,10 @@ fn point_light_visibility_and_the_two_sides_of_a_thin_wall_are_distinct() {
     frame.lights[0] = Light {
         #[cfg(feature = "spotlights")]
         cone: [0.; 4],
+        #[cfg(feature = "rect_lights")]
+        rect_u: [0.; 4],
+        #[cfg(feature = "rect_lights")]
+        rect_v: [0.; 4],
         pos_radius: v(3., 1.8, 0.).with(10.),
         power: v(0., 0., 45.).with(0.),
     };

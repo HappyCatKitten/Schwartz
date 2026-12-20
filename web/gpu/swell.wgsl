@@ -92,6 +92,53 @@ fn swellHit(ray: vec3f,bed: f32) -> f32 {
     return waterline;
 }
 
+// @if storm_sky
+// Four jittered neighbouring drops, with compact support and integral
+// periods on the 128-second weather clock. The same seeds drive GLSL.
+fn swellDrops(p: vec2f,footprint: f32) -> vec3f {
+    let cell=vec2u(vec2i(floor(p)));
+    let f=fract(p);
+    var key=(cell.x+vec4u(0,1,0,1))*0x6cb06555u+
+        (cell.y+vec4u(0,0,1,1))*0x967a889bu;
+    let seed=stormHash(key);
+    let cycles=176.0+floor(seed*114.0);
+    let tick=g.weatherFlow.z*(cycles/128.0)+stormHash(key+0x34a7d61bu);
+    let age=fract(tick);
+    key+=vec4u(floor(tick)%cycles)*0xb21d9737u;
+    let size=stormHash(key+0x9e3779b9u);
+    let gain=smoothstep(vec4f(0),vec4f(0.18),1.18*g.weather.x-size)*
+        smoothstep(vec4f(0),vec4f(0.022),age);
+    let x=f.x-vec4f(0,1,0,1)-0.9*(stormHash(key+0x88fa13c7u)-0.5);
+    let z=f.y-vec4f(0,0,1,1)-0.9*(stormHash(key+0x3e241d69u)-0.5);
+    let r=sqrt(x*x+z*z);
+    let width=0.013+0.012*age+0.48*footprint;
+    let u=(r-0.018-age*(0.282+0.049*seed))/width;
+    let v=u+1.93;
+    let ring=u*exp(-u*u)+0.56*v*exp(-v*v);
+    let envelope=gain*(1.0-smoothstep(vec4f(0.04),vec4f(0.93),age))*
+        (1.0-smoothstep(vec4f(0.4),vec4f(0.49),r));
+    let slopeGain=ring*envelope*0.0073/(width*max(vec4f(0.001),r));
+    let radius=0.017+0.35*footprint;
+    let core=r/radius;
+    let lip=(r-0.017-0.30*age)/(0.63*radius);
+    let arc=smoothstep(vec4f(0.03),vec4f(0.91),abs(0.69*x-0.72*z)/max(vec4f(0.001),r));
+    let splash=(exp(-core*core)+0.54*arc*exp(-lip*lip))*
+        (1.0-smoothstep(vec4f(0.028),vec4f(0.22),age));
+    return vec3f(dot(x,slopeGain),dot(z,slopeGain),dot(splash,gain)*(0.017/radius));
+}
+
+fn swellRain(local: vec2f,dist: f32,incidence: f32) -> vec3f {
+    if g.weather.x<=0.0 || dist>=26.0 {return vec3f(0);}
+    let pixel=dist*g.size.w/max(0.28,sqrt(saturate(incidence)));
+    let fade=(1.0-smoothstep(8.0,26.0,dist))*(1.0-smoothstep(0.014,0.059,pixel));
+    if fade<=0.0 {return vec3f(0);}
+    let impact=swellDrops(local*1.98,pixel*1.98);
+    let turn=mat2x2f(0.8,0.6,-0.6,0.8);
+    let small=swellDrops(turn*local*3.13+vec2f(7.23,31.04),pixel*3.13);
+    return (impact+0.79*vec3f(small.xy*turn,small.z))*fade;
+}
+// @end
+
 // The gap between the two nearest bubble centres gives a lace thread.
 fn swellLace(p: vec2f,width: f32) -> f32 {
     let cell=floor(p);
@@ -106,6 +153,57 @@ fn swellLace(p: vec2f,width: f32) -> f32 {
     }}
     return 1.0-smoothstep(0.012,0.13+width,nearest.y-nearest.x);
 }
+
+// @if buoyancy
+// Distance to the recent path of the two stern emitters. Older samples
+// stay in world space so the wake bends round a turn and fades at rest.
+fn sternWash(pos: vec2f,drift: vec2f,wavelet: vec2f,time: f32,dist: f32) -> vec2f {
+    if g.wake.w==0u || dist>160.0 {return vec2f(0.0);}
+    let delta=pos-bitcast<vec2f>(g.wake.xy);
+    if dot(delta,delta)>69696.0 {return vec2f(0.0);}
+    let heading=bitcast<f32>(g.wake.z);
+    let front=vec2f(cos(heading),sin(heading));
+    let speed=f32(g.wake.w&65535u)/512.0;
+    let beam=f32(g.wake.w>>16u)/1024.0;
+    let power=smoothstep(0.12,2.4,speed);
+    let trailPos=delta+drift*0.42+wavelet*0.11;
+    let fore=dot(trailPos,front);
+    let across=abs(dot(trailPos,vec2f(-front.y,front.x)));
+    let rim=beam*(1.68-0.045*abs(fore/beam-2.7));
+    var bow=power*smoothstep(-1.0,1.8,fore)*(1.0-smoothstep(4.0,7.0,fore/beam));
+    bow*=1.0-smoothstep(0.03,0.92,abs(across-rim)/beam);
+    var wash=0.0;
+    var last=vec2f(0.0);
+    for(var i=0;i<4;i++){
+        let word=g.trail[i];
+        let sampleAt=vec2f(vec2i(vec2u(word&65535u,word>>16u)^vec2u(32768u))-vec2i(32768))/128.0;
+        let dir=sampleAt-last;
+        let len2=dot(dir,dir);
+        let speedIn=smoothstep(0.015,7.0,len2);
+        let t=clamp(dot(trailPos-last,dir)/max(0.0001,len2),0.0,1.0);
+        let age=(f32(i)+t)*0.25;
+        let d=length(trailPos-last-t*dir);
+        let edgeAt=beam*(1.0+2.35*age);
+        let curl=abs(d-edgeAt);
+        let arms=1.0-smoothstep(0.04,beam*(0.62+age),curl);
+        let foam=(1.0-smoothstep(0.15,beam*(1.26+1.3*age),d))*(1.0-age);
+        let gain=(1.0-smoothstep(0.06,1.0,age))*speedIn;
+        wash=max(wash,(0.93*arms+0.78*foam)*gain);
+        last=sampleAt;
+    }
+    wash=max(wash*(1.0-smoothstep(0.03,1.1,fore/beam)),bow*0.73);
+    if wash<0.008 {return vec2f(0.0);}
+    let p=pos+drift*0.72+wavelet*0.24;
+    let eddy=vec2f(valueNoise(p*1.72+time*0.22),valueNoise(p.yx*2.7-time*0.32))-0.5;
+    let grain=p*5.7+eddy*1.65;
+    let froth=valueNoise(grain+time*0.37);
+    let beads=valueNoise(grain.yx*3.1-time*0.44);
+    let lace=swellLace(grain*0.87,0.01);
+    let vapor=wash+dot(eddy,vec2f(0.57,0.31))+(froth-0.5)*0.75+(beads-0.5)*0.45;
+    let soft=smoothstep(0.0,0.38,wash)*(1.0-smoothstep(58.0,160.0,dist));
+    return vec2f(soft*wash*0.55,soft*smoothstep(0.25,1.22,vapor)*(0.48+0.34*beads+0.32*lace));
+}
+// @end
 
 fn swellColor(st: vec2f,ray: vec3f,dist: f32,thickness: f32,shade: f32) -> vec3f {
     let p=g.eye.xyz+ray*dist;
@@ -156,6 +254,10 @@ fn swellColor(st: vec2f,ray: vec3f,dist: f32,thickness: f32,shade: f32) -> vec3f
     }
     grad+=(along*shortWave.x+vec2f(-along.y,along.x)*shortWave.y)*wind;
     grad*=1.0-smoothstep(230.0,980.0,dist);
+// @if storm_sky
+    let drops=swellRain(local,dist,-ray.y+dot(ray.xz,grad));
+    grad+=drops.xy;
+// @end
     let n=safeUnit(vec3f(-grad.x,1.0,-grad.y));
     let nv=saturate(dot(n,-ray));
     let glancing=saturate(-ray.y);
@@ -203,7 +305,13 @@ fn swellColor(st: vec2f,ray: vec3f,dist: f32,thickness: f32,shade: f32) -> vec3f
     let sparkle=min(2.7,micro*(0.02+0.98*fifthPower(1.0-vh))/(4.0*max(nv,0.09)));
     result+=directSun*(sparkle*skySun*smoothstep(0.0,0.08,light));
 
-    let wet=1.0-smoothstep(0.02,0.69,thickness*max(0.18,glancing));
+// @if storm_sky
+    let crown=0.68*skyLight()+0.19*directSun+0.92*flash;
+    let skylight=safeUnit(vec3f(g.sun.xz-ray.xz,0.001)).xy;
+    let rimFlash=0.25*max(0.0,dot(skylight,drops.xy))+0.056*length(drops.xy);
+    result+=(drops.z+rimFlash)*crown*vec3f(0.85,0.96,1.0);
+// @end
+    let wet=0.76*(1.0-smoothstep(0.01,0.28,thickness*max(0.38,glancing)));
     let edge=crest+0.28*broad.x+0.22*chop.y+0.14*ripple.x+0.18*crossWave.y+0.02*storm;
     let breaking=smoothstep(0.61,1.13,edge)*min(1.3,wind*whitecaps);
     if max(breaking,wet)>0.006 && mid>0.0 {
@@ -222,5 +330,11 @@ fn swellColor(st: vec2f,ray: vec3f,dist: f32,thickness: f32,shade: f32) -> vec3f
         let white=vec3f(0.78,0.89,0.97)*(diffuseSky+0.24*skyLight()+directSun*((0.22+0.78*light)/PI));
         result=mix(result,white,saturate(foam)*mid);
     }
+// @if buoyancy
+    let churn=sternWash(p.xz,local-p.xz,broad+0.4*chop,time,dist);
+    let foamLight=diffuseSky+0.22*skyLight()+directSun*((0.26+0.74*light)/PI);
+    result=mix(result,vec3f(0.10,0.44,0.48)*foamLight,churn.x);
+    result=mix(result,vec3f(0.84,0.93,0.96)*foamLight,min(1.0,churn.y));
+// @end
     return result;
 }

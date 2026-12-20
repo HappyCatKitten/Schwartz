@@ -101,6 +101,10 @@ struct Frame {
 // @if swell
     swell: vec4u,
 // @end
+// @if buoyancy
+    wake: vec4u,
+    trail: vec4u,
+// @end
 // @if stellar
     star: vec4f,
     plasma: vec4f,

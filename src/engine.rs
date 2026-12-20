@@ -258,6 +258,17 @@ impl Engine {
         Ok(())
     }
 
+    /// Origin XZ, heading, speed, half-beam and four older stern positions
+    /// sampled at regular intervals. Null clears the wake without resetting waves.
+    #[cfg(feature = "buoyancy")]
+    pub fn set_wake(&mut self, settings: Option<[f32; 13]>) -> Result<(), &'static str> {
+        self.renderer.wake = match settings {
+            Some(p) => crate::buoyancy::pack_wake(p)?,
+            None => [[0; 4]; 2],
+        };
+        Ok(())
+    }
+
     /// Relative elevation and water motion at a horizontal world point.
     /// A time of -1 uses the same snapshot as the renderer.
     #[cfg(feature = "swell")]

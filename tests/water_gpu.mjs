@@ -89,6 +89,7 @@ async function compare(source) {
         const count=a.length/4;
         return {mean:sum/(3*count),depth:depth/count,large:large/count};
     }
+    let isolateRain=false,skipped=0;
     async function checkSwell(e,images,box) {
         const {canvas,settings}=e, results={};
         const rejects=fn=>{let bad=false;try{fn()}catch{bad=true}check(bad,"Accepted malformed swell settings")};
@@ -227,6 +228,38 @@ async function compare(source) {
         const murky=await shot("murky",{...options,ranges:{...ranges,clarity:[.1,.1]}});
         results.clarity=difference(clear,murky);
         check(results.clarity.mean>.003&&results.clarity.depth===0,"Missing water transmission");
+        if(e.modules.includes("storm_sky")) {
+            // Freeze the water and sky, remove actors and read before the
+            // particle pass. Only the simulated impact clock still runs.
+            isolateRain=true;
+            const start=skipped;
+            e.quality=2;e.actors=[];e.updateActors();
+            e.setSwell({time:0,amplitude:0});
+            const snapshot=async dt=>{e.draw(dt);return read(e,19)};
+            const rainPair=async(key,rain,height)=>{
+                e.camera=[0,settings[9]+height,12,0,-1.15,55];
+                e.setWeather({rain,wetness:0,clouds:.81,mist:0,wind:[0,0]});
+                e.reset=true;
+                const a=await snapshot(0);
+                const b=await snapshot(.048);
+                images[key]=b;
+                const delta=difference(a,b);
+                let flecks=0;
+                for(let i=0;i<a.length;i+=4)if(Math.abs(a[i+1]-b[i+1])>.055)flecks++;
+                return {mean:delta.mean,depth:delta.depth,flecks};
+            };
+            const dry=await rainPair("drySky",0,2.2);
+            const light=await rainPair("sprinkle",.22,2.2);
+            const heavy=await rainPair("downpour",1,2.2);
+            const far=await rainPair("remote",1,33);
+            results.impacts={dry,light,heavy,far};
+            isolateRain=false;
+            check(skipped>start,"Failed to isolate the water path");
+            check(!dry.mean&&!far.mean&&!light.depth&&!heavy.depth,"Dry, far or depth buffers changed");
+            check(light.mean>.00007&&heavy.mean>1.8*light.mean&&heavy.flecks>75&&heavy.flecks>light.flecks,
+                "No intensity response in water impacts "+JSON.stringify(results.impacts));
+            e.setWeather(null);
+        }
         e.quality=3;canvas.width=337;canvas.height=193;
         e.taa=e.modules.includes("taa");
         await shot("swellResize",{time:1.75});
@@ -235,7 +268,21 @@ async function compare(source) {
     async function run(backend) {
         const canvas=document.createElement("canvas");
         canvas.width=320;canvas.height=180;
-        const e=await createEngine(canvas,0,{backend});
+        // Isolate near-water surface response by selectively suppressing
+        // the later airborne particle draw in the Wasm host, without
+        // modifying the shader, weather inputs or renderer code.
+        const instantiate=WebAssembly.instantiate;
+        WebAssembly.instantiate=(module,imports)=>{
+            const pass=imports.gpu?.pass;
+            if(pass)imports.gpu.pass=(id,...args)=>{
+                if(isolateRain&&id===13){skipped++;return;}
+                pass(id,...args);
+            };
+            return instantiate(module,imports);
+        };
+        let e;
+        try{e=await createEngine(canvas,0,{backend});}
+        finally{WebAssembly.instantiate=instantiate;}
         try {
             check(e.backend===backend&&e.device.hdr,"Requires "+backend+" with HDR");
             check(e.modules.includes("water"),"Missing water feature");

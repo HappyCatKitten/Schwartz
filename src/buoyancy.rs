@@ -306,5 +306,32 @@ impl Boat {
     }
 }
 
+/// World position and heading keep f32 precision. The four older samples
+/// are relative to the current stern in steps of 1/128 m (±256 m).
+#[cfg(feature = "renderer")]
+pub(crate) fn pack_wake(p: [f32; 13]) -> Result<[[u32; 4]; 2], &'static str> {
+    if p.iter().any(|v| !v.is_finite() || v.abs() > 1e6)
+        || !(0.0..=64.).contains(&p[3])
+        || !(0.05..=32.).contains(&p[4])
+    {
+        return Err("Invalid wake origin, heading, speed or half-beam");
+    }
+    let encode = |x: f32| ((x * 128.).round() as i32 as u32) & 65535;
+    let mut trail = [0; 4];
+    for (out, xz) in trail.iter_mut().zip(p[5..].chunks_exact(2)) {
+        let dx = xz[0] - p[0];
+        let dz = xz[1] - p[1];
+        if dx.abs().max(dz.abs()) >= 255.99 {
+            return Err("Wake exceeds the 256 m history window");
+        }
+        *out = encode(dx) | (encode(dz) << 16);
+    }
+    let props = (p[3] * 512.).round() as u32 | (((p[4] * 1024.).round() as u32) << 16);
+    Ok([
+        [p[0].to_bits(), p[1].to_bits(), p[2].to_bits(), props],
+        trail,
+    ])
+}
+
 #[cfg(test)]
 mod tests;

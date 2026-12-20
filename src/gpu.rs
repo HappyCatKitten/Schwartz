@@ -173,6 +173,8 @@ pub struct Frame {
     pub horizon: [f32; 4],
     #[cfg(feature = "swell")]
     pub swell: [u32; 4],
+    #[cfg(feature = "buoyancy")]
+    pub wake: [[u32; 4]; 2],
     #[cfg(feature = "stellar")]
     pub stellar: [[f32; 4]; 3],
     #[cfg(feature = "canopy")]

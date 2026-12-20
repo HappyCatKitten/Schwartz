@@ -504,6 +504,11 @@ fn effect<const N: usize>(
 pub extern "C" fn set_swell(enabled: u32) -> u32 {
     effect(enabled, Engine::set_swell)
 }
+#[cfg(feature = "buoyancy")]
+#[no_mangle]
+pub extern "C" fn set_wake(enabled: u32) -> u32 {
+    effect(enabled, Engine::set_wake)
+}
 #[cfg(feature = "swell")]
 #[no_mangle]
 pub extern "C" fn sample_swell(x: f32, z: f32, seconds: f32) -> u32 {

@@ -71,6 +71,10 @@ The primary ray starts at the wave-height envelope. Up to 20 curvature-dependent
 
 Short wind ripples, lacy crest foam and contact foam affect shading only. At quality zero, reflected sky replaces the planar capture. Quality levels above zero use the capture where available. Displaced normals, Fresnel reflection, depth-dependent transmission and visibility of the sun contribute to the resolved color. The renderer retains the hit's logarithmic distance for temporal reconstruction.
 
+### Rain impacts
+
+With both `swell` and `storm_sky` enabled, `e.setWeather({rain:0.7})` drives two populations of expanding capillary rings and brief white impact crowns. These events follow the horizontal wave motion and the weather simulation clock. They are statistically distributed, independent of the visible streak particles. The intensity changes their density. The packet fades with the screen footprint and vanishes by 26 m. Rain changes the shading normal and light response only. Physics samples and hit depth remain unchanged.
+
 ## Reproduction
 
 ```sh
@@ -85,9 +89,11 @@ The browser tests use the same Playwright and Chromium environment variables as 
 
 On the test AMD RDNA 2 adapter, both WebGPU and WebGL 2 passed. The two scans had 297 and 269 intersections. The second captured 37 hits above the horizontal. WebGPU had zero first-hit errors over 1% using absolute distance error divided by (1 m + reference distance). Its 95th percentiles were 0.1884% and 0.1539%. SwiftShader also passed both APIs.
 
+The rain test holds wave time and wind fixed and suppresses only the airborne particle draw. Between two frames 48 ms apart it counted 95 pixels with a scene-linear green change above 0.055 at rain 0.22, and 440 pixels at rain 1 on AMD WebGPU. The dry scene and the distant scene at camera height 33 m had no changes. All depths stayed fixed.
+
 ### WebGPU time on AMD RDNA 2
 
-The timing mode requests the `profiling` feature and timestamp queries. It alternates the legacy and displaced ocean in the same 1280 × 720 SDK with a fixed camera, no actors, TAA, sky, shadows and weather. Each trial reports the median of five eight-frame batches. These results are the median of three trials. They measure GPU frame time from the first render pass through presentation. They exclude JavaScript, Wasm simulation, browser scheduling and vessel rendering.
+These timings predate the optional rain impacts. The timing mode requests the `profiling` feature and timestamp queries. It alternates the legacy and displaced ocean in the same 1280 × 720 SDK with a fixed camera, no actors, TAA, sky, shadows and weather. Each trial reports the median of five eight-frame batches. These results are the median of three trials. They measure GPU frame time from the first render pass through presentation. They exclude JavaScript, Wasm simulation, browser scheduling and vessel rendering.
 
 | Quality and sky | Original ocean | Swell | Extra time |
 | --- | ---: | ---: | ---: |

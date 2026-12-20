@@ -214,6 +214,18 @@ class Schwartz {
         this.assertActive();
         return createBoat(this,options);
     }
+    setWake(options){
+        this.assertActive();
+        if(options!==null){
+            const pair=p=>Array.isArray(p)&&p.length===2&&Number.isFinite(p[0])&&Number.isFinite(p[1]);
+            const {origin,heading,speed,halfWidth,trail}=options??{};
+            if(!pair(origin)||!Array.isArray(trail)||trail.length!==4||
+               !Array.from(trail).every(pair)||![heading,speed,halfWidth].every(Number.isFinite))
+                throw new TypeError("Expected stern XZ, heading, speed, half-width and four past XZ positions.");
+            this.buffer(13).set([...origin,heading,speed,halfWidth,...trail.flat()]);
+        }
+        if(!this.api.set_wake(+(options!==null)))throw new RangeError("Invalid wake parameters.");
+    }
 // @end
 // @if swell
     setSwell(options={}){

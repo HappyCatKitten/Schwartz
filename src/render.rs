@@ -317,6 +317,8 @@ pub struct Renderer {
     pub(crate) stellar: [[f32; 4]; 3],
     #[cfg(feature = "swell")]
     pub(crate) swell: Option<(crate::swell::Swell, f32, [f32; 3])>,
+    #[cfg(feature = "buoyancy")]
+    pub(crate) wake: [[u32; 4]; 2],
     #[cfg(feature = "canopy")]
     pub(crate) canopy: [f32; 4],
     #[cfg(feature = "aerial")]
@@ -548,6 +550,8 @@ impl Renderer {
             stellar: [[0.; 4]; 3],
             #[cfg(feature = "swell")]
             swell: None,
+            #[cfg(feature = "buoyancy")]
+            wake: [[0; 4]; 2],
             #[cfg(feature = "canopy")]
             canopy: [0.; 4],
             #[cfg(feature = "aerial")]
@@ -824,6 +828,8 @@ impl Renderer {
             lake,
             #[cfg(feature = "swell")]
             swell,
+            #[cfg(feature = "buoyancy")]
+            wake: self.wake,
             water_color: [s[WATER_RED], s[WATER_GREEN], s[WATER_BLUE], s[MOTES]],
             grade: [s[EXPOSURE], s[CONTRAST], s[SATURATION], s[VIGNETTE]],
             lens: [s[BLOOM], s[SHARPEN], history, 0.],

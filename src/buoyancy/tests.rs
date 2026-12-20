@@ -1,5 +1,25 @@
 use super::*;
 
+#[test]
+fn curved_trail_offsets_keep_centimetre_precision_and_reject_bad_history() {
+    let mut p = [
+        -30., 4., 1.8, 2., 1.5, -31.125, 3.5, -32., 4.65, -33., 8., -32.5, 11.,
+    ];
+    let [head, trail] = pack_wake(p).unwrap();
+    assert_eq!(f32::from_bits(head[0]), p[0]);
+    assert_eq!(head[3] >> 16, 1536);
+    for (word, pair) in trail.iter().zip(p[5..].chunks_exact(2)) {
+        let dx = *word as i16 as f32 / 128.;
+        let dz = (*word >> 16) as i16 as f32 / 128.;
+        assert!((dx + p[0] - pair[0]).abs() < 0.004);
+        assert!((dz + p[1] - pair[1]).abs() < 0.004);
+    }
+    for bad in [226., f32::NAN, f32::INFINITY] {
+        p[7] = bad;
+        assert!(pack_wake(p).is_err());
+    }
+}
+
 fn drive(seconds: f32, throttle: f32, steer: f32) -> Drive {
     Drive {
         seconds,

@@ -70,6 +70,9 @@ layout(std140) uniform Globals {
 // @if swell
     uvec4 uSwell;
 // @end
+// @if buoyancy
+    uvec4 uWake, uTrail;
+// @end
 // @if stellar
     vec4 uStar, uPlasma;
     vec4 uStellarCycle;
