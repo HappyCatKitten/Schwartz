@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Exchange · Schwartz</title>
+<style>
+:root{--accent:#d2f66d;--fg:#fafafa;--muted:#c9cdd0;--pane:#0e131ae0;--line:#ffffff33;--edge:clamp(16px,2.25vw,40px);font:500 14px/1.3 Inter,system-ui,sans-serif;color:var(--fg);background:#161c23}
+*{box-sizing:border-box}
+[hidden],.clean .tools,.clean footer,.clean #telemetry,.clean #touch,.clean #help{display:none!important}
+body{margin:0;overscroll-behavior:none}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+button{border:none;background:none;border-radius:6px;color:inherit;cursor:pointer;font:inherit;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;touch-action:manipulation;padding:0 12px;min-height:36px}
+button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+button:hover{background:#ffffff1a}
+button[aria-pressed=true]{color:var(--accent);background:#d2f66d18}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header{position:fixed;top:max(env(safe-area-inset-top),var(--edge));left:var(--edge);right:var(--edge);display:flex;justify-content:space-between;align-items:start;gap:8px;pointer-events:none}
+header>*,footer>*{pointer-events:auto}
+.pane{display:flex;padding:5px;border:1px solid var(--line);border-radius:11px;background:var(--pane);box-shadow:0 3px 16px #0e13202e;backdrop-filter:blur(16px)}
+#credit{border-radius:7px;line-height:1;letter-spacing:.083em;min-height:44px;padding:8px 15px 8px 16px;gap:12px;cursor:pointer}
+#credit i{width:5px;height:13px;border-radius:.2px;background:var(--accent);display:inline-block;transform:skew(-22deg);box-shadow:7px 0 var(--accent),14px 0 var(--accent);margin-right:14px}
+#credit strong{text-transform:uppercase;font-size:13px;font-weight:850}
+#credit span{font-size:12px;letter-spacing:.012em;border-left:1px solid #ffffff50;padding:2px 0 2px 13px;line-height:1.2}
+#credit em{font-style:normal;color:var(--muted)}
+.tools{gap:2px;align-items:center;border-radius:8px}
+.tools button{min-width:34px;min-height:32px;padding:0 9px;font-size:12px}
+#light{padding-right:12px}
+.sep{height:17px;width:1px;background:var(--line);margin:0 3px}
+footer{display:flex;align-items:center;flex-direction:column;position:fixed;bottom:max(25px,env(safe-area-inset-bottom));left:0;right:0;pointer-events:none;gap:9px}
+.controls{align-items:center;gap:6px;max-width:calc(100vw - 2*var(--edge))}
+nav{display:flex;align-items:center;gap:2px}
+nav button{color:#d9dbde;font-size:13px;min-height:39px;padding:0 clamp(8px,1vw,17px)}
+nav .index{font-size:10px;font-family:ui-monospace,monospace;color:#ffffff8c}
+nav [aria-pressed=true] .index{color:inherit}
+#play{background:var(--accent);color:#161d0f;padding:0 17px;font-size:13px;font-weight:680;min-height:39px}
+#play:hover{background:#e2ff95}
+#play[aria-pressed=true]{background:#e6eadf}
+#play[aria-pressed=true] .start,#play[aria-pressed=false] .pause{display:none}
+#play svg{width:15px;height:15px;fill:currentColor;stroke:none}
+#hint{pointer-events:none;color:#f8fafc;display:flex;align-items:center;gap:15px;font-size:11.5px;text-shadow:0px 1px 5px #000;background:#0c1018ab;border:1px solid #ffffff22;border-radius:6px;padding:6px 12px;transition:opacity .45s}
+#hint.gone{opacity:0}
+#hint b{font-weight:680;color:#fff;margin-right:4px}
+.info{position:fixed;top:calc(max(env(safe-area-inset-top),var(--edge)) + 55px);right:var(--edge);display:block;padding:18px;width:min(313px,calc(100vw - 2*var(--edge)));font-size:13px}
+h1,h2,p,dl{margin:0}
+h2{font-size:14px;font-weight:650;margin-bottom:12px}
+dl{display:grid;grid-template-columns:1fr auto;gap:9px;align-items:center}
+dt{color:#c5cbd0}
+dd{margin:0;text-align:right;font-size:12px;font-variant-numeric:tabular-nums}
+.info p{font-size:12px;color:#c5cbd0;line-height:1.55;border-top:1px solid var(--line);margin-top:13px;padding-top:12px}
+#api{color:var(--accent);float:right;font-weight:550;margin-top:1px;font-size:12px}
+#loading{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,calc(100% - 32px));text-align:center;align-items:center;flex-direction:column;padding:30px}
+#loading h1{font-size:28px;letter-spacing:-.03em;font-weight:550;margin:0 0 13px}
+#status{font-size:13px;color:var(--muted);overflow-wrap:anywhere;line-height:1.6}
+progress{width:85%;height:4px;border:0;margin:20px auto 0;accent-color:var(--accent);background:#ffffff19}
+progress::-webkit-progress-bar{background:#ffffff19}
+progress::-webkit-progress-value{background:var(--accent)}
+a{display:block;color:var(--accent);margin-top:12px}
+#touch{display:none;pointer-events:none;position:fixed;left:var(--edge);right:var(--edge);bottom:calc(max(20px,env(safe-area-inset-bottom)) + 62px);align-items:end;justify-content:space-between}
+#touch>*{pointer-events:auto}
+#stick{width:85px;height:85px;background:#0e12185e;border:1px solid #ffffff60;display:grid;place-items:center;border-radius:50%;touch-action:none}
+#stick i{display:block;width:34px;height:34px;background:#ffffff96;border-radius:50%;pointer-events:none}
+#lift{flex-direction:column;background:#0e1319a3}
+#lift button{touch-action:none;min-height:36px}
+@media (any-pointer:coarse){#touch{display:flex}#hint{display:none}}
+@media (max-width:970px){nav .index{display:none}}
+@media (max-width:770px){
+  nav button{min-width:36px;padding:0px}nav .index{display:block;font-size:13px}nav .name{display:none}
+  nav [aria-pressed=true] .name{display:block}nav [aria-pressed=true] .index{display:none}
+  nav [aria-pressed=true]{padding:0 9px}
+  #hint{display:none}#credit em{display:none}
+}
+@media (max-width:579px){
+  :root{--edge:12px}
+  #credit{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 9px;padding:9px 11px 9px 13px;justify-items:start}
+  #credit strong{font-size:11px}
+  #credit i{width:4px;height:11px}
+  #credit span{display:block;font-size:10px;border:none;padding:0;grid-column:span 2}
+  #credit em{display:inline}
+  .tools{padding:3px;gap:0}
+  .tools button,#light{min-width:33px;padding:0 6px}
+  #light span,.sep{display:none}
+  .controls{gap:3px;padding:4px}nav{gap:1px}
+  nav button{min-width:clamp(31px,9vw,38px)}nav [aria-pressed=true]{padding:0}
+  nav [aria-pressed=true] .name{display:none}nav [aria-pressed=true] .index{display:block}
+  #play{padding:0 10px;gap:5px;font-size:12px}footer{bottom:max(14px,env(safe-area-inset-bottom))}
+  .info{top:calc(max(env(safe-area-inset-top),var(--edge)) + 58px)}
+}
+@media (max-width:375px){#play span,#full{display:none}#play{min-width:42px}#credit{gap:3px 7px;padding:9px}#credit span{font-size:9px}}
+@media (max-height:520px){header{top:9px}footer{bottom:9px}#hint{display:none}.info{top:60px;max-height:calc(100dvh - 128px);overflow:auto}}
+</style>
+</head>
+<body>
+<canvas id="city" aria-label="Schwartz rendering of Exchange, an original financial district"></canvas>
+<header>
+  <button class="pane" id="credit" title="Hide or show controls (H)" aria-label="Schwartz · Exchange, original district. Toggle controls."><i></i><strong>Schwartz</strong><span>Exchange <em>· Original district</em></span></button>
+  <div class="pane tools" hidden>
+    <button id="light" title="Change the light (L)" aria-label="Change the light">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.3"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+      <span>Golden hour</span>
+    </button>
+    <div class="sep"></div>
+    <button id="stats" title="Live engine statistics (I)" aria-label="Live engine statistics" aria-pressed="false" aria-controls="telemetry"><svg viewBox="0 0 24 24"><path d="M4 20V9m5 11V4m6 16v-7m5 7V7"/></svg></button>
+    <button id="guide" title="Flight controls (?)" aria-label="Flight controls" aria-pressed="false" aria-controls="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.52 2.52 0 1 1 3.92 2.16c-.93.49-1.52.9-1.52 2.4M12 17v.12"/></svg></button>
+    <button id="full" title="Fullscreen (F)" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+    <button id="hide" title="Hide controls (H)" aria-label="Hide controls"><svg viewBox="0 0 24 24"><path d="M3 3l18 18m-5-3.1a9 9 0 0 1-4 .85C6 18.75 2 12 2 12a21 21 0 0 1 4-4.9m3.3-1.5A10 10 0 0 1 12 5.25C18 5.25 22 12 22 12a18 18 0 0 1-3.4 4.3M10 10a2.83 2.83 0 0 0 4 4"/></svg></button>
+  </div>
+</header>
+<section class="info pane" id="telemetry" hidden>
+  <h2><span id="api"></span>Live rendering</h2>
+  <dl>
+    <dt>Frame rate</dt><dd id="rate">…</dd>
+    <dt>Detailed cells</dt><dd id="ready">…</dd>
+    <dt>Moving instances</dt><dd id="moving">…</dd>
+    <dt>GPU mesh data</dt><dd id="geometry">…</dd>
+    <dt>GPU texture data</dt><dd id="textures">…</dd>
+    <dt>City data read</dt><dd id="transfer">…</dd>
+    <dt>Altitude</dt><dd id="elevation">…</dd>
+    <dt>Field of view</dt><dd id="lens">…</dd>
+  </dl>
+  <p id="details"></p>
+</section>
+<section class="info pane" id="help" hidden>
+  <h2>Flight controls</h2>
+  <dl>
+    <dt>Move</dt><dd>W A S D</dd>
+    <dt>Descend / ascend</dt><dd>Q / E</dd>
+    <dt>Boost</dt><dd>Shift</dd>
+    <dt>Look around</dt><dd>Drag</dd>
+    <dt>Zoom</dt><dd>Scroll</dd>
+    <dt>Camera / reset</dt><dd>1 – 6 / R</dd>
+    <dt>Flythrough / light</dt><dd>C / L</dd>
+    <dt>Pause traffic</dt><dd>P</dd>
+    <dt>Hide / restore controls</dt><dd>H</dd>
+  </dl>
+  <p>Click the Schwartz label to bring the controls back. The camera can fly through walls. The densest traffic follows King Avenue.</p>
+</section>
+<footer hidden>
+  <div id="hint"><span><b>W A S D</b> Move</span><span><b>Q E</b> Down / up</span><span><b>Drag</b> Look</span><span><b>Shift</b> Boost</span><span><b>H</b> Hide</span></div>
+  <div class="pane controls">
+    <nav id="views" aria-label="Camera positions"></nav>
+    <div class="sep"></div>
+    <button aria-pressed="false" id="play" title="Play or pause the flythrough (C)" aria-label="Play flythrough">
+      <svg class="start" viewBox="0 0 24 24"><path d="M5 3l15 9-15 9z"/></svg>
+      <svg class="pause" viewBox="0 0 24 24"><path d="M5 4h5v16H5zm9 0h5v16h-5z"/></svg>
+      <span>Flythrough</span>
+    </button>
+  </div>
+</footer>
+<div id="touch" hidden>
+  <div id="stick" role="group" aria-label="Drag to move"><i></i></div>
+  <div id="lift" class="pane">
+    <button id="up" aria-label="Ascend"><svg viewBox="0 0 24 24"><path d="M4 16l8-8 8 8"/></svg></button>
+    <button id="down" aria-label="Descend"><svg viewBox="0 0 24 24"><path d="M4 8l8 8 8-8"/></svg></button>
+  </div>
+</div>
+<aside id="loading" class="pane" role="status"><h1>Exchange</h1><p id="status">Starting Schwartz</p><progress id="progress" max="1"></progress></aside>
+<script type="module" src="./player.mjs"></script>
+</body>
+</html>

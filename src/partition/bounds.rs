@@ -154,12 +154,25 @@ pub(super) struct Index {
     nodes: Vec<Node>,
     ids: Vec<u32>,
 }
+pub(super) trait Bounded {
+    fn bounds(&self) -> Bounds;
+}
+impl Bounded for CellInfo {
+    fn bounds(&self) -> Bounds {
+        Bounds::of(self)
+    }
+}
 impl Index {
-    pub fn new(cells: &[CellInfo]) -> Self {
-        fn build(cells: &[CellInfo], nodes: &mut Vec<Node>, ids: &mut [u32], base: usize) -> usize {
+    pub fn new(cells: &[impl Bounded]) -> Self {
+        fn build(
+            cells: &[impl Bounded],
+            nodes: &mut Vec<Node>,
+            ids: &mut [u32],
+            base: usize,
+        ) -> usize {
             let mut bounds = Bounds::empty();
             for &i in ids.iter() {
-                bounds.add(Bounds::of(&cells[i as usize]));
+                bounds.add(cells[i as usize].bounds());
             }
             let children = if ids.len() <= 8 {
                 Children::Leaf(base, base + ids.len())
@@ -167,7 +180,7 @@ impl Index {
                 let middle = ids.len() / 2;
                 let extent = bounds.max - bounds.min;
                 let key = |i: u32| {
-                    let c = &cells[i as usize];
+                    let c = cells[i as usize].bounds();
                     if extent.x >= extent.z {
                         c.min.x + c.max.x
                     } else {
@@ -194,7 +207,7 @@ impl Index {
     }
     pub fn visit(
         &self,
-        cells: &[CellInfo],
+        cells: &[impl Bounded],
         eye: V3,
         radius: f32,
         mut on_hit: impl FnMut(u32, f32),
@@ -218,7 +231,7 @@ impl Index {
                 }
                 Children::Leaf(from, to) => {
                     for &id in &self.ids[from..to] {
-                        let distance = Bounds::of(&cells[id as usize]).distance2(eye);
+                        let distance = cells[id as usize].bounds().distance2(eye);
                         if distance <= d2 {
                             on_hit(id, distance);
                         }

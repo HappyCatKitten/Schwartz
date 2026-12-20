@@ -1,5 +1,7 @@
 # Streaming static world cells
 
+For cities whose meshes and textures must also stream, see the [city streaming guide and flight demo](city_stream.md).
+
 Use the optional `partition` feature when a game needs many more scenery placements than it wants to keep active. Keep gameplay actors, startup geometry and shared meshes in the base level. Store groups of static placements in a `.scpart` file. Each group has a detailed representation for nearby views and a much cheaper silhouette, or *proxy*, for distant views and while transfers finish.
 
 The Rust module needs only `scene`. A headless game can inspect, load and edit cells without a renderer. Add `levels` to share registered meshes with a `.scw` level. Add `renderer` for automatic updates from the game camera.

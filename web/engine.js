@@ -110,6 +110,18 @@ class Schwartz {
 // @if geometry_traversal
         this.device.imports.geometry_traversal??=()=>0;
 // @end
+// @if city_stream
+        this.city=new CityPages(this);
+        this.device.imports.city_layer=(slot,ptr,n)=>{
+            try{
+                const data=new Uint8Array(this.api.memory.buffer,ptr,n);
+                return Number(this.city.textures.layer(slot,data));
+            }catch(error){
+                this.city.lastError=String(error.message||error);
+                return 0;
+            }
+        };
+// @end
 // @if delivery
         const {instance,module}=await WebAssembly.instantiate(await decodePayload(pack?.wasm??document.getElementById("wasm").textContent),{gpu:this.device.imports});
         this.delivery=new PageDelivery(this,module);
@@ -172,6 +184,9 @@ class Schwartz {
         if(data.length>64*1024*1024)throw new RangeError("Level larger than 64 MiB.");
         this.copyBytes(data);
         if(!this.api.load_level(data.length))throw new Error("Invalid Schwartz level.");
+// @if city_stream
+        this.city.reset();
+// @end
 // @if virtual_geometry
         this.virtual.reset();
 // @end
@@ -186,6 +201,9 @@ class Schwartz {
 // @end
 // @if models
     importModel(bytes,slot=0,showcase=false){
+// @if city_stream
+        this.city.requireFree();
+// @end
         const data=typeof bytes==="string"?new TextEncoder().encode(bytes):
             bytes instanceof Uint8Array?bytes:new Uint8Array(bytes);
         if(data.length>64*1024*1024||!Number.isInteger(slot)||slot<0||slot>=256)throw new RangeError("Invalid model size or slot.");
@@ -907,6 +925,9 @@ class Schwartz {
     }
     dispose(){
         if(this.disposed)return;
+// @if city_stream
+        this.city?.reset();
+// @end
 // @if audio
         for(const output of this.outputs)output.dispose();
 // @end
@@ -968,6 +989,9 @@ class Schwartz {
 // @end
 // @if worlds
     preset(index){
+// @if city_stream
+        this.city.reset();
+// @end
 // @if virtual_geometry
         this.virtual.reset();
 // @end
@@ -1007,6 +1031,9 @@ class Schwartz {
     }
 // @end
     mountDetail(first,tier,bytes) {
+// @if city_stream
+        this.city.requireFree();
+// @end
         this.assertActive();
         if(!(bytes instanceof Uint8Array)||!Number.isInteger(first)||first<0||first>=256||
             (tier!==1&&tier!==2)||!bytes.length||bytes.length>67108864)
@@ -1017,6 +1044,9 @@ class Schwartz {
         this.reset=true;
     }
     mountInstances(rows) {
+// @if city_stream
+        this.city.requireFree();
+// @end
         this.assertActive();
         if(!(rows instanceof Float32Array)||rows.length%16||rows.length>262144*16)
             throw new RangeError("Expected 16 floats per instance.");
@@ -1182,6 +1212,9 @@ class Schwartz {
 // @end
     draw(dt) {
         this.assertActive();
+// @if city_stream
+        this.city.tick(dt);
+// @end
 // @if profiling
         const profiler=this.profiler;
         profiler?.begin();

@@ -79,6 +79,8 @@ Both `unreal export` and `unreal convert` accept these options.
 
 ## Separate extraction from conversion
 
+For a flyable map from one or more World Partition exports, see [stream a city](city_stream.md). The CLI command `schwartz unreal city` and MCP tool `schwartz_unreal_city` produce a paged `.sccity` archive and an optional browser viewer.
+
 The editor step runs a [Python commandlet](https://dev.epicgames.com/documentation/en-us/unreal-engine/scripting-the-unreal-editor-using-python) with PythonScriptPlugin, EditorScriptingUtilities and GLTFExporter. The bridge requests these plugins for the launch. Build any project modules required by your editor version first. The bridge saves its export in a new directory. Unreal itself may populate its normal caches. The original source remains the reference for later exports.
 
 ```sh

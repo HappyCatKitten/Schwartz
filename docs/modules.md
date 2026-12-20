@@ -62,6 +62,7 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `scene` | — | Camera, actors, materials, settings, flat floor or void |
 | `culling` | — | Spatially sorted bounds, grouped rejection and SIMD paths |
 | `partition` | scene | [World packs, cell streaming, sparse edits and distant proxies](partition.md) |
+| `city_stream` | partition, instancing, surfaces | [City-scale mesh, placement and PBR texture streaming](city_stream.md) |
 | `occlusion` | renderer | [Current-frame visibility behind opaque boxes](occlusion.md) |
 | `clusters` | geometry, culling | [Build, decode and select mesh pages](clusters.md) |
 | `virtual_geometry` | renderer, clusters | [Bounded GPU cache, network range reads and fallback meshes](virtual_geometry.md) |
@@ -147,6 +148,7 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `material_layers` | renderer | [Clear coat, wet films, brushed highlights, masks and detail normals](material_layers.md) |
 | `transmission` | renderer | [Refractive glass](transmission.md) with angular reflections, absorption and overlapping panes |
 | `shadows` | renderer | Cached static cascades and moving shadow map |
+| `receiver_plane` | shadows | Correct each sun shadow filter sample for the local receiver slope on WebGL 2 and WebGPU |
 | `indirect` | renderer | Screen-space ambient occlusion and secondary light approximation |
 | `horizon_ao` | indirect | [Near-field ambient occlusion and bent normals](horizon_ao.md) |
 | `reflections` | renderer | Screen-space reflections on glossy surfaces |

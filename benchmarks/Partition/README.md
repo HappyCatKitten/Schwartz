@@ -1,5 +1,7 @@
 # Streaming Meridian in Schwartz
 
+See also [Crosswind](Crosswind.md) for a 12 km flight with independently streamed geometry and texture layers.
+
 [Browser results and frame samples](browser.json) · [Native measurements](native.md) · [World partition API](../../docs/partition.md) · [City generator](../../examples/meridian.rs)
 
 ![Meridian harbor rendered by Schwartz in WebGL2 using HTTP range requests](Harbor.jpg)

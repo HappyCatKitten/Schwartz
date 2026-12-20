@@ -1,0 +1,314 @@
+{
+  "fixture": {
+    "version": 1,
+    "instances": 1048576,
+    "triangles": 243498276,
+    "proxies": 196608,
+    "cells": 16384,
+    "meshes": 325,
+    "materials": 341,
+    "texture_layers": 320,
+    "size": 64,
+    "pitch": 100,
+    "bounds": [
+      [
+        -6400,
+        -0.5199999809265137,
+        -6400
+      ],
+      [
+        6400,
+        271.33392333984375,
+        6400
+      ]
+    ],
+    "camera": [
+      1.3,
+      92,
+      161,
+      -0.23,
+      -0.28,
+      62
+    ],
+    "bytes": 21776016,
+    "bootstrap_bytes": 2424126,
+    "directory_bytes": 7882392,
+    "skyline_meshes": 14,
+    "project": "Crosswind",
+    "fixture": "crosswind",
+    "blocks": 128,
+    "parked": 58,
+    "scope": "Original generated district streaming test"
+  },
+  "files": {
+    "city.sccity": "fccaeb8c62ddca9c2ab43916283bd53a41b3dfdccb9743a4585b42071d4f87a5",
+    "engine.mjs": "6d2c2605e9d2ebef6bfb070575286be8593c319600120f5cc361f92e3047bf20"
+  },
+  "browser": "155.0.8059.40",
+  "flight": {
+    "backend": "webgpu",
+    "width": 1920,
+    "height": 1080,
+    "frames": 1800,
+    "distance": 12000,
+    "readyPercent": 97.79,
+    "gaps": 0,
+    "omitted": 0,
+    "maxPending": 12,
+    "peakStaging": 704792,
+    "maxMeshes": 106,
+    "peakWasm": 18087936,
+    "streamingMs": {
+      "p50": 0.4,
+      "p95": 3.7,
+      "p99": 5,
+      "max": 7
+    },
+    "submitMs": {
+      "p50": 1.5,
+      "p95": 4.6,
+      "p99": 6,
+      "max": 8.2
+    },
+    "intervalMs": {
+      "p50": 16.7,
+      "p95": 16.8,
+      "p99": 17,
+      "max": 20.5
+    },
+    "end": {
+      "mounted": true,
+      "cells": 16384,
+      "sourceMeshes": 325,
+      "sourceLayers": 320,
+      "wanted": 22,
+      "resident": 22,
+      "visible": 503,
+      "proxies": 5772,
+      "limited": 0,
+      "omitted": 0,
+      "instances": 7180,
+      "meshes": 79,
+      "layers": 77,
+      "materials": 98,
+      "geometryBytes": 2549132,
+      "textureBytes": 6291072,
+      "stagingBytes": 0,
+      "pending": 0,
+      "evicted": 3427,
+      "canceled": 0,
+      "faults": 0,
+      "bytesRead": 26062006,
+      "uploaded": 149001916,
+      "cacheBytes": 5794710,
+      "cacheEntries": 1145,
+      "cacheHits": 2460,
+      "cacheSaved": 20267296,
+      "reads": 833,
+      "received": 8218836,
+      "size": 21776016,
+      "lastError": null
+    }
+  },
+  "checks": {
+    "webgpu": {
+      "first": {
+        "wanted": 18,
+        "resident": 0,
+        "limited": 0,
+        "received": 2424126,
+        "reads": 2,
+        "cacheHits": 0,
+        "faults": 0,
+        "evicted": 0
+      },
+      "origin": {
+        "wanted": 18,
+        "resident": 18,
+        "limited": 0,
+        "received": 3596885,
+        "reads": 95,
+        "cacheHits": 0,
+        "faults": 0,
+        "evicted": 0
+      },
+      "before": {
+        "wanted": 16,
+        "resident": 16,
+        "limited": 0,
+        "received": 5540128,
+        "reads": 270,
+        "cacheHits": 54,
+        "faults": 0,
+        "evicted": 343
+      },
+      "warm": {
+        "wanted": 18,
+        "resident": 18,
+        "limited": 0,
+        "received": 5540128,
+        "reads": 270,
+        "cacheHits": 177,
+        "faults": 0,
+        "evicted": 456
+      },
+      "retry": {
+        "wanted": 1,
+        "resident": 1,
+        "limited": 15,
+        "received": 2591214,
+        "reads": 15,
+        "cacheHits": 0,
+        "faults": 1,
+        "evicted": 0
+      },
+      "circuit": {
+        "wanted": 1,
+        "resident": 1,
+        "limited": 15,
+        "received": 4802013,
+        "reads": 228,
+        "cacheHits": 0,
+        "faults": 0,
+        "evicted": 309
+      },
+      "tail": [
+        29556736,
+        29556736,
+        29556736
+      ],
+      "maxMeshes": 24,
+      "aborts": 2,
+      "canceled": 1
+    },
+    "webgl2": {
+      "first": {
+        "wanted": 18,
+        "resident": 0,
+        "limited": 0,
+        "received": 2424126,
+        "reads": 2,
+        "cacheHits": 0,
+        "faults": 0,
+        "evicted": 0
+      },
+      "origin": {
+        "wanted": 18,
+        "resident": 18,
+        "limited": 0,
+        "received": 3596885,
+        "reads": 95,
+        "cacheHits": 0,
+        "faults": 0,
+        "evicted": 0
+      },
+      "before": {
+        "wanted": 16,
+        "resident": 16,
+        "limited": 0,
+        "received": 5540128,
+        "reads": 265,
+        "cacheHits": 54,
+        "faults": 0,
+        "evicted": 343
+      },
+      "warm": {
+        "wanted": 18,
+        "resident": 18,
+        "limited": 0,
+        "received": 5540128,
+        "reads": 265,
+        "cacheHits": 177,
+        "faults": 0,
+        "evicted": 456
+      },
+      "retry": {
+        "wanted": 1,
+        "resident": 1,
+        "limited": 15,
+        "received": 2591214,
+        "reads": 14,
+        "cacheHits": 0,
+        "faults": 1,
+        "evicted": 0
+      },
+      "circuit": {
+        "wanted": 1,
+        "resident": 1,
+        "limited": 15,
+        "received": 4802013,
+        "reads": 224,
+        "cacheHits": 0,
+        "faults": 0,
+        "evicted": 309
+      },
+      "tail": [
+        29556736,
+        29556736,
+        29556736
+      ],
+      "maxMeshes": 24,
+      "aborts": 2,
+      "canceled": 1
+    }
+  },
+  "wideOffsetTest": {
+    "webgpu": {
+      "ranges": 264,
+      "bytes": 5842381,
+      "fixtureCopies": 0,
+      "virtualBytes": 6464593909,
+      "wanted": 18,
+      "resident": 18,
+      "faults": 0,
+      "cacheHits": 177
+    },
+    "webgl2": {
+      "ranges": 266,
+      "bytes": 5842381,
+      "fixtureCopies": 0,
+      "virtualBytes": 6464593909,
+      "wanted": 18,
+      "resident": 18,
+      "faults": 0,
+      "cacheHits": 177
+    },
+    "flight": {
+      "backend": "webgpu",
+      "width": 1920,
+      "height": 1080,
+      "frames": 1800,
+      "distance": 12000,
+      "readyPercent": 97.79,
+      "gaps": 0,
+      "omitted": 0,
+      "maxPending": 12,
+      "peakStaging": 704792,
+      "maxMeshes": 106,
+      "peakWasm": 22413312,
+      "streamingMs": {
+        "p50": 0.4,
+        "p95": 3.4,
+        "p99": 4.7,
+        "max": 6.5
+      },
+      "submitMs": {
+        "p50": 1.4,
+        "p95": 4.3,
+        "p99": 5.9,
+        "max": 7.9
+      },
+      "intervalMs": {
+        "p50": 16.7,
+        "p95": 16.8,
+        "p99": 17,
+        "max": 21.7
+      },
+      "ranges": 835,
+      "bytes": 8521089,
+      "fixtureCopies": 0,
+      "virtualBytes": 6464593909,
+      "faults": 0
+    }
+  }
+}

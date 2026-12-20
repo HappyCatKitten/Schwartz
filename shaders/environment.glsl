@@ -189,12 +189,10 @@ vec3 skyColor(vec3 ray,float lod) {
 // @end
 }
 // @if shadows
-float compareShadow(sampler2DShadow map,vec3 p,float radius) {
-    float a=texture(map,p+vec3(-0.86,0.37,0.)*radius);
-    a+=texture(map,p+vec3(0.37,0.86,0.)*radius);
-    a+=texture(map,p+vec3(0.86,-0.37,0.)*radius);
-    a+=texture(map,p+vec3(-0.37,-0.86,0.)*radius);
-    return 0.25*a;
+float compareShadow(sampler2DShadow map,vec3 p,float radius,vec2 gradient) {
+    vec2 a=radius*vec2(-0.86,0.37),b=radius*vec2(0.37,0.86);
+    vec3 da=vec3(a,dot(a,gradient)),db=vec3(b,dot(b,gradient));
+    return 0.25*(texture(map,p+da)+texture(map,p+db)+texture(map,p-da)+texture(map,p-db));
 }
 float borderFade(vec3 uv) {
     vec3 d=abs(uv*2.-1.);
@@ -204,19 +202,26 @@ float shadow(vec3 p,vec3 n) {
     float slope=1.-sat(dot(n,uSun.xyz));
     float texel=1./uDebug.w;
     float offset=0.004+(0.36+slope)*texel*78.;
+// @if receiver_plane
+    // Per-tap receiver depth in light space. See sun_camera in render.rs.
+    vec2 plane=(uShadow0*vec4(n,0.)).xy*38./max(0.13,dot(n,uSun.xyz));
+    vec2 innerGradient=plane*(38./160.),outerGradient=plane*(154./360.);
+// @else
+    vec2 innerGradient=vec2(0.),outerGradient=vec2(0.);
+// @end
     vec3 nearPos=(uShadow0*vec4(p+n*offset,1.)).xyz*0.5+0.5;
     nearPos.z-=(0.007+0.014*slope+texel*5.)/320.;
     float fade=borderFade(nearPos);
     float vis=1.;
     if(fade<1.) {
-        vis=compareShadow(t4,nearPos,1.03*texel);
+        vis=compareShadow(t4,nearPos,1.03*texel,innerGradient);
 // @if shadow_pages
         vis=pageShadow(p,n,vis);
 // @end
         if(uLens.w>0.5) {
             vec3 moving=(uShadow0*vec4(p+n*offset*1.85,1.)).xyz*0.5+0.5;
             moving.z-=(0.018+0.029*slope+texel*10.)/320.;
-            vis=min(vis,compareShadow(t20,moving,1.65*texel));
+            vis=min(vis,compareShadow(t20,moving,1.65*texel,innerGradient));
         }
     }
     if(fade>0.) {
@@ -224,7 +229,7 @@ float shadow(vec3 p,vec3 n) {
         farPos.z-=(0.032+0.08*slope+texel*18.)/720.;
         float edge=borderFade(farPos);
         float other=1.;
-        if(edge<1.) other=mix(compareShadow(t5,farPos,texel*0.94),1.,edge);
+        if(edge<1.) other=mix(compareShadow(t5,farPos,texel*0.94,outerGradient),1.,edge);
 // @if stable_sun
         if(uPageTable[63].w==1u)other=pageShadow(p,n,other);
 // @end

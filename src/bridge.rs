@@ -1016,6 +1016,8 @@ mod checkpoint;
 mod geometry;
 #[cfg(feature = "partition")]
 mod partition;
+#[cfg(feature = "city_stream")]
+mod city;
 #[cfg(feature = "texture_stream")]
 mod texture_stream;
 

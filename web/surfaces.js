@@ -259,6 +259,9 @@ class SurfaceTransfers {
 // recoverable, including during an interactive change of scene.
 Schwartz.prototype.mountSurfaces = async function(pack, read, progress) {
     this.assertActive();
+// @if city_stream
+    this.city.requireFree();
+// @end
     if (this.loadingSurfaces) throw new Error("A surface set is already loading.");
     const {device,api}=this, gl=device.gl;
     const {layers, materials, instances=[], decals=[], images=[], lightmaps=[]}=pack;

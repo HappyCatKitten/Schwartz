@@ -30,6 +30,9 @@ class GeometryPages {
         if(!Number.isInteger(slot)||slot<0||slot>=256)throw new RangeError("Invalid custom mesh slot.");
         const e=this.engine;
         e.assertActive();
+// @if city_stream
+        e.city.requireFree();
+// @end
         this.opening.get(slot)?.close();
         const source=input instanceof PageSource?input:new PageSource(input);
         this.opening.set(slot,source);

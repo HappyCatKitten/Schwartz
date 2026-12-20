@@ -27,6 +27,9 @@ class PartitionPages {
     async mount(input){
         const e=this.engine;
         e.assertActive();
+// @if city_stream
+        if(input!==null)e.city.requireFree();
+// @end
         if(input===null){
             this.reset();
             e.api.wp_unmount();

@@ -73,6 +73,26 @@ impl Field {
         });
     }
 }
+pub(crate) fn validate_placement(a: &[f32; WIDTH]) -> Result<f32, &'static str> {
+    if a.iter().any(|x| !x.is_finite() || x.abs() > 1e6)
+        || !(0.0..256.).contains(&a[0])
+        || a[0].fract() != 0.
+        || a[1] < 0.
+        || a[2] < a[1]
+        || a[3] < a[2]
+        || !(0.0..=4.).contains(&a[14])
+        || !(0.0..=1.).contains(&a[15])
+    {
+        return Err("Invalid instance parameters");
+    }
+    let axis = V3::from(&a[7..]);
+    let length = axis.len2() + a[10] * a[10];
+    if (length - 1.).abs() > 0.002 || a[11..14].iter().any(|x| x.abs() < 1e-5 || x.abs() > 1e4) {
+        return Err("Invalid instance transform");
+    }
+    Ok(length)
+}
+
 impl Visibility {
     pub(super) fn clear_detail(&mut self, start: u32, count: u32) {
         for kind in CUSTOM + start..CUSTOM + start + count {
@@ -171,35 +191,36 @@ impl Visibility {
     /// quaternion.xyzw, signed scale.xyz, linear tint, ambient visibility].
     /// Distances are in metres. Failure leaves the previous field intact.
     pub fn set_instances(&mut self, data: &[f32]) -> Result<(), &'static str> {
+        self.painted = Field::build(&self.geometry, data, false)?;
+        #[cfg(feature = "virtual_geometry")]
+        self.virtual_geometry.clear_field_history();
+        #[cfg(feature = "shadows")]
+        {
+            self.custom_changed = true;
+        }
+        Ok(())
+    }
+}
+
+impl Field {
+    pub(super) fn build(
+        geometry: &[Geometry],
+        data: &[f32],
+        spatial_order: bool,
+    ) -> Result<Self, &'static str> {
         if data.len() > LIMIT * WIDTH || !data.len().is_multiple_of(WIDTH) {
             return Err("Invalid instance count");
         }
         let mut rows = Vec::with_capacity(data.len() / WIDTH);
         for a in data.as_chunks::<WIDTH>().0 {
-            if a.iter().any(|x| !x.is_finite() || x.abs() > 1e6)
-                || !(0.0..256.).contains(&a[0])
-                || a[0].fract() != 0.
-                || a[1] < 0.
-                || a[2] < a[1]
-                || a[3] < a[2]
-                || !(0.0..=4.).contains(&a[14])
-                || !(0.0..=1.).contains(&a[15])
-            {
-                return Err("Invalid instance parameters");
-            }
+            let length = validate_placement(a)?;
             let first = slot(CUSTOM + a[0] as u32, 0);
-            let base = self.geometry[first];
+            let base = geometry[first];
             if base.index_count == 0 {
                 return Err("Missing instance model");
             }
             let scale = V3::from(&a[11..]);
             let axis = V3::from(&a[7..]);
-            let length = axis.len2() + a[10] * a[10];
-            if (length - 1.).abs() > 0.002
-                || a[11..14].iter().any(|x| x.abs() < 1e-5 || x.abs() > 1e4)
-            {
-                return Err("Invalid instance transform");
-            }
             let inv = length.sqrt().recip();
             let q = Quat {
                 xyz: axis * inv,
@@ -208,7 +229,7 @@ impl Visibility {
             let matrix = M4::trs(V3::from(&a[4..]), q, scale);
             let center = matrix.transform(base.center);
             let mut radius = 0.01_f32;
-            for g in &self.geometry[first..first + 3] {
+            for g in &geometry[first..first + 3] {
                 if g.index_count > 0 {
                     radius = radius.max(
                         (g.extent * scale).len() + (matrix.transform(g.center) - center).len(),
@@ -231,17 +252,12 @@ impl Visibility {
                 distances: V3::from(&a[1..]),
             });
         }
-        rows.sort_unstable_by_key(|i| crate::culling::spatial_key(i.bounds.center));
+        if !spatial_order {
+            rows.sort_unstable_by_key(|i| crate::culling::spatial_key(i.bounds.center));
+        }
         let mut index = Index::default();
         index.rebuild(&rows, |r| r.bounds);
-        self.painted = Field { rows, index };
-        #[cfg(feature = "virtual_geometry")]
-        self.virtual_geometry.clear_field_history();
-        #[cfg(feature = "shadows")]
-        {
-            self.custom_changed = true;
-        }
-        Ok(())
+        Ok(Self { rows, index })
     }
 }
 

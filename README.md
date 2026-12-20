@@ -30,6 +30,10 @@ See how [visible surfaces guide shadow detail](https://happycatkitten.github.io/
 
 Try [off-camera lighting](https://happycatkitten.github.io/Schwartz/#upgrades/9) in [Lightwell](https://happycatkitten.github.io/Schwartz/#demo/lightwell). Try the [half-open shutter](https://happycatkitten.github.io/Schwartz/#demo/lightwell/50), turn around to see the lights behind you, then [compare moving shadows and reflections](https://happycatkitten.github.io/Schwartz/#upgrades/11). In Smuggler’s Cove, [compare coarse and streamed cliffs](https://happycatkitten.github.io/Schwartz/#upgrades/10) or [inspect the individual pages](https://happycatkitten.github.io/Schwartz/#run/smugglers-cove/compact/pages/3/11.5).
 
+[**Fly around Exchange**](https://happycatkitten.github.io/Schwartz/exchange/) · [City comparisons](https://happycatkitten.github.io/Schwartz/exchange/compare/) · [Build the district](examples/city-stream/exchange/README.md)
+
+Exchange is an original 2.4 km district rendered in Schwartz. Press **C** for the guided flight, or drag to look and fly with **WASD** and **Q/E**. The gallery labels each frame and separates the Crosswind comparison from the Unreal Engine references.
+
 [**City Sample gallery**](https://happycatkitten.github.io/Schwartz/city-sample/) compares three Unreal reference frames with static 3D reconstructions rendered by Schwartz. Inspect the meshes in your browser or read the [method, results and noncommercial data credits](examples/city-study/). The full Unreal project and traffic simulation are outside this study.
 
 [Compare renders](https://happycatkitten.github.io/Schwartz/#compare) shows two matched camera views of Lower Sector in Unreal Engine and Schwartz. Lighting, materials and exposure differ. These ports use CC0 art and layouts from [Michael Altuna](https://michaelaltuna.com/lowersector) and [Poly Haven](https://polyhaven.com/collections). All six live tours offer WebGPU and WebGL 2 in the same Rust and WebAssembly player. See the [per-scene rendering comparisons](benchmarks/WebGPU/README.md). Unreal Editor is only used for offline extraction and reference captures.

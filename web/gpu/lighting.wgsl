@@ -129,33 +129,47 @@ fn edgeFade(p: vec3f) -> f32 {
     let d = abs(2.0 * p - vec3f(1.0));
     return smoothstep(0.865, 0.997, max(max(d.x, d.y), d.z));
 }
-fn filteredShadow(map: texture_depth_2d, p: vec3f, radius: f32) -> f32 {
+fn filteredShadow(map: texture_depth_2d, p: vec3f, radius: f32, gradient: vec2f) -> f32 {
     let a = radius * vec2f(-0.86, -0.37);
     let b = radius * vec2f(0.37, -0.86);
+    // Extrapolate the receiver depth to each tap, including the flipped
+    // framebuffer Y axis. Zero gradients retain the ordinary comparison.
+    let za = dot(a,gradient);
+    let zb = dot(b,gradient);
     // Explicit level zero permits depth comparisons inside a per-pixel branch.
     return 0.25 * (
-        textureSampleCompareLevel(map, compareSampler, p.xy + a, p.z) +
-        textureSampleCompareLevel(map, compareSampler, p.xy + b, p.z) +
-        textureSampleCompareLevel(map, compareSampler, p.xy - a, p.z) +
-        textureSampleCompareLevel(map, compareSampler, p.xy - b, p.z));
+        textureSampleCompareLevel(map, compareSampler, p.xy + a, p.z + za) +
+        textureSampleCompareLevel(map, compareSampler, p.xy + b, p.z + zb) +
+        textureSampleCompareLevel(map, compareSampler, p.xy - a, p.z - za) +
+        textureSampleCompareLevel(map, compareSampler, p.xy - b, p.z - zb));
 }
 fn shadowVisibility(point: vec3f, n: vec3f) -> f32 {
     let texel = 1.0 / max(1.0, g.debug.w);
     let slope = 1.0 - saturate(dot(n, g.sun.xyz));
     let offset = 0.004 + (0.36 + slope) * texel * 78.0;
+// @if receiver_plane
+    // The light basis is orthogonal. Convert its unit directions to
+    // d(shadow depth) / d(uv) using the radius/depth of each cascade.
+    let plane = (g.shadow0 * vec4f(n,0)).xy * vec2f(38,-38) / max(0.13, dot(n,g.sun.xyz));
+    let innerGradient = plane * (38.0 / 160.0);
+    let outerGradient = plane * (154.0 / 360.0);
+// @else
+    let innerGradient = vec2f(0);
+    let outerGradient = vec2f(0);
+// @end
     let near = shadowCoord(g.shadow0, point + n * offset,
                            (0.007 + 0.014 * slope + texel * 5.0) / 320.0);
     let fade = edgeFade(near);
     var visibility = 1.0;
     if (fade < 1.0) {
-        visibility = filteredShadow(nearShadow, near, 1.03 * texel);
+        visibility = filteredShadow(nearShadow, near, 1.03 * texel, innerGradient);
 // @if shadow_pages
         visibility = pageShadow(point,n,visibility);
 // @end
         if (g.lens.w > 0.5) {
             let moving = shadowCoord(g.shadow0, point + n * offset * 1.85,
                                      (0.018 + 0.029 * slope + texel * 10.0) / 320.0);
-            visibility = min(visibility, filteredShadow(movingShadow, moving, 1.65 * texel));
+            visibility = min(visibility, filteredShadow(movingShadow, moving, 1.65 * texel, innerGradient));
         }
     }
     if (fade > 0.0) {
@@ -164,7 +178,7 @@ fn shadowVisibility(point: vec3f, n: vec3f) -> f32 {
         let edge = edgeFade(far);
         var outer = 1.0;
         if (edge < 1.0) {
-            outer = mix(filteredShadow(farShadow, far, 0.94 * texel), 1.0, edge);
+            outer = mix(filteredShadow(farShadow, far, 0.94 * texel, outerGradient), 1.0, edge);
         }
 // @if stable_sun
         if g.pageTable[63].w==1u {outer=pageShadow(point,n,outer);}

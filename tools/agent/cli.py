@@ -177,6 +177,12 @@ def command_tree():
     tool(
         "unreal scan", "List maps, modules and plugins without launching Unreal Editor."
     ).add_argument("source", help="Unreal .uproject file")
+    p = tool("unreal city", "Cook static scene.json exports from one map into a streamed city and fly through it.")
+    p.add_argument("source", help="An exported scene.json or a folder of district folders containing scene.json")
+    p.add_argument("--out", required=True, help="New output directory")
+    p.add_argument("--size", type=int, default=128, help="Texture side, a power of two from 4 to 1024")
+    p.add_argument("--pitch", type=int, default=96, help="Target cell width in metres")
+    p.add_argument("--build", action=argparse.BooleanOptionalAction, default=True, help="Include the browser player")
     for action, help_text in [
         ("export", "Export a map from a trusted .uproject with the local Unreal Editor."),
         (
@@ -272,6 +278,10 @@ def run(root, opt, sandbox=None):
 
         return doctor(root)
     if key == "unreal":
+        if opt.sub == "city":
+            from .city import convert_city
+
+            return convert_city(root, opt, sandbox)
         from .unreal import unreal
 
         return unreal(root, opt, sandbox)

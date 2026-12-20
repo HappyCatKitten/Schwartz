@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101619">
+<link rel="icon" href="data:,">
+<title>City flight · Schwartz</title>
+<style>
+:root{color-scheme:dark;--accent:#bcf956;--muted:#c0ccce;--line:#ffffff2e;--glass:#0b141aeb;--mono:ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",monospace;--pad:clamp(16px,2.4vw,36px)}
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#101619;color:#fff;font:14px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;user-select:none}
+#world,#hud{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#world{cursor:grab}#world:active{cursor:grabbing}
+#hud{pointer-events:none;background:linear-gradient(180deg,#09131c98 0,transparent 23%,transparent 62%,#09131cb8);padding:max(env(safe-area-inset-top),var(--pad)) var(--pad) max(env(safe-area-inset-bottom),var(--pad));display:flex;flex-direction:column;justify-content:space-between}
+#hud[hidden],[hidden]{display:none!important}
+header,footer,.row,nav{display:flex;align-items:center;gap:12px}
+header,footer{justify-content:space-between;align-items:flex-start}
+footer{align-items:flex-end;gap:20px}
+h1{font-size:clamp(25px,2.4vw,36px);line-height:1.04;letter-spacing:-.043em;font-weight:650;margin:10px 0 5px}
+#caption{color:#f1f6f7;font-size:13px;font-weight:500;max-width:60vw}
+#brand{display:flex;align-items:center;gap:9px;font:600 11px var(--mono);letter-spacing:.18em}
+#brand svg{color:var(--accent);width:29px;height:17px}
+#brand small{border-left:1px solid #ffffff85;color:#e3edef;letter-spacing:.11em;padding-left:9px;font-size:10px}
+#title{text-shadow:0 1px 5px #081218ab}
+#top{display:flex;gap:7px;align-items:center}
+.output,#routes,#hud button,#panel{pointer-events:auto}
+.output,#routes,.icon,#panel{background:var(--glass);border-radius:11px;border:1px solid var(--line);box-shadow:0 4px 16px #0e15171a}
+.output{height:39px;padding:0 14px;display:flex;align-items:center;gap:10px;white-space:nowrap;font:11px var(--mono);letter-spacing:.05em}
+#cruise{width:auto;padding:0 12px;font-weight:600;font-size:12px}
+#cruise svg{width:13px;fill:var(--accent);stroke:none}
+#cruise[aria-pressed=true]{color:var(--accent)}
+#status{background:var(--accent);border-radius:50%;width:7px;height:7px}
+#fps{border-left:1px solid var(--line);padding-left:10px;color:var(--muted)}
+button{cursor:pointer;appearance:none;background:transparent;color:inherit;font:inherit;border:0;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;touch-action:none}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+button:hover{background:#27353a}
+.icon{width:39px;height:39px}
+.icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8}
+#panel{display:grid;grid-template-columns:104px auto;gap:15px;align-items:center;padding:11px 16px 11px 11px}
+#radar{width:104px;height:104px;border-radius:6px;display:block;background:#17242c}
+#readout{min-width:132px}
+#readout strong{font:600 10px var(--mono);letter-spacing:.1em;color:var(--accent)}
+dl{margin:7px 0 0;font-size:12px}dl div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:2px 0}
+dt{color:var(--muted)}dd{margin:0;font:12px var(--mono)}
+#controls{display:flex;align-items:flex-end;gap:13px;flex-direction:column}
+#routes{display:flex;padding:5px;gap:3px}
+#routes button{padding:10px 14px;white-space:nowrap;font-weight:600;font-size:13px;border-radius:7px;color:#e3eaeb}
+#routes button[aria-pressed=true]{color:#102015;background:var(--accent)}
+#routes button span{font:11px var(--mono);opacity:.78}
+#hint{font-size:12px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:14px;text-shadow:0 1px 5px #091116}
+kbd{font:11px var(--mono);background:#101820a6;border:1px solid #ffffff66;padding:3px 6px;border-radius:5px;margin-right:4px}
+#message{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:max-content;max-width:90vw;margin:0;padding:15px 20px;font-size:14px;background:var(--glass);border:1px solid var(--line);border-radius:10px}
+#message.error{color:#ffd7a3;user-select:text}
+#touch{display:none;pointer-events:auto;position:absolute;bottom:15%;right:var(--pad);flex-direction:column;gap:6px}
+#touch button{width:50px;height:46px;font-size:21px;border-radius:14px;border:1px solid var(--line);background:var(--glass)}
+#touch button:active{color:var(--accent)}
+#stick{display:none;position:absolute;bottom:16%;left:var(--pad);border:1px solid #ffffff77;background:#0d192774;border-radius:50%;width:100px;height:100px;align-items:center;justify-content:center;pointer-events:auto}
+#stick span{width:40px;height:40px;border-radius:50%;background:#eef9fcb8}
+@media(pointer:coarse){#stick,#touch{display:flex}#hint{display:none}#panel{position:absolute;top:100px;left:var(--pad);grid-template-columns:64px auto;padding:7px;gap:8px}#radar{width:64px;height:64px}#readout{min-width:0}#readout strong,dl div:nth-child(n+3){display:none}dl{margin:0}footer{justify-content:center}}
+@media(max-width:1060px){#routes button{padding:10px}#hint{gap:9px}#hint span:nth-last-child(-n+2){display:none}#panel{gap:9px;padding:8px}#readout{min-width:120px}footer{gap:9px}#brand small{display:none}}
+@media(max-width:900px){#controls{width:100%;align-items:center}#routes{max-width:100%;flex-wrap:wrap;justify-content:center}#hint{display:none}#panel{position:absolute;top:105px;left:var(--pad);grid-template-columns:64px auto;padding:6px}#radar{width:64px;height:64px}#readout{min-width:110px}#readout strong,dl div:nth-child(n+3){display:none}dl{margin:0}#fps{display:none}#routes button{padding:10px 9px;font-size:12px}#routes button span{display:none}#caption{font-size:11px}#brand{font-size:10px}.output{padding:0 10px}}
+@media(max-width:730px){#cruise span{display:none}#cruise{width:39px;padding:0}#title{max-width:48vw}#name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#caption{max-width:52vw}}
+@media(max-width:460px){#expand{display:none}#top{gap:4px}#panel{top:116px}#routes:has(:nth-child(6)){display:grid;grid-template-columns:repeat(3,1fr)}#stick{bottom:135px}#touch{bottom:131px}}
+@media(max-height:430px),(pointer:coarse) and (max-height:500px){#panel,#hint,#caption{display:none}footer{justify-content:center}#touch,#stick{bottom:22%}}
+#credit{display:none;position:fixed;top:max(env(safe-area-inset-top),clamp(16px,2.25vw,40px));left:clamp(16px,2.25vw,40px);gap:12px;align-items:center;font:500 12px/1.2 system-ui,sans-serif;letter-spacing:.012em;color:#fafafa;background:#0e131ae0;box-shadow:0 3px 16px #0e13202e;backdrop-filter:blur(16px);border:1px solid #ffffff33;border-radius:7px;min-height:44px;padding:8px 15px 8px 16px;cursor:pointer;max-width:calc(100vw - 32px);text-align:left}
+#credit i{width:5px;height:13px;border-radius:.2px;background:#d2f66d;display:inline-block;transform:skew(-22deg);box-shadow:7px 0 #d2f66d,14px 0 #d2f66d;margin-right:14px;flex-shrink:0}
+#credit strong{font-size:13px;font-weight:850;letter-spacing:.083em}
+#credit span{border-left:1px solid #ffffff50;padding:2px 0 2px 13px;overflow-wrap:anywhere}
+#hud[hidden]+#credit{display:flex}
+@media(max-width:420px){#credit{font-size:10px;gap:8px;padding:7px 10px}#credit strong{font-size:11px}}
+</style>
+</head>
+<body>
+<canvas id="world" aria-label="Free flight through a streamed city. Drag to look, WASD to move, E to rise, Q to descend, R to reset."></canvas>
+<main id="hud">
+  <header>
+    <div id="title">
+      <div id="brand"><svg aria-hidden="true" viewBox="0 0 36 20" fill="currentColor"><path d="M0 20 11 0h7L7 20zm10.5 0 11-20h7l-11 20zM21 20 32 0h4l-7 13h7l-4 7z"/></svg>SCHWARTZ <small>CITY STREAMING</small></div>
+      <h1 id="name">City flight</h1>
+      <div id="caption"></div>
+    </div>
+    <div id="top">
+      <div class="output"><span id="status"></span><span id="api">Loading</span><span id="fps">— FPS</span></div>
+      <button class="icon" id="cruise" aria-pressed="false" aria-label="Toggle guided flight" title="Toggle guided flight (C)" hidden>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1l12 7-12 7z"/></svg><span>Cruise</span>
+      </button>
+      <input id="local" type="file" accept=".sccity" hidden>
+      <button class="icon" id="open" aria-label="Open a local SCCITY file" title="Open a local .sccity file">
+        <svg viewBox="0 0 24 24"><path d="M3 19V5h7l2 3h8v3M3 19l3-8h16l-3 8z"/></svg>
+      </button>
+      <button class="icon" id="expand" aria-label="Toggle fullscreen" title="Toggle fullscreen">
+        <svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>
+      </button>
+    </div>
+  </header>
+  <div id="stick" aria-label="Move"><span></span></div>
+  <div id="touch"><button data-key="KeyE" aria-label="Rise">↑</button><button data-key="KeyQ" aria-label="Descend">↓</button></div>
+  <footer>
+    <aside id="panel" aria-label="Live city streaming">
+      <canvas id="radar" width="208" height="208" aria-label="Nearby blocks. Green means loaded, amber means loading. North is up."></canvas>
+      <div id="readout"><strong id="state">STREAMING</strong>
+        <dl>
+          <div><dt>Detail cells</dt><dd id="cells">—</dd></div>
+          <div><dt>Data read</dt><dd id="bytes">—</dd></div>
+          <div><dt>Altitude</dt><dd id="alt">—</dd></div>
+          <div><dt>Fly speed</dt><dd id="speed">—</dd></div>
+        </dl>
+      </div>
+    </aside>
+    <div id="controls">
+      <nav id="routes" aria-label="Jump to a viewpoint"></nav>
+      <div id="hint">
+        <span><kbd>Drag</kbd> Look</span><span><kbd>WASD</kbd> Fly</span>
+        <span><kbd>Q E</kbd> Down / up</span><span><kbd>Shift</kbd> Boost</span>
+        <span><kbd>Wheel</kbd> Speed</span><span><kbd>H</kbd> Hide</span>
+      </div>
+    </div>
+  </footer>
+</main>
+<button id="credit" title="Show controls (H)" aria-label="Schwartz rendering. Show controls."><i></i><strong>SCHWARTZ</strong><span id="scene-credit">City flight</span></button>
+<p id="message" role="status">Reading city index…</p>
+<script type="module" src="./flight.mjs"></script>
+</body>
+</html>

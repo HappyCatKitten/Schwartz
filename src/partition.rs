@@ -4,6 +4,8 @@
 //! [Stream] once per frame, then consume its active near and proxy actor slices.
 //! Rendering, collision and network scheduling are host responsibilities.
 mod bounds;
+#[cfg(feature = "city_stream")]
+pub mod city;
 mod catalog;
 mod codec;
 mod cook;

@@ -21,8 +21,12 @@ mod occlusion;
 pub use occlusion::OcclusionStats;
 #[cfg(feature = "instancing")]
 mod instancing;
+#[cfg(feature = "city_stream")]
+pub(crate) use instancing::validate_placement;
 #[cfg(feature = "instancing")]
 pub use instancing::OWNER_INSTANCES;
+#[cfg(feature = "city_stream")]
+mod city;
 #[cfg(feature = "partition")]
 mod partition;
 #[cfg(feature = "partition")]
@@ -127,6 +131,8 @@ pub struct Visibility {
     world: partition::Batches,
     #[cfg(feature = "instancing")]
     painted: instancing::Field,
+    #[cfg(feature = "city_stream")]
+    city: city::City,
     static_items: Vec<Item>,
     index: Index,
     dynamic_items: Vec<Item>,
@@ -318,7 +324,22 @@ impl Visibility {
         }
     }
 
+    /// Called only between scene updates, before publishing the replacement field.
+    #[cfg(all(feature = "city_stream", target_arch = "wasm32"))]
+    pub(crate) fn release_city_model(&mut self, model: u32) {
+        let id = slot(CUSTOM + model, 0);
+        self.world.tags.remove(&model);
+        self.invalidate_detail(CUSTOM + model);
+        self.geometry[id] = Geometry::default();
+        #[cfg(feature = "texture_stream")]
+        self.footprints.remove(&id);
+        gpu::release(id as u32);
+    }
     pub fn clear_custom(&mut self) {
+        #[cfg(feature = "city_stream")]
+        {
+            self.city = Default::default();
+        }
         #[cfg(feature = "instancing")]
         {
             self.painted = Default::default();
@@ -501,6 +522,10 @@ impl Visibility {
         #[cfg(feature = "instancing")]
         {
             self.total += self.painted.len() as u32;
+            #[cfg(feature = "city_stream")]
+            {
+                self.total += (self.city.count + self.city.movers.len()) as u32;
+            }
         }
         #[cfg(feature = "partition")]
         {
@@ -695,6 +720,9 @@ impl Visibility {
         if view == View::Primary {
             self.virtual_geometry.begin();
         }
+        #[cfg(feature = "city_stream")]
+        self.city
+            .collect(&f, eye, view, quality, &self.geometry, &mut self.batches);
         #[cfg(feature = "instancing")]
         if view != View::MovingShadow {
             self.painted.collect(
