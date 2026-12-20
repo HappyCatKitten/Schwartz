@@ -11,6 +11,37 @@ import math
 import struct
 
 
+def normalise_padding(doc, binary):
+    """Clear UE's variable alignment bytes, never bytes owned by a bufferView.
+
+    A tight unsigned-byte index stream can end mid-word. In that case the
+    editor may emit stale data in the gap before the next 4-byte boundary.
+    Skip compressed streams with their own offsets and preserve custom chunks.
+    """
+    if len(binary) < 8 or binary[4:8] != b"BIN\0":
+        return binary
+    if any("meshopt_compression" in x for x in doc.get("extensionsUsed", [])):
+        return binary
+    size, = struct.unpack_from("<I", binary)
+    if size > len(binary) - 8:
+        raise ValueError("Truncated GLB binary chunk")
+    spans = sorted((v.get("byteOffset", 0), v["byteLength"])
+                   for v in doc.get("bufferViews", []) if v.get("buffer", 0) == 0)
+    # The chunk itself is aligned too. Only touch exact 1–3 byte gaps.
+    spans.append((size, 0))
+    out = None
+    end = 0
+    for start, length in spans:
+        if start < 0 or length < 0 or start + length > size:
+            raise ValueError("GLB buffer view outside BIN chunk")
+        if end < start and start == end + (-end % 4) and any(binary[8+end:8+start]):
+            if out is None:
+                out = bytearray(binary)
+            out[8+end:8+start] = bytes(start-end)
+        end = max(end, start + length)
+    return bytes(out) if out is not None else binary
+
+
 def restore_sections(doc, primitives, body, slots, section):
     """Repair the BIN chunk in place, retaining every normal, UV and tangent."""
     if len(slots) <= len(primitives):

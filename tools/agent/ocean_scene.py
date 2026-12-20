@@ -131,6 +131,9 @@ def shoreline(pack, dest, material, model, transform, bed, sea):
 def prepare(root, doc, world, scene, pack, dest):
     record = doc["unreal"]
     scene["ocean"] = validate(record["ocean"])
+    camera = doc.get("camera")
+    if not isinstance(camera, dict) or not {"position", "target", "fov"} <= camera.keys():
+        raise ValueError("OceanResearch needs an explicit camera position, target and lens")
     roles = record.get("oceanActors")
     if not isinstance(roles, dict) or set(roles) != {"hull", "grid", "bed"}:
         raise ValueError("Missing OceanResearch actor links")

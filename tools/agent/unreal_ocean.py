@@ -51,17 +51,29 @@ def lower(name):
 
 def wave(text):
     """Unreal user-defined struct fields end in an index and a stable GUID."""
+    if not isinstance(text, str):
+        raise ValueError("Expected an OceanResearch wave struct")
     text = re.sub(r"_\d+_[0-9A-Fa-f]{32}=", "=", text)
-    fields = dict(re.findall(r"(\w+)=([^(),]+)", text))
+    # Flatten exactly one named direction. Reject duplicate fields rather
+    # than letting a later value silently replace an earlier one.
+    text, count = re.subn(r"\bDirection=\((X=[^(),=]+,Y=[^(),=]+)\)", r"\1", text)
+    if count != 1 or not re.fullmatch(r"\((?:\w+=[^(),=]+,){6}\w+=[^(),=]+\)", text):
+        raise ValueError("Unexpected OceanResearch wave struct")
+    fields = dict(entry.split("=") for entry in text[1:-1].split(","))
     try:
-        if fields["Enabled"] not in ("True", "False"):
+        enabled = fields.pop("Enabled")
+        if enabled not in ("True", "False"):
             raise ValueError("Invalid Enabled flag")
+        values = {k: float(v) for k, v in fields.items()}
+        if not all(map(math.isfinite, values.values())):
+            raise ValueError("Nonfinite wave field")
+        amplitude = values["Amplitude"] / 100
         return dict(
-            direction=[float(fields["X"]), float(fields["Y"])],
-            amplitude=float(fields["Amplitude"]) / 100 if fields["Enabled"] == "True" else 0,
-            wavelength=float(fields["Wavelength"]) / 100,
-            speed=float(fields["Speed"]),
-            steepness=float(fields["Steepness"]),
+            direction=[values["X"], values["Y"]],
+            amplitude=amplitude if enabled == "True" else 0,
+            wavelength=values["Wavelength"] / 100,
+            speed=values["Speed"],
+            steepness=values["Steepness"],
         )
     except (ValueError, KeyError) as exc:
         raise ValueError("Unexpected OceanResearch wave struct") from exc
@@ -80,7 +92,15 @@ def weather(graphs):
     def number(pin):
         if pin["from"]:
             raise ValueError("Expected a literal weather pin")
-        return float(pin["value"])
+        value = float(pin["value"])
+        if not math.isfinite(value):
+            raise ValueError("Nonfinite weather literal")
+        return value
+
+    def assign(row, key, value):
+        if key in row:
+            raise ValueError("Duplicate weather assignment for " + key)
+        row[key] = value
 
     def branch(key, graph):
         seen = set()
@@ -99,26 +119,54 @@ def weather(graphs):
             graph = graphs[name]
             for key, node in graph.items():
                 if name == "GetIntensityForWeather" and key.startswith("K2Node_FunctionResult_"):
-                    rows[branch(key, graph)]["intensity"] = number(node["Intensity"])
+                    assign(rows[branch(key, graph)], "intensity", number(node["Intensity"]))
                 if not key.startswith("K2Node_VariableSet_"):
                     continue
                 if name == "SetTransitionValues":
                     for field in TARGETS:
                         if "Target" + field in node:
-                            rows[branch(key, graph)][lower(field)] = number(node["Target" + field])
+                            assign(rows[branch(key, graph)], lower(field), number(node["Target" + field]))
                 if name == "ApplyWeatherValues":
                     for field, attr in RANGES.items():
                         if field in node:
-                            origin, _ = source(node[field])
+                            origin, output = source(node[field])
+                            if output != "ReturnValue" or not origin.startswith("K2Node_CallFunction_"):
+                                raise ValueError("Unexpected weather interpolation source")
                             lerp = graph[origin]
                             if source(lerp["Alpha"])[1] != "WeatherIntensity":
                                 raise ValueError("Expected weather-driven interpolation")
-                            ranges[attr] = [number(lerp[k]) for k in ("A", "B")]
+                            assign(ranges, attr, [number(lerp[k]) for k in ("A", "B")])
     except (KeyError, TypeError, IndexError) as exc:
         raise ValueError("Unexpected BP_WeatherManager graph layout") from exc
     if len(ranges) != len(RANGES) or any(len(row) != 1 + len(TARGETS) for row in rows):
         raise ValueError("Missing OceanResearch weather branches or interpolation constants")
     return rows, ranges
+
+
+def boat_camera(actors):
+    """The generic converter can synthesize a camera. This adapter needs the saved one."""
+    cameras = [
+        a for a in actors if a.get("actor_cls") == "BP_Boat_C" and a.get("visible", True)
+        and a.get("cls") in ("CameraActor", "CineCameraActor")
+    ]
+    owners = [a.get("actor") for a in actors if a.get("actor_cls") == "BP_Boat_C" and a.get("mesh")]
+    if len(cameras) != 1 or not owners or not owners[0] or cameras[0].get("actor") != owners[0]:
+        raise ValueError("Expected one visible OceanResearch boat camera")
+    camera = cameras[0]
+    settings = camera.get("settings")
+    if not isinstance(settings, dict):
+        raise ValueError("Missing OceanResearch camera settings")
+    for key in ("p", "forward"):
+        values = camera.get(key)
+        if not isinstance(values, list) or len(values) != 3 or not all(
+            type(x) in (int, float) and math.isfinite(x) for x in values
+        ):
+            raise ValueError("Invalid OceanResearch camera " + key)
+    fov, aspect = settings.get("field_of_view"), settings.get("aspect_ratio")
+    if not (type(fov) in (int, float) and 0 < fov < 180 and type(aspect) in (int, float)
+            and 0 < aspect < math.inf and math.hypot(*camera["forward"]) > 1e-8):
+        raise ValueError("Invalid OceanResearch lens or direction")
+    return camera["name"]
 
 
 def validate(record):
@@ -249,6 +297,8 @@ def graph_data(u):
         pins = {}
         for p in api.list_input_pins(node):
             key = str(p.get_pin_name())
+            if key in pins:
+                raise ValueError("Duplicate weather input pin " + key)
             links = [
                 q.get_owning_node().get_name() + "." + str(q.get_pin_name())
                 for q in p.list_connected_pins()
@@ -261,8 +311,13 @@ def graph_data(u):
 def collect(actors):
     import unreal as u
 
-    by_class = {a.get_class().get_name(): a for a in actors}
     required = ("BP_Boat_C", "BP_OceanManager_C", "BP_OceanSurface_C", "BP_WeatherManager_C")
+    by_class = {}
+    for actor in actors:
+        name = actor.get_class().get_name()
+        if name in required and name in by_class:
+            raise ValueError("Ambiguous OceanResearch actor " + name)
+        by_class[name] = actor
     if not all(name in by_class for name in required):
         raise ValueError("OceanResearch needs the boat, ocean and weather actors in L_Dev_Ocean")
     ocean = by_class["BP_OceanManager_C"].get_editor_property

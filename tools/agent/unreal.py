@@ -123,9 +123,11 @@ def convert_scene(source, root, size=256, selected=None, extra_warnings=()):
             raise ValueError("Invalid source audit")
         doc["unreal"]["sourceAudit"] = origin["audit"]
     if "ocean" in data:
-        from .unreal_ocean import validate
+        from .unreal_ocean import boat_camera, validate
 
         doc["unreal"]["ocean"] = validate(data["ocean"])
+        source_camera = boat_camera(data["actors"])
+        selected = selected or source_camera
         issues.append(
             "OceanResearch uses the exported wave, weather and hull data with Schwartz water, "
             "lighting, physics and controls. The original C++, UMG and Niagara do not run."

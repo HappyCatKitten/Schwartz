@@ -484,6 +484,9 @@ class Materials:
         return mat
 
 
+SECTIONS = runpy.run_path(str(Path(__file__).with_name("unreal_sections.py")))
+
+
 def patch_glb(path, materials, warnings, mesh=None):
     """Keep UE geometry and append image references. NullRHI suppresses glTF textures."""
     raw = path.read_bytes()
@@ -496,7 +499,6 @@ def patch_glb(path, materials, warnings, mesh=None):
         raise ValueError("empty GLB")
     binary = raw[20 + size :]
     if mesh is not None and mesh.get_num_sections(0) > len(primitives):
-        helpers = runpy.run_path(str(Path(__file__).with_name("unreal_sections.py")))
         # NullRHI commandlets can omit the visual editor subsystem instance.
         # Its read-only LOD query uses only mesh data.
         subsystem = (u.get_editor_subsystem(u.StaticMeshEditorSubsystem)
@@ -508,10 +510,11 @@ def patch_glb(path, materials, warnings, mesh=None):
         if len(binary) < 8 or binary[4:8] != b"BIN\0":
             raise ValueError("Expected a GLB binary chunk for section recovery")
         body = bytearray(binary[8:])
-        repaired = helpers["restore_sections"](doc, primitives, body, slots, section)
+        repaired = SECTIONS["restore_sections"](doc, primitives, body, slots, section)
         binary = binary[:8] + body
         if repaired:
             warnings.add(f"{mesh.get_name()} rebuilt {repaired} index streams from LOD 0 sections.")
+    binary = SECTIONS["normalise_padding"](doc, binary)
     images = {}
     extensions = set(doc.get("extensionsUsed", []))
 
