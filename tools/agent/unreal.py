@@ -92,6 +92,40 @@ def vehicle_camera(doc):
     )
 
 
+def _actor_graphs(data, doc, stats):
+    """Distinguish graph extraction from successful runtime binding."""
+    rows = data.get("gameplay_actors", [])
+    if not isinstance(rows, list) or len(rows) > 65536:
+        raise ValueError("Invalid Blueprint actor inventory")
+    bound = Counter(r["owner"] for r in doc.get("gameplay", []) if "owner" in r)
+    result = []
+    for row in rows:
+        if not isinstance(row, dict) or not isinstance(row.get("name"), str):
+            raise ValueError("Missing Blueprint actor name")
+        name = row["name"]
+        imported = row.get("imported", bound[name])
+        events = row.get("events", imported)
+        warnings = row.get("unsupported", [])
+        if (type(imported) is not int or type(events) is not int
+                or not bound[name] <= imported <= events
+                or not isinstance(warnings, list)
+                or not all(isinstance(s, str) for s in warnings)):
+            raise ValueError(f"Invalid event inventory for {name}")
+        notes = list(warnings)
+        if imported > bound[name]:
+            notes.append(f"{imported - bound[name]} extracted event chains failed binding. See Warnings.")
+        result.append({
+            "name": name, "label": str(row.get("label") or name), "class": str(row.get("class", "")),
+            "events": events, "imported": imported, "bound": bound[name], "unsupported": notes,
+        })
+    if result:
+        events = sum(row["events"] for row in result)
+        total = sum(row["bound"] for row in result)
+        stats.update(blueprint_instances=len(result), blueprint_events=events,
+                     blueprint_bound=total, blueprint_unbound=events-total)
+    return result
+
+
 def convert_scene(source, root, size=256, selected=None, extra_warnings=(), previous=None):
     from tools.surface_cook import direction, point, normalize
     from .asset_maps import check_size
@@ -379,7 +413,7 @@ def convert_scene(source, root, size=256, selected=None, extra_warnings=(), prev
         else:
             issues.append("Static map only. Lighting is approximate. No physics bodies imported.")
         if gameplay:
-            issues.append("Only the listed Level Blueprint chains run. Port remaining graphs, UI and C++ separately.")
+            issues.append("Only the listed Blueprint chains run. Port remaining graphs, UI and C++ separately.")
         else:
             issues.append("Port Blueprint and C++ behaviour, UI and gameplay systems separately.")
     if not texture_count and not doc.get("projectors"):
@@ -419,7 +453,9 @@ def convert_scene(source, root, size=256, selected=None, extra_warnings=(), prev
                 issues.append(f"{entry['source']} has no intersecting mesh bounds.")
     stats.update(physics)
     stats.update(gameplay)
+    inventory = _actor_graphs(data, doc, stats)
     return dict(
+        **({"gameplay_actors": inventory} if inventory else {}),
         **{key: doc[key] for key in ("chaos", "character", "gameplay", "gameplay_variables") if key in doc},
         project=title,
         level=level,

@@ -1,0 +1,8 @@
+[
+  {"frames":2, "expect":{"lastMessage":"J launch · K lock · R restart", "variable.InGate":false, "variable.Finished":false, "body.Cyan.simulating":false, "body.Amber.simulating":false}},
+  {"frames":1, "pressKey":"KeyJ", "expect":{"body.Cyan.simulating":true, "body.Amber.simulating":true, "body.Cyan.speed":{"min":6.2,"max":6.5}, "body.Amber.speed":{"min":3.9,"max":4.2}, "variable.InGate":false}},
+  {"frames":34, "releaseKey":"KeyJ", "expect":{"beginOverlap.Gate/Cyan":1, "beginOverlap.Gate/Amber":0, "overlap.Gate/Cyan":true, "body.Cyan.y":{"min":2.5,"max":2.8}, "variable.InGate":true, "variable.Finished":false, "lastMessage":"Lock now · K", "droppedOverlaps":0}},
+  {"frames":1, "pressKey":"KeyK", "expect":{"variable.InGate":true, "variable.Finished":true, "lastMessage":"Locked", "nextLevel":""}},
+  {"frames":39, "releaseKey":"KeyK", "expect":{"endOverlap.Gate/Cyan":1, "overlap.Gate/Cyan":false, "variable.InGate":false, "variable.Finished":true, "lastMessage":"Locked", "droppedOverlaps":0}},
+  {"frames":1, "pressKey":"KeyK", "expect":{"variable.Finished":true, "lastMessage":"Locked", "nextLevel":"", "gameplayErrors":0}}
+]

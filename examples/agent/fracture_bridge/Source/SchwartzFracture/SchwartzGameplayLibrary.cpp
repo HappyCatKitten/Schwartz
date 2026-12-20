@@ -4,15 +4,23 @@
 #include "EdGraph/EdGraph.h"
 #include "EdGraph/EdGraphPin.h"
 #include "EdGraphSchema_K2.h"
+#include "Engine/Blueprint.h"
+#include "Engine/LevelScriptActor.h"
 #include "Engine/LevelScriptBlueprint.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/TriggerBox.h"
 #include "Engine/TriggerSphere.h"
 #include "Engine/World.h"
+#include "GameFramework/Pawn.h"
 #include "InputCoreTypes.h"
 #include "K2Node_ActorBoundEvent.h"
 #include "K2Node_CallFunctionOnMember.h"
+#include "K2Node_ComponentBoundEvent.h"
+#include "K2Node_CustomEvent.h"
 #include "K2Node_ExecutionSequence.h"
+#include "K2Node_FunctionEntry.h"
+#include "K2Node_FunctionResult.h"
+#include "K2Node_Self.h"
 #include "K2Node_IfThenElse.h"
 #include "K2Node_InputKey.h"
 #include "K2Node_Knot.h"
@@ -58,19 +66,26 @@ UObject* Member(UObject* Object, FName Name)
     return Property ? Property->GetObjectPropertyValue_InContainer(Object) : nullptr;
 }
 
-UObject* Target(UEdGraphPin* Pin, int32 Depth = 0)
+UObject* Target(UEdGraphPin* Pin, AActor* Self, int32 Depth = 0)
 {
     if (!Pin || Depth >= 4) return nullptr;
-    if (Pin->LinkedTo.IsEmpty()) return Pin->DefaultObject;
+    if (Pin->LinkedTo.IsEmpty())
+    {
+        if (Pin->DefaultObject) return Pin->DefaultObject;
+        return Pin->PinName == Schema::PN_Self ? Self : nullptr;
+    }
     UEdGraphPin* Source = Linked(Pin);
     if (!Source) return nullptr;
     UEdGraphNode* Node = Source->GetOwningNode();
+    if (Node->IsA<UK2Node_Self>()) return Self;
     if (auto* Literal = Cast<UK2Node_Literal>(Node))
         return Literal->GetObjectRef();
     if (auto* Getter = Cast<UK2Node_VariableGet>(Node))
     {
         if (Getter->GetValuePin() != Source) return nullptr;
-        UObject* Owner = Target(Getter->FindPin(Schema::PN_Self, EGPD_Input), Depth + 1);
+        auto* OwnerPin = Getter->FindPin(Schema::PN_Self, EGPD_Input);
+        UObject* Owner = !OwnerPin && Getter->VariableReference.IsSelfContext()
+            ? Self : Target(OwnerPin, Self, Depth + 1);
         return Member(Owner, Getter->VariableReference.GetMemberName());
     }
     return nullptr;
@@ -102,7 +117,7 @@ bool ParseVector(UEdGraphPin* Pin, FVector& Result)
     return true;
 }
 
-FString Action(UK2Node_CallFunction* Call, ULevel* Level, FJsonObject& Out)
+FString Action(UK2Node_CallFunction* Call, ULevel* Level, AActor* Self, FJsonObject& Out)
 {
     UFunction* Fn = Call->GetTargetFunction();
     if (!Fn || !Fn->HasAnyFunctionFlags(FUNC_Native)) return TEXT("unresolved or scripted function");
@@ -144,12 +159,13 @@ FString Action(UK2Node_CallFunction* Call, ULevel* Level, FJsonObject& Out)
     const bool Simulate = Is(UPrimitiveComponent::StaticClass(), TEXT("SetSimulatePhysics"));
     if (!Fire && !Add && !Simulate) return TEXT("unsupported function ") + Fn->GetPathName();
 
-    UObject* Object = Target(Call->FindPin(Schema::PN_Self, EGPD_Input));
+    UObject* Object = Target(Call->FindPin(Schema::PN_Self, EGPD_Input), Self);
     if (auto* OnMember = Cast<UK2Node_CallFunctionOnMember>(Call))
         Object = Member(Object, OnMember->MemberVariableToCallOn.GetMemberName());
     if (auto* Launcher = Cast<ARadialForceActor>(Object)) Object = Launcher->GetForceComponent();
     auto* Component = Cast<UActorComponent>(Object);
     if (!IsValid(Component) || !IsValid(Component->GetOwner()) || Component->GetOwner()->GetLevel() != Level ||
+        (Self && Self != Component->GetOwner()) ||
         (Fire ? !Component->IsA<URadialForceComponent>() : !Component->IsA<UPrimitiveComponent>()))
         return TEXT("expected a placed component in this level for ") + Fn->GetName();
     Out.SetStringField(TEXT("actor"), Component->GetOwner()->GetName());
@@ -178,10 +194,19 @@ FString Action(UK2Node_CallFunction* Call, ULevel* Level, FJsonObject& Out)
     return {};
 }
 
-FString Start(UEdGraphNode* Node, UEdGraphPin* Output, ULevel* Level, FJsonObject& Rule)
+bool HasPlayerInput(const AActor* Actor)
+{
+    if (!Actor) return false;
+    if (const auto* Pawn = Cast<APawn>(Actor)) return Pawn->AutoPossessPlayer == EAutoReceiveInput::Player0;
+    return Actor->AutoReceiveInput == EAutoReceiveInput::Player0;
+}
+
+FString Start(UEdGraphNode* Node, UEdGraphPin* Output, ULevel* Level, AActor* Self, FJsonObject& Rule)
 {
     if (auto* Key = Cast<UK2Node_InputKey>(Node))
     {
+        if (Self && !HasPlayerInput(Self))
+            return TEXT("keyboard input requires Auto Receive Input or pawn possession by Player 0");
         const FKey& K = Key->InputKey;
         if (Key->bAlt || Key->bControl || Key->bShift || Key->bCommand || !K.IsValid() ||
             K.IsGamepadKey() || K.IsMouseButton() || K.IsTouch() || K.IsAnalog())
@@ -190,12 +215,27 @@ FString Start(UEdGraphNode* Node, UEdGraphPin* Output, ULevel* Level, FJsonObjec
             return TEXT("unrecognized key edge");
         Rule.SetStringField(TEXT("event"), Output->PinName == TEXT("Pressed") ? TEXT("key_pressed") : TEXT("key_released"));
         Rule.SetStringField(TEXT("key"), K.ToString());
+        Rule.SetBoolField(TEXT("consume_input"), Key->bConsumeInput);
+        // Pawn and level script stack ordering differs from ordinary actors.
+        if (Self && !Self->IsA<APawn>()) Rule.SetNumberField(TEXT("input_priority"), Self->InputPriority);
+        return {};
+    }
+    if (auto* Bound = Cast<UK2Node_ComponentBoundEvent>(Node))
+    {
+        auto* Component = Cast<UPrimitiveComponent>(Member(Self, Bound->ComponentPropertyName));
+        const FName Delegate = Bound->DelegatePropertyName;
+        if (!IsValid(Component) || Component->GetOwner() != Self ||
+            (Delegate != TEXT("OnComponentBeginOverlap") && Delegate != TEXT("OnComponentEndOverlap")))
+            return TEXT("unsupported component binding ") + Delegate.ToString();
+        Rule.SetStringField(TEXT("event"), Delegate == TEXT("OnComponentBeginOverlap") ? TEXT("begin_overlap") : TEXT("end_overlap"));
+        Rule.SetStringField(TEXT("actor"), Self->GetName());
+        Rule.SetStringField(TEXT("component"), Component->GetName());
         return {};
     }
     if (auto* Bound = Cast<UK2Node_ActorBoundEvent>(Node))
     {
         AActor* Owner = Bound->EventOwner;
-        if (!IsValid(Owner) || Owner->GetLevel() != Level || (!Owner->IsA<ATriggerBox>() && !Owner->IsA<ATriggerSphere>()))
+        if (Self || !IsValid(Owner) || Owner->GetLevel() != Level || (!Owner->IsA<ATriggerBox>() && !Owner->IsA<ATriggerSphere>()))
             return TEXT("expected a placed trigger box or sphere");
         FName Delegate = Bound->DelegatePropertyName;
         if (Delegate != TEXT("OnActorBeginOverlap") && Delegate != TEXT("OnActorEndOverlap"))
@@ -211,66 +251,154 @@ FString Start(UEdGraphNode* Node, UEdGraphPin* Output, ULevel* Level, FJsonObjec
             Rule.SetStringField(TEXT("event"), TEXT("begin_play"));
             return {};
         }
-        return TEXT("unsupported event ") + Event->EventReference.GetMemberName().ToString();
+        const FName Name = Event->EventReference.GetMemberName();
+        if (Self && Event->bOverrideFunction &&
+            (Name == TEXT("ReceiveActorBeginOverlap") || Name == TEXT("ReceiveActorEndOverlap")))
+        {
+            Rule.SetStringField(TEXT("event"), Name == TEXT("ReceiveActorBeginOverlap") ? TEXT("begin_overlap") : TEXT("end_overlap"));
+            Rule.SetStringField(TEXT("actor"), Self->GetName());
+            return {};
+        }
+        return TEXT("unsupported event ") + Name.ToString();
     }
     return TEXT("unsupported graph entry ") + Node->GetClass()->GetName();
 }
 
 #include "SchwartzFlowReader.inl"
+
+struct GraphReport
+{
+    ULevel* Level;
+    Values Rules, Warnings, Variables, Actors;
+    TSet<FString> Names;
+    int32 ActionCount = 0;
+    bool HasActorInput = false;
+
+    void Read(UBlueprint* Blueprint, AActor* Owner)
+    {
+        const FString Prefix = Owner ? TEXT("Actor Blueprint ") + Owner->GetName() + TEXT(" ") : TEXT("Level Blueprint ");
+        Values Unsupported, UnsupportedKeys;
+        auto Warn = [&](const FString& Text)
+        {
+            auto Warning = MakeShared<FJsonValueString>(Prefix + Text);
+            Warnings.Add(Warning);
+            Unsupported.Add(Warning);
+        };
+        const bool Active = HasPlayerInput(Owner);
+        if (Active)
+        {
+            HasActorInput = true;
+            if (Owner->bBlockInput)
+                Warn(TEXT("has Block Input enabled. Lower priority bindings may be suppressed."));
+        }
+        const int32 FirstRule = Rules.Num();
+        int32 Events = 0;
+        MemberTypes Types;
+        if (Blueprint->Status == BS_Error)
+            Warn(TEXT("has compile errors. No rules imported."));
+        else if (Owner && (Owner->GetClass() != Blueprint->GeneratedClass ||
+                 UBlueprint::GetBlueprintFromClass(Owner->GetClass()->GetSuperClass())))
+            Warn(TEXT("unsupported inherited or stale actor class"));
+        else if (Owner && (Owner->GetName().Len() > 256 || Owner->GetName().Contains(TEXT("."))))
+            Warn(TEXT("invalid owner name"));
+        else
+        {
+            Declarations(Blueprint, Owner, Types, Variables, Names, Warn);
+            for (UEdGraph* Graph : Blueprint->UbergraphPages)
+            {
+                if (!IsValid(Graph)) continue;
+                for (UEdGraphNode* Node : Graph->Nodes)
+                {
+                    if (!IsValid(Node) || Node->IsA<UK2Node_CustomEvent>()) continue;
+                    if (Node->Pins.ContainsByPredicate([](const UEdGraphPin* P) {
+                        return P && P->Direction == EGPD_Input && P->PinType.PinCategory == Schema::PC_Exec;
+                    })) continue;
+                    for (auto* Pin : Node->Pins)
+                    {
+                        if (!Pin || Pin->Direction != EGPD_Output || Pin->PinType.PinCategory != Schema::PC_Exec ||
+                            Pin->LinkedTo.IsEmpty()) continue;
+                        ++Events;
+                        auto Rule = MakeShared<FJsonObject>();
+                        FString Reason = Node->GetDesiredEnabledState() == ENodeEnabledState::Disabled
+                            ? FString(TEXT("disabled event")) : Start(Node, Pin, Level, Owner, *Rule);
+                        if (Reason.IsEmpty() && Rules.Num() >= 512) Reason = TEXT("limit of 512 rules reached");
+                        if (Reason.IsEmpty())
+                        {
+                            Values Actions;
+                            Flow Reader{Level, Blueprint, Owner, Types};
+                            Reason = Reader.Walk(Pin, Actions);
+                            if (Reason.IsEmpty() && ActionCount + Reader.ActionCount > 4096)
+                                Reason = TEXT("limit of 4096 actions reached");
+                            if (Reason.IsEmpty())
+                            {
+                                ActionCount += Reader.ActionCount;
+                                if (Owner) Rule->SetStringField(TEXT("owner"), Owner->GetName());
+                                Rule->SetArrayField(TEXT("actions"), Actions);
+                                Rules.Add(MakeShared<FJsonValueObject>(Rule));
+                            }
+                        }
+                        if (!Reason.IsEmpty())
+                        {
+                            // Even an untranslatable action chain may consume a key
+                            // before a lower-priority mapped binding can see it.
+                            if (Owner && Rule->HasField(TEXT("key")) && Rule->GetBoolField(TEXT("consume_input")))
+                            {
+                                auto Binding = MakeShared<FJsonObject>();
+                                Binding->SetStringField(TEXT("key"), Rule->GetStringField(TEXT("key")));
+                                Binding->SetBoolField(TEXT("consume_input"), true);
+                                UnsupportedKeys.Add(MakeShared<FJsonValueObject>(Binding));
+                            }
+                            Warn(Graph->GetName() + TEXT("/") + Node->GetName() + TEXT(".") +
+                                Pin->PinName.ToString() + TEXT(" skipped: ") + Reason);
+                        }
+                    }
+                }
+            }
+        }
+        if (Owner)
+        {
+            auto Row = MakeShared<FJsonObject>();
+            Row->SetStringField(TEXT("name"), Owner->GetName());
+            Row->SetStringField(TEXT("label"), Owner->GetActorLabel(false));
+            Row->SetStringField(TEXT("class"), Owner->GetClass()->GetPathName());
+            if (Active && Owner->bBlockInput) Row->SetBoolField(TEXT("block_input"), true);
+            if (Active && !Owner->IsA<APawn>()) Row->SetNumberField(TEXT("input_priority"), Owner->InputPriority);
+            Row->SetNumberField(TEXT("events"), Events);
+            Row->SetNumberField(TEXT("imported"), Rules.Num() - FirstRule);
+            Row->SetArrayField(TEXT("unsupported"), Unsupported);
+            if (!UnsupportedKeys.IsEmpty()) Row->SetArrayField(TEXT("unsupported_keys"), UnsupportedKeys);
+            Actors.Add(MakeShared<FJsonValueObject>(Row));
+        }
+    }
+};
 }
 
 FString USchwartzGameplayLibrary::ReadLevelRules(UWorld* World)
 {
-    Values Rules, Warnings, Variables;
-    MemberTypes Types;
-    auto Warn = [&Warnings](const FString& Text)
-    {
-        Warnings.Add(MakeShared<FJsonValueString>(TEXT("Level Blueprint ") + Text));
-    };
     ULevel* Level = IsValid(World) ? World->PersistentLevel.Get() : nullptr;
-    if (!Level) Warn(TEXT("inspection skipped. Missing persistent level."));
-    // bDontCreate is essential here. Reading a map never creates a Blueprint.
-    auto* Blueprint = Level ? Level->GetLevelScriptBlueprint(true) : nullptr;
-    if (Blueprint && Blueprint->Status == BS_Error)
-        Warn(TEXT("has compile errors. No rules imported."));
-    else if (Blueprint)
+    GraphReport Report;
+    Report.Level = Level;
+    if (!Level)
+        Report.Warnings.Add(MakeShared<FJsonValueString>(TEXT("Level Blueprint inspection skipped. Missing persistent level.")));
+    else
     {
-        Declarations(Blueprint, Types, Variables, Warnings);
-        for (UEdGraph* Graph : Blueprint->UbergraphPages)
+        // bDontCreate is essential here. Reading a map never creates a Blueprint.
+        if (auto* Blueprint = Level->GetLevelScriptBlueprint(true)) Report.Read(Blueprint, nullptr);
+        for (AActor* Actor : Level->Actors)
         {
-            if (!IsValid(Graph)) continue;
-            for (UEdGraphNode* Node : Graph->Nodes)
-            {
-                if (!IsValid(Node)) continue;
-                if (Node->Pins.ContainsByPredicate([](const UEdGraphPin* P) {
-                    return P && P->Direction == EGPD_Input && P->PinType.PinCategory == Schema::PC_Exec;
-                })) continue;
-                for (auto* Pin : Node->Pins)
-                {
-                    if (!Pin || Pin->Direction != EGPD_Output || Pin->PinType.PinCategory != Schema::PC_Exec ||
-                        Pin->LinkedTo.IsEmpty()) continue;
-                    TSharedRef<FJsonObject> Rule = MakeShared<FJsonObject>();
-                    FString Reason = Node->GetDesiredEnabledState() == ENodeEnabledState::Disabled
-                        ? FString(TEXT("disabled event")) : Start(Node, Pin, Level, *Rule);
-                    if (Reason.IsEmpty())
-                    {
-                        Values Actions;
-                        Flow Reader{Level, Types};
-                        Reason = Reader.Walk(Pin, Actions);
-                        if (Reason.IsEmpty()) Rule->SetArrayField(TEXT("actions"), Actions);
-                    }
-                    if (Reason.IsEmpty() && Rules.Num() >= 512) Reason = TEXT("limit of 512 rules reached");
-                    if (Reason.IsEmpty()) Rules.Add(MakeShared<FJsonValueObject>(Rule));
-                    else Warn(Graph->GetName() + TEXT("/") + Node->GetName() + TEXT(".") +
-                              Pin->PinName.ToString() + TEXT(" skipped: ") + Reason);
-                }
-            }
+            if (!IsValid(Actor) || Actor->IsA<ALevelScriptActor>() || Actor->IsEditorOnly() ||
+                Actor->IsTemplate() || Actor->IsChildActor() || Actor->HasAnyFlags(RF_Transient)) continue;
+            if (auto* Blueprint = UBlueprint::GetBlueprintFromClass(Actor->GetClass())) Report.Read(Blueprint, Actor);
         }
     }
+    // Older level-only imports have no competing actor bindings.
+    if (!Report.HasActorInput)
+        for (const auto& Rule : Report.Rules) Rule->AsObject()->RemoveField(TEXT("consume_input"));
     TSharedRef<FJsonObject> Data = MakeShared<FJsonObject>();
-    Data->SetArrayField(TEXT("rules"), Rules);
-    Data->SetArrayField(TEXT("variables"), Variables);
-    Data->SetArrayField(TEXT("warnings"), Warnings);
+    Data->SetArrayField(TEXT("rules"), Report.Rules);
+    Data->SetArrayField(TEXT("variables"), Report.Variables);
+    Data->SetArrayField(TEXT("warnings"), Report.Warnings);
+    Data->SetArrayField(TEXT("actors"), Report.Actors);
     FString Result;
     auto Writer = TJsonWriterFactory<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>::Create(&Result);
     FJsonSerializer::Serialize(Data, Writer);

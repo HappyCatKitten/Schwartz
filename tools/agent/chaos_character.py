@@ -10,7 +10,23 @@ def validate(spec):
     if not isinstance(spec, dict):
         raise ValueError("Expected walking character settings")
     radius = number(spec.get("radius"), 0.01, 100, "capsule radius")
+    spec_keys = {}
+    if "keys" in spec:
+        from .unreal_gameplay import KEYS
+
+        keys = spec["keys"]
+        if (
+            not isinstance(keys, dict)
+            or not all(
+                code in KEYS.values() and isinstance(role, str)
+                for code, role in keys.items()
+            )
+            or set(keys.values()) != {"left", "right", "forward", "back", "jump"}
+        ):
+            raise ValueError("Invalid walking keyboard bindings")
+        spec_keys["keys"] = dict(keys)
     return dict(
+        **spec_keys,
         feet=vector(spec.get("feet"), -1e6, 1e6, "spawn feet"),
         yaw=number(spec.get("yaw"), -360, 360, "spawn yaw"),
         eye_height=number(spec.get("eye_height"), 0.01, 200, "eye height"),
@@ -106,6 +122,19 @@ def attach(data, doc, issues, selected=None):
         doc["actors"].append(spawn)
     spawn.setdefault("at", [])[:] = spec["feet"]
     spawn["rotation"] = [0, -spec["yaw"], 0]
+    if "keyboard" in info:
+        try:
+            from .unreal_gameplay import KEYS
+
+            mappings = info["keyboard"]["mappings"]
+            if not isinstance(mappings, dict):
+                raise ValueError("Expected a mapping table")
+            keys = {KEYS[key]: row["role"] for key, row in mappings.items()}
+            spec = validate(dict(spec, keys=keys))
+        except (ValueError, KeyError, TypeError):
+            issues.append(
+                "Invalid character key bindings. Using default walking controls."
+            )
     doc["character"] = spec
     if not selected:
         x, y, z = spec["feet"]
@@ -116,7 +145,10 @@ def attach(data, doc, issues, selected=None):
             target=[x + 6 * math.sin(angle), y, z - 6 * math.cos(angle)],
             fov=68,
         )
-    return {"characters": 1}
+    return {
+        "characters": 1,
+        **({"character_keys": len(spec["keys"])} if "keys" in spec else {}),
+    }
 
 
 def cook(character, world):

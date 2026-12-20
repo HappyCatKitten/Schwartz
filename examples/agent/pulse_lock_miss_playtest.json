@@ -1,0 +1,10 @@
+[
+  {"frames":2, "expect":{"lastMessage":"J launch · K lock · R restart", "variable.InGate":false, "variable.Finished":false}},
+  {"frames":1, "pressKey":"KeyJ", "expect":{"body.Cyan.simulating":true, "body.Amber.simulating":true}},
+  {"frames":6, "releaseKey":"KeyJ", "expect":{"body.Cyan.y":{"min":1.1,"max":1.4}, "overlap.Gate/Cyan":false, "variable.InGate":false}},
+  {"frames":1, "pressKey":"KeyK", "expect":{"variable.InGate":false, "variable.Finished":true, "lastMessage":"Missed", "nextLevel":""}},
+  {"frames":27, "releaseKey":"KeyK", "expect":{"beginOverlap.Gate/Cyan":1, "beginOverlap.Gate/Amber":0, "overlap.Gate/Cyan":true, "variable.InGate":true, "variable.Finished":true, "lastMessage":"Missed", "droppedOverlaps":0}},
+  {"frames":1, "pressKey":"KeyK", "expect":{"variable.InGate":true, "variable.Finished":true, "lastMessage":"Missed", "nextLevel":""}},
+  {"frames":1, "releaseKey":"KeyK", "expect":{"lastMessage":"Missed", "gameplayErrors":0}},
+  {"frames":1, "pressKey":"KeyR", "expect":{"nextLevel":"PulseLock", "gameplayErrors":0}}
+]

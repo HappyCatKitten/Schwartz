@@ -46,7 +46,8 @@ function load(){
     frame.title=m.level;
     frame.setAttribute("sandbox","allow-scripts");
     frame.onload=()=>frame.focus();
-    frame.src=m.id+".html?play=1";
+    const watch=new URLSearchParams(location.search).get("variables")==="1";
+    frame.src=m.id+".html?play=1"+(watch?"&variables=1":"");
     stage.replaceChildren(frame);
 }
 select.onchange=()=>{travels=[];location.hash=select.value};

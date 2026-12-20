@@ -20,12 +20,18 @@
                     parent.append(el);
                     return el;
                 };
-                add(view,"div","Level Blueprint","font-weight:650;font-size:13px");
+                const scoped=initial.some(v=>v.owner);
+                add(view,"div",scoped?"Blueprint variables":"Level Blueprint","font-weight:650;font-size:13px");
                 const phase=add(view,"div","","color:#a7bfd2;font-size:11px;margin:0 0 8px");
                 const list=add(view,"dl","","margin:0");
-                const rows=initial.map(({name})=>{
+                let previous;
+                const rows=initial.map(({name,owner})=>{
+                    if(scoped&&(!list.childElementCount||owner!==previous)){
+                        add(list,"div",owner??"Level","color:#a7bfd2;overflow-wrap:anywhere;font-size:11px;padding-top:5px");
+                        previous=owner;
+                    }
                     const row=add(list,"div","","display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;border-top:1px solid #789abe33;padding:6px 0;overflow-wrap:anywhere");
-                    add(row,"dt",name,"color:#c6d6e3");
+                    add(row,"dt",owner?name.slice(owner.length+1):name,"color:#c6d6e3");
                     return add(row,"dd","","margin:0 0 0 auto;font:600 13px ui-monospace,monospace;text-align:right");
                 });
                 if(codes.size===1){

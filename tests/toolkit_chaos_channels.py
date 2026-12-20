@@ -55,6 +55,65 @@ class Channels(unittest.TestCase):
         self.assertEqual(full["overlap"], [62])
         self.assertTrue(full["events"])
 
+    def test_actor_sensor_rejects_moving_parent_and_respects_component_scope(self):
+        class Box(Stub):
+            pass
+
+        ue = Stub(
+            CollisionChannel=[],
+            PrimitiveComponent=Box,
+            BoxComponent=Box,
+            TriggerBox=Stub,
+            SchwartzChannelsLibrary=Stub(read_channels=lambda _: [1, 0, 1]),
+        )
+        origin = Stub(x=0, y=0, z=0, w=1)
+        owner = Stub(
+            get_name=lambda: "Gate",
+            get_actor_label=lambda: "Gate",
+            get_class=lambda: Stub(get_name=lambda: "BP_Gate"),
+        )
+
+        def box(name, parent=None):
+            return Box(
+                get_name=lambda: name,
+                get_owner=lambda: owner,
+                get_editor_property=lambda k: k == "generate_overlap_events",
+                is_query_collision_enabled=lambda: True,
+                is_physics_collision_enabled=lambda: False,
+                get_attach_parent=lambda: parent,
+                is_simulating_physics=lambda: False,
+                get_world_transform=lambda: Stub(translation=origin, rotation=origin),
+                get_collision_profile_name=lambda: "Trigger",
+                get_scaled_box_extent=lambda: Stub(x=8, y=9, z=10),
+            )
+
+        base = box("Base")
+        zone = box("Sensor", base)
+        owner.get_components_by_class = lambda cls: [base, zone]
+        row = dict(actor="Gate", component="Sensor", event="begin_overlap", actions=[])
+        data = dict(actors=[], gameplay_actors=[dict(name="Gate")], gameplay=[row])
+        warnings = set()
+        unreal_channels.collect(ue, {}, data, warnings, [owner])
+        (sensor,) = data.pop("trigger_volumes")
+        self.assertEqual(sensor["component"], "Sensor")
+        self.assertFalse(sensor["actor_overlap"])
+        row["actions"] = [
+            dict(
+                kind="delay",
+                then=[
+                    dict(
+                        kind="set_simulate_physics",
+                        actor="Gate",
+                        component="Base",
+                        simulate=True,
+                    )
+                ],
+            )
+        ]
+        unreal_channels.collect(ue, {}, data, warnings, [owner])
+        self.assertNotIn("trigger_volumes", data)
+        self.assertIn("moving trigger Gate.Sensor", " ".join(warnings))
+
     def test_named_exclusions_survive_label_changes(self):
         rows = [
             dict(name="Wall", source="Static_0", physics={}),

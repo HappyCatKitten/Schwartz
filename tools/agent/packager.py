@@ -55,6 +55,8 @@ def bundle(folder, output, sdk, agent):
         source = source.replace("%NOTICE%", (HERE / "ocean-LICENSE.txt").read_text())
     else:
         source = (HERE / "player.html").read_text()
+        keys = (scene.get("character") or {}).get("keys")
+        source = source.replace("/*%KEYBOARD%*/", (HERE / "character_input.js").read_text() if keys else "")
         rules = scene.get("gameplay", [])
         gameplay = (HERE / "gameplay.js").read_text() if rules else ""
         logic = scene.get("gameplay_variables") or any(
@@ -79,6 +81,8 @@ def scene_id(root, doc):
         key.update((HERE / module).read_bytes())
     if "shot" in (doc.get("unreal") or {}) or any("light" in a for a in doc["actors"]):
         key.update((HERE / "unreal_shot.py").read_bytes())
+    if doc.get("character"):
+        key.update((HERE / "chaos_character.py").read_bytes())
     if doc.get("gameplay"):
         for module in ("unreal_gameplay.py", "unreal_flow.py"):
             key.update((HERE / module).read_bytes())

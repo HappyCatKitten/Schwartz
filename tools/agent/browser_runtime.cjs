@@ -295,6 +295,8 @@ module.exports = function configure(r) {
         check(Array.isArray(steps)&&steps.length>0&&steps.length<=1024,'Expected 1–1024 playtest steps.');
         let frames=0;
         const results=[];
+        const keyboard=window.schwartz.keyboard;
+        keyboard?.clear();
         if(ocean)ocean.reset();else e.play(1);
         gameplay?.reset(true);
         e.draw(0);
@@ -304,11 +306,15 @@ module.exports = function configure(r) {
             check(step&&typeof step==='object'&&!Array.isArray(step),'Invalid playtest step '+index);
             const n=step.frames??1;
             check(Number.isInteger(n)&&n>=1&&frames+n<=18000, 'Use 1–18,000 total simulation frames.');
+            if(!ocean)e.input[6]=0;
             for(const [key,value] of Object.entries(step)) {
                 if(key==='expect'||key==='frames') continue;
                 if(key==="pressKey"||key==="releaseKey"){
-                    check(gameplay?.codes.has(value),"Expected a bound level key code in "+key);
-                    gameplay.key(value,key==="pressKey");
+                    const bound=gameplay?.codes.has(value);
+                    check(bound||keyboard?.has(value),"Expected a bound key code in "+key);
+                    if(bound)gameplay.key(value,key==="pressKey");
+                    if(keyboard?.has(value)&&!gameplay?.consumed.has(value))
+                        keyboard.key(value,key==="pressKey");
                     continue;
                 }
                 if(key==='clothWind'){
@@ -340,8 +346,11 @@ module.exports = function configure(r) {
                 } else check(buttons.includes(key)&&typeof value==='boolean','Invalid playtest flag '+key);
             }
             const prior=gameState();
-            if(!ocean) for(const [i,key] of axes.entries()) e.input[i]=step[key]??(i>=3?prior[key]:0);
-            for(const [i,key] of buttons.entries()) e.input[i+5]=Number(step[key]??false);
+            keyboard?.axes();
+            if(!ocean) for(const [i,key] of axes.entries())
+                e.input[i]=step[key]??(i>=3?prior[key]:keyboard&&i<2?e.input[i]:0);
+            for(const [i,key] of buttons.entries())
+                e.input[i+5]=Number(step[key]??(keyboard&&key==="jump"?e.input[6]:false));
             const counts=gameplay?.overlaps?{edges:new Map(),dropped:0}:null;
             let peakContacts=0,peakFeet=-Infinity,eventMask=0;
             for(let f=0;f<n;f++) {

@@ -1,8 +1,8 @@
-# Read a Level Blueprint with the editor bridge
+# Read Level and Actor Blueprints with the editor bridge
 
 `SchwartzFracture` is an editor-only plugin. Its readers inspect geometry
-collections, collision responses, Landscape heights and the persistent level's
-Blueprint. Only open projects you trust. Unreal Editor can run project and
+collections, collision responses, Landscape heights and the persistent Level Blueprint and
+placed Actor Blueprints. Only open projects you trust. Unreal Editor can run project and
 plugin code during startup.
 
 ## Generate a saved two-map example
@@ -40,7 +40,7 @@ binaries to include the gameplay reader.
 ## Scope of the reader
 
 `unreal.SchwartzGameplayLibrary.read_level_rules(world)` returns a JSON string
-with `rules`, `variables` and `warnings`. It reads existing nodes and connected execution
+with `rules`, `variables`, `actors` and `warnings`. It reads existing nodes and connected execution
 pins without executing Blueprint functions or creating a missing graph.
 The fixture writer is a separate commandlet-only entry point.
 
@@ -51,10 +51,15 @@ member assignments. See [FlowLab](../../../docs/unreal-gameplay.md#test-variable
 for an example that exercises both outputs of a branch. It resolves placed component
 references and extracts PrintString text, OpenLevel names, FireImpulse,
 AddImpulse and SetSimulatePhysics. The browser converter validates these
-again before packaging the game. Print formatting, input
-priority, travel options and arbitrary Blueprint behaviour do not transfer.
+again before packaging the game. [ActorLab](../../../docs/unreal-gameplay.md#test-two-instances-of-one-actor-blueprint)
+exercises two instances with separate values and self calls. The reader exports
+keyboard consumption and known priorities. Unresolved stack conflicts are reported.
+
+The separate `SchwartzInputLibrary` inspects player and controller wiring for
+the [walking adapter](../../../docs/chaos-character.md#enhanced-input).
+The toolkit reads the referenced mapping assets in the editor.
 
 Unsupported nodes, loops, dynamic action arguments and unresolved targets
-produce Level Blueprint diagnostics. A failed chain is skipped in full.
-Actor and component Blueprint graphs, streaming sublevels and C++ gameplay
-are outside this reader's scope.
+produce diagnostics. A failed chain is skipped in full. Blueprint inheritance,
+arbitrary component graphs, streaming sublevels and C++ gameplay remain
+outside this reader's scope.

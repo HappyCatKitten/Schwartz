@@ -1,0 +1,10 @@
+[
+  {"frames":45,"expect":{"grounded":true}},
+  {"frames":18,"pressKey":"ArrowUp","expect":{"distance":{"min":1.1}}},
+  {"frames":3,"pressKey":"KeyW","expect":{"distance":{"min":0.2}}},
+  {"frames":12,"releaseKey":"KeyW","expect":{"distance":{"min":0.9}}},
+  {"frames":15,"releaseKey":"ArrowUp","expect":{"grounded":true}},
+  {"frames":14,"pressKey":"Space","expect":{"grounded":false}},
+  {"frames":52,"releaseKey":"Space","expect":{"grounded":true}},
+  {"frames":12,"pressKey":"ArrowLeft","expect":{"distance":{"min":0.6}}}
+]

@@ -1,5 +1,5 @@
-// The generated class owns the authoritative defaults. Export plain scalar
-// members declared on this Blueprint only, never locals or replicated state.
+// Use the generated class for level defaults, and read each individual placed
+// object for actor overrides. Never substitute another instance's values.
 using JsonValue = TSharedPtr<FJsonValue>;
 using MemberTypes = TMap<FName, FString>;
 
@@ -39,10 +39,12 @@ JsonValue InitialValue(FProperty* Property, const UObject* Defaults)
     return nullptr;
 }
 
-void Declarations(ULevelScriptBlueprint* BP, MemberTypes& Types, Values& Variables, Values& Warnings)
+void Declarations(UBlueprint* BP, AActor* Self, MemberTypes& Types, Values& Variables, TSet<FString>& Names,
+                  TFunctionRef<void(const FString&)> Warn)
 {
     UClass* Class = BP->GeneratedClass;
-    const UObject* Defaults = Class ? Class->GetDefaultObject(false) : nullptr;
+    const UObject* Defaults = Self;
+    if (!Self && Class) Defaults = Class->GetDefaultObject(false);
     for (const FBPVariableDescription& Variable : BP->NewVariables)
     {
         const FName Name = Variable.VarName;
@@ -52,15 +54,19 @@ void Declarations(ULevelScriptBlueprint* BP, MemberTypes& Types, Values& Variabl
         if (!Type.IsEmpty() && Property && Property->GetOwnerClass() == Class && Property->ArrayDim == 1 &&
             !Property->HasAnyPropertyFlags(CPF_Net | CPF_RepNotify | CPF_EditorOnly))
             Value = InitialValue(Property, Defaults);
+        const FString Key = Self ? Self->GetName() + TEXT(".") + Name.ToString() : Name.ToString();
         if (!Value || Types.Num() >= 256 || Name.ToString().Len() > 128 ||
+            Variables.Num() >= 4096 || Names.Contains(Key.ToLower()) ||
             (Value->Type == EJson::String && Value->AsString().Len() > 2048))
         {
-            Warnings.Add(MakeShared<FJsonValueString>(TEXT("Level Blueprint skipped unsupported member ") + Name.ToString()));
+            Warn(TEXT("skipped unsupported, duplicate or excess member ") + Key);
             continue;
         }
         Types.Add(Name, Type);
         auto Row = MakeShared<FJsonObject>();
-        Row->SetStringField(TEXT("name"), Name.ToString());
+        Names.Add(Key.ToLower());
+        Row->SetStringField(TEXT("name"), Key);
+        if (Self) Row->SetStringField(TEXT("owner"), Self->GetName());
         Row->SetStringField(TEXT("type"), Type);
         Row->SetField(TEXT("value"), Value);
         Variables.Add(MakeShared<FJsonValueObject>(Row));
@@ -127,9 +133,16 @@ FString OperatorName(UFunction* Function)
 struct Flow
 {
     ULevel* Level;
+    UBlueprint* BP;
+    AActor* Owner;
     const MemberTypes& Types;
     int32 ActionCount = 0;
     int32 Terms = 0;
+
+    FString Scoped(const FString& Name) const
+    {
+        return Owner ? Owner->GetName() + TEXT(".") + Name : Name;
+    }
 
     FName Variable(UK2Node_Variable* Node) const
     {
@@ -161,8 +174,8 @@ struct Flow
         {
             const FName Name = Variable(Get);
             if (Name.IsNone() || Name != Source->PinName || Types.FindRef(Name) != ScalarType(Source->PinType))
-                return TEXT("unresolved level member ") + Source->PinName.ToString();
-            Object->SetStringField(TEXT("get"), Name.ToString());
+                return TEXT("unresolved member ") + Source->PinName.ToString();
+            Object->SetStringField(TEXT("get"), Scoped(Name.ToString()));
         }
         else
         {
@@ -189,6 +202,36 @@ struct Flow
         return {};
     }
 
+    // Resolve only direct calls to a parameterless event or impure function
+    // declared here. Graph expansion never invokes the generated UFunction.
+    UEdGraphNode* Entry(UK2Node_CallFunction* Call) const
+    {
+        auto* Fn = Call->GetTargetFunction();
+        if (!Fn || Fn->NumParms != 0 ||
+            Fn->HasAnyFunctionFlags(FUNC_Native | FUNC_Net | FUNC_BlueprintPure | FUNC_Static) ||
+            (Fn->GetOuterUClass() != BP->GeneratedClass && Fn->GetOuterUClass() != BP->SkeletonGeneratedClass))
+            return nullptr;
+        auto* TargetPin = Call->FindPin(Schema::PN_Self, EGPD_Input);
+        if (TargetPin && (TargetPin->DefaultObject || TargetPin->HasAnyConnections())) return nullptr;
+        const FName Name = Fn->GetFName();
+        for (UEdGraph* Graph : BP->UbergraphPages)
+        {
+            if (!IsValid(Graph)) continue;
+            for (UEdGraphNode* Node : Graph->Nodes)
+            {
+                auto* Event = Cast<UK2Node_CustomEvent>(Node);
+                if (Event && Event->CustomFunctionName == Name) return Event;
+            }
+        }
+        for (UEdGraph* Graph : BP->FunctionGraphs)
+        {
+            if (!IsValid(Graph) || Graph->GetFName() != Name) continue;
+            for (UEdGraphNode* Node : Graph->Nodes)
+                if (Node && Node->IsA<UK2Node_FunctionEntry>()) return Node;
+        }
+        return nullptr;
+    }
+
     // Path is local to a single execution arm. A downstream node may be
     // shared by two arms, but may never lead back into its own ancestors.
     FString Walk(UEdGraphPin* Pin, Values& Actions, int32 Depth = 0, TSet<UEdGraphNode*> Path = {})
@@ -205,6 +248,52 @@ struct Flow
             Path.Add(Node);
             if (Node->GetDesiredEnabledState() == ENodeEnabledState::Disabled)
                 return TEXT("disabled action ") + Node->GetName();
+            if (Node->IsA<UK2Node_FunctionResult>())
+            {
+                // In a sequence an early return would cancel later steps.
+                for (auto* Previous : Path)
+                    if (Previous->GetGraph() == Node->GetGraph() && Previous->IsA<UK2Node_ExecutionSequence>())
+                        return TEXT("early function return inside a sequence");
+                return {};
+            }
+            if (auto* Call = Cast<UK2Node_CallFunction>(Node))
+            {
+                if (auto* Begin = Entry(Call))
+                {
+                    if (Path.Contains(Begin) || Begin->GetDesiredEnabledState() == ENodeEnabledState::Disabled)
+                        return TEXT("recursive or disabled self call ") + Begin->GetName();
+                    auto BodyPath = Path;
+                    BodyPath.Add(Begin);
+                    Values Body;
+                    auto* Next = Node->FindPin(Schema::PN_Then, EGPD_Output);
+                    const bool Resume = Next && Next->HasAnyConnections();
+                    const int32 ChildDepth = Depth + (Resume ? 1 : 0);
+                    FString Error = Walk(Begin->FindPin(Schema::PN_Then, EGPD_Output), Body, ChildDepth, BodyPath);
+                    if (!Error.IsEmpty()) return Error;
+                    if (Body.IsEmpty()) return TEXT("empty self call ") + Begin->GetName();
+                    if (!Resume)
+                    {
+                        Actions.Append(Body);
+                        return {};
+                    }
+                    // Delay in a custom event defers only the event's remainder.
+                    // The caller's continuation runs immediately in a new step.
+                    Values Rest;
+                    Error = Walk(Next, Rest, ChildDepth, Path);
+                    if (!Error.IsEmpty()) return Error;
+                    if (Rest.IsEmpty())
+                    {
+                        Actions.Append(Body);
+                        return {};
+                    }
+                    auto Sequence = MakeShared<FJsonObject>();
+                    Sequence->SetStringField(TEXT("kind"), TEXT("sequence"));
+                    Values Steps{MakeShared<FJsonValueArray>(Body), MakeShared<FJsonValueArray>(Rest)};
+                    Sequence->SetArrayField(TEXT("steps"), Steps);
+                    Actions.Add(MakeShared<FJsonValueObject>(Sequence));
+                    return {};
+                }
+            }
             auto Item = MakeShared<FJsonObject>();
             Actions.Add(MakeShared<FJsonValueObject>(Item));
             Pin = Node->FindPin(Schema::PN_Then, EGPD_Output);
@@ -252,7 +341,7 @@ struct Flow
                 const FString Error = Expression(ValuePin, Value);
                 if (!Error.IsEmpty()) return Error;
                 Item->SetStringField(TEXT("kind"), TEXT("set_variable"));
-                Item->SetStringField(TEXT("name"), Name.ToString());
+                Item->SetStringField(TEXT("name"), Scoped(Name.ToString()));
                 Item->SetField(TEXT("value"), Value);
                 continue;
             }
@@ -276,13 +365,13 @@ struct Flow
                 Item->SetStringField(TEXT("kind"), TEXT("delay"));
                 // Shared latent calls coalesce until completion, even when two
                 // different execution paths reach this same Delay node.
-                Item->SetStringField(TEXT("id"), Call->NodeGuid.IsValid()
-                    ? Call->NodeGuid.ToString(EGuidFormats::Digits) : Call->GetName());
+                Item->SetStringField(TEXT("id"), Scoped(Call->NodeGuid.IsValid()
+                    ? Call->NodeGuid.ToString(EGuidFormats::Digits) : Call->GetName()));
                 Item->SetField(TEXT("seconds"), Seconds);
                 Item->SetArrayField(TEXT("then"), Then);
                 return {};
             }
-            const FString Error = Action(Call, Level, *Item);
+            const FString Error = Action(Call, Level, Owner, *Item);
             if (!Error.IsEmpty()) return Node->GetName() + TEXT(" ") + Error;
         }
         return {};

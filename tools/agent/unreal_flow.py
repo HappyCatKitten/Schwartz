@@ -1,4 +1,4 @@
-"""Type-check Level Blueprint flow without evaluating any project-supplied code.
+"""Type-check Blueprint flow without evaluating any project-supplied code.
 
 Expressions are JSON scalars, variable reads, or operations on other expressions.
 The same representation survives import and cooking. A read observes the current
@@ -49,6 +49,29 @@ def _assign(name, expected, actual):
         raise ValueError(f"Variable {name} needs {expected}, got {actual}")
 
 
+def actor_name(value):
+    """Unreal object name, distinct from a possibly duplicated display label."""
+    if (
+        not isinstance(value, str)
+        or not 1 <= len(value) <= 256
+        or value != value.strip()
+        or not value.isprintable()
+        or "." in value
+    ):
+        raise ValueError("Invalid Blueprint actor name")
+    return value
+
+
+def _local(key, owner, label):
+    """Validate a member or latent node and remove the exact instance prefix."""
+    prefix = owner + "." if owner else ""
+    if isinstance(key, str) and key.startswith(prefix):
+        local = key[len(prefix) :]
+        if 1 <= len(local) <= 128 and local == local.strip() and local.isprintable():
+            return local
+    raise ValueError(f"Invalid Blueprint {label} for {owner or 'level'}")
+
+
 def _result(op, types):
     """Infer a result without coercions except widening integers to floats."""
     size = len(types)
@@ -69,7 +92,7 @@ def _result(op, types):
 
 
 class Flow:
-    """Bind level variables and validate each event chain as one unit.
+    """Bind instance-specific defaults and validate each event chain as one unit.
 
     Names must be unique ignoring case, as in Unreal. Reads and writes use the
     declared spelling. Per-event budgets include all descendants across steps
@@ -77,38 +100,39 @@ class Flow:
     """
 
     def __init__(self, variables):
-        if not isinstance(variables, list) or len(variables) > 256:
-            raise ValueError("Expected up to 256 Level Blueprint variables")
+        if not isinstance(variables, list) or len(variables) > 4096:
+            raise ValueError("Expected up to 4096 Blueprint variables")
         self.count = 0
         self.variables = []
         self._types = {}
         names = set()
         for row in variables:
             if not isinstance(row, dict):
-                raise ValueError("Expected a Level Blueprint variable")
+                raise ValueError("Expected a Blueprint variable")
+            owner = actor_name(row["owner"]) if "owner" in row else None
             name, kind, value = row.get("name"), row.get("type"), row.get("value")
-            if (
-                not isinstance(name, str)
-                or not 1 <= len(name) <= 128
-                or name != name.strip()
-                or not name.isprintable()
-            ):
-                raise ValueError(
-                    "Expected a variable name of 1–128 printable characters"
-                )
+            _local(name, owner, "variable name")
+            scope = self._types.setdefault(owner, {})
+            if len(scope) >= 256:
+                raise ValueError("Expected up to 256 variables per Blueprint instance")
             if name.casefold() in names:
-                raise ValueError(f"Duplicate Level Blueprint variable {name}")
+                raise ValueError(f"Duplicate Blueprint variable {name}")
             _assign(name, kind, _literal(value))
             names.add(name.casefold())
-            self._types[name] = kind
-            self.variables.append(dict(name=name, type=kind, value=value))
+            scope[name] = kind
+            member = dict(name=name, type=kind, value=value)
+            if owner:
+                member["owner"] = owner
+            self.variables.append(member)
 
-    def _type(self, name):
-        if not isinstance(name, str) or name not in self._types:
-            raise ValueError(f"Unknown Level Blueprint variable {name}")
-        return self._types[name]
+    def _type(self, name, owner):
+        scope = self._types.get(owner, {})
+        if not isinstance(name, str) or name not in scope:
+            label = f"Actor {owner}" if owner else "Level"
+            raise ValueError(f"Unknown {label} Blueprint variable {name}")
+        return scope[name]
 
-    def _expr(self, value, depth=0):
+    def _expr(self, value, owner, depth=0):
         self._expr_nodes += 1
         if self._expr_nodes > 256 or depth > _MAX_DEPTH:
             raise ValueError(
@@ -117,7 +141,7 @@ class Flow:
         if not isinstance(value, dict):
             return value, _literal(value)
         if value.keys() == {"get"}:
-            return dict(get=value["get"]), self._type(value["get"])
+            return dict(get=value["get"]), self._type(value["get"], owner)
         args = value.get("args")
         if (
             not value.keys() <= {"op", "args", "numeric"}
@@ -127,7 +151,7 @@ class Flow:
         ):
             raise ValueError("Expected a Blueprint expression with 1–64 operands")
         op = value["op"]
-        pairs = [self._expr(arg, depth + 1) for arg in args]
+        pairs = [self._expr(arg, owner, depth + 1) for arg in args]
         result = _result(op, [kind for _, kind in pairs])
         expr = dict(op=op, args=[arg for arg, _ in pairs])
         if result in _NUMERIC:
@@ -136,12 +160,14 @@ class Flow:
             expr["numeric"] = result
         return expr, result
 
-    def actions(self, raw, leaf):
+    def actions(self, raw, leaf, *, owner=None):
         """Return a fresh tree with basic actions lowered through leaf(action).
 
         count is for this chain only. A rejected chain contributes no actions.
         """
         self.count = self._expr_nodes = 0
+        if owner is not None:
+            actor_name(owner)
 
         def block(rows, depth=0, allow_empty=False):
             if depth > _MAX_DEPTH:
@@ -163,12 +189,12 @@ class Flow:
             kind = row.get("kind")
             if kind == "set_variable":
                 name = row.get("name")
-                expected = self._type(name)
-                value, actual = self._expr(row.get("value"))
+                expected = self._type(name, owner)
+                value, actual = self._expr(row.get("value"), owner)
                 _assign(name, expected, actual)
                 return dict(kind=kind, name=name, value=value)
             if kind == "branch":
-                condition, actual = self._expr(row.get("condition"))
+                condition, actual = self._expr(row.get("condition"), owner)
                 if actual != "bool":
                     raise ValueError("Branch condition must be bool")
                 yes = block(row.get("then"), depth, allow_empty=True)
@@ -191,11 +217,9 @@ class Flow:
                 # One physical Delay node can be reached from multiple events.
                 if "id" in row:
                     key = row["id"]
-                    if (
-                        not isinstance(key, str)
-                        or not 1 <= len(key) <= 128
-                        or not key.isprintable()
-                    ):
+                    # The separator belongs to the owner prefix only, keeping
+                    # a level Delay distinct from every instance of that node.
+                    if "." in _local(key, owner, "delay identity"):
                         raise ValueError("Invalid Blueprint delay identity")
                     delay["id"] = key
                 return delay

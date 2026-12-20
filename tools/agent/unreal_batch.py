@@ -63,7 +63,12 @@ def _report(root, summary):
         play = (
             f'<a href="../dist/index.html#{key}">Play</a>' if summary["built"] else ""
         )
-        label = "Partial" if item["stats"].get("skipped") else "Converted"
+        stats = item["stats"]
+        label = "Partial" if stats.get("skipped") or stats.get("blueprint_unbound") else "Converted"
+        if summary["built"] and stats.get("gameplay_variables"):
+            play += f' · <a href="../dist/index.html?variables=1#{key}">Inspect variables</a>'
+        if stats.get("blueprint_instances"):
+            label += f' · {stats["blueprint_bound"]}/{stats["blueprint_events"]} actor events'
         rows.append(
             f"<tr><td>{level}</td><td>{label}</td><td>{item['stats'].get('actors', 0)}</td>"
             f'<td><a href="../levels/{key}/conversion/index.html">Report ({item["warning_count"]} warnings)</a></td><td>{play}</td></tr>'
@@ -179,6 +184,11 @@ def convert_maps(root, opt, sandbox, src, dest):
                 )
                 item["html"] = f"dist/{key}.html"
                 launches.append(dict(id=key, level=level))
+        if any(m.get("stats", {}).get("blueprint_instances") for m in summary["maps"]):
+            summary["actor_blueprints"] = {
+                k: sum(m.get("stats", {}).get(k, 0) for m in summary["maps"])
+                for k in ("blueprint_instances", "blueprint_events", "blueprint_bound", "blueprint_unbound")
+            }
         if summary["failed"]:
             summary["warnings"].append(
                 f"{summary['failed']} maps failed. See conversion/report.json for individual errors."

@@ -73,10 +73,18 @@ def read(ue, component):
 def _trigger(ue, actor):
     if isinstance(actor, getattr(ue, "TriggerBox", ())):
         comp = actor.get_component_by_class(ue.BoxComponent)
-        extent = comp.get_scaled_box_extent()
-        shape = {"shape": "box", "half": [extent.x, extent.y, extent.z]}
     elif isinstance(actor, getattr(ue, "TriggerSphere", ())):
         comp = actor.get_component_by_class(ue.SphereComponent)
+    else:
+        return None
+    return _volume(ue, actor, comp)
+
+
+def _volume(ue, actor, comp):
+    if isinstance(comp, ue.BoxComponent):
+        extent = comp.get_scaled_box_extent()
+        shape = {"shape": "box", "half": [extent.x, extent.y, extent.z]}
+    elif isinstance(comp, ue.SphereComponent):
         shape = {"shape": "sphere", "radius": comp.get_scaled_sphere_radius()}
     else:
         return None
@@ -96,6 +104,53 @@ def _trigger(ue, actor):
         "channels": channels,
         **shape,
     }
+
+
+def _can_move(ue, component, moving):
+    # Sensor poses are fixed in the current solver, unlike rigid bodies.
+    current = component
+    for _ in range(64):
+        if not current:
+            return False
+        if isinstance(current, ue.PrimitiveComponent):
+            key = (current.get_owner().get_name(), current.get_name())
+            if key in moving or current.is_simulating_physics():
+                return True
+        current = current.get_attach_parent()
+    return True
+
+
+def _actor_triggers(ue, actor, requested, moving, warnings):
+    """Only add a sensor if a saved event needs it. Never synthesize a block."""
+    parts = [
+        c
+        for c in actor.get_components_by_class(ue.PrimitiveComponent)
+        if c.is_query_collision_enabled()
+        and not _flag(c, "is_editor_only")
+        and _flag(c, "generate_overlap_events")
+    ]
+    for component in parts:
+        name = component.get_name()
+        if name not in requested and (None not in requested or len(parts) != 1):
+            continue
+        if component.is_physics_collision_enabled():
+            continue
+        if _can_move(ue, component, moving):
+            warnings.add(
+                f"Skipped moving trigger {actor.get_name()}.{name}. Only fixed triggers transfer."
+            )
+            continue
+        volume = _volume(ue, actor, component)
+        if not volume:
+            continue
+        volume.update(
+            actor=actor.get_name(),
+            component=name,
+            name=actor.get_name() + "." + name,
+            label=actor.get_actor_label() + "." + name,
+            actor_overlap=len(parts) == 1,
+        )
+        yield volume
 
 
 def collect(ue, components, data, warnings, actors=()):
@@ -125,6 +180,28 @@ def collect(ue, components, data, warnings, actors=()):
         except Exception as exc:
             warnings.add(f"Skipped collision channels on {row['name']}: {exc}")
 
+    requested = {}
+    moving = {
+        (a.get("actor"), a.get("component"))
+        for a in data["actors"]
+        if (a.get("physics") or {}).get("simulate")
+    }
+    scripted = {a["name"] for a in data.get("gameplay_actors", [])}
+    for rule in data.get("gameplay", []):
+        if rule.get("actor") in scripted and rule.get("event") in (
+            "begin_overlap",
+            "end_overlap",
+        ):
+            requested.setdefault(rule["actor"], set()).add(rule.get("component"))
+        stack = list(rule["actions"])
+        while stack:
+            action = stack.pop()
+            if action.get("kind") == "set_simulate_physics" and action.get("simulate"):
+                moving.add((action["actor"], action["component"]))
+            stack.extend(action.get("then", []))
+            stack.extend(action.get("else", []))
+            for step in action.get("steps", []):
+                stack.extend(step)
     vehicles = {v["name"]: v for v in data.get("vehicles", ())}
     for actor in actors:
         if _flag(actor, "is_editor_only_actor"):
@@ -134,10 +211,20 @@ def collect(ue, components, data, warnings, actors=()):
                 comp = actor.get_component_by_class(ue.SkeletalMeshComponent)
                 if comp:
                     vehicles[actor.get_name()]["channels"] = capture(comp)
-            volume = _trigger(ue, actor)
-            if volume is None:
-                continue
-            data.setdefault("trigger_volumes", []).append(volume)
+            if actor.get_name() in requested:
+                volumes = list(
+                    _actor_triggers(
+                        ue, actor, requested[actor.get_name()], moving, warnings
+                    )
+                )
+                if not volumes:
+                    continue
+                data.setdefault("trigger_volumes", []).extend(volumes)
+            else:
+                volume = _trigger(ue, actor)
+                if volume is None:
+                    continue
+                data.setdefault("trigger_volumes", []).append(volume)
             hidden = _flag(actor, "hidden")
             counts = data.get("skipped" if hidden else "unsupported", {})
             key = "hidden actor" if hidden else actor.get_class().get_name()

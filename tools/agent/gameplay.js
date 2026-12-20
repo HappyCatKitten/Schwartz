@@ -1,26 +1,37 @@
-    // Only linked into levels with converted Level Blueprint rules.
+    // Only linked into levels with converted Blueprint rules.
     gameplay=(()=>{
-        const bindings=new Map(), codes=new Set();
+        const bindings=new Map(), codes=new Set(), consumed=new Set(), components=new Set();
         let overlaps=false, timer, state;
         for(const rule of scene.gameplay){
-            if(rule.code)codes.add(rule.code);
+            if(rule.code){
+                codes.add(rule.code);
+                if(rule.consume_input!==false)consumed.add(rule.code);
+            }
             if(rule.trigger)overlaps=true;
-            const key=rule.event+"/"+(rule.code??rule.trigger??"");
+            const subject=rule.code??rule.trigger??"";
+            if(rule.component)components.add(subject);
+            const key=(rule.component?"component/":"")+rule.event+"/"+subject;
             if(!bindings.has(key))bindings.set(key,[]);
             bindings.get(key).push(rule.actions);
         }
         const groupOf=new Map(), touching=new Map();
         for(const group of scene.chaos?.channels?.actor_groups??[])
             for(const component of group)groupOf.set(component,group[0]);
+        // A shared key can run several actors' graphs. The first instruction
+        // is often an internal counter update, not a description of the key.
+        const actorKeys=scene.gameplay.some(rule=>rule.owner&&rule.code);
         const hints=new Map();
         for(const rule of scene.gameplay){
             if(!rule.code||hints.has(rule.code)&&rule.event==="key_released")continue;
             const key=rule.code.replace(/^(Key|Digit)/,""), first=rule.actions[0];
+            if(actorKeys){hints.set(rule.code,key);continue}
             const action={fire_impulse:"pulse",add_impulse:"impulse",print_string:"message",
                 set_simulate_physics:first.simulate?"simulate":"freeze",open_level:"travel",
                 set_variable:"set "+first.name,branch:"branch",sequence:"sequence",delay:"delay"}[first.kind];
             hints.set(rule.code,key+" "+action);
         }
+        const shortcuts=[...hints.values()];
+        if(actorKeys)shortcuts.sort();
         const messages=[];
         const notice=document.createElement("output");
         notice.setAttribute("aria-live","polite");
@@ -88,8 +99,8 @@
         // Agent tests record the request without navigating the test runner.
         const agentMode=new URLSearchParams(location.search).has("agent");
         return {
-            codes, overlaps,
-            help:[...hints.values()].slice(0,8).join(" · ")+ (hints.size>8?" …":""),
+            codes, consumed, overlaps,
+            help:(actorKeys?"Game keys ":"")+shortcuts.slice(0,8).join(actorKeys?" / ":" · ")+(hints.size>8?" …":""),
             reset(active){
                 clearTimeout(timer);
                 touching.clear();
@@ -106,6 +117,8 @@
                 if(batch.dropped)touching.clear();
                 for(const edge of batch.events){
                     const begin=edge.type==="BeginOverlap", actor=groupOf.get(edge.body);
+                    if(components.has(edge.trigger))
+                        dispatch(begin?"component/begin_overlap":"component/end_overlap",edge.trigger);
                     if(actor){
                         const key=edge.trigger+"/"+actor, count=touching.get(key)??0;
                         if(begin)touching.set(key,count+1);

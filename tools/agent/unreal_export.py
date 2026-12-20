@@ -861,7 +861,6 @@ def run():
         result["startup"] = launch
     if vehicles:
         result["vehicles"] = list(vehicles.values())
-    physics["collect"](u, actors, scene.physics_components, result, scene, patch_glb)
     library = getattr(u, "SchwartzGameplayLibrary", None)
     if library and os.getenv("SCHWARTZ_OCEAN_RESEARCH") != "1":
         try:
@@ -869,17 +868,22 @@ def run():
             extracted = json.loads(library.read_level_rules(world))
             diagnostics = extracted.get("warnings", [])
             result["warnings"].extend(diagnostics)
-            if diagnostics:
-                result["skipped"]["Unsupported Level Blueprint path"] = len(diagnostics)
+            for warning in diagnostics:
+                category = "Actor" if warning.startswith("Actor Blueprint ") else "Level"
+                result["skipped"][f"Unsupported {category} Blueprint path"] += 1
+            if extracted.get("actors"):
+                result["gameplay_actors"] = extracted["actors"]
             if extracted.get("rules"):
                 result["gameplay"] = extracted["rules"]
                 if extracted.get("variables"):
                     result["gameplay_variables"] = extracted["variables"]
         except Exception as exc:
-            result["warnings"].append(f"Level Blueprint could not be inspected. {exc}")
+            result["warnings"].append(f"Blueprint graphs could not be inspected. {exc}")
             result["skipped"]["Level Blueprint reader failed"] = 1
     elif getattr(u, "SchwartzChannelsLibrary", None) and not library:
-        result["warnings"].append("Rebuild the SchwartzFracture plugin to read Level Blueprints.")
+        result["warnings"].append("Rebuild the SchwartzFracture plugin to read Blueprints.")
+    # Export trigger shapes after the reader identifies bound components.
+    physics["collect"](u, actors, scene.physics_components, result, scene, patch_glb)
     if os.getenv("SCHWARTZ_OCEAN_RESEARCH") == "1":
         adapter = runpy.run_path(str(Path(__file__).with_name("unreal_ocean.py")))
         result["ocean"] = adapter["collect"](actors)

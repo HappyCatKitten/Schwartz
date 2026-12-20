@@ -65,6 +65,7 @@ def report_page(directory: Path, report: dict):
                    ("heightfields", "Collision grids"), ("motors", "Velocity motors"),
                    ("sliders", "Sliders"), ("characters", "Player characters"),
                    ("start_frozen", "Initially frozen"), ("gameplay_variables", "Variables"),
+                   ("gameplay_actors", "Scripted actors"), ("character_keys", "Walking keys"),
                    ("gameplay_rules", "Event bindings"), ("gameplay_actions", "Actions")):
         if stats.get(metric[0]):
             counts.append(metric)
@@ -85,18 +86,27 @@ def report_page(directory: Path, report: dict):
     )
     bindings = []
     if report.get("gameplay"):
-        scope = "These Level Blueprint chains run in Schwartz. Other graphs, C++, Niagara effects, UI and skeletal animation require separate porting."
+        scope = "These Blueprint chains run in Schwartz. Other graphs, C++, Niagara effects, UI and skeletal animation require separate porting."
         for rule in report["gameplay"]:
             event = rule["event"].replace("_", " ")
             subject = rule.get("code", rule.get("trigger", ""))
             label = event + (" " + subject if subject else "")
+            if rule.get("owner"):
+                label = rule["owner"] + " · " + label
             bindings.append("<li>" + escape(label + " → " + _steps(rule["actions"])) + "</li>")
+    walk = "Press Play to walk from the imported start. Move with WASD and jump with Space."
+    if stats.get("character_keys"):
+        keys = report["character"]["keys"]
+        controls = " · ".join(f"{key} {role}" for key, role in keys.items())
+        walk = "Saved Enhanced Input controls · " + escape(controls)
     project = escape(report["project"])
     level = escape(report["level"])
     engine = escape(report.get("engine") or "Unreal Engine")
     status = "Partial conversion" if stats.get("skipped") or classes else "Static scene"
     if "dynamic_bodies" in stats or stats.get("cloth_panels"):
         status = "Schwartz physics" + (" · partial" if stats.get("skipped") or classes else "")
+    if report.get("gameplay"):
+        status = "Blueprint gameplay" + (" · partial" if stats.get("skipped") or stats.get("blueprint_unbound") or classes else "")
     if "waves" in stats:
         status = "OceanResearch · Schwartz simulation"
     if not stats.get("actors"):
@@ -104,6 +114,8 @@ def report_page(directory: Path, report: dict):
     launch = (
         '<a class="open" href="../dist/index.html">Open build ↗</a>' if report.get("built") else ""
     )
+    if report.get("built") and stats.get("gameplay_variables"):
+        launch += ' <a class="open" href="../dist/index.html?play=1&amp;variables=1">Inspect variables ↗</a>'
     preview = directory / "preview.png"
     photo = ""
     if report.get("preview") and preview.is_file() and not preview.is_symlink():
@@ -128,6 +140,13 @@ Peak sampled contacts {int(physics["peakContacts"])}</p></div>"""
                 materials=review.get("records", []), reimport=migration.get("entries", []))
     audit_tabs = []
     summary = []
+    if report.get("gameplay_actors"):
+        data["blueprints"] = report["gameplay_actors"]
+        audit_tabs.append(f'<button data-key="blueprints" aria-pressed="false">Actor Blueprints '
+                          f'<b>{len(data["blueprints"]):,}</b></button>')
+        summary.append(f'<strong>{stats["blueprint_bound"]:,} of {stats["blueprint_events"]:,} '
+                       'actor event paths bound</strong> · Inspect per-instance results in Actor Blueprints. '
+                       'Counts cover connected entry pins in the inspected graphs.')
     if data["materials"]:
         audit_tabs.append(f'<button data-key="materials" aria-pressed="false">Materials '
                           f'<b>{int(review["sourceCount"]):,}</b></button>')
@@ -161,7 +180,7 @@ Peak sampled contacts {int(physics["peakContacts"])}</p></div>"""
 <p>Supported GLB textures and PBR values carry over. Missing or unsupported material graphs can leave plain surfaces. Check lighting and collision in the converted scene. Both are approximate.</p>
 <p>{scope}</p>
 {"<ul>" + "".join(bindings) + "</ul>" if bindings else ""}
-{"<p>Press Play to walk from the imported start. Move with WASD and jump with Space.</p>" if stats.get("characters") else ""}
+{"<p>" + walk + "</p>" if stats.get("characters") else ""}
 {"<p>Press Play to drive. Use W/S for throttle and reverse, A/D to steer, Space to brake and R to reset.</p>" if stats.get("vehicles") and not stats.get("characters") else ""}
 {"<p>Press B during play to trigger the first radial impulse.</p>" if any(field.get("impulse") for field in report.get("chaos", {}).get("fields", [])) else ""}
 {"<p>Press Play to simulate. Compare imported bodies and joint settings in the JSON report. Bounds proxies can block openings.</p>" if "dynamic_bodies" in stats else ""}
@@ -308,6 +327,9 @@ const formats={
   actors:{titles:['Actor','Unreal class','Schwartz asset','X, Y, Z (m)'],prompt:'Search actors or assets',
           empty:'No imported actors.',row:a=>[a.label||a.name,a.cls,a.asset,
               a.at?.map(x=>Number(x).toFixed(2)).join(', ')]},
+  blueprints:{titles:['Instance','Blueprint class','Events bound','Review'],prompt:'Search actors, graphs or skipped nodes',
+              empty:'No placed Actor Blueprints.',row:a=>[a.label||a.name,a.class,
+              a.bound+' / '+a.events,a.unsupported.join(' · ')||(a.events?'All listed events bound':'No connected events')]},
   classes:{titles:['Skipped Unreal class','Count'],prompt:'Search skipped classes',
            empty:'No skipped classes reported.',row:c=>c},
   materials:{titles:['Swatch','Source material','Property and translation','Status'],
@@ -374,7 +396,7 @@ function render(){
         const tr=document.createElement('tr');
         if(format.row)for(const value of format.row(entry))tr.append(text('td',value));
         else reviewRow(tr,entry);
-        if(section==='actors' && entry.label && entry.name && entry.name!==entry.label)
+        if((section==='actors'||section==='blueprints') && entry.label && entry.name && entry.name!==entry.label)
             tr.firstChild.append(text('small',entry.name));
         body.append(tr);
     }
@@ -391,7 +413,7 @@ function filter(){
         if(section==='actors'&&kind.value&&entry.cls!==kind.value)return false;
         if(!state.hidden&&state.value&&entry.status!==state.value)return false;
         if(!phrase)return true;
-        if(!state.hidden)return Object.values(entry).join(' ').toLowerCase().includes(phrase);
+        if(!state.hidden||section==='blueprints')return Object.values(entry).join(' ').toLowerCase().includes(phrase);
         const fields=section==='actors'?[entry.name,entry.label,entry.asset,entry.cls]:[entry];
         return fields.join(' ').toLowerCase().includes(phrase);
     });

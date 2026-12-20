@@ -13,6 +13,14 @@ Press **Play**, move with **WASD**, turn with the mouse, jump with **Space**, an
 
 Walking activates when an imported character profile loads. A spawn marker by itself leaves void stages in flight mode. The SDK's `engine.play(2)` still starts at the preview camera in flight mode. A fall 130 metres below the starting feet triggers respawn. Ordinary imported maps support actor coordinates up to 5,000 metres on each axis.
 
+## Enhanced Input
+
+Add `--physics-bridges` to the Unreal export or conversion command, or use `./import-unreal.sh`. With a supported first-person pawn, Schwartz follows saved input action wires into **Jump** and **Add Movement Input**. It follows the controller’s startup graph to literal mapping contexts and reads the mapped keys. It recognises two-axis movement, YXZ swizzling, axis negation and simple jump triggers. The generated player shows the resulting controls. Check `startup.keyboard` for context and action paths, and `character.keys` for the editable browser bindings.
+
+The UE 5.9 first-person test map transferred nine keys, covering WASD, the four arrows and Space. The [keyboard playtest](../examples/agent/blueprint_input_playtest.json) checks that releasing W leaves Up active, then checks jumping, landing and strafing. The test commands below use the template’s saved keyboard layout.
+
+This adapter covers one walking controller. Dynamic mapping changes, gamepad axes, touch actions, arbitrary triggers, other abilities and the full player graph still need work. If the reader cannot establish a complete supported layout, the player retains its default WASD and Space controls.
+
 ## What the importer reads
 
 - `startup.status` in `conversion/report.json` identifies `spawned_character` or `placed_character`. A supported conversion reports `stats.characters: 1`. Check the warnings if a Character lacks a walking movement component, PlayerStart, or collision surfaces.
@@ -37,9 +45,10 @@ With the [toolkit dependencies](agent-toolkit.md#install) and the UE 5.9 first-p
 
 ```sh
 python3 examples/agent/character_fixture.py ../WalkLab --trigger
-./schwartz unreal export ../WalkLab/WalkLab.uproject --out ../WalkBundle --json
+./schwartz unreal export ../WalkLab/WalkLab.uproject --out ../WalkBundle --physics-bridges --json
 SCHWARTZ_CHARACTER_SCENE=../WalkBundle/scene.json python3 tests/toolkit_chaos_character.py
 ./schwartz unreal convert ../WalkBundle/scene.json --out ../WalkWeb --json
+./schwartz --project ../WalkWeb playtest --steps "$PWD/examples/agent/blueprint_input_playtest.json" --out checks/keys --json
 ./schwartz --project ../WalkWeb playtest --steps "$PWD/examples/agent/chaos_character_playtest.json" --width 320 --height 180 --out checks/walk --json
 ```
 

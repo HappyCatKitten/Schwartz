@@ -162,6 +162,14 @@ def attach(data, doc, rows, issues, skipped):
         raise ValueError("Expected up to 4096 trigger volumes")
     volumes = []
     if raw_volumes:
+        # A Blueprint's own mesh components must not trip its sensor.
+        components = {}
+        for record in data.get("actors", []):
+            owner = record.get("actor")
+            body = names.get(record.get("name"))
+            if owner and body:
+                components.setdefault(owner, []).append(body)
+
         from tools.surface_cook import degrees, rotation
 
         from .unreal import unique
@@ -191,6 +199,8 @@ def attach(data, doc, rows, issues, skipped):
                 )
             _volume(volume)
             volumes.append(volume)
+            if raw.get("actor"):
+                excluded.extend([key, body] for body in components.get(raw["actor"], ()))
             filters[key] = raw.get("channels")
     if not (filters or excluded):
         return {}

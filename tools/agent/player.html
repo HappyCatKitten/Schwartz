@@ -52,7 +52,9 @@ async function boot(){
     if(scene.chaos)engine.mountChaos({...scene.chaos,character:scene.character});
     let gameplay=null;
 %GAMEPLAY%
-    window.schwartz={engine,scene,gameplay};
+    let keyboard=null;
+    /*%KEYBOARD%*/
+    window.schwartz={engine,scene,gameplay,keyboard};
     status.hidden=true;
     if(new URLSearchParams(location.search).has("agent"))return;
     const button=hud.querySelector("button"),label=hud.querySelector("span");
@@ -78,7 +80,7 @@ async function boot(){
     let playing=false, drag=null, last=performance.now();
     function mode(active){
         gust=false;
-        playing=active;engine.play(active?1:0);held.clear();levelKeys.clear();
+        playing=active;engine.play(active?1:0);held.clear();levelKeys.clear();keyboard?.clear();
         gameplay?.reset(active);
         gauges.hidden=!(active&&driving);
         if(active&&driving){
@@ -87,7 +89,7 @@ async function boot(){
         }
         title.textContent=scene.title;
         button.textContent=active?"Exit play":"Play";
-        const help=driving?"W/S drive · A/D steer · Space brake · R reset · H hide · Esc":engine.stats[55]?"WASD · Space/Q up/down · Click to throw · Esc":"WASD · Space to jump · Click to throw · Esc";
+        const help=keyboard?keyboard.help:driving?"W/S drive · A/D steer · Space brake · R reset · H hide · Esc":engine.stats[55]?"WASD · Space/Q up/down · Click to throw · Esc":"WASD · Space to jump · Click to throw · Esc";
         const free=code=>!gameplay?.codes.has(code);
         label.textContent=active?help+(impact&&free("KeyI")?" · I impact":"")+(pulse&&free("KeyB")?" · B pulse":"")+
             (fabrics.length&&free("KeyG")?" · G toggle wind":"")+(gameplay?.help?" · "+gameplay.help:""):"Drag to orbit · Scroll to zoom";
@@ -98,7 +100,7 @@ async function boot(){
     button.onclick=()=>{mode(!playing);button.blur()};
     window.onkeydown=e=>{
         if(e.code==="Escape")mode(false);
-        if(e.code==="KeyH"&&!e.repeat&&!(playing&&gameplay?.codes.has(e.code)))hud.hidden=!hud.hidden;
+        if(e.code==="KeyH"&&!e.repeat&&!(playing&&(gameplay?.codes.has(e.code)||keyboard?.has(e.code))))hud.hidden=!hud.hidden;
         if(!playing||e.target===button)return;
         if(gameplay?.codes.has(e.code)){
             e.preventDefault();
@@ -106,6 +108,11 @@ async function boot(){
                 levelKeys.add(e.code);
                 gameplay.key(e.code,true);
             }
+            if(gameplay.consumed.has(e.code)||!keyboard?.has(e.code))return;
+        }
+        if(keyboard?.has(e.code)){
+            e.preventDefault();
+            keyboard.key(e.code,true);
             return;
         }
         held.add(e.code);
@@ -119,17 +126,18 @@ async function boot(){
         }
         if(e.code==="KeyB"&&pulse&&!e.repeat)engine.chaos.fireField(pulse);
         if(driving){if(e.code==="Space"||e.code.startsWith("Arrow"))e.preventDefault();return}
-        if(e.code==="Space"){e.preventDefault();if(!e.repeat)engine.input[6]=1}
+        if(!keyboard&&e.code==="Space"){e.preventDefault();if(!e.repeat)engine.input[6]=1}
         if(e.code==="KeyE")engine.input[8]=1;
         if(e.code==="KeyF"&&!e.repeat)engine.input[9]=1;
         if(e.code==="KeyR")engine.input[10]=1;
     };
     window.onkeyup=e=>{
         held.delete(e.code);
+        keyboard?.key(e.code,false);
         if(levelKeys.delete(e.code)&&playing)gameplay.key(e.code,false);
     };
     window.onblur=()=>{
-        held.clear();drag=null;
+        held.clear();keyboard?.clear();drag=null;
         if(playing)for(const code of levelKeys)gameplay.key(code,false);
         levelKeys.clear();
     };
@@ -155,9 +163,12 @@ async function boot(){
     const down=k=>Number(held.has(k));
     function tick(now){
         try{
-            engine.input[0]=down("KeyD")-down("KeyA");
-            engine.input[1]=down("KeyW")-down("KeyS");
-            engine.input[2]=down("Space")-down("KeyQ");
+            if(keyboard)keyboard.axes();
+            else{
+                engine.input[0]=down("KeyD")-down("KeyA");
+                engine.input[1]=down("KeyW")-down("KeyS");
+                engine.input[2]=down("Space")-down("KeyQ");
+            }
             engine.input[5]=down("ShiftLeft")||down("ShiftRight");
             const dt=Math.max(0,Math.min(.066,(now-last)/1000));last=now;
             if(playing&&driving)engine.chaos.controlVehicle(held,dt);

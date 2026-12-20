@@ -50,7 +50,7 @@ def prefer(vehicles, player):
     vehicles.update((name, record) for name, record in others if name != player)
 
 
-def character(u, pawn, anchor, record, warnings):
+def character(u, pawn, anchor, record, warnings, controller=None):
     """Read the standing capsule and native movement defaults without starting PIE."""
     move = pawn.get_component_by_class(u.CharacterMovementComponent)
     capsule = pawn.get_component_by_class(u.CapsuleComponent)
@@ -76,9 +76,25 @@ def character(u, pawn, anchor, record, warnings):
         "walkable_floor_z": max(0, math.cos(math.radians(floor))),
     }
     record["status"] = "placed_character" if pawn is anchor else "spawned_character"
-    warnings.add(
-        "Character uses the first-person walking controller. Port Blueprint input, abilities and custom movement separately."
-    )
+    if getattr(u, "SchwartzInputLibrary", None):
+        import runpy
+        from pathlib import Path
+
+        try:
+            reader = runpy.run_path(str(Path(__file__).with_name("unreal_input.py")))
+            keyboard = reader["collect"](u, pawn.get_class(), controller)
+            if keyboard:
+                record["keyboard"] = keyboard
+        except Exception as exc:
+            warnings.add(f"Skipped Enhanced Input keyboard mapping. {exc}")
+    if record.get("keyboard"):
+        warnings.add(
+            "Walking uses saved keyboard mappings. Other actions, runtime context changes and custom movement need a port."
+        )
+    else:
+        warnings.add(
+            "Character uses the first-person walking controller. Port Blueprint input, abilities and custom movement separately."
+        )
     return record
 
 
@@ -170,7 +186,14 @@ def collect(u, actors, scene, vehicles, read_vehicles, patch_glb):
                 scene.warnings.add(
                     "Multiple PlayerStarts. Selected the first by path without occupancy checks."
                 )
-            return character(u, template, start, info, scene.warnings)
+            return character(
+                u,
+                template,
+                start,
+                info,
+                scene.warnings,
+                prop(base, "player_controller_class"),
+            )
         movement = getattr(u, "ChaosWheeledVehicleMovementComponent", None)
         if (
             not isinstance(template, u.Pawn)

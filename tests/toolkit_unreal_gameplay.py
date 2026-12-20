@@ -88,6 +88,122 @@ class GameplayTests(unittest.TestCase):
         report = convert_scene(self.root / "scene.json", self.dest, size=8)
         return read(self.dest / NAME), report
 
+    def test_actor_report_distinguishes_extracted_events_and_bound_actions(self):
+        instance = dict(
+            name="Actor_1",
+            label="Pulse </script>",
+            events=3,
+            imported=2,
+            unsupported=["Event Tick <unsupported>"],
+        )
+        self.data.update(
+            gameplay_actors=[instance],
+            gameplay=[
+                dict(event="begin_play", owner="Actor_1", actions=[self.start]),
+                dict(
+                    event="key_pressed",
+                    key="K",
+                    owner="Actor_1",
+                    actions=[dict(self.toggle, component="Missing")],
+                ),
+            ],
+        )
+        _, report = self.convert()
+        self.assertEqual(report["stats"]["blueprint_instances"], 1)
+        self.assertEqual(report["stats"]["blueprint_bound"], 1)
+        self.assertEqual(report["stats"]["blueprint_unbound"], 2)
+        self.assertEqual(report["gameplay_actors"][0]["bound"], 1)
+        self.assertEqual(len(report["gameplay_actors"][0]["unsupported"]), 2)
+        report_page(self.root, report)
+        html = (self.root / "index.html").read_text()
+        self.assertNotIn("Pulse </script>", html)
+        self.assertIn("1 of 3 actor event paths bound", html)
+        self.assertIn("Actor_1 · begin play", html)
+
+    @unittest.skipUnless(
+        os.getenv("SCHWARTZ_TEST_BROWSER") == "1", "Set SCHWARTZ_TEST_BROWSER=1"
+    )
+    def test_per_component_and_actor_overlaps_ignore_own_mesh(self):
+        settings = dict(object=5, query=True, simulation=True, events=True, overlap=[1])
+        self.raw["physics"].update(simulate=True, channels=settings)
+        self.raw["p"] = [-65, 0, 300]
+        self.data["actors"].extend(
+            [
+                dict(self.raw, name="Actor_1.2", component="Extra", p=[65, 0, 300]),
+                dict(
+                    self.raw,
+                    name="Gate_1",
+                    actor="Gate_1",
+                    label="Mount",
+                    p=[0, 0, 300],
+                ),
+            ]
+        )
+        self.data["trigger_volumes"] = [
+            dict(
+                name="Gate_1.Zone",
+                actor="Gate_1",
+                component="Zone",
+                label="Gate",
+                p=[0, 0, 300],
+                shape="box",
+                half=[110, 100, 100],
+                channels=dict(
+                    object=1, query=True, simulation=False, events=True, overlap=[5]
+                ),
+            )
+        ]
+        self.data["gameplay_actors"] = [dict(name="Gate_1", events=2, imported=2)]
+        self.data["gameplay_variables"] = []
+        self.data["gameplay"] = []
+        for field in ("Bodies", "Actors"):
+            key = "Gate_1." + field
+            self.data["gameplay_variables"].append(
+                dict(name=key, owner="Gate_1", type="int", value=0)
+            )
+            rule = dict(
+                owner="Gate_1",
+                event="begin_overlap",
+                actor="Gate_1",
+                actions=[
+                    dict(
+                        kind="set_variable",
+                        name=key,
+                        value=dict(op="add", args=[{"get": key}, 1]),
+                    )
+                ],
+            )
+            if field == "Bodies":
+                rule["component"] = "Zone"
+            self.data["gameplay"].append(rule)
+        doc, _ = self.convert()
+        self.assertIn(["Gate", "Mount"], doc["chaos"]["channels"]["excluded"])
+        page = build(self.dest, agent=True)["html"]
+        steps = [
+            dict(
+                frames=5,
+                expect={
+                    "variable.Gate_1.Bodies": 2,
+                    "variable.Gate_1.Actors": 1,
+                    "beginOverlap.Gate/Mount": 0,
+                    "rulesFired": 3,
+                    "gameplayErrors": 0,
+                },
+            )
+        ]
+        result = run_browser(
+            dict(
+                mode="playtest",
+                html=page,
+                steps=steps,
+                output=str(self.root),
+                width=240,
+                height=136,
+            ),
+            self.root,
+        )
+        self.assertTrue(result["passed"], [step["failed"] for step in result["steps"]])
+
     def test_literal_actions_convert_to_metres_and_rebind_after_edit(self):
         doc, report = self.convert()
         self.assertEqual(report["stats"]["gameplay_rules"], 4)
