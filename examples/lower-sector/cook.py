@@ -10,6 +10,7 @@ from scipy.spatial.transform import Rotation
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"tools"))
 from surface_cook import (World, actor, box, camera, degrees, direction,
                           glb_primitives, point, rotation, vertices)
+from bounce_cook import cook_bounce
 
 
 def source_data(folder, name):
@@ -152,6 +153,9 @@ def cook(src, output, wetness, key, gain, power):
               notes="MA_Mod03, rebuilt for Schwartz. The original city layout and artwork are shown here with new lighting, rain, a wet street and a camera tour.",
               meshes=len(counts),actors=len(per_actor),triangles=sum(counts.values()),slots=len(world.meshes),
               lights=len(world.items)-len(per_actor),decals=len(decals),baked=len(atlas),maxBoundsError=max_error)
+    (output/"bounce.bin").write_bytes(cook_bounce(src, pack))
+    meta["radiance"] = dict(file="bounce.bin", center=[-4,6.75,7], spacing=1.25)
+    meta["streams"] = ["bounce.bin"]
     for name,data in [("pack",pack),("meta",meta),("actors",per_actor)]:
         (output/(name+".json")).write_text(json.dumps(data,separators=(",",":"),allow_nan=False))
     print(meta)

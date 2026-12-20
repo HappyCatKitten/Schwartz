@@ -90,7 +90,13 @@ impl Grid {
         }
     }
 
-    fn raster_triangle(&mut self, points: [V3; 3], color: Finish, casts: bool) {
+    fn raster_triangle(
+        &mut self,
+        points: [V3; 3],
+        color: Finish,
+        casts: bool,
+        #[cfg(feature = "surfaces")] binding: Option<atlas::Binding<'_>>,
+    ) {
         let [a, b, c] = points;
         let lo = a.min(b).min(c);
         let hi = a.max(b).max(c);
@@ -130,12 +136,12 @@ impl Grid {
         let et = 0.46 * (tx.abs() + ty.abs()) + 0.0001;
         let eh = 1.0001 + 0.46 * ((sx + tx).abs() + (sy + ty).abs());
         let bias = normal.array()[k] * 0.001;
-        let strength = 1. + color.emission.max_component().min(2.) * 3.;
-        let weight = projected.abs().min(1.) * strength;
+        #[cfg(feature = "surfaces")]
+        let mapped = binding.map(|b| b.project(sx, sy, tx, ty));
         // A broad moving area light covers a fractional strip at its edges.
         // Scale its power continuously inside each edge cell instead of
         // blinking on a complete additional row as the source translates.
-        let area_light = strength > 1. && projected.abs() > 1.;
+        let broad = projected.abs() > 1.;
         let coverage =
             |k: usize, t: f32| (hi.array()[k].min(t + 1.) - lo.array()[k].max(t)).clamp(0., 1.);
         let mut cell = [0; 3];
@@ -157,8 +163,18 @@ impl Grid {
                 cell[u] = x as usize;
                 cell[k] = z as usize;
                 let id = index(cell[0], cell[1], cell[2]);
+                #[cfg(feature = "surfaces")]
+                let color = match &mapped {
+                    Some(m) => match m.sample(s, t) {
+                        Some(c) => c,
+                        None => continue,
+                    },
+                    None => color,
+                };
                 let mut coat = color;
-                if area_light {
+                let strength = 1. + color.emission.max_component().min(2.) * 3.;
+                let weight = projected.abs().min(1.) * strength;
+                if strength > 1. && broad {
                     coat.emission *= coverage(u, x as f32) * coverage(w, y as f32);
                 }
                 self.put(id, normal, coat, casts, weight);
@@ -296,6 +312,8 @@ impl Item {
 #[derive(Default)]
 pub(super) struct Geometry {
     shapes: Vec<Option<Proxy>>,
+    #[cfg(feature = "surfaces")]
+    pub maps: atlas::Maps,
 }
 impl Geometry {
     pub fn insert(&mut self, kind: u32, mesh: &Mesh) {
@@ -307,6 +325,10 @@ impl Geometry {
     }
     pub fn clear_custom(&mut self) {
         self.shapes.truncate(CUSTOM as usize);
+        #[cfg(feature = "surfaces")]
+        {
+            self.maps = atlas::Maps::default();
+        }
     }
     fn ensure(&mut self, kind: u32) {
         if self.shapes.get(kind as usize).is_some_and(|s| s.is_some()) {
@@ -344,6 +366,13 @@ impl Geometry {
         let center = basis.world(middle);
         let margins = middle / basis.inv;
         let mut budget = 120_000usize;
+        #[cfg(feature = "surfaces")]
+        if !self.maps.is_empty() {
+            // Imported levels have large batches of shared static meshes.
+            // Keep their UVs instead of replacing their later buildings
+            // with opaque, white boxes. Fixed fields pay this cost once.
+            budget = 512_000;
+        }
         for item in items {
             let m = item.transform;
             // Do the common scatter rejection before even looking up a mesh.
@@ -379,10 +408,22 @@ impl Geometry {
                 };
                 let mut coarse = *item;
                 coarse.transform = m * shell_pose;
-                shell.raster(grid, &coarse, basis);
+                shell.raster(
+                    grid,
+                    &coarse,
+                    basis,
+                    #[cfg(feature = "surfaces")]
+                    &self.maps,
+                );
             } else {
                 budget -= proxy.faces.len();
-                proxy.raster(grid, item, basis);
+                proxy.raster(
+                    grid,
+                    item,
+                    basis,
+                    #[cfg(feature = "surfaces")]
+                    &self.maps,
+                );
             }
         }
     }
@@ -391,6 +432,8 @@ struct Patch {
     points: [[u16; 3]; 3],
     tint: [u8; 3],
     style: i8,
+    #[cfg(feature = "surfaces")]
+    coord: u16,
 }
 /// Quantized local positions let many instances share one proxy. Use a
 /// coarser quantization only if the original would exceed the per-mesh cap.
@@ -398,6 +441,8 @@ struct Proxy {
     center: V3,
     extent: V3,
     faces: Vec<Patch>,
+    #[cfg(feature = "surfaces")]
+    uv: Vec<atlas::Coordinates>,
     stride: V3,
 }
 impl Proxy {
@@ -405,6 +450,8 @@ impl Proxy {
         let (center, extent) = mesh.bounds();
         let triangles = mesh.indices.as_chunks::<3>().0;
         let mut faces = Vec::with_capacity(triangles.len().min(MAX_PATCHES));
+        #[cfg(feature = "surfaces")]
+        let mut uv = Vec::new();
         let lo = center - extent;
         let extent2 = extent * 2.;
         let mut levels = if triangles.len() <= MAX_PATCHES {
@@ -421,6 +468,8 @@ impl Proxy {
                     .map(|t| t.round().clamp(0., inv) as u16)
             };
             faces.clear();
+            #[cfg(feature = "surfaces")]
+            uv.clear();
             for tri in triangles {
                 let Some(a) = mesh.verts.get(tri[0] as usize) else {
                     continue;
@@ -435,16 +484,40 @@ impl Proxy {
                 if points[0] == points[1] || points[0] == points[2] || points[1] == points[2] {
                     continue;
                 }
-                if (b.p - a.p).cross(c.p - a.p).dot(a.n + b.n + c.n) < 0. {
+                let flip = (b.p - a.p).cross(c.p - a.p).dot(a.n + b.n + c.n) < 0.;
+                if flip {
                     points.swap(1, 2);
                 }
-                let tint = ((a.tint + b.tint + c.tint) / 3.)
-                    .array()
-                    .map(|t| (t.clamp(0., 1.) * 255.).round() as u8);
+                #[cfg(feature = "surfaces")]
+                let coord = if (32.0..1056.).contains(&a.style) {
+                    let mut corners = [a.uv, b.uv, c.uv];
+                    if flip {
+                        corners.swap(1, 2);
+                    }
+                    let i = uv.len() as u16;
+                    uv.push(atlas::Coordinates {
+                        slot: a.style as u16 - 32,
+                        uv: corners,
+                    });
+                    i
+                } else {
+                    u16::MAX
+                };
+                // On an imported material the tint field is a second UV
+                // set and a signed tangent angle. Never use these as RGB.
+                let tint = if a.style >= 32. {
+                    [255; 3]
+                } else {
+                    ((a.tint + b.tint + c.tint) / 3.)
+                        .array()
+                        .map(|t| (t.clamp(0., 1.) * 255.).round() as u8)
+                };
                 faces.push(Patch {
                     points,
                     tint,
                     style: a.style.round() as i8,
+                    #[cfg(feature = "surfaces")]
+                    coord,
                 });
                 if faces.len() >= MAX_PATCHES {
                     break;
@@ -459,10 +532,18 @@ impl Proxy {
             center,
             extent,
             faces,
+            #[cfg(feature = "surfaces")]
+            uv,
             stride,
         }
     }
-    fn raster(&self, grid: &mut Grid, item: &Item, basis: Basis) {
+    fn raster(
+        &self,
+        grid: &mut Grid,
+        item: &Item,
+        basis: Basis,
+        #[cfg(feature = "surfaces")] maps: &atlas::Maps,
+    ) {
         let m = item.transform;
         let p = basis.grid(m.transform(self.center - self.extent));
         let x = m.column(0) * (basis.inv * self.stride.x);
@@ -473,13 +554,29 @@ impl Proxy {
                 .points
                 .map(|[a, b, c]| p + x * (a as f32) + y * (b as f32) + z * (c as f32));
             let color = material(item.mat, face);
-            grid.raster_triangle(points, color, item.casts);
+            grid.raster_triangle(
+                points,
+                color,
+                item.casts,
+                #[cfg(feature = "surfaces")]
+                self.uv
+                    .get(face.coord as usize)
+                    .and_then(|uv| maps.binding(uv, item.mat.color)),
+            );
         }
     }
 }
 fn material(mat: Surface, patch: &Patch) -> Finish {
     let [r, g, b] = patch.tint;
     let tint = v(r as f32, g as f32, b as f32) * (1. / 255.);
+    if patch.style >= 32 {
+        // A missing material table must not turn the entire imported
+        // level into a full-white bounce source.
+        return Finish {
+            diffuse: mat.color.max(ZERO).min(ONE) * 0.18,
+            emission: ZERO,
+        };
+    }
     let mut albedo = match patch.style {
         0 | 4 | 6 => mat.color * tint,
         _ => tint,

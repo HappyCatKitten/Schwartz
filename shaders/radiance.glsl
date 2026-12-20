@@ -11,9 +11,10 @@ float fieldCoverage(vec3 point) {
     vec3 edge=min(point,vec3(48.,24.,48.)-point);
     return smoothstep(2.5,6.5,min(edge.x,min(edge.y,edge.z)));
 }
-vec3 radianceDiffuse(vec3 p,vec3 n,vec3 hemisphere) {
+vec3 radianceDiffuse(vec3 p,vec3 n,vec3 hemisphere,out float confidence) {
     vec3 point=(p-uRadiance.xyz)*uRadiance.w;
     float coverage=fieldCoverage(point);
+    confidence=0.;
     if(coverage<=0.) return hemisphere;
     vec3 biased=point+n*1.03;
     vec3 grid=clamp((biased-1.5)*0.5,vec3(0.),vec3(22.999,10.999,22.999));
@@ -55,10 +56,15 @@ vec3 radianceDiffuse(vec3 p,vec3 n,vec3 hemisphere) {
     // Preserve a small amount of fill in interiors. For an unresolved
     // sub-voxel cavity, prefer dim fill over leaking bright outside probes.
     float reliable=smoothstep(0.,0.17,total);
+    confidence=coverage*reliable;
     float openSky=mix(0.28,sat(value.a),reliable);
     vec3 ambient=hemisphere*mix(0.14,1.,openSky);
     ambient+=value.rgb*clamp(uEffects.y,0.,2.)*reliable;
     return mix(hemisphere,ambient,coverage);
+}
+vec3 radianceDiffuse(vec3 p,vec3 n,vec3 hemisphere) {
+    float confidence;
+    return radianceDiffuse(p,n,hemisphere,confidence);
 }
 vec3 fieldNeighbor(ivec3 cell,vec3 center) {
     vec4 readout=fieldCell(clamp(cell,ivec3(0),ivec3(47,23,47)));
@@ -67,7 +73,9 @@ vec3 fieldNeighbor(ivec3 cell,vec3 center) {
 vec3 radianceSpecular(vec3 p,vec3 n,vec3 ray,float rough,vec3 environment) {
     if(rough>=0.58 || uOptions.x<0.5)return environment;
     vec3 point=(p-uRadiance.xyz)*uRadiance.w;
-    float coverage=fieldCoverage(point);
+    // At metre-scale pitch the field resolves diffuse light, but individual
+    // voxels would show up as hard boundaries on polished surfaces.
+    float coverage=fieldCoverage(point)*smoothstep(1.,1.7,uRadiance.w);
     if(coverage<=0.)return environment;
     // Walk the world grid in ray order. This also sees geometry behind
     // the camera. Stop on the first occupied cell, including back faces.

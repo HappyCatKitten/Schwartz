@@ -74,7 +74,7 @@ fn fieldNeighbor(cell: vec3i, center: vec3f) -> vec3f {
 fn radianceSpecular(p: vec3f, n: vec3f, ray: vec3f, rough: f32, environmentColor: vec3f) -> vec3f {
     if (rough >= 0.58 || g.options.x < 0.5) { return environmentColor; }
     let point = (p - g.radiance.xyz) * g.radiance.w;
-    let coverage = fieldCoverage(point);
+    let coverage = fieldCoverage(point) * smoothstep(1.0, 1.7, g.radiance.w);
     if (coverage <= 0.0) { return environmentColor; }
 
     // Traverse world cells in ray order, including surfaces outside the frustum.

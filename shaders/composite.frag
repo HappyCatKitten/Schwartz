@@ -260,7 +260,15 @@ vec3 reflectedLight(vec3 color,vec3 p,vec3 ray,float dist,float depth) {
     float horizon=smoothstep(-0.14-rough*0.68,0.04+rough*0.44,r.y);
     float day=smoothstep(-0.2,0.18,uSun.y);
     vec3 specEnv=mix(vec3(0.09,0.097,0.1)*day,skyColor(r,rough*8.2),horizon)*uSunColor.w;
+// @if surfaces
+#ifdef SC_SURFACES
+    vec4 baked=textureLod(t39,uv,0.);
+#endif
+// @end
 // @if radiance
+#ifdef SC_SURFACES
+    if(baked.a<=0.)
+#endif
     if (uRadiance.w>0.)specEnv=radianceSpecular(p,n,r,rough,specEnv);
 // @end
 // @if probes
@@ -268,7 +276,6 @@ vec3 reflectedLight(vec3 color,vec3 p,vec3 ray,float dist,float depth) {
 // @end
 // @if surfaces
 #ifdef SC_SURFACES
-    vec4 baked=textureLod(t39,uv,0.);
     if(baked.a>0.)specEnv*=specularVisibility(baked);
 #endif
 // @end

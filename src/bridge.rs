@@ -476,6 +476,40 @@ pub extern "C" fn set_render_scale(percent: u32) {
 }
 #[cfg(feature = "radiance")]
 #[no_mangle]
+pub extern "C" fn configure_radiance(
+    fixed: u32,
+    x: f32,
+    y: f32,
+    z: f32,
+    spacing: f32,
+    len: usize,
+) -> u32 {
+    let anchor = v(x, y, z);
+    if fixed > 1 || !anchor.finite() || len > 8 * 1024 * 1024 {
+        return 0;
+    }
+    buffer(|b| {
+        if len > std::mem::size_of_val(b.as_slice()) {
+            return 0;
+        }
+        // The borrowed transfer bytes stay alive through validation. The
+        // field owns any data it still needs after this synchronous call.
+        let maps = unsafe { std::slice::from_raw_parts(b.as_ptr().cast::<u8>(), len) };
+        with(|ctx| {
+            let field = &mut ctx.renderer.radiance;
+            if field
+                .configure((fixed == 1).then_some(anchor), spacing, maps)
+                .is_err()
+            {
+                return 0;
+            }
+            ctx.renderer.reset = true;
+            1
+        })
+    })
+}
+#[cfg(feature = "radiance")]
+#[no_mangle]
 pub extern "C" fn set_radiance(enabled: u32) {
     with(|ctx| {
         let enable = enabled != 0;
@@ -503,7 +537,7 @@ pub extern "C" fn lighting_stats() {
     with(|ctx| {
         buffer(|b| {
             let r = &ctx.renderer;
-            b[..20].fill(0.);
+            b[..24].fill(0.);
             b[0] = r.size[0] as f32;
             b[1] = r.size[1] as f32;
             #[cfg(feature = "upscale")]
@@ -540,6 +574,12 @@ pub extern "C" fn lighting_stats() {
                     s.occupied as f32,
                     s.updates as f32,
                     s.bytes as f32,
+                ]);
+                b[20..24].copy_from_slice(&[
+                    s.rays as f32,
+                    s.pending as f32,
+                    s.rasterizations as f32,
+                    s.updated as u8 as f32,
                 ]);
             }
         })

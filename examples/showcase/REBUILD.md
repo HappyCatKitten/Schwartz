@@ -128,8 +128,10 @@ Each scene has its own `cook.py` and `film.js`. The driver selects only the foll
 
 | Scene | Requested module roots |
 | --- | --- |
-| Lower Sector | `surfaces,shadows,cinematic,reflections,indirect,spotlights,weather,volumetrics,skies` |
+| Lower Sector | `surfaces,shadows,cinematic,reflections,indirect,spotlights,weather,volumetrics,skies,radiance` |
 | Namaqualand | `landscapes,instancing,shadows,cinematic,indirect,volumetrics` |
 | Smugglers Cove | `landscapes,instancing,shadows,cinematic,indirect,volumetrics,ocean` |
+
+The Lower Sector cook also writes `bounce.bin` from the full-resolution material layers. Both tiers share this small table. Re-run the cook and package after changing a surface, even if the mesh files are unchanged. Press **R** in the running scene to isolate [dynamic indirect light](../../docs/radiance.md#lower-sector).
 
 The browser uses conventional mesh tiers, Schwartz lighting and its own water and atmosphere. Unreal Nanite and Lumen are absent from this runtime. The original artwork is CC0. Source and dependency notices are included with the [material](materials/README.md), [Lower Sector lighting](bake/lower/LICENSES.md) and [landscape lighting](bake/landscapes/LICENSES.md) recipes.

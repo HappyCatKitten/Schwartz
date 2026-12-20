@@ -283,7 +283,12 @@ def package(source, cooked, player, destination):
 
     shared = set(files["compact"].values()) & set(files["full"].values())
     shared.update([sdk["wasm"], sdk["project"], *sdk["textures"].values()])
-    jobs = pool.chunks(shared, folder)
+    # A renderer update should cost a Wasm download, even for scenes with
+    # hundreds of MB of shared geometry, lightmaps and materials.
+    runtime = {sdk["wasm"]}
+    if "radiance" in meta:
+        runtime.add(files["full"][meta["radiance"]["file"]])
+    jobs = pool.chunks(runtime, folder) + pool.chunks(shared - runtime, folder)
     network = dict(sdk=sdk, lengths=list(map(len, pool.items)), shared=jobs)
     active = {name for name, _, _ in jobs}
     sizes = {}

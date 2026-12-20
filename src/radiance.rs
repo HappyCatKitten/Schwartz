@@ -12,6 +12,8 @@ use crate::{
     scene::{kind::*, Actor, Scatter, Scene, Surface},
     terrain::Ground,
 };
+#[cfg(feature = "surfaces")]
+mod atlas;
 mod grid;
 mod trace;
 use grid::{Geometry, Grid, Heights, Item};
@@ -68,6 +70,7 @@ pub struct Field {
     /// Surface voxel size in world metres. Effective range 0.125 to 4.0.
     /// The default volume spans 24 m × 12 m × 24 m.
     pub spacing: f32,
+    anchor: Option<V3>,
     pub stats: Stats,
     heights: Heights,
     environment: Vec<Item>,
@@ -95,12 +98,18 @@ struct Basis {
     inv: f32,
 }
 impl Basis {
-    fn new(pos: V3, spacing: f32) -> Self {
+    fn new(pos: V3, spacing: f32, anchor: Option<V3>) -> Self {
         let h = if spacing.is_finite() {
             spacing.clamp(0.125, 4.)
         } else {
             0.5
         };
+        if let Some(center) = anchor {
+            return Self {
+                origin: center - v(XN as f32, YN as f32, ZN as f32) * (0.5 * h),
+                inv: h.recip(),
+            };
+        }
         let snap = |value: f32, extent| {
             let value = if value.is_finite() { value } else { 0. };
             ((value / (4. * h)).round() * 4. - extent as f32 * 0.5) * h
@@ -122,6 +131,7 @@ impl Field {
         let mut field = Self {
             enabled: true,
             spacing: 0.5,
+            anchor: None,
             stats: Stats::default(),
             heights: Heights::default(),
             environment: Vec::new(),
@@ -146,6 +156,49 @@ impl Field {
         field.set_scene(scene);
         field
     }
+    /// Configure an exact, stationary field centre or follow the camera
+    /// with `None`. Spacing is in world metres. Invalid input leaves the
+    /// previous field, including pending work and uploads, untouched.
+    ///
+    /// An empty table clears the surface maps. With `surfaces` enabled,
+    /// supply two little-endian u32 values (power-of-two side 1..=64 and
+    /// number of materials 1..=1024), then one record per material in
+    /// style - 32 order. Each record holds eight little-endian f32 values
+    /// (UV scale X/Y, emission gain, alpha cutoff, linear base RGB and
+    /// metallic factor) then side² texels of 8 bytes each (linear
+    /// albedo RGB, metallic, linear emission RGB, coverage, all UNORM8)
+    /// in row-major UV0 order. Maximum table length is 8 MiB.
+    pub fn configure(
+        &mut self,
+        center: Option<V3>,
+        spacing: f32,
+        maps: &[u8],
+    ) -> Result<(), &'static str> {
+        if !(0.125..=4.).contains(&spacing)
+            || center.is_some_and(|p| !p.finite() || p.abs().max_component() > 1_000_000.)
+        {
+            return Err("Invalid radiance volume");
+        }
+        #[cfg(feature = "surfaces")]
+        {
+            let layers = atlas::Maps::parse(maps)?;
+            if self.geometry.maps != layers {
+                self.geometry.maps = layers;
+                self.rebuild = true;
+            }
+        }
+        #[cfg(not(feature = "surfaces"))]
+        if !maps.is_empty() {
+            return Err("Radiance maps require the surfaces module");
+        }
+        if self.anchor != center || self.spacing != spacing {
+            // A change of lattice must not scroll fractional cell offsets.
+            self.rebuild = true;
+            self.anchor = center;
+            self.spacing = spacing;
+        }
+        Ok(())
+    }
     /// Invalidate cached intersections after a level or terrain edit.
     /// Uploaded custom assets stay registered until clear_custom().
     pub fn set_scene(&mut self, scene: &Scene) {
@@ -157,7 +210,7 @@ impl Field {
     /// Sample only the terrain under the current volume, on grid crossings.
     pub fn ground(&mut self, ground: &Ground, eye: V3) {
         if self.enabled {
-            let basis = Basis::new(eye, self.spacing);
+            let basis = Basis::new(eye, self.spacing, self.anchor);
             if self.heights.sync(ground, basis) && self.basis == basis {
                 self.rebuild = true;
             }
@@ -191,6 +244,7 @@ impl Field {
     }
     pub fn clear_custom(&mut self) {
         self.geometry.clear_custom();
+        self.anchor = None;
         self.rebuild = true;
     }
     pub fn rewind(&mut self) {
@@ -215,7 +269,7 @@ impl Field {
         if !self.enabled {
             return;
         }
-        let basis = Basis::new(V3::from(&frame.eye), self.spacing);
+        let basis = Basis::new(V3::from(&frame.eye), self.spacing, self.anchor);
         self.next_fixed.clear();
         self.next_live.clear();
         let preview_time = transforms.is_empty().then_some(frame.eye[3]);

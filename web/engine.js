@@ -201,6 +201,23 @@ class Schwartz {
     }
 // @end
 // @if radiance
+    // Omit center for a scrolling volume. An anchored field keeps authored
+    // indoor lighting stable even when cutting between distant cameras.
+    configureRadiance({center=null,spacing=.5,maps=new Uint8Array()}={}){
+        this.assertActive();
+        if(center!==null&&(!Array.isArray(center)||center.length!==3||!center.every(Number.isFinite)))
+            throw new TypeError("Expected three finite world coordinates or null.");
+        if(!Number.isFinite(spacing)||spacing<.125||spacing>4)
+            throw new RangeError("Voxel spacing must be between 0.125 and 4 metres.");
+        if(!(maps instanceof Uint8Array)||maps.length>8388608)
+            throw new TypeError("Expected a material table of at most 8 MiB.");
+        if(maps.length){
+            const dst=this.buffer(Math.ceil(maps.length/4));
+            new Uint8Array(dst.buffer,dst.byteOffset,maps.length).set(maps);
+        }
+        if(!this.api.configure_radiance(+(center!==null),...(center??[0,0,0]),spacing,maps.length))
+            throw new Error("Invalid radiance volume or material table.");
+    }
     setRadiance(on){
         this.assertActive();
         if(typeof on!=="boolean")throw new TypeError("Expected a boolean.");
@@ -221,7 +238,8 @@ class Schwartz {
         const b=this.buffer();
         return {width:b[0],height:b[1],outputWidth:b[2]||b[0],outputHeight:b[3]||b[1],scale:b[4]||100,
             shadowPages:{requested:b[5],resident:b[6],hits:b[7],drawn:b[8],evicted:b[9],refreshed:b[10]},
-            radiance:{active:b[11],occupied:b[12],updates:b[13],bytes:b[14]},
+            radiance:{active:b[11],occupied:b[12],updates:b[13],bytes:b[14],
+                rays:b[20],pending:b[21],rasterizations:b[22],updated:!!b[23]},
             motion:{tracked:b[15],moving:b[16],rejected:b[17],history:!!b[18],cut:!!b[19]}};
     }
 // @end

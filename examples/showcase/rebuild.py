@@ -19,7 +19,7 @@ ROOT = HERE.parents[1]
 LANDSCAPE = "landscapes,instancing,shadows,cinematic,indirect,volumetrics"
 SCENES = {
     "lower": ("lower-sector", "Lower Sector",
-              "surfaces,shadows,cinematic,reflections,indirect,spotlights,weather,volumetrics,skies"),
+              "surfaces,shadows,cinematic,reflections,indirect,spotlights,weather,volumetrics,skies,radiance"),
     "nama": ("namaqualand", "Namaqualand", LANDSCAPE),
     "cove": ("smugglers-cove", "Smugglers Cove", LANDSCAPE + ",ocean"),
 }
@@ -175,9 +175,7 @@ def preflight(args):
         require_file(args.baker / "bake.sh")
     if "cook" in stages:
         require_file(args.example / "cook.py")
-        packages.update(("numpy", "scipy"))
-        if scene != "lower":
-            packages.update(("cv2", "PIL"))
+        packages.update(("numpy", "scipy", "cv2", "PIL"))
     if scene == "lower" and stages & {"cook", "bake"}:
         require_file(args.example / "lights.json")
     if "export" not in stages and stages & {"near", "cook", "bake"}:

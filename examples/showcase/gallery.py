@@ -5,6 +5,7 @@ directory only needs the generated files. All media comes from the engine
 captures supplied by the builder.
 """
 from pathlib import Path
+from hashlib import sha256
 import argparse
 import json
 import shutil
@@ -32,6 +33,10 @@ def changed(src,dest):
     return not dest.is_file() or src.stat().st_mtime>dest.stat().st_mtime
 
 
+def version(path):
+    return sha256(path.read_bytes()).hexdigest()[:12]
+
+
 def render(src,dest,*options):
     if not changed(src,dest):
         return
@@ -51,7 +56,7 @@ def assemble(captures,dest,media=True,films=True,extras=True):
     shutil.copytree(HERE/"gallery",dest,dirs_exist_ok=True)
     if not offline:
         (dest/".nojekyll").touch()
-    catalog={"offline":offline,"sizes":{},"extras":[],"films":[]}
+    catalog={"offline":offline,"sizes":{},"extras":[],"films":[],"builds":{}}
     gallery=dest/"media"
     for slug,name,hero,card in SCENES:
         folder=captures/name
@@ -63,6 +68,7 @@ def assemble(captures,dest,media=True,films=True,extras=True):
                                      for mode,affix in [("compact"," Compact"),("full","")]}
         else:
             catalog["sizes"][slug]=json.loads((dest/"scenes"/slug/"sizes.json").read_text())
+            catalog["builds"][slug]=version(dest/"scenes"/slug/"index.html")
             if films:
                 render(folder/(name+".mp4"),dest/"films"/(slug+".mp4"),
                        "-vf","scale=1920:900:flags=lanczos","-c:v","libx264","-preset","medium",
@@ -93,6 +99,13 @@ def assemble(captures,dest,media=True,films=True,extras=True):
                     shutil.copy2(file,target)
             catalog["extras"].append([slug,name,desc,file.stat().st_size])
     (dest/"catalog.js").write_text("window.libraryData="+json.dumps(catalog,ensure_ascii=True)+";\n")
+    if not offline:
+        # A long-lived gallery must load the manifest for this scene build.
+        index=dest/"index.html"
+        html=index.read_text()
+        for file in ("gallery.css","catalog.js","gallery.js"):
+            html=html.replace(f'"{file}"', f'"{file}?v={version(dest/file)}"')
+        index.write_text(html)
 
 
 if __name__=="__main__":

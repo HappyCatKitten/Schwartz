@@ -4,6 +4,22 @@ Enable `radiance` for diffuse colour bleed, emissive lighting and coarse glossy 
 
 The separate `indirect` module adds short-range screen-space occlusion and light. The `reflections` module adds sharper screen-space hits on top of the local reflection fallback. All three can be selected independently.
 
+## Lower Sector
+
+Open [Lower Sector](https://happycatkitten.github.io/Schwartz/#run/lower-sector/compact) and press **R** on the first shot. In **Effects**, turn on **Indirect view**. Change **Test light** from amber to cyan, then toggle **Dynamic bounce**. Watch the light reflected onto nearby walls and the truck. Closing the panel resumes the tour if it was playing.
+
+The scene anchors a 60 × 30 × 60 m field around the street. The camera can move without shifting the voxel grid. Geometry and probe visibility are reused when only the lights change. The daylight shader keeps the baked sky visibility and blends out the stored sun bounce where the live field is reliable. At night the field supplements local lightmaps. This is a hybrid approximation and can double-count some static light.
+
+With `surfaces` enabled, [the cooker](../tools/bounce_cook.py) builds a small table of linear albedo, metalness, emission and alpha coverage. It downsamples each surface to 32 × 32, keeping thin emissive details and reducing diffuse reflectance for metals. The solver samples the table with the mesh UVs. Supply the returned bytes after loading the scene.
+
+```js
+engine.configureRadiance({center: [-4, 6.75, 7], spacing: 1.25, maps: bounceBytes});
+engine.setRadiance(true);
+console.table(engine.lightingStats().radiance);
+```
+
+Spacing is in metres per voxel, between 0.125 and 4. A null center follows the camera. Call `engine.configureRadiance()` to restore the moving 0.5 m grid and clear the table. The Rust equivalent is `Field::configure`.
+
 ## Try the light gallery
 
 In [Afterglow](https://github.com/HappyCatKitten/Schwartz/releases/download/v0.1.0/Afterglow.html), try **Isolate** to switch off everything except the hidden panel, then select **Ice** or **Amber**. Switch between **World GI** and **Screen only** to see how much of the light needs the field. The **Bounce** view displays the field contribution. The last camera turns around to reveal the emitter. To rebuild the lab interface, run `python3 examples/lab/pack.py radiance dist/gallery.mjs dist/Afterglow.html` after creating the SDK below.
@@ -78,7 +94,7 @@ For custom Rust hosts, create one `Field::new(&scene)`, register mesh kinds with
 
 ## Limits and checks
 
-This is a finite probe volume. Thin walls and narrow openings can disappear or thicken, small sources can miss probes, fast motion can leave several frames of lag and glossy silhouettes can look blocky. Reflection cells store only the side facing the volume centre. Roughness at or above 0.58 uses the environment fallback. Materials approximate texture averages. Grass cards, individual leaves and skin deformations are omitted. Large static meshes are simplified for the cache, with at most 16,384 triangles per proxy and a bounds fallback past the raster budget. For streamed meshes, `Engine::mount_geometry` registers the root mesh as the lighting proxy. Finer streamed pages do not trigger a new lighting solve. No scene-wide bake or hardware ray tracing is required.
+This is a finite probe volume. Thin walls and narrow openings can disappear or thicken, small sources can miss probes, fast motion can leave several frames of lag and glossy silhouettes can look blocky. Reflection cells store only the side facing the volume centre. Roughness at or above 0.58 or cells at least 1 m across use the environment fallback for glossy reflections. Materials without an imported table use a single colour per mesh. Grass cards, individual leaves and skin deformations are omitted. Large static meshes are simplified for the cache, with at most 16,384 triangles per proxy and a bounds fallback past the raster budget. For streamed meshes, `Engine::mount_geometry` registers the root mesh as the lighting proxy. Finer streamed pages do not trigger a new lighting solve. No scene-wide bake or hardware ray tracing is required.
 
 ```sh
 cargo test --release --features levels,radiance --test radiance --example radiance_gallery

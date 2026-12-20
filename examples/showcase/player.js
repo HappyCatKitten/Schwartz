@@ -45,6 +45,7 @@ async function startTour(){
     });
     engine.quality=compact?2:3;
     engine.setRenderScale?.(100);
+    const gains=meta.radiance?pack.materials.map(m=>m[7]):null;
     if(typeof prepareTour==="function")prepareTour(engine,meta,pack);
     state.textContent="Loading materials";
     await engine.mountSurfaces(pack,read,(n,total)=>{loadingProgress(.07+.8*n/total)});
@@ -55,7 +56,26 @@ async function startTour(){
         delete blobs[file];
     }
     for(const name of meta.streams??[]){
-        engine.mountInstances(new Float32Array((await decodePayload(blobs[name])).buffer));
+        const bytes=await decodePayload(blobs[name]);
+        if(name===meta.radiance?.file){
+            // Capture the active material preset, including the daytime
+            // exposure of emissive surfaces. The texels stay shared.
+            const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+            const stride=32+8*view.getUint32(0,true)**2;
+            if(view.getUint32(4,true)!==pack.materials.length||8+stride*pack.materials.length!==bytes.length)
+                throw new Error("Lighting and surface tables do not match.");
+            for(const [i,m] of pack.materials.entries()){
+                const offset=8+stride*i;
+                // Use the time-averaged energy of a half-wave flicker.
+                const gain=view.getFloat32(offset+8,true)*(gains[i]?m[7]/gains[i]:0)*(m[8]&8?1/Math.PI:1);
+                for(const [k,v] of [m[10],m[11],gain,view.getFloat32(offset+12,true),...m.slice(0,3),m[6]].entries())
+                    view.setFloat32(offset+4*k,v,true);
+            }
+            engine.configureRadiance({...meta.radiance,maps:bytes});
+        }else{
+            engine.mountInstances(new Float32Array(bytes.buffer,bytes.byteOffset,bytes.length/4));
+        }
+        delete blobs[name];
     }
     const tour=createTour(engine,meta,compact);
     for(const name in blobs)delete blobs[name];
@@ -66,6 +86,46 @@ async function startTour(){
     let at=0,mode=0,rig=0,last=-1,previous=0,paused=reduced&&!captureMode;
     let sound=false,drag=null,stopped=false,free=null,timeout=0,scale=1;
     const keys=new Set();
+    const panel=tourUI("panel"),effects=tourUI("effects");
+    const inputs=new Map();
+    let settle=0;
+    function inspect(open){
+        if(effects.hidden)return;
+        panel.hidden=!open;
+        effects.setAttribute("aria-expanded",String(open));
+        if(open)keys.clear();
+        previous=0;
+        score.set(sound&&!paused&&!open&&!about.open,at);
+        reveal();
+    }
+    function option(id,label,description,value,change,choices=null){
+        const row=document.createElement("label");
+        const title=document.createElement("span");
+        const help=document.createElement("small");
+        const input=document.createElement(choices?"select":"input");
+        title.textContent=label;help.textContent=description;
+        if(description)title.append(help);
+        input.id="fx-"+id;
+        input.setAttribute("aria-label",label);
+        if(choices){
+            for(const [k,v] of Object.entries(choices))input.add(new Option(v,k));
+            input.value=value;
+        }else{
+            input.type="checkbox";
+            input.checked=value;
+        }
+        inputs.set(id,input);
+        input.onchange=()=>{
+            change(choices?input.value:input.checked);
+            engine.reset=true;
+            // Refill temporal history and the sliced GI cache while the
+            // clock is stopped. Do not advance the tour or the soundtrack.
+            settle=14;
+            if(captureMode)draw();
+        };
+        row.append(title,input);tourUI("options").append(row);
+        effects.hidden=false;
+    }
     function resize(){
         if(captureMode)return;
         const max=compact?1334:2048;
@@ -95,7 +155,7 @@ async function startTour(){
         clearTimeout(timeout);
         document.body.classList.remove("idle");
         if(!paused&&!about.open)timeout=setTimeout(()=>{
-            if(!about.open && !document.querySelector("button:focus-visible,input:focus-visible"))
+            if(!about.open && panel.hidden && !document.querySelector("button:focus-visible,input:focus-visible"))
                 document.body.classList.add("idle");
         },2400);
     }
@@ -168,8 +228,10 @@ async function startTour(){
         if(stopped)return;
         const dt=previous?Math.min(.1,Math.max(0,(now-previous)/1000)):0;
         previous=now;
-        if(!document.hidden&&!about.open&&(!paused||mode===2&&keys.size)){
-            try{draw(paused?0:dt,dt)}catch(err){showFailure(err);return}
+        const running=panel.hidden&&(!paused||mode===2&&keys.size);
+        if(!document.hidden&&!about.open&&(running||settle)){
+            if(settle)settle--;
+            try{draw(!running||paused?0:dt,running?dt:0)}catch(err){showFailure(err);return}
         }
         requestAnimationFrame(tick);
     }
@@ -188,6 +250,16 @@ async function startTour(){
         if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
         else document.documentElement.requestFullscreen?.().catch(()=>{});
     }
+    if(meta.radiance){
+        option("radiance","Dynamic bounce","Light from surfaces beyond the screen.",true,on=>engine.setRadiance(on));
+        option("indirect","Indirect view","Isolate bounced light.",false,on=>{engine.debug=on?4:0});
+    }
+    tour.options?.(option);
+    effects.onclick=()=>inspect(panel.hidden);
+    tourUI("panel-close").onclick=()=>{inspect(false);effects.focus()};
+    document.addEventListener("pointerdown",e=>{
+        if(!panel.hidden&&!panel.contains(e.target)&&!effects.contains(e.target))inspect(false);
+    },true);
     const action={toggle:pause,prev:()=>change(-1),next:()=>change(1),audio:soundToggle,
         view:()=>go((mode+1)%3),info:dialog,close:dialog,full};
     for(const [name,fn] of Object.entries(action))tourUI(name).addEventListener("click",fn);
@@ -210,6 +282,14 @@ async function startTour(){
             return;
         }
         if(event.metaKey||event.ctrlKey||event.altKey||about.open)return;
+        if(event.code==="KeyR"&&!effects.hidden){
+            if(!event.repeat)inspect(panel.hidden);
+            event.preventDefault();return;
+        }
+        if(!panel.hidden){
+            if(event.code==="Escape"){event.preventDefault();inspect(false);effects.focus()}
+            return;
+        }
         if(embedded && (event.code==="Escape"||event.code==="BracketLeft"||event.code==="BracketRight")){
             event.preventDefault();
             if(!event.repeat)galleryMessage(event.code==="Escape"?"back":event.code==="BracketLeft"?"prev":"next");
@@ -229,7 +309,7 @@ async function startTour(){
     document.addEventListener("keyup",event=>keys.delete(event.code));
     window.addEventListener("blur",()=>{drag=null;keys.clear()});
     document.addEventListener("visibilitychange",()=>{
-        previous=0;score.set(sound&&!paused&&!document.hidden,at);
+        previous=0;score.set(sound&&!paused&&!about.open&&!document.hidden&&panel.hidden,at);
     });
     screen.onpointerdown=event=>{
         screen.setPointerCapture(event.pointerId);
@@ -283,7 +363,7 @@ async function startTour(){
     setTimeout(()=>cover.hidden=true,600);
     window.film={e:engine,draw,duration,step,renderAudio:score.render,dispose,
         get time(){return at},get mode(){return mode},get paused(){return paused},
-        seek(t){at=((t%duration)+duration)%duration;last=-1;draw()},go,change};
+        seek(t){at=((t%duration)+duration)%duration;last=-1;draw()},go,change,inputs};
     galleryMessage("ready",{title:meta.title,compact,duration});
     if(captureMode)document.body.classList.add("idle");
     else{controls();reveal();requestAnimationFrame(tick)}

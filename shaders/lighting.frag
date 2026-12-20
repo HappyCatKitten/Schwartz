@@ -94,9 +94,22 @@ void main() {
     }
     vec3 envF=f0+(max(vec3(1.-rough),f0)-f0)*pow5(1.-nv);
 // @if radiance
+    vec3 liveReturn=vec3(0.);
+    float liveConfidence=0.;
     if (uRadiance.w>0.) {
-        ambient=diffuse*radianceDiffuse(p,n,hemisphere);
-        if(metal>0.03 || rough<0.54)specEnv=radianceSpecular(p,n,refl,rough,specEnv);
+// @if surfaces
+#ifdef SC_SURFACES
+        if(baked.a>0.) {
+            // The authored map retains high frequency sky visibility. Only
+            // sample returned light here so open sky isn't counted twice.
+            liveReturn=radianceDiffuse(p,n,vec3(0.),liveConfidence);
+        } else
+#endif
+// @end
+        {
+            ambient=diffuse*radianceDiffuse(p,n,hemisphere);
+            if(metal>0.03 || rough<0.54)specEnv=radianceSpecular(p,n,refl,rough,specEnv);
+        }
     }
 // @end
 // @if probes
@@ -107,6 +120,11 @@ void main() {
 #ifdef SC_SURFACES
     if(baked.a>.5) {
         ambient=diffuse*(exp2(14.*baked.rgb)-1.)/32.;
+// @if radiance
+        // The local atlas includes direct lamp lighting and one static
+        // return. Preserve its penumbrae, folding in the live coloured field.
+        ambient+=diffuse*liveReturn*(.32+.36*specularVisibility(baked));
+// @end
         specEnv*=specularVisibility(baked);
     } else if(baked.a>0.) {
         vec3 skyDiffuse=vec3(.49,.70,.96)*uSunColor.w;
@@ -117,6 +135,11 @@ void main() {
 // @end
         vec3 scattered=mix(vec3(.025,.034,.049),vec3(.08,.084,.085),up)*(baked.a*2.)*uSunColor.w;
         vec3 bounced=sun*(baked.b*baked.b/PI);
+// @if radiance
+        // Blend out the stored monochrome return as directional probes
+        // become reliable. Keep detail around doorways and narrow recesses.
+        bounced=bounced*(1.-.78*liveConfidence)+liveReturn*(.52+.48*sat(2.*baked.a));
+// @end
         ambient=diffuse*(skyDiffuse*baked.r+scattered+bounced);
         specEnv*=specularVisibility(baked);
     }
