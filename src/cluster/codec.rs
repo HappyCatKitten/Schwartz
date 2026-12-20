@@ -7,6 +7,13 @@ use std::mem::size_of;
 
 pub(super) const FIELDS: usize = 12;
 pub(super) const FIELD_HEADER: usize = FIELDS * 8;
+#[cfg(all(
+    feature = "delivery",
+    feature = "virtual_geometry",
+    any(test, target_arch = "wasm32")
+))]
+mod delivery;
+
 const CRC_TABLE: [u32; 256] = {
     let mut table = [0; 256];
     let mut i = 0;

@@ -1,0 +1,115 @@
+{
+  "width": 1280,
+  "height": 720,
+  "device": "WebGPU amd rdna-2",
+  "errorAgainstSameFrame": {
+    "before-delayed": {
+      "changed": 329657,
+      "peak": 246
+    },
+    "after-delayed": {
+      "changed": 0,
+      "peak": 0
+    },
+    "before-recovered": {
+      "changed": 0,
+      "peak": 0
+    },
+    "after-recovered": {
+      "changed": 0,
+      "peak": 0
+    }
+  },
+  "runs": {
+    "before": {
+      "frames": 76,
+      "delayed": {
+        "geometry": 1,
+        "tiles": 1,
+        "triangles": 1536,
+        "fallbacks": 64,
+        "pending": 26,
+        "instances": 1,
+        "reads": 9
+      },
+      "recovered": {
+        "geometry": 63,
+        "tiles": 65,
+        "triangles": 24576,
+        "fallbacks": 0,
+        "pending": 0,
+        "instances": 1,
+        "reads": 31
+      },
+      "received": 2513349,
+      "responses": 44,
+      "usedPrefetch": 0,
+      "peakCache": 6014794,
+      "cancelled": 1,
+      "retried": 0,
+      "workerRanges": 44,
+      "workerMeshes": 124,
+      "fallbackReads": 0
+    },
+    "after": {
+      "frames": 76,
+      "delayed": {
+        "geometry": 63,
+        "tiles": 65,
+        "triangles": 24576,
+        "fallbacks": 0,
+        "pending": 0,
+        "instances": 1,
+        "reads": 20
+      },
+      "recovered": {
+        "geometry": 63,
+        "tiles": 65,
+        "triangles": 24576,
+        "fallbacks": 0,
+        "pending": 0,
+        "instances": 1,
+        "reads": 20
+      },
+      "received": 2911659,
+      "responses": 31,
+      "usedPrefetch": 126,
+      "peakCache": 7408714,
+      "cancelled": 2,
+      "retried": 1,
+      "workerRanges": 31,
+      "workerMeshes": 124,
+      "fallbackReads": 0
+    },
+    "control": {
+      "frames": 76,
+      "delayed": {
+        "geometry": 63,
+        "tiles": 65,
+        "triangles": 24576,
+        "fallbacks": 0,
+        "pending": 0,
+        "instances": 1,
+        "reads": 30
+      },
+      "recovered": {
+        "geometry": 63,
+        "tiles": 65,
+        "triangles": 24576,
+        "fallbacks": 0,
+        "pending": 0,
+        "instances": 1,
+        "reads": 30
+      },
+      "received": 2513349,
+      "responses": 43,
+      "usedPrefetch": 0,
+      "peakCache": 6014794,
+      "cancelled": 1,
+      "retried": 0,
+      "workerRanges": 43,
+      "workerMeshes": 124,
+      "fallbackReads": 0
+    }
+  }
+}

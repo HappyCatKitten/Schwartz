@@ -929,5 +929,25 @@
         "note": "With three detail requests held back, 18 structural pieces still support collision and 22 proxies keep their lighting. The change between arrival and full detail is smaller, and still visible."
       }
     ]
+  },
+  {
+    "id": 41,
+    "title": "Getting detail there before the camera",
+    "scene": "Meridian",
+    "caption": "A range request fails, the camera reverses, and the server holds back new detail for twelve close-up frames. Two workers prepare the next pages while the camera approaches the clock.",
+    "views": [
+      {
+        "key": "delayed",
+        "title": "A stalled close-up",
+        "captureWidth": 1280,
+        "note": "The on-demand path kept the coarse dial visible while requests waited. Prefetching kept 65 dial pages and all 24,576 bezel triangles available. Its image matched the unstalled control at this frame."
+      },
+      {
+        "key": "recovered",
+        "title": "After the turn",
+        "captureWidth": 1280,
+        "note": "Both views recovered exactly. The full prefetch run used 398,310 extra bytes, even though it completed fewer HTTP requests. It fetched some levels that the camera never needed."
+      }
+    ]
   }
 ]

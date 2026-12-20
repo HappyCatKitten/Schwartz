@@ -1,6 +1,6 @@
 {
   "lede": "Two cameras, two real-time renderers. Inspect the first 1080p reference frames and track 65 tests for lighting, geometry, materials and frame delivery.",
-  "latest": "Try moving a camera 786 km from the origin. Seven small steps used to freeze. The new route matches all nine views on the nearby track.",
+  "latest": "Try a stalled close-up and camera reversal. Follow how the streaming policy trades extra bytes for sharp dial marks.",
   "items": {
     "01.1": {
       "state": "Verified",
@@ -174,6 +174,12 @@
       "note": "All nine remote views matched the local track on WebGPU. A carriage kept its identity at 15 positions, even when its source cell was culled. Linked support and lighting proxies reduced changes while waiting for detail. The pack still rounds large coordinates to 32-bit floats.",
       "path": "benchmarks/Partition/Causeway.md",
       "pair": "causeway"
+    },
+    "06.4": {
+      "state": "Verified",
+      "note": "At 720p on WebGPU, prefetching removed all 329,657 changed pixels during a deliberate stall. A failed range retried once. The clock recovered exactly on both routes after a turn. Full hints cost 398,310 more bytes.",
+      "path": "docs/delivery.md",
+      "pair": "fetch-delayed"
     }
   },
   "pairs": [
@@ -1653,6 +1659,87 @@
           "values": [
             3.0448109568,
             1.30780028
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fetch-delayed",
+      "title": "A stalled close-up",
+      "group": "Streaming",
+      "scene": "Meridian · Delivery",
+      "description": "A range request fails, the camera reverses, and the server holds back new detail for twelve close-up frames. Two workers prepare the next pages while the camera approaches the clock.",
+      "left": "On demand",
+      "right": "Prefetch",
+      "a": "upgrade-41-delayed-before",
+      "b": "upgrade-41-delayed-after",
+      "note": "The on-demand path kept the coarse dial visible while requests waited. Prefetching kept 65 dial pages and all 24,576 bezel triangles available. Its image matched the unstalled control at this frame.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/docs/delivery.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Partition/delivery.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/tests/delivery.mjs",
+      "author": "Test harness ↗",
+      "help": "A separate run with normal delivery supplies the reference. All three use the same camera and render frame. The test measures what is visible when data is late. It does not predict internet speed.",
+      "stats": [
+        {
+          "name": "Pixels off reference",
+          "unit": "",
+          "values": [
+            329657,
+            0
+          ]
+        },
+        {
+          "name": "Dial pages",
+          "unit": "",
+          "values": [
+            1,
+            65
+          ]
+        },
+        {
+          "name": "Bezel triangles",
+          "unit": "",
+          "values": [
+            1536,
+            24576
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fetch-recovered",
+      "title": "After the turn",
+      "group": "Streaming",
+      "scene": "Meridian · Delivery",
+      "description": "A range request fails, the camera reverses, and the server holds back new detail for twelve close-up frames. Two workers prepare the next pages while the camera approaches the clock.",
+      "left": "On demand",
+      "right": "Prefetch",
+      "a": "upgrade-41-recovered-before",
+      "b": "upgrade-41-recovered-after",
+      "note": "Both views recovered exactly. The full prefetch run used 398,310 extra bytes, even though it completed fewer HTTP requests. It fetched some levels that the camera never needed.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/docs/delivery.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Partition/delivery.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/tests/delivery.mjs",
+      "author": "Test harness ↗",
+      "help": "A separate run with normal delivery supplies the reference. All three use the same camera and render frame. The test measures what is visible when data is late. It does not predict internet speed.",
+      "stats": [
+        {
+          "name": "Completed ranges",
+          "unit": "",
+          "values": [
+            44,
+            31
+          ]
+        },
+        {
+          "name": "Payload",
+          "unit": "MB",
+          "digits": 2,
+          "values": [
+            2.513349,
+            2.911659
           ]
         }
       ]

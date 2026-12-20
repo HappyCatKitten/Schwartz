@@ -28,7 +28,7 @@ WEBGPU_MODULES = set(("webgpu render_graph horizon_ao gpu_geometry geometry_resi
                       "audio navigation multiplayer checkpoint constraints chaos chaos_vehicles chaos_fields chaos_character chaos_cloth chaos_capsules chaos_limits chaos_sliders chaos_channels chaos_heightfield physics_api jobs "
                       "profiling partition clusters virtual_geometry occlusion spotlights "
                       "shadows bloom terrain skies textures scans animation radiance shadow_pages shadow_feedback indirect reflections hierarchical_reflections "
-                      "stream_budget "
+                      "stream_budget delivery "
                       "taa upscale texture_stream material_tiles surface_cache card_occluders card_guides layered_cards adaptive_probes radiosity transport_links cinematic exposure rect_lights reflection_maps probes "
                       "transmission particles weather storm_sky surfaces instancing geometry_views landscapes canopy water ocean swell buoyancy stellar volumetrics aerial "
                       "contact_shadows finishes coatings material_layers flora worlds wildlife showcase").split())
@@ -569,6 +569,8 @@ def package(args, project, enabled, catalog, assets, wasm, report):
         scripts.append("pages.js")
     if "jobs" in enabled:
         scripts.append("jobs.js")
+    if "delivery" in enabled:
+        scripts.append("delivery.js")
     if "virtual_geometry" in enabled:
         scripts.append("geometry.js")
     if "partition" in enabled:

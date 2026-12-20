@@ -639,6 +639,31 @@ impl Cache {
         std::mem::take(&mut self.outgoing)
     }
     pub fn finish_request(&mut self, r: Request, bytes: &[u8]) -> Result<bool, String> {
+        self.finish_using(r, |catalog| catalog.decode(r.page, bytes))
+    }
+    #[cfg(all(feature = "delivery", any(test, target_arch = "wasm32")))]
+    pub(crate) fn delivery_pending(&mut self, r: Request) -> Option<[u32; 11]> {
+        let key = (r.slot, r.page);
+        if self.pending.get(&key) != Some(&r) {
+            return None;
+        }
+        if !self.wanted.contains(&key) {
+            self.pending.remove(&key);
+            return None;
+        }
+        Some(self.models[&r.slot].catalog.nodes[r.page as usize].delivery_descriptor())
+    }
+    #[cfg(all(feature = "delivery", any(test, target_arch = "wasm32")))]
+    pub(crate) fn finish_delivery(&mut self, r: Request, packet: &[u8]) -> Result<bool, String> {
+        self.finish_using(r, |catalog| {
+            catalog.nodes[r.page as usize].delivery_mesh(packet)
+        })
+    }
+    fn finish_using(
+        &mut self,
+        r: Request,
+        decode: impl FnOnce(&Catalog) -> Result<Mesh, crate::cluster::Error>,
+    ) -> Result<bool, String> {
         let key = (r.slot, r.page);
         if self.pending.get(&key) != Some(&r) {
             return Ok(false);
@@ -647,7 +672,7 @@ impl Cache {
         if !self.wanted.contains(&key) {
             return Ok(false);
         }
-        let mesh = match self.models[&key.0].catalog.decode(r.page, bytes) {
+        let mesh = match decode(&self.models[&key.0].catalog) {
             Ok(m) => m,
             Err(e) => {
                 self.fault(key);

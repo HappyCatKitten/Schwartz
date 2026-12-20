@@ -107,7 +107,12 @@ class Schwartz {
 // @if geometry_traversal
         this.device.imports.geometry_traversal??=()=>0;
 // @end
+// @if delivery
+        const {instance,module}=await WebAssembly.instantiate(await decodePayload(pack?.wasm??document.getElementById("wasm").textContent),{gpu:this.device.imports});
+        this.delivery=new PageDelivery(this,module);
+// @else
         const {instance}=await WebAssembly.instantiate(await decodePayload(pack?.wasm??document.getElementById("wasm").textContent),{gpu:this.device.imports});
+// @end
         this.assertActive();
         this.api=instance.exports;
         const names=new Uint8Array(this.api.memory.buffer,this.api.modules_ptr(),this.api.modules_len());
@@ -750,6 +755,12 @@ class Schwartz {
     findCell(x,z){return this.partition.find(x,z);}
 // @end
 // @if jobs
+// @if delivery
+    deliverySource(input,options){this.assertActive();return this.delivery.source(input,options);}
+    validateDelivery(input,index,signal){this.assertActive();return this.delivery.verify(input,index,signal);}
+    deliveryStats(){this.assertActive();return this.delivery.stats();}
+    setDeliveryBudget(options){this.assertActive();this.delivery.configure(options);}
+// @end
     jobStats(){this.assertActive();return this.jobs.stats();}
 // @end
 // @if profiling
@@ -798,6 +809,9 @@ class Schwartz {
         this.texturePages.reset();
 // @end
 // @if jobs
+// @if delivery
+        this.delivery?.close();
+// @end
         this.jobs.close();
 // @end
 // @if profiling
@@ -1068,6 +1082,9 @@ class Schwartz {
 // @end
 // @if texture_stream
         this.texturePages.pump();
+// @end
+// @if delivery
+        this.delivery.frame(this.camera);
 // @end
 // @if gameplay
         if(this.stats[63]&&this.api.waypoint())this.waypoint.set(this.buffer().subarray(0,4));

@@ -7,6 +7,9 @@ class GeometryPages {
         this.opening=new Map();
         this.lastError=null;
         this.generation=0;
+// @if delivery
+        this.deliveryReads=new Set();
+// @end
     }
     reset(){
         for(const entry of this.sources.values())entry.source.close();
@@ -67,6 +70,19 @@ class GeometryPages {
     }
     service(){
         if(!this.sources.size)return;
+// @if delivery
+        // A group keeps its range alive until its last wanted page leaves.
+        // Remove retired tickets permanently, even if a later camera returns.
+        for(const group of this.deliveryReads){
+            for(const job of group.live){
+                if(group.generation!==this.generation||!this.engine.api.vg_delivery_pending(...job)){
+                    group.live.delete(job);
+                    group.decoding.get(job)?.abort();
+                }
+            }
+            if(!group.live.size)group.controller.abort();
+        }
+// @end
         const count=this.engine.api.vg_requests();
         if(!count)return;
         const buf=this.engine.buffer(5*count);
@@ -82,10 +98,48 @@ class GeometryPages {
             // Siblings and consecutive nodes share a single HTTP transaction.
             while(j<jobs.length&&jobs[j][0]===slot&&jobs[j][1]===generation&&jobs[j][3]===end
                     &&end+jobs[j][4]-offset<=512*1024){end+=jobs[j][4];j++;}
+// @if delivery
+            if(record.source.delivery)this.readDelivery(record,offset,end-offset,jobs.slice(i,j));
+            else
+// @end
             this.read(record,offset,end-offset,jobs.slice(i,j),this.generation);
             i=j;
         }
     }
+// @if delivery
+    async readDelivery(record,start,n,jobs){
+        const e=this.engine,group={generation:this.generation,live:new Set(jobs),
+            controller:new AbortController(),decoding:new Map()};
+        this.deliveryReads.add(group);
+        const live=job=>!e.disposed&&group.generation===this.generation&&group.live.has(job)&&
+            this.sources.get(job[0])===record&&e.api.vg_delivery_pending(...job);
+        let bytes,problem;
+        try{
+            try{bytes=await record.source.get(start,n,group.controller.signal);}
+            catch(error){problem=error;}
+            await Promise.all(jobs.map(async job=>{
+                if(!live(job))return;
+                const [, ,page,offset,length]=job;
+                try{
+                    if(!bytes)throw problem;
+                    const b=e.buffer();
+                    const descriptor=new Uint32Array(b.buffer,b.byteOffset,11);
+                    const controller=new AbortController();
+                    group.decoding.set(job,controller);
+                    const packet=await e.delivery.mesh(descriptor,bytes.subarray(offset-start,offset-start+length),controller.signal);
+                    if(!live(job))return;
+                    this.copy(packet);
+                    if(e.api.vg_delivery_reply(...job,packet.length)<0)
+                        this.lastError="Rejected decoded SCMESH page "+page;
+                }catch(error){
+                    if(!live(job))return;
+                    e.api.vg_reply(...job,0);
+                    this.lastError=error.message;
+                }finally{group.live.delete(job);group.decoding.delete(job);}
+            }));
+        }finally{this.deliveryReads.delete(group);}
+    }
+// @end
     async read(record,start,n,jobs,generation){
         const e=this.engine;
         let result=null,problem=null;
@@ -134,6 +188,12 @@ class GeometryPages {
         if([enabled,colors,flush].some(x=>typeof x!=="boolean"))throw new TypeError("Expected boolean mode flags.");
         this.engine.assertActive();
         if(!enabled||flush)this.generation++;
+// @if delivery
+        if(!enabled||flush)for(const group of this.deliveryReads){
+            group.controller.abort();
+            for(const controller of group.decoding.values())controller.abort();
+        }
+// @end
         this.engine.api.vg_mode(+enabled,+colors,+flush);
     }
 }

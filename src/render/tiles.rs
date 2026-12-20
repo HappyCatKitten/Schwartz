@@ -175,7 +175,7 @@ impl State {
             #[cfg(feature = "material_tiles")]
             if full {
                 use crate::texture_stream::{decode_plane, PAGE_BYTES, PLANE_BYTES};
-                for (i, payload) in write.bytes.chunks_exact(PLANE_BYTES).enumerate() {
+                for (i, payload) in write.bytes.as_chunks::<PLANE_BYTES>().0.iter().enumerate() {
                     let [x, y, z] = at;
                     let coord = [
                         x + (i as u32 % 2) * size[0],

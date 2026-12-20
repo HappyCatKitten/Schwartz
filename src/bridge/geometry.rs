@@ -6,6 +6,9 @@ use crate::{
     virtual_geometry::{Asset, Budget, Request},
 };
 
+#[cfg(feature = "delivery")]
+mod delivery;
+
 fn bytes<R>(n: usize, f: impl FnOnce(&[u8]) -> R) -> Option<R> {
     buffer(|b| {
         if n > size_of_val(b.as_slice()) {

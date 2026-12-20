@@ -72,7 +72,7 @@ pub extern "C" fn stream_stats() -> u32 {
             s.shadow_quality,
             s.tile_slots,
         ]);
-        for (dst, src) in words[13..].chunks_exact_mut(CLIENTS).zip([
+        for (dst, src) in words[13..].as_chunks_mut::<CLIENTS>().0.iter_mut().zip([
             b.priorities,
             s.pinned_cpu,
             s.pinned_gpu,

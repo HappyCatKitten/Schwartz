@@ -102,8 +102,10 @@ pub fn cook_materials(edge: u32, materials: &[Material<'_>]) -> Result<Vec<u8>, 
         }
     }
     c.checks = out[c.directory_bytes..]
-        .chunks_exact(PAGE_BYTES)
-        .map(checksum)
+        .as_chunks::<PAGE_BYTES>()
+        .0
+        .iter()
+        .map(|page| checksum(page))
         .collect();
     c.write_directory(&mut out);
     Ok(out)

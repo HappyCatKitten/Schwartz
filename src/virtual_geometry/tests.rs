@@ -427,3 +427,70 @@ fn gpu_quotas_count_shared_detail_bytes_once_but_reserve_each_dispatch() {
     .unwrap();
     assert!(quota(&c, 1).2 < u64::from(full_bytes));
 }
+
+#[cfg(feature = "delivery")]
+mod delivery {
+    use super::*;
+    use crate::cluster::Node;
+    fn words(v: &[u32]) -> Vec<u8> {
+        v.iter().flat_map(|u| u.to_le_bytes()).collect()
+    }
+    fn decode(c: &mut Cache, r: Request, data: &[u8]) -> Vec<u8> {
+        let mut bytes = words(&c.delivery_pending(r).unwrap());
+        bytes.extend_from_slice(&data[r.offset as usize..(r.offset + r.length) as usize]);
+        let raw = words(&Node::decode_delivery(&bytes).unwrap());
+        bytes[44] ^= 1;
+        assert!(Node::decode_delivery(&bytes).is_err());
+        assert!(Node::decode_delivery(&bytes[..43]).is_err());
+        raw
+    }
+    #[test]
+    fn worker_roundtrip_matches_native_mesh_and_rejects_bad_packets() {
+        for data in [model(), crate::cluster::repack_pages(&model()).unwrap()] {
+            let mut c = Cache::default();
+            c.install(0, external(&data)).unwrap();
+            step(&mut c, 1);
+            let reqs = c.take_requests();
+            assert!(!reqs.is_empty());
+            for r in reqs {
+                let raw = decode(&mut c, r, &data);
+                let node = c.catalog(0).unwrap().nodes[r.page as usize];
+                let native = c.catalog(0).unwrap().mesh(r.page, &data).unwrap();
+                let mesh = node.delivery_mesh(&raw).unwrap();
+                assert_eq!(native.indices, mesh.indices);
+                assert_eq!(native.verts, mesh.verts);
+                assert!(node.delivery_mesh(&raw[1..]).is_err());
+                for i in [0, 4, raw.len() - 4] {
+                    let mut invalid = raw.clone();
+                    invalid[i..i + 4].fill(0xff);
+                    assert!(node.delivery_mesh(&invalid).is_err());
+                }
+                assert!(c.finish_delivery(r, &raw).unwrap());
+                assert!(!c.finish_delivery(r, &raw).unwrap());
+            }
+        }
+    }
+
+    #[test]
+    fn reversal_retires_old_tickets_and_preserves_coarse_draw() {
+        let data = model();
+        let mut c = Cache::default();
+        c.install(0, external(&data)).unwrap();
+        step(&mut c, 1);
+        let old = c.take_requests();
+        assert!(!old.is_empty());
+        let late = decode(&mut c, old[0], &data);
+        step(&mut c, 0);
+        for &r in &old {
+            assert!(c.delivery_pending(r).is_none());
+        }
+        assert!(c.pending.is_empty());
+        assert!(!c.finish_delivery(old[0], &late).unwrap());
+        assert!(step(&mut c, 1).triangles > 0);
+        let first = c.take_requests()[0];
+        let packet = decode(&mut c, first, &data);
+        c.install(0, external(&data)).unwrap();
+        assert!(!c.finish_delivery(first, &packet).unwrap());
+        assert_eq!(c.stats().faults, 0);
+    }
+}

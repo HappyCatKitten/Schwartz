@@ -2,6 +2,9 @@
 // group-aligned base64 substring. Never serialize the SDK, asset or Wasm heap.
 async function readJobPage(request,signal,cooperative=false){
     signal.throwIfAborted();
+// @if delivery
+    if(request.delivery)return decodeDelivery(request.delivery,signal,cooperative);
+// @end
     const {url,start,length,size,tag,blob,encoded,pad}=request;
 // @if surfaces
     if(request.image){
@@ -147,7 +150,11 @@ class PageJobs {
         // arrive asynchronously even when the Worker constructor succeeded.
         const n=typeof Worker==="function"?this.limit:0;
         if(!n){this.slots.push({ready:true});return;}
-        const code=[decodeBytes,fetchPageRange,readJobPage,pageWorker]
+        const code=[decodeBytes,fetchPageRange,
+// @if delivery
+            decodeDelivery,
+// @end
+            readJobPage,pageWorker]
             .map(fn=>fn.toString()).join("\n")+"\npageWorker();";
         for(let i=0;i<n;i++){
             const slot={ready:false};
@@ -213,6 +220,10 @@ class PageJobs {
         c.running++;
         c.bytes+=length;
         const request={id,start,length};
+// @if delivery
+        if(source.deliveryJob)request.delivery=source.deliveryJob;
+        else
+// @end
 // @if surfaces
         if(source.image)request.image=source.image;
         else
@@ -229,7 +240,14 @@ class PageJobs {
 // @end
         ){
             const worker=slot.worker;
+// @if delivery
+            try{
+                if(request.delivery)worker.postMessage(request,[request.delivery.data.buffer]);
+                else worker.postMessage(request);
+            }
+// @else
             try{worker.postMessage(request);}
+// @end
             catch{
                 // Synchronous clone failure means nothing was queued.
                 this.retire(slot);
@@ -240,6 +258,12 @@ class PageJobs {
                 else
 // @end
                 c.workerReads++;
+// @if delivery
+                if(request.delivery){
+                    const key=request.delivery.op==="unpack"?"workerPages":"workerMeshes";
+                    c[key]=(c[key]??0)+1;
+                }
+// @end
                 slot.timer=setTimeout(()=>{if(slot.job?.id===id)this.workerFailed(slot,worker);},20000);
                 return;
             }
