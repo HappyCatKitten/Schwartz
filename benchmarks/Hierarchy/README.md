@@ -33,6 +33,8 @@ The grid and Windward use the compact codec with 768 triangles per leaf. Windwar
 
 ### Dense seams in sand
 
+The [shoreline comparison](shore.md) revisits the five cameras below with a shared-buffer accounting fix, a finer Full profile and paired depth and motion diagnostics. The earlier capture data remains here for reference.
+
 Sand 04 has 106,000 triangles in 12,427 attribute charts. Of its edges, 43,538 are geometrically continuous yet have independent attributes on each side. Only 538 half edges lack an unambiguous opposite. The default simplifier pins every attribute seam, so its root would exceed the 65,536-triangle page limit. With 8,784 paired seam contractions and the ordinary interior reductions, the graph produces a valid 47,422-triangle root. Even that root costs more bytes than the other four streamed roots together.
 
 The optional [six-scan cook](../../examples/showcase/REBUILD.md#streamed-cliffs-in-smugglers-cove) uses each sand object's existing medium mesh as a [complete fallback](../../docs/clusters.md#whole-object-fallbacks-for-dense-seams). The root is a separate copy of that geometry in the page archive. It works independently of the conventional mesh tier. A graph partition produces two exact detail pages. All visible children replace the root together. The cooker compares oriented triangles and all twelve vertex fields against each supplied level, including UV borders, material and mirrored tangent sign. It also checks material sets and rejects a sampled surface distance above 8% of the near bounding box half-diagonal to catch misaligned inputs.

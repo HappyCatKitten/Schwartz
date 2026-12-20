@@ -1,6 +1,6 @@
 {
   "lede": "Two cameras, two real-time renderers. Inspect the first 1080p reference frames and track 65 tests for lighting, geometry, materials and frame delivery.",
-  "latest": "Inspect loading delays on both browser renderers and see whether the same Lightwell frame returned after device loss.",
+  "latest": "Inspect the shoreline difference map. It compares streaming with the fully loaded scans at the same camera position.",
   "items": {
     "01.1": {
       "state": "Verified",
@@ -126,6 +126,12 @@
       "note": "Restart, WebGPU device destruction and WebGL 2 context loss gave byte-identical Lightwell frames within each API. Automatic fallback selected WebGL 2. Simulated capability limits and a requested pressure mode reduced quality with diagnostics.",
       "path": "benchmarks/Surface/recovery.md",
       "pair": "guard-gpu"
+    },
+    "05.1": {
+      "state": "Verified",
+      "note": "After counting repeated geometry once and refining the Full profile, Lagoon changed pixels fell from 6,779 to 64 and peak temporal error from 135 to 13. All five tracks matched the full mesh’s depth edges. Lagoon transferred 1.37 MB more.",
+      "path": "benchmarks/Hierarchy/shore.md",
+      "pair": "shore-delta"
     }
   },
   "pairs": [
@@ -1018,6 +1024,134 @@
       "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Surface/recovery.mjs",
       "author": "Test harness ↗",
       "help": "Compare the skylight edges, floor and wall shading. Each pair should look identical throughout the frame."
+    },
+    {
+      "id": "shore-bay",
+      "title": "Bay",
+      "group": "Geometry",
+      "scene": "Smuggler’s Cove · Bay",
+      "description": "The benchmark compares each streamed frame to the same camera with the complete near mesh loaded. The chart reports source pixels at 864 × 486 before preview compression.",
+      "left": "Original",
+      "right": "Refined",
+      "a": "upgrade-33-bay-before",
+      "b": "upgrade-33-bay-after",
+      "note": "The left cliff and the offshore rock are the areas to watch. The largest colour difference from the full mesh fell from 42 to 1 on a 0–255 scale.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Hierarchy/shore.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Hierarchy/shore.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/tests/showcase/cove_shore.mjs",
+      "author": "Test harness ↗",
+      "help": "Select Bay or Lagoon to compare the actual renders. The difference map highlights errors that can be difficult to spot at normal viewing size.",
+      "stats": [
+        {
+          "name": "Changed pixels",
+          "values": [
+            1351,
+            26
+          ]
+        },
+        {
+          "name": "Worst edge offset",
+          "values": [
+            3,
+            0
+          ],
+          "unit": "px"
+        },
+        {
+          "name": "Peak motion error",
+          "values": [
+            87,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shore-lagoon",
+      "title": "Lagoon",
+      "group": "Geometry",
+      "scene": "Smuggler’s Cove · Lagoon",
+      "description": "The benchmark compares each streamed frame to the same camera with the complete near mesh loaded. The chart reports source pixels at 864 × 486 before preview compression.",
+      "left": "Original",
+      "right": "Refined",
+      "a": "upgrade-33-lagoon-before",
+      "b": "upgrade-33-lagoon-after",
+      "note": "The original cut switched to a coarse page and immediately back. With the new settings, 64 pixels differ from the resident mesh, down from 6,779. Downloads rose by 1.37 MB.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Hierarchy/shore.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Hierarchy/shore.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/tests/showcase/cove_shore.mjs",
+      "author": "Test harness ↗",
+      "help": "Select Bay or Lagoon to compare the actual renders. The difference map highlights errors that can be difficult to spot at normal viewing size.",
+      "stats": [
+        {
+          "name": "Changed pixels",
+          "values": [
+            6779,
+            64
+          ]
+        },
+        {
+          "name": "Peak motion error",
+          "values": [
+            135,
+            13
+          ]
+        },
+        {
+          "name": "Transferred",
+          "values": [
+            6.794422,
+            8.166613
+          ],
+          "unit": "MB",
+          "digits": 2
+        }
+      ]
+    },
+    {
+      "id": "shore-delta",
+      "title": "Difference map",
+      "group": "Geometry",
+      "scene": "Smuggler’s Cove · Difference map",
+      "description": "These lossless maps mark pixels where the streamed Lagoon render differs from the full mesh. Both runs use the same camera and light. The figures come from the original render targets.",
+      "left": "Original",
+      "right": "Refined",
+      "a": "upgrade-33-changes-before",
+      "b": "upgrade-33-changes-after",
+      "note": "Dark pixels match the full mesh. Blue marks a difference of 1–12 in any channel. Orange and red mark larger errors. Only one pixel remained above 12.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Hierarchy/shore.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Hierarchy/shore.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/tests/showcase/cove_shore.mjs",
+      "author": "Test harness ↗",
+      "help": "Select Bay or Lagoon to compare the actual renders. The difference map highlights errors that can be difficult to spot at normal viewing size.",
+      "stats": [
+        {
+          "name": "Changed pixels",
+          "values": [
+            6779,
+            64
+          ]
+        },
+        {
+          "name": "Peak motion error",
+          "values": [
+            135,
+            13
+          ]
+        },
+        {
+          "name": "Transferred",
+          "values": [
+            6.794422,
+            8.166613
+          ],
+          "unit": "MB",
+          "digits": 2
+        }
+      ]
     }
   ]
 }

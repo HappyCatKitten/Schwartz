@@ -189,15 +189,14 @@ impl Cache {
     // Reserve a complete coarse cover first. Divide the remaining cache and
     // triangle budget across instances according to apparent screen footprint.
     pub(super) fn quotas(&self, reserve: bool) -> impl Fn(&Placement, &Model) -> (u32, u32, u64) {
-        #[cfg(not(feature = "instancing"))]
-        let _ = reserve;
         let roots = self.models.len() as u32;
         let mut coarse = 0u64;
         let mut weights = 0.;
         // A wheel may occupy only a tiny fraction of the body's projected
         // area. Do not ration a resource by screen area when every instance
         // can use its entire hierarchy. A near-detail page serves every
-        // painted copy. The actor path and GPU planner reserve per instance.
+        // painted copy, also when the GPU chooses the final cut. Only
+        // dispatch records and submitted triangles repeat per placement.
         #[cfg(feature = "instancing")]
         let mut counted = [false; MAX_MODEL_SLOTS as usize];
         let mut detail_pages = 0u64;
@@ -207,13 +206,14 @@ impl Cache {
             let model = &self.models[&t.slot];
             coarse += model.catalog.nodes[0].triangles as u64;
             #[cfg(feature = "instancing")]
-            let shared = !reserve
-                && model.detail_only
-                && std::mem::replace(&mut counted[t.slot as usize], true);
+            let shared =
+                model.detail_only && std::mem::replace(&mut counted[t.slot as usize], true);
             #[cfg(not(feature = "instancing"))]
             let shared = false;
-            if !shared {
+            if reserve || !shared {
                 detail_pages += (model.catalog.nodes.len() - 1) as u64;
+            }
+            if !shared {
                 detail_bytes += model.detail_bytes;
             }
             detail_triangles += model.detail_triangles;

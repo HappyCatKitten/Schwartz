@@ -372,3 +372,58 @@ fn asynchronous_arrival_order_cannot_choose_a_different_cover() {
         }
     }
 }
+
+#[cfg(feature = "instancing")]
+#[test]
+fn gpu_quotas_count_shared_detail_bytes_once_but_reserve_each_dispatch() {
+    let data = model();
+    let mut c = Cache::default();
+    c.install_detail(0, external(&data), 12).unwrap();
+    let model = &c.models[&0];
+    let nodes = &model.catalog.nodes;
+    let full_bytes = nodes.iter().map(size_of_page).sum::<u32>();
+    let full_pages = nodes.len() as u32;
+    let full_triangles = nodes.iter().map(|n| n.triangles).sum::<u32>();
+    let cap = Budget {
+        pages: 2 * full_pages - 1,
+        bytes: full_bytes,
+        triangles: 2 * full_triangles,
+        error_px: 0.,
+        ..Default::default()
+    };
+    c.set_budget(cap).unwrap();
+    let eye = v(0., 3.1, 2.4);
+    let clip = Camera::new(eye, ZERO, 70.).matrices(1., [0., 0.]).0;
+    c.height = 720;
+    c.begin();
+    for (row, scale) in [1., 0.025].into_iter().enumerate() {
+        let m = M4::trs(ZERO, Quat::IDENTITY, ONE * scale);
+        let placement = Instance::new(m, Surface::default(), row as u32);
+        assert!(c.place_row(0, row, placement, clip, eye, true));
+    }
+    let quota = |c: &Cache, i: usize| c.quotas(true)(&c.work[i], &c.models[&0]);
+    for i in 0..2 {
+        assert_eq!(
+            quota(&c, i),
+            (full_pages, full_triangles, u64::from(full_bytes))
+        );
+    }
+    // A smaller table or triangle budget must still constrain the second
+    // placement even though all the physical mesh buffers fit exactly.
+    c.set_budget(Budget {
+        pages: full_pages,
+        triangles: full_triangles,
+        ..cap
+    })
+    .unwrap();
+    let (pages, triangles, bytes) = quota(&c, 1);
+    assert!(pages < full_pages && triangles < full_triangles);
+    assert_eq!(bytes, u64::from(full_bytes));
+    // Do not admit a full cover when physical storage really is too small.
+    c.set_budget(Budget {
+        bytes: full_bytes - 1,
+        ..cap
+    })
+    .unwrap();
+    assert!(quota(&c, 1).2 < u64::from(full_bytes));
+}

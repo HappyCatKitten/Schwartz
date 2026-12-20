@@ -64,7 +64,7 @@ async function startTour(){
     let settle=0,monitorLighting;
     const pages=geometry?await mountTourGeometry(engine,geometry,compact,blobs,()=>{
         settle=Math.max(5,settle);
-    },meta.geometryError):null;
+    },compact?meta.geometryError:(meta.fullGeometryError??meta.geometryError)):null;
     for(const name of meta.streams??[]){
         const bytes=await decodePayload(blobs[name]);
         if(name===meta.radiance?.file){

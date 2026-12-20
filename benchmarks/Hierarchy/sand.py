@@ -31,6 +31,8 @@ def measure(cooked):
     proxies = {item["slot"]: item["row"] for item in plan.get("proxies", [])}
     if set(proxies) != {44, 46}:
         raise ValueError("Expected a six-scan geometry cook with --sand")
+    if meta.get("geometryError") != 1 or meta.get("fullGeometryError") != 0.5:
+        raise AssertionError("Expected 2 px Compact and 0.5 px Full in the six-scan profile")
     # Stale medium tiers must be caught before enumerating package parts.
     changed = geometry.read(cooked / "meta.json")
     changed["detail"] = [row for row in changed["detail"] if row["tier"] != 1]

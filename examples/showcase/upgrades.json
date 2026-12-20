@@ -763,5 +763,31 @@
         "note": "After fallback to WebGL 2, the test loses the graphics context. The recovered WebGL 2 frame matches the earlier one. The room data was requested only once."
       }
     ]
+  },
+  {
+    "id": 33,
+    "title": "Steadier cliff silhouettes",
+    "scene": "Smuggler’s Cove",
+    "caption": "The engine counts shared geometry once, so repeated cliffs can use finer detail. Full also asks for half a pixel of projected error. Compact stays at two pixels.",
+    "views": [
+      {
+        "key": "bay",
+        "title": "Bay",
+        "captureWidth": 864,
+        "note": "The left cliff and the offshore rock are the areas to watch. The largest colour difference from the full mesh fell from 42 to 1 on a 0–255 scale."
+      },
+      {
+        "key": "lagoon",
+        "title": "Lagoon",
+        "captureWidth": 864,
+        "note": "The original cut switched to a coarse page and immediately back. With the new settings, 64 pixels differ from the resident mesh, down from 6,779. Downloads rose by 1.37 MB."
+      },
+      {
+        "key": "changes",
+        "title": "Difference map",
+        "captureWidth": 864,
+        "note": "Dark pixels match the full mesh. Blue marks a difference of 1–12 in any channel. Orange and red mark larger errors. Only one pixel remained above 12."
+      }
+    ]
   }
 ]

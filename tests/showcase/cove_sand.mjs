@@ -9,6 +9,7 @@ import {join,resolve} from "node:path";
 import {pathToFileURL} from "node:url";
 import {parseArgs} from "node:util";
 import {png} from "./rgba.mjs";
+import {views} from "./cove_views.mjs";
 
 const {values:arg}=parseArgs({options:{
     site:{type:"string",default:"dist/site/scenes/smugglers-cove"},
@@ -21,7 +22,7 @@ assert.ok(["compact","full"].includes(arg.profile));
 const width=Number(arg.width||(arg.hardware?864:384)),height=Math.round(width*9/16);
 assert.ok(Number.isInteger(width)&&width>=320&&width<=1920);
 const site=resolve(arg.site),html=readFileSync(join(site,"index.html"),"utf8");
-const {network}=JSON.parse(html.match(/<script id="stage" type="application\/json">(.*?)<\/script>/s)[1]);
+const {network,meta}=JSON.parse(html.match(/<script id="stage" type="application\/json">(.*?)<\/script>/s)[1]);
 const {models}=network.geometry;
 const index=new Map(),reports={};
 for(const model of models){
@@ -49,15 +50,6 @@ const server=createServer((req,res)=>{
     createReadStream(file).pipe(res);
 });
 
-// Real placements in the standard scene. A low view reveals discontinuities
-// along the beach. The authored sixth shot tests the actual tour camera.
-const views=[
-    {name:"lagoon",eye:[-246,7,-273],target:[-246,2,-263],fov:51},
-    {name:"sunlit",eye:[-260,8,-240],target:[-263,2,-251],fov:46},
-    {name:"channel",eye:[147,5,-99],target:[144,1.3,-104],fov:54},
-    {name:"bay",eye:[150,6,-85],target:[152,1.7,-95],fov:53},
-    {name:"tour",time:21}
-];
 async function sample({pose,samples}){
     const {readFrame}=await import("/read.mjs");
     const {e}=film,queue=e.device.gpu?.queue;
@@ -153,6 +145,10 @@ try{
         report.device=setup.device;
         assert.equal(setup.backend,arg.backend);
         assert.equal(setup.mounted,mode==="resident"?0:6);
+        if(mode==="stream"&&meta.fullGeometryError!==undefined){
+            const target=arg.profile==="compact"?2*meta.geometryError:meta.fullGeometryError;
+            assert.equal(setup.budget.errorPx,target,"Wrong profile threshold");
+        }
         for(const pass of mode==="resident"?["conventional"]:["pressure","streamed"]){
             const rows=report.results[pass]={};
             if(mode==="stream"){

@@ -131,6 +131,10 @@ def split(cooked, meta):
     if plan.get("graph"):
         # Spend part of the transfer savings on a finer cut in both profiles.
         meta["geometryError"] = 1
+        if plan.get("proxies"):
+            # Full spends more transfer on the distant cliff silhouettes.
+            # Compact still uses twice geometryError, or two pixels.
+            meta["fullGeometryError"] = 0.5
     return {i: local(cooked, f"geometry/{i}.scmesh") for i in plan["slots"]}
 
 
