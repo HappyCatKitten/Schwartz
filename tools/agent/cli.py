@@ -193,6 +193,10 @@ def command_tree():
         p.add_argument("--out", required=True, help="New output directory")
         p.add_argument("--map", help="Unreal package path, for example /Game/Maps/City")
         p.add_argument(
+            "--region-cm",
+            help="Load a World Partition box in UE coordinates, minX,minY,minZ,maxX,maxY,maxZ (cm).",
+        )
+        p.add_argument(
             "--content-only", action="store_true",
             help="Stage asset packages in a temporary project without project C++ or custom plugins.",
         )
@@ -241,7 +245,7 @@ def normalized(args):
     out = []
     it = iter(args)
     for arg in it:
-        if arg in ("--at", "--position", "--rotation", "--scale", "--target", "--color"):
+        if arg in ("--at", "--position", "--rotation", "--scale", "--target", "--color", "--region-cm"):
             arg = arg + "=" + next(it, "")
         out.append(arg)
     return out

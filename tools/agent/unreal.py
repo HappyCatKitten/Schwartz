@@ -98,6 +98,10 @@ def convert_scene(source, root, size=256, selected=None, extra_warnings=()):
     doc = project(root)
     doc.update(actors=[], terrain="void", unreal=dict(project=title, level=level))
     issues = list(extra_warnings) + list(data.get("warnings", []))
+    if "audit" in origin:
+        if not isinstance(origin["audit"], dict):
+            raise ValueError("Invalid source audit")
+        doc["unreal"]["sourceAudit"] = origin["audit"]
     if "ocean" in data:
         from .unreal_ocean import validate
 
@@ -324,6 +328,7 @@ def convert_scene(source, root, size=256, selected=None, extra_warnings=()):
         built=False,
         preview=False,
         stats=stats,
+        source_audit=origin.get("audit"),
         unsupported=dict(unsupported),
         skipped=dict(skipped),
         warnings=list(dict.fromkeys(issues)),
@@ -343,6 +348,8 @@ def unreal(root, opt, sandbox=None):
         raise ValueError("Use --open with a local CLI conversion and web build.")
     is_project = src.suffix.lower() == ".uproject"
     flags = {k: True for k in ("content_only", "landscapes", "ocean_research", "physics_bridges") if getattr(opt, k, False)}
+    if getattr(opt, "region_cm", None) is not None:
+        flags["region_cm"] = opt.region_cm
     if flags and not is_project:
         raise ValueError("Use export options with a .uproject. An existing scene.json includes its export settings.")
     if is_project and sandbox and os.getenv("SCHWARTZ_MCP_UE") != "1":
@@ -438,6 +445,7 @@ def unreal(root, opt, sandbox=None):
                     "built",
                     "stats",
                     "unsupported",
+                    "source_audit",
                     "skipped",
                     "warnings",
                 )

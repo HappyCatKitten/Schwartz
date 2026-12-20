@@ -579,7 +579,8 @@ def run():
     if not u.get_editor_subsystem(u.LevelEditorSubsystem).load_level(level):
         raise RuntimeError("Failed to load " + level)
     scene = Scene(folder)
-    actors = u.get_editor_subsystem(u.EditorActorSubsystem).get_all_level_actors()
+    partition = runpy.run_path(str(Path(__file__).with_name("unreal_partition.py")))
+    actors, coverage = partition["actors_and_coverage"](u)
     adapter = runpy.run_path(str(Path(__file__).with_name("unreal_vehicle.py")))
     vehicles = adapter["collect"](u, actors, scene, patch_glb)
     for actor in sorted(actors, key=lambda a: a.get_path_name()):
@@ -593,6 +594,7 @@ def run():
         units="cm",
         up="Z",
         loaded_actors=len(actors),
+        partition=coverage,
     )
     result = dict(
         version=1,

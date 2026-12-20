@@ -1,6 +1,6 @@
 """Offline Unreal descriptor scan and explicit, trusted editor commandlet launch.
 
-Scanning never opens an Unreal package or runs project code. Launching the editor
+Scanning checks small files for LFS pointers without parsing UE assets or running code. Launching the editor
 can run project modules and plugins. Call export_project only after user opt-in.
 """
 
@@ -12,7 +12,8 @@ import shutil
 import subprocess
 import tempfile
 
-from .project import inside, read
+from .project import inside, read, write
+from . import unreal_inventory as inventory
 
 SCRIPT = Path(__file__).resolve().with_name("unreal_export.py")
 PLUGINS = ("PythonScriptPlugin", "EditorScriptingUtilities", "GLTFExporter")
@@ -115,6 +116,7 @@ def scan(source: Path) -> dict:
     code = bool(names or (root / "Source").is_dir())
     warnings = []
     maps, assets, external = [], 0, False
+    packages = inventory.Packages()
     content = inside(root, "Content")
     if content.is_dir():
 
@@ -123,9 +125,12 @@ def scan(source: Path) -> dict:
 
         for directory, folders, files in os.walk(content, onerror=unreadable):
             folder = Path(directory)
+            packages.scan_directory(folder, folders)
+            rel = folder.relative_to(content)
             external |= "__ExternalActors__" in folders or "__ExternalObjects__" in folders
             for filename in files:
                 suffix = Path(filename).suffix.lower()
+                packages.visit(folder, rel, filename, suffix)
                 if suffix == ".uasset":
                     assets += 1
                 elif suffix == ".umap":
@@ -167,6 +172,10 @@ def scan(source: Path) -> dict:
         warnings.append(
             "Set UE_EDITOR to a trusted absolute UnrealEditor-Cmd executable outside the project."
         )
+    descriptors = inventory.plugin_descriptors(root, editor, set(enabled) | set(PLUGINS))
+    if descriptors["not_found"]:
+        warnings.append("Plugin descriptors absent from engine and project plugin folders: "
+                        + ", ".join(descriptors["not_found"]))
     missing = [p for p in PLUGINS if p not in enabled]
     if missing:
         warnings.append(
@@ -182,12 +191,14 @@ def scan(source: Path) -> dict:
         game_default_map=_package(settings.get("gamedefaultmap", "")),
         editor_startup_map=_package(settings.get("editorstartupmap", "")),
         assets=assets,
+        packages=packages.summary(warnings, maps),
         plugins=enabled,
         modules=names,
         has_code=code,
         dependencies=dict(
             editor=editor,
             required_plugins=list(PLUGINS),
+            descriptors=descriptors,
             modules=sorted(additional),
             disabled_plugins=disabled,
             undeclared_or_disabled=missing,
@@ -213,7 +224,7 @@ def _stage_content(source, directory, plugins):
         encoding="utf-8",
     )
     content = inside(source.parent, "Content")
-    packages = {".umap", ".uasset", ".uexp", ".ubulk", ".uptnl"}
+    packages = inventory.EXTENSIONS
 
     def fail(error):
         raise error
@@ -296,7 +307,7 @@ def _editor_bridges(source, editor=None, build=False):
 
 
 def _run_editor(editor, source, level, dest, *, landscapes=False, ocean_research=False,
-                physics_bridges=False, original_project=None):
+                physics_bridges=False, original_project=None, region_cm=None):
     if not SCRIPT.is_file():
         raise ValueError(
             f"Missing Schwartz editor script {SCRIPT.name}. Restore the toolkit installation."
@@ -321,6 +332,7 @@ def _run_editor(editor, source, level, dest, *, landscapes=False, ocean_research
             env[key] = str(tmp / sub)
         env.update(
             SCHWARTZ_MAP=level, SCHWARTZ_EXPORT=str(dest),
+            SCHWARTZ_REGION_CM=json.dumps(region_cm) if region_cm is not None else "",
             SCHWARTZ_LANDSCAPES="1" if landscapes else "0",
             SCHWARTZ_OCEAN_RESEARCH="1" if ocean_research else "0",
         )
@@ -400,7 +412,7 @@ def _run_editor(editor, source, level, dest, *, landscapes=False, ocean_research
 
 def export_project(
     source: Path, level: str | None, dest: Path, *,
-    content_only=False, landscapes=False, ocean_research=False, physics_bridges=False,
+    content_only=False, landscapes=False, ocean_research=False, physics_bridges=False, region_cm=None,
 ) -> dict:
     """Run only for a trusted source, after explicit permission to launch Unreal."""
     info = scan(source)
@@ -413,6 +425,9 @@ def export_project(
     if not selected or selected not in info["maps"]:
         choices = ", ".join(info["maps"][:6]) or "no unpacked .umap files in Content"
         raise ValueError(f"Select an existing /Game map in {source.name}. Available: {choices}")
+    box = inventory.parse_region(region_cm) if region_cm is not None else None
+    if info["packages"]["lfs_pointers"]:
+        raise ValueError("Unresolved Git LFS pointers in Content. Fetch the source packages before exporting.")
     editor = info["dependencies"]["editor"]
     if not editor:
         raise ValueError(
@@ -427,6 +442,9 @@ def export_project(
         raise ValueError(f"Use a new or empty export directory: {dest}")
     dest.mkdir(parents=True, exist_ok=True)
     flags = dict(landscapes=landscapes, ocean_research=ocean_research)
+    staged_plugins = None
+    if box is not None:
+        flags["region_cm"] = box
     if physics_bridges:
         flags["physics_bridges"] = True
     if content_only and (physics_bridges or os.getenv("SCHWARTZ_FRACTURE_PLUGIN") or os.getenv("SCHWARTZ_CLOTH_PLUGIN")):
@@ -434,6 +452,7 @@ def export_project(
     if content_only:
         with tempfile.TemporaryDirectory(prefix="schwartz-assets-", dir=dest.parent) as tmp:
             staged = _stage_content(source, Path(tmp), info["plugins"])
+            staged_plugins = sorted(p["Name"] for p in read(staged)["Plugins"] if p["Enabled"])
             _run_editor(editor, staged, selected, dest, **flags)
         info["warnings"] = [s for s in info["warnings"] if not s.startswith("Project C++")]
         info["warnings"].append(
@@ -460,8 +479,15 @@ def export_project(
         raise ValueError(
             f"Unreal exported a different map. Expected {selected}. Check the selected map."
         )
+    audit = inventory.report(info, selected, staged_plugins, manifest)
+    if audit["map_external_actors"] == 0 or audit["partition"].get("available"):
+        info["warnings"] = [s for s in info["warnings"] if not s.startswith("External actor packages detected.")]
+    manifest["source"]["audit"] = audit
+    manifest["warnings"] = list(dict.fromkeys([*manifest.get("warnings", []), *info["warnings"]]))
+    write(scene, manifest)
     return dict(
         name=info["name"],
+        source_audit=audit,
         map=selected,
         directory=str(dest),
         scene=str(scene),
