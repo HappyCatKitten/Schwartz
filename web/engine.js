@@ -364,6 +364,15 @@ class Schwartz {
             throw new RangeError("Install a capture and use unique, opaque, untextured box actors.");
     }
 // @end
+// @if radiosity
+    setRadiosity(bounces,rayBudget=196608){
+        this.assertActive();
+        if(!Number.isInteger(bounces)||bounces<0||bounces>4||
+           !Number.isInteger(rayBudget)||rayBudget<16384||rayBudget>4194304||
+           !this.api.set_radiosity(bounces,rayBudget))
+            throw new RangeError("Expected 0–4 diffuse transfers and 16384–4194304 rays per frame.");
+    }
+// @end
     configureSurfaceCache({diffuse=1,specular=1,emission=1,view=0}={}){
         this.assertActive();
         if(!Number.isInteger(view)||view<0||view>4||
@@ -440,6 +449,10 @@ class Schwartz {
 // @if surface_cache
             surfaceCache:{cells:[b[34],b[35],b[36]],cards:b[37],pitch:b[38],staticBytes:b[39],
                 updates:b[40],relit:!!b[41],probeWidth:b[42],probeHeight:b[43],history:!!b[44],reflections:!!b[45]},
+// @if radiosity
+            radiosity:{bounces:b[52],visible:b[53],raysPerCard:b[54],budget:b[55],rows:b[56],
+                written:b[57],passes:b[58],bytes:b[59],active:!!b[60]},
+// @end
 // @end
             radiance:{active:b[11],occupied:b[12],updates:b[13],bytes:b[14],
                 rays:b[20],pending:b[21],rasterizations:b[22],updated:!!b[23]},

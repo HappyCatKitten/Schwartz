@@ -12,7 +12,7 @@
     let n = unpackNormal(m.xy);
     let sight = safeUnit(p - g.eye.xyz);
     if dot(sight, n) > -0.025 { return vec4f(0); }
-    let hit = traceCards(p, n, reflect(sight, n), 42.0, square(m.b));
+    let hit = traceCards(p, n, reflect(sight, n), 42.0, square(m.b), false);
     if hit.light.a <= 0.0 { return vec4f(0); }
     let width = square(m.b) * g.cardOrigin.w * hit.travel;
     var weight = hit.light.a * (1.0 - smoothstep(0.16, limit, m.b));

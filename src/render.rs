@@ -181,6 +181,8 @@ fn setup_programs() {
     for (id, extra, src) in [
         #[cfg(feature = "surface_cache")]
         (cache::RELIGHT, direct, shader!("card_light.frag")),
+        #[cfg(feature = "radiosity")]
+        (cache::radiosity::PASS, gather, shader!("radiosity.frag")),
         #[cfg(feature = "surface_cache")]
         (cache::TRACE, gather, shader!("screen_probe.frag")),
         #[cfg(feature = "surface_cache")]
@@ -984,6 +986,20 @@ impl Renderer {
         if cards.relight {
             self.screen(cache::RELIGHT, cache::LIT, 0., 0.);
         }
+        #[cfg(feature = "radiosity")]
+        {
+            let job = &cards.transfer;
+            if job.rows != 0 {
+                gpu::pass(
+                    cache::radiosity::PASS,
+                    job.write,
+                    gpu::PRESERVE,
+                    [job.read as f32, job.start as f32, job.rows as f32, 0.],
+                );
+                self.stats.draws += 1;
+                self.stats.passes += 1;
+            }
+        }
         #[cfg(feature = "rect_lights")]
         for (param, list) in panels {
             gpu::pass(SHADOW, rect::ATLAS, gpu::GEOMETRY | gpu::DEPTH_ONLY, param);
@@ -1018,14 +1034,18 @@ impl Renderer {
         }
         self.main_geometry(&primary);
         self.screen(LIGHTING, 11, 0., 0.);
+        #[cfg(feature = "radiosity")]
+        let bounce_atlas = cards.transfer.read as f32;
+        #[cfg(all(feature = "surface_cache", not(feature = "radiosity")))]
+        let bounce_atlas = 0.;
         #[cfg(feature = "surface_cache")]
         if cards.gather {
-            self.screen(cache::TRACE, cache::RAW, 0., 0.);
+            self.screen(cache::TRACE, cache::RAW, bounce_atlas, 0.);
             self.screen(cache::FILTER, cards.write, cards.read as f32, 0.);
         }
         #[cfg(all(feature = "surface_cache", feature = "reflections"))]
         if cards.reflect {
-            self.screen(cache::REFLECT, cache::GLOSS, 0., 0.);
+            self.screen(cache::REFLECT, cache::GLOSS, bounce_atlas, 0.);
         }
         if cfg!(feature = "indirect") && (s[AO] > 0. || s[BOUNCE] > 0.) {
             #[cfg(feature = "surface_cache")]

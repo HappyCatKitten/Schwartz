@@ -1,6 +1,14 @@
 // A card is a small patch of the surface, not a fully solid voxel. An
 // accepted hit crosses its tangent plane inside the current ray interval.
 @group(0) @binding(54) var litCards: texture_2d<f32>;
+// @if radiosity
+@group(0) @binding(59) var bouncedCards: texture_2d<f32>;
+fn cardIndirect(card:vec2i) -> vec3f {
+    if g.cardBounce.x<0.5 {return vec3f(0);}
+    let light=textureLoad(bouncedCards,card,0);
+    return light.rgb*exp2(floor(255.0*light.w+0.5)-32.0);
+}
+// @end
 struct CardHit {
     light: vec4f,  // Outgoing radiance and fractional coverage
     travel: f32,   // Metres
@@ -18,7 +26,7 @@ fn cardRadiance(card: vec2i, lit: vec4f, width: f32) -> vec3f {
     }
     return mix(fine, sum.rgb / max(0.0001, sum.a), smoothstep(0.08, 0.75, width));
 }
-fn traceCards(p: vec3f, n: vec3f, ray: vec3f, limit: f32, cone: f32) -> CardHit {
+fn traceCards(p: vec3f, n: vec3f, ray: vec3f, limit: f32, cone: f32, transfer: bool) -> CardHit {
     let origin = (p - g.cardOrigin.xyz) * g.cardOrigin.w + n * 0.19;
     let inv = 1.0 / max(abs(ray), vec3f(0.000001));
 // @if card_occluders
@@ -54,7 +62,11 @@ fn traceCards(p: vec3f, n: vec3f, ray: vec3f, limit: f32, cone: f32) -> CardHit 
                 let q = cardQuadrant(local + h * ray, axis);
                 if j == 0 && any(q != quadrant) { quadrant = q; continue; }
                 let coverage = smoothstep(0.03, 0.7, lit.a) * smoothstep(0.004, 0.19, abs(slope));
-                let light = cardRadiance(card, lit, cone * (t + h));
+                var light = cardRadiance(card, lit, cone * (t + h));
+// @if radiosity
+                if slope<0.0 {light+=cardIndirect(card);}
+                else if transfer {light=vec3f(0);}
+// @end
                 return CardHit(vec4f(light, coverage), (t + h) / g.cardOrigin.w);
             }
         }

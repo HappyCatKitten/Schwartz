@@ -89,6 +89,9 @@ struct Frame {
     cardLo: vec4f,          // Changed light bounds, emissive multiplier
     cardHi: vec4f,          // Changed light bounds, diagnostic view
 // @end
+// @if radiosity
+    cardBounce: vec4f,     // Completed transfers, rays per card, reserved
+// @end
 // @if stellar
     star: vec4f,
     plasma: vec4f,

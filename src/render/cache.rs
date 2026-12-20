@@ -12,6 +12,8 @@ use crate::{
 mod guides;
 #[cfg(feature = "card_occluders")]
 pub(crate) mod occluders;
+#[cfg(feature = "radiosity")]
+pub mod radiosity;
 
 const HEADER: usize = 64;
 const GRID_WIDTH: u32 = 2048;
@@ -41,6 +43,8 @@ pub struct Uniforms {
     flags: [f32; 4],
     lo: [f32; 4],
     hi: [f32; 4],
+    #[cfg(feature = "radiosity")]
+    bounce: [f32; 4],
 }
 
 /// Mix weights for replacing the short-range diffuse and reflection estimates.
@@ -258,6 +262,8 @@ impl Lighting {
 
 #[derive(Default)]
 pub(super) struct Plan {
+    #[cfg(feature = "radiosity")]
+    pub transfer: radiosity::Batch,
     pub inspect: bool,
     pub relight: bool,
     pub gather: bool,
@@ -269,6 +275,8 @@ pub(super) struct Plan {
 
 #[derive(Default)]
 pub(crate) struct State {
+    #[cfg(feature = "radiosity")]
+    solver: radiosity::Solver,
     #[cfg(feature = "card_occluders")]
     pub(super) occluders: occluders::Occluders,
     uniforms: Uniforms,
@@ -286,6 +294,8 @@ impl State {
         // Keep incomplete samplers out of the pipeline, including on WebGL
         // implementations that validate both arms of a uniform branch.
         gpu::target(LIT, 1, 1, gpu::COLOR8);
+        #[cfg(feature = "radiosity")]
+        radiosity::Solver::release();
         for id in RAW..=HISTORY + 1 {
             gpu::target(id, 1, 1, gpu::COLOR);
         }
@@ -307,6 +317,8 @@ impl State {
         self.stats.relit = false;
         self.stats.history = false;
         self.stats.reflections = false;
+        #[cfg(feature = "radiosity")]
+        self.solver.idle();
         if self.stats.cards == 0 || q == 0 {
             self.phase = 0;
             return plan;
@@ -326,11 +338,24 @@ impl State {
         }
         let lighting = Lighting::read(frame, settings.emission);
         let change = lighting.changed(self.last.as_ref());
+        #[cfg(all(feature = "radiosity", feature = "card_occluders"))]
+        let moved = self.occluders.moved();
+        #[cfg(all(feature = "radiosity", not(feature = "card_occluders")))]
+        let moved = false;
         #[cfg(feature = "card_occluders")]
         let (change, reset) =
             self.occluders
                 .synchronize(&lighting, self.stats.pitch, change, reset);
         let mut u = self.uniforms;
+        #[cfg(feature = "radiosity")]
+        let reset = {
+            plan.transfer = self
+                .solver
+                .update(self.stats.cards, q, change.is_some() || moved);
+            let stats = self.solver.status();
+            u.bounce = [stats.visible as f32, stats.rays_per_card as f32, 0., 0.];
+            reset || plan.transfer.changed
+        };
         if let Some((lo, hi)) = change {
             self.last = Some(lighting);
             plan.relight = true;
@@ -403,6 +428,8 @@ impl Engine {
             gpu::COLOR8,
         );
         self.renderer.cache = State {
+            #[cfg(feature = "radiosity")]
+            solver: self.renderer.cache.solver.detached(),
             uniforms: input.uniforms,
             stats: input.stats,
             config: self.renderer.cache.config,
@@ -432,7 +459,13 @@ impl Engine {
     }
     pub(crate) fn clear_surface_cache(&mut self) {
         if self.renderer.cache.stats.cards > 0 {
+            #[cfg(feature = "radiosity")]
+            let solver = self.renderer.cache.solver.detached();
             self.renderer.cache = State::empty();
+            #[cfg(feature = "radiosity")]
+            {
+                self.renderer.cache.solver = solver;
+            }
             self.renderer.reset = true;
         }
     }

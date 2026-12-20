@@ -248,6 +248,9 @@ class WebGpuDevice {
 // @end
 // @if surface_cache
         screen(src.lighting,"cardLight","rgba8unorm");
+// @if radiosity
+        screen(src.lighting,"cardBounce","rgba8unorm");
+// @end
         for(const name of ["screenProbe","probeFilter","cardView"])screen(src.lighting,name);
 // @if reflections
         screen(src.lighting,"worldGloss");
@@ -319,6 +322,9 @@ class WebGpuDevice {
 // @end
 // @if surface_cache
             18:"cardLight",19:"screenProbe",20:"probeFilter",22:"cardView",
+// @if radiosity
+            23:"cardBounce",
+// @end
 // @if reflections
             21:"worldGloss",
 // @end
@@ -483,6 +489,9 @@ class WebGpuDevice {
 // @end
 // @if surface_cache
                     (slot>=54&&slot<=58?GPUTextureUsage.COPY_SRC:0)|
+// @if radiosity
+                    (slot===59||slot===60?GPUTextureUsage.COPY_SRC:0)|
+// @end
 // @end
 // @if transmission
                     (slot===45?GPUTextureUsage.COPY_DST|GPUTextureUsage.COPY_SRC:0)|
@@ -603,6 +612,19 @@ class WebGpuDevice {
                 bind(101,{buffer:this.cardBoxes});
 // @end
                 break;
+// @if radiosity
+            case "cardBounce":
+                frame();
+                for(let i=49;i<=52;i++)bind(i,view(i));
+                bind(54,view(54));bind(59,view(input));
+// @if card_guides
+                bind(108,{buffer:this.cardGuides});
+// @end
+// @if card_occluders
+                bind(101,{buffer:this.cardBoxes});
+// @end
+                break;
+// @end
             case "screenProbe":case "cardView":
 // @if reflections
             case "worldGloss":
@@ -610,6 +632,9 @@ class WebGpuDevice {
                 frame();bind(4,view(9));
                 for(let i=49;i<=52;i++)bind(i,view(i));
                 bind(54,view(54));
+// @if radiosity
+                if(key!=="cardView")bind(59,view(input));
+// @end
                 if(key!=="cardView")bind(2,view(7));
 // @if card_occluders
                 if(key!=="cardView")bind(101,{buffer:this.cardBoxes});
@@ -870,6 +895,9 @@ class WebGpuDevice {
             case 21:key="worldGloss";break;
 // @end
             case 22:key="cardView";break;
+// @if radiosity
+            case 23:key="cardBounce";break;
+// @end
 // @end
             default:throw new Error("Unknown WebGPU pass "+id);
         }
@@ -974,6 +1002,10 @@ class WebGpuDevice {
 // @end
 // @if surface_cache
         if(id===4||id===20||id===22)input=x;
+// @if radiosity
+        if(id===19||id===21||id===23)input=x;
+        if(id===23)pass.setViewport(0,y,t.width,z,0,1);
+// @end
 // @end
         pass.setBindGroup(0,this.group(key,offset,input));
 // @if particles

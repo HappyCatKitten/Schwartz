@@ -140,6 +140,9 @@ class WebDevice {
 // @if surface_cache
             lastSlot=58;
 // @end
+// @if radiosity
+            lastSlot=59;
+// @end
             for (let slot = 0; slot <= lastSlot; slot++) {
                 const loc = gl.getUniformLocation(handle,"t"+slot);
                 if (loc === null) continue;
@@ -418,11 +421,17 @@ class WebDevice {
         }
 // @end
         gl.viewport(0,0,target?.width || this.canvas.width,target?.height || this.canvas.height);
+// @if radiosity
+        if(id===23)gl.viewport(0,y,target.width,z);
+// @end
         gl.useProgram(p.handle);
         if (p.param!==null) gl.uniform4f(p.param,x,y,z,w);
         for (let unit=0;unit<p.samplers.length;unit++) {
             let slot=p.samplers[unit];
             if (slot===30) slot=x;
+// @if radiosity
+            if (slot===59) slot=x;
+// @end
             if ((flags&4) && slot>=6 && slot<=9) slot+=16;
             gl.activeTexture(gl.TEXTURE0+unit);
 // @if rect_lights

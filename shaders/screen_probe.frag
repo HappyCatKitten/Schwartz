@@ -6,6 +6,29 @@ uniform sampler2D t7;
 uniform sampler2D t9;
 uniform sampler2D t11;
 
+// @if radiosity
+// Use the full-resolution screen hit for direct light. Only add the
+// transfer if the captured tangent plane agrees with the visible surface.
+vec3 screenBounce(vec3 position,vec3 n) {
+    vec3 grid=(position-uCardOrigin.xyz)*uCardOrigin.w;
+    if(!insideField(grid))return vec3(0.);
+    ivec4 record=gridRecord(ivec3(grid));
+    if(record.w!=0)return vec3(0.);
+    ivec2 card=gridCard(record);
+    int axis=int(texelFetch(t50,card,0).w*255.+.5);
+    vec3 local=fract(grid);
+    ivec2 q=ivec2(step(vec2(.5),cardUV(local,axis)));
+    ivec2 tap=card*2+q;
+    vec4 surface=texelFetch(t52,tap,0);
+    vec3 normal=unpackNormal(surface.xy);
+    float alpha=texelFetch(t51,tap,0).a;
+    if(alpha<=0.||dot(n,normal)<.65)return vec3(0.);
+    vec3 center=unpackAxes((vec2(q)+.5)*.5,(255.*alpha-1.)/254.,axis);
+    if(abs(dot(normal,center-local))>.2)return vec3(0.);
+    return cardIndirect(card)*surface.b;
+}
+// @end
+
 vec4 screenLight(vec3 p,vec3 n,vec3 ray,float viewDepth) {
     vec3 origin=p+n*max(.028,.0015*viewDepth);
     float t=clamp(.004*viewDepth,.03,.19);
@@ -22,6 +45,12 @@ vec4 screenLight(vec3 p,vec3 n,vec3 ray,float viewDepth) {
             vec3 normal=unpackNormal(textureLod(t7,st,0.).xy);
             if(dot(normal,ray)>-.04)break;
             vec3 lit=textureLod(t11,st,0.).rgb;
+// @if radiosity
+            if(uCardBounce.x>.5){
+                vec2 pixel=(floor(st*uSize.xy)+.5)*uSize.zw;
+                lit+=screenBounce(reconstruct(pixel,z),normal);
+            }
+// @end
             return vec4(min(vec3(16.),lit),1.);
         }
         t=1.79*t+.035;
@@ -77,7 +106,7 @@ void main() {
         vec4 sampleLight=screenLight(p,n,ray,z);
         if(sampleLight.a==0.) {
             float travel;
-            sampleLight=traceSurface(p,n,ray,26.,.18,travel);
+            sampleLight=traceSurface(p,n,ray,26.,.18,false,travel);
         }
         // Keep saturated signs from turning a single stratum into a firefly.
         float energy=max(.0001,max(sampleLight.r,max(sampleLight.g,sampleLight.b)));

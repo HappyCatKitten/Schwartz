@@ -145,6 +145,8 @@ fn help() -> String {
         "  --reflection-maps file.scre     Load local reflections for this scene",
         #[cfg(feature = "surface_cache")]
         "  --surface-cache cards.bin       Trace against a static SCCARDS1 capture",
+        #[cfg(feature = "radiosity")]
+        "  --radiosity 0..4                Extra diffuse bounces on surface cards",
         #[cfg(feature = "shadow_pages")]
         "  --no-pages                      Use the baseline cascaded shadows",
         #[cfg(feature = "weather")]
@@ -258,6 +260,8 @@ struct Config {
     reflection_maps: Option<String>,
     #[cfg(feature = "surface_cache")]
     surface_cache: Option<String>,
+    #[cfg(feature = "radiosity")]
+    radiosity: u32,
     #[cfg(feature = "shadow_pages")]
     pages: bool,
     width: i32,
@@ -326,6 +330,8 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Config, String> {
         reflection_maps: None,
         #[cfg(feature = "surface_cache")]
         surface_cache: None,
+        #[cfg(feature = "radiosity")]
+        radiosity: 0,
         #[cfg(feature = "shadow_pages")]
         pages: true,
         width: 1280,
@@ -434,6 +440,14 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Config, String> {
             "--reflection-maps" => c.reflection_maps = Some(next()?),
             #[cfg(feature = "surface_cache")]
             "--surface-cache" => c.surface_cache = Some(next()?),
+            #[cfg(feature = "radiosity")]
+            "--radiosity" => {
+                c.radiosity = next()?
+                    .parse::<u32>()
+                    .ok()
+                    .filter(|n| *n <= 4)
+                    .ok_or("Expected radiosity 0 to 4")?
+            }
             #[cfg(feature = "shadow_pages")]
             "--no-pages" => c.pages = false,
             #[cfg(feature = "weather")]
@@ -895,6 +909,13 @@ fn run() -> Result<(), String> {
             s.cards, s.pitch, s.static_bytes
         );
     }
+    #[cfg(feature = "radiosity")]
+    if c.radiosity != 0 {
+        if c.surface_cache.is_none() {
+            return Err("Radiosity requires --surface-cache".into());
+        }
+        e.set_radiosity(c.radiosity, None)?;
+    }
     #[cfg(feature = "reflection_maps")]
     if let Some(path) = &c.reflection_maps {
         use std::io::Read;
@@ -1068,6 +1089,14 @@ fn run() -> Result<(), String> {
                     c.cards, c.updates, c.probe_size[0], c.probe_size[1]
                 );
             }
+            #[cfg(feature = "radiosity")]
+            if c.radiosity != 0 {
+                let r = e.radiosity_stats();
+                println!(
+                    "Radiosity {}/{} bounces, {} passes, {} bytes",
+                    r.visible, r.bounces, r.passes, r.bytes
+                );
+            }
             #[cfg(feature = "shadow_pages")]
             {
                 let s = &e.renderer.pages.stats;
@@ -1150,6 +1179,7 @@ mod tests {
             ("--scene relay", cfg!(feature = "worlds")),
             ("--level test.scw", cfg!(feature = "levels")),
             ("--surface-cache test.bin", cfg!(feature = "surface_cache")),
+            ("--radiosity 3", cfg!(feature = "radiosity")),
             ("--model test.obj", cfg!(feature = "models")),
             ("--weather 1,0.5,0.45,0.2,0,-1", cfg!(feature = "weather")),
             (

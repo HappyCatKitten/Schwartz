@@ -58,6 +58,9 @@ layout(std140) uniform Globals {
 // @if surface_cache
     vec4 uCardOrigin, uCardShape, uCardFlags, uCardLo, uCardHi;
 // @end
+// @if radiosity
+    vec4 uCardBounce;
+// @end
 // @if stellar
     vec4 uStar, uPlasma;
     vec4 uStellarCycle;

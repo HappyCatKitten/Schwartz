@@ -73,6 +73,7 @@ const exportsByModule = {
     rect_lights: ["set_rect_lights"], reflection_maps: ["set_reflection_maps"],
     surface_cache: ["set_surface_cache", "configure_surface_cache"],
     card_occluders: ["set_surface_occluders"],
+    radiosity: ["set_radiosity"],
     exposure: ["set_exposure"], canopy: ["set_canopy"], aerial: ["set_aerial"],
     stellar: ["set_stellar"],
     contact_shadows:["set_contact_shadows"],
@@ -577,6 +578,7 @@ async function checkRenderer() {
         visibility_buffer:"class VisibilityBuffer",
         rect_lights:"fn panelLight(", reflection_maps:"fn captureReflection(",
         probes:"@vertex fn probeVertex(",
+        radiosity:"@fragment fn cardBounce(",
         exposure:"fn adapt(@builtin(local_invocation_index)", cinematic:"fn shutter(s: Screen,",
         stellar:"fn stellarSky(", surfaces:"class GpuSurfaces", landscapes:"fn skyIrradiance(",
         volumetrics:"@fragment fn scatter(", aerial:"fn marchAir(", water:"fn lakeColor(", ocean:"fn seaHit(",
@@ -690,6 +692,7 @@ async function checkRenderer() {
         setRectLights: "rect_lights", setReflectionMaps: "reflection_maps",
         setSurfaceCache: "surface_cache", configureSurfaceCache: "surface_cache",
         setSurfaceOccluders: "card_occluders",
+        setRadiosity: "radiosity",
         setHierarchicalReflections: "hierarchical_reflections", hierarchicalReflectionStats: "hierarchical_reflections",
         setExposure: "exposure", setCanopy: "canopy", setAerial: "aerial",
         setStellar: "stellar",
@@ -707,12 +710,14 @@ async function checkRenderer() {
         taa: [7], bloom: [8], terrain: [10], flora: [12], particles: [13], probes: [14],
         transmission: [15], exposure: [16, 17],
         surface_cache: [18, 19, 20, ...(has("reflections") ? [21] : []), 22],
+        radiosity: [23],
     });
     const targetIds = expected({
         renderer: [6, 11, 19], shadows: [4, 5, 20], indirect: [10], volumetrics: [13],
         bloom: [14, 15, 16], taa: [17, 18], water: [21, 22], shadow_pages: [27], probes: [31],
         rect_lights: [43], exposure: [46, 47, 48],
         surface_cache: [54, 55, 56, 57, ...(has("reflections") ? [58] : [])],
+        radiosity: [59,60],
     });
     const extraTextures = expected({ textures: [0, 1], skies: [2], flora: [3], renderer: [7, 8, 9],
         surface_cache: [49, 50, 51, 52, 53],
@@ -733,6 +738,7 @@ async function checkRenderer() {
         rect_lights: "sampler2D t43;", reflection_maps: "sampler2D t44;",
         transmission: "sampler2D t45;", exposure: "sampler2D t46;",
         surface_cache: "vec4 traceSurface(",
+        radiosity: "vec4 uCardBounce;",
         canopy: "vec4 uCanopy;", aerial: "vec4 uAerial, uAerialWind;",
         stellar: "vec4 uStar, uPlasma;",
     })) {
@@ -775,7 +781,7 @@ async function checkRenderer() {
         1: [22], 2: [4, 5, 20, 27, 43], 3: [11, 21], 4: [10], 5: [13], 6: [19], 7: [17, 18],
         8: [14, 15, 16], 9: [0], 10: [6], 11: [6], 12: [6], 13: [19], 14: [31],
         15: [19], 16: [46], 17: [47, 48],
-        18: [54], 19: [55], 20: [56, 57], 21: [58], 22: [19],
+        18: [54], 19: [55], 20: [56, 57], 21: [58], 22: [19], 23:[59,60],
     };
     let scale = has("upscale") ? 75 : 100;
     let metering = false, previousExposure = null;
@@ -856,6 +862,12 @@ async function checkRenderer() {
                 }
                 assert.equal(format,id===54?4:1,"Surface cache attachment format");
                 assert.deepEqual([width,height],expected,"Surface cache attachment "+id);
+                continue;
+            }
+            if(id===59||id===60){
+                const rows=engine.lightingStats().radiosity.rows;
+                assert.equal(format,4,"Diffuse transfer format");
+                assert.deepEqual([width,height],rows?[512,rows]:[1,1]);
                 continue;
             }
             assert.equal(format, shadow ? 2 : [6, 22].includes(id) ? 3 : 1, "Target format " + id);
@@ -976,6 +988,23 @@ async function checkRenderer() {
         frame();
         assert.equal(stats().history,true);
         assert.equal(grid.uploadCount,1);
+        if(has("radiosity")){
+            const energy=()=>engine.lightingStats().radiosity;
+            assert.equal(energy().bytes,0);
+            assert.throws(()=>engine.setRadiosity(5),RangeError);
+            assert.throws(()=>engine.setRadiosity(1,1),RangeError);
+            assert.throws(()=>engine.setRadiosity(1.5),RangeError);
+            engine.setRadiosity(2);
+            frame();assert.equal(energy().visible,0);
+            assert.equal(energy().bytes,4096);
+            frame();assert.equal(energy().visible,1);
+            frame();assert.equal(energy().visible,2);
+            assert.equal(energy().passes,2);
+            assert.equal(energy().written,0);
+            assert.equal(stats().updates,1);
+            engine.setRadiosity(0);
+            frame();assert.equal(energy().bytes,0);
+        }
         bytes[64]=2;
         assert.throws(()=>engine.setSurfaceCache(bytes),/SCCARDS1/);
         assert.equal(stats().cards,1);

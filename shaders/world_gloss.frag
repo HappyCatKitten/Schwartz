@@ -17,7 +17,7 @@ void main(){
     if(dot(sight,n)>-.025)return;
     float distanceHit;
     vec3 reflected=reflect(sight,n);
-    vec4 hit=traceSurface(p,n,reflected,42.,m.b*m.b,distanceHit);
+    vec4 hit=traceSurface(p,n,reflected,42.,m.b*m.b,false,distanceHit);
     if(hit.a<=0.)return;
     // A broad cone subtends more than one low-resolution patch. Hand the
     // unresolved portion back to the prefiltered environment.

@@ -650,6 +650,11 @@ pub extern "C" fn set_surface_occluders(count: usize) -> u32 {
         with(|e| e.set_surface_occluders(&ids[..count]).is_ok() as u32)
     })
 }
+#[cfg(feature = "radiosity")]
+#[no_mangle]
+pub extern "C" fn set_radiosity(bounces: u32, budget: u32) -> u32 {
+    with(|e| e.set_radiosity(bounces, Some(budget)).is_ok() as u32)
+}
 #[cfg(feature = "surface_cache")]
 #[no_mangle]
 pub extern "C" fn configure_surface_cache(
@@ -698,6 +703,21 @@ pub extern "C" fn lighting_stats() {
             b[..28].fill(0.);
             b[0] = r.size[0] as f32;
             b[1] = r.size[1] as f32;
+            #[cfg(feature = "radiosity")]
+            {
+                let s = ctx.radiosity_stats();
+                b[52..61].copy_from_slice(&[
+                    s.bounces as f32,
+                    s.visible as f32,
+                    s.rays_per_card as f32,
+                    s.budget as f32,
+                    s.rows as f32,
+                    s.written as f32,
+                    s.passes as f32,
+                    s.bytes as f32,
+                    s.active as u8 as f32,
+                ]);
+            }
             #[cfg(feature = "surface_cache")]
             {
                 let c = ctx.surface_cache_stats();

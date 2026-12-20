@@ -164,6 +164,11 @@ impl Occluders {
         }
     }
 
+    #[cfg(feature = "radiosity")]
+    pub(super) fn moved(&self) -> bool {
+        self.uploaded.as_ref() != Some(&self.current)
+    }
+
     pub(super) fn synchronize(
         &mut self,
         lighting: &Lighting,

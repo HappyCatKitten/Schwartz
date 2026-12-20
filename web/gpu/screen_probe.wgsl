@@ -11,6 +11,26 @@ fn probeUV(uv: vec2f) -> vec2f {
 fn probeDepth(depth: f32) -> f32 {
     return 1.0 / ((2.0 * depth - 1.0) * g.world[2].w + g.world[3].w);
 }
+// @if radiosity
+fn screenBounce(p: vec3f, n: vec3f) -> vec3f {
+    let grid = (p - g.cardOrigin.xyz) * g.cardOrigin.w;
+    if !insideCards(grid) { return vec3f(0); }
+    let record = cardRecord(vec3i(grid));
+    if record.w != 0 { return vec3f(0); }
+    let card = cardAddress(record);
+    let axis = cardAxis(card);
+    let local = fract(grid);
+    let q = cardQuadrant(local, axis);
+    let at = card * 2 + q;
+    let surface = textureLoad(cardNormal, at, 0);
+    let normal = unpackNormal(surface.xy);
+    let alpha = textureLoad(cardBase, at, 0).a;
+    if alpha <= 0.0 || dot(n,normal) < 0.65 { return vec3f(0); }
+    let center = cardPoint(q, alpha, axis);
+    if abs(dot(normal,center-local)) > 0.2 { return vec3f(0); }
+    return cardIndirect(card)*surface.b;
+}
+// @end
 fn probeScreenHit(p: vec3f, n: vec3f, ray: vec3f, viewDepth: f32) -> vec4f {
     let origin = p + n * max(0.028, 0.0015 * viewDepth);
     var t = clamp(0.004 * viewDepth, 0.03, 0.19);
@@ -21,12 +41,19 @@ fn probeScreenHit(p: vec3f, n: vec3f, ray: vec3f, viewDepth: f32) -> vec4f {
         if q.w <= 0.01 || any(abs(q.xy) > vec2f(q.w)) { break; }
         let uv = q.xy * vec2f(0.5, -0.5) / q.w + 0.5;
         let pixel = screenPixel(uv);
-        let gap = q.w - probeDepth(textureLoad(depthTex, pixel, 0));
+        let depth = textureLoad(depthTex, pixel, 0);
+        let gap = q.w - probeDepth(depth);
         if gap > 0.0 {
             if gap > 0.052 + 0.22 * t { break; }
             let normal = unpackNormal(textureLoad(normalTex, pixel, 0).xy);
             if dot(normal, ray) > -0.04 { break; }
-            let lit = textureSampleLevel(source, linearFilter, uv, 0).rgb;
+            var lit = textureSampleLevel(source, linearFilter, uv, 0).rgb;
+// @if radiosity
+            if g.cardBounce.x > 0.5 {
+                let center = (vec2f(pixel) + 0.5) * g.size.zw;
+                lit += screenBounce(reconstruct(center, depth), normal);
+            }
+// @end
             return vec4f(min(vec3f(16), lit), 1);
         }
         t = 1.79 * t + 0.035;
@@ -84,7 +111,7 @@ fn probeScreenHit(p: vec3f, n: vec3f, ray: vec3f, viewDepth: f32) -> vec4f {
             ray = n * sqrt(1.0 - radius) + (tangent * cos(phi) + bitangent * sin(phi)) * sqrt(radius);
         }
         var hit = probeScreenHit(p, n, ray, z);
-        if hit.a == 0.0 { hit = traceCards(p, n, ray, 26.0, 0.18).light; }
+        if hit.a == 0.0 { hit = traceCards(p, n, ray, 26.0, 0.18, false).light; }
         let peak = max(0.0001, max(hit.r, max(hit.g, hit.b)));
         var weight = hit.a;
 // @if card_guides

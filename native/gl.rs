@@ -234,7 +234,9 @@ struct Target {
 // Slots 43–45 hold local shadows, reflection maps and the glass colour copy.
 // Exposure adds metering at 46 and two alternating history targets at 47–48.
 // Surface cards occupy 49–54, screen probes 55–57 and world reflections 58.
-const TARGET_COUNT: usize = if cfg!(feature = "surface_cache") {
+const TARGET_COUNT: usize = if cfg!(feature = "radiosity") {
+    61
+} else if cfg!(feature = "surface_cache") {
     59
 } else if cfg!(feature = "exposure") {
     49
@@ -248,7 +250,9 @@ const TARGET_COUNT: usize = if cfg!(feature = "surface_cache") {
     32
 };
 const TEXTURE_COUNT: usize = if TARGET_COUNT == 32 { 33 } else { TARGET_COUNT };
-const PROGRAM_COUNT: usize = if cfg!(feature = "surface_cache") {
+const PROGRAM_COUNT: usize = if cfg!(feature = "radiosity") {
+    24
+} else if cfg!(feature = "surface_cache") {
     23
 } else if cfg!(feature = "exposure") {
     18
@@ -861,6 +865,10 @@ pub(crate) unsafe fn pass(shader: u32, target: u32, flags: u32, x: f32, y: f32, 
             flags
         };
         glViewport(0, 0, f.width, f.height);
+        #[cfg(feature = "radiosity")]
+        if shader == 23 {
+            glViewport(0, y as i32, f.width, z as i32);
+        }
         #[cfg(feature = "shadow_pages")]
         if target == 27 {
             let tile = x as i32 - 2;
@@ -884,6 +892,10 @@ pub(crate) unsafe fn pass(shader: u32, target: u32, flags: u32, x: f32, y: f32, 
         glUniform4f(p.param, x, y, z, w);
         for (i, &input) in p.inputs.iter().enumerate() {
             let mut slot = if input == 30 { x as usize } else { input };
+            #[cfg(feature = "radiosity")]
+            if input == 59 {
+                slot = x as usize;
+            }
             if flags & super::MIRROR != 0 && (6..=9).contains(&slot) {
                 slot += 16;
             }

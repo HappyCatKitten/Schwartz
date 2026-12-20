@@ -35,7 +35,10 @@ fn planes_and_uniforms_are_disjoint_and_aligned() {
     assert_eq!(f.planes[3].data[2], 255);
     assert_eq!(f.planes[4].height, 2);
     assert_eq!(offset_of!(Frame, cards) % 16, 0);
-    assert_eq!(size_of::<Uniforms>(), 80);
+    assert_eq!(
+        size_of::<Uniforms>(),
+        80 + 16 * usize::from(cfg!(feature = "radiosity"))
+    );
 }
 
 #[test]

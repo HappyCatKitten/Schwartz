@@ -67,6 +67,7 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `gpu_geometry` | virtual_geometry, webgpu | [GPU visibility, detail selection and indexed indirect draws](gpu_geometry.md) |
 | `radiance` | renderer | [Diffuse bounce and reflections from a nearby 3D grid](radiance.md) |
 | `surface_cache` | radiance, indirect | [GPU screen probes, relit surface cards and off-camera reflection rays](surface_cache.md) |
+| `radiosity` | surface_cache | [One to four extra diffuse transfers between captured surfaces](radiosity.md) |
 | `shadow_pages` | shadows | [Cached fine shadows in tiles](shadow_pages.md) |
 | `upscale` | taa | [Display-resolution temporal history and reprojection](upscale.md) |
 | `cinematic` | upscale, bloom | [Combined shutter, lens blur and glare](../examples/neon/README.md) |

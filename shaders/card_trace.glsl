@@ -1,7 +1,17 @@
 // A lit texel refers to a finite projected surface, not the entire cell.
 // Test its tangent plane against the interval actually crossed by the ray.
 uniform sampler2D t54;
-vec4 traceSurface(vec3 p,vec3 n,vec3 ray,float limit,float cone,out float travel) {
+// @if radiosity
+// The previous complete atlas uses a shared power-of-two exponent per
+// texel. Fetch exactly one card, since its atlas neighbour can be far away.
+uniform sampler2D t59;
+vec3 cardIndirect(ivec2 card) {
+    if(uCardBounce.x<.5)return vec3(0.);
+    vec4 packedLight=texelFetch(t59,card,0);
+    return packedLight.rgb*exp2(floor(255.*packedLight.w+.5)-32.);
+}
+// @end
+vec4 traceSurface(vec3 p,vec3 n,vec3 ray,float limit,float cone,bool transfer,out float travel) {
     travel=0.;
     vec3 origin=(p-uCardOrigin.xyz)*uCardOrigin.w+n*.19;
     vec3 inverse=1./max(abs(ray),vec3(.000001));
@@ -58,6 +68,12 @@ vec4 traceSurface(vec3 p,vec3 n,vec3 ray,float limit,float cone,out float travel
                     value=mix(value,sum/max(.0001,count),smoothstep(.08,.75,width));
                 }
                 travel=(t+h)/uCardOrigin.w;
+// @if radiosity
+                // Diffuse transfer is oriented. A view through the back of
+                // a thin card cannot pick up light from its front side.
+                if(slope<0.)value+=cardIndirect(card);
+                else if(transfer)value=vec3(0.);
+// @end
                 return vec4(value,coverage);
             }
         }
