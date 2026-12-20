@@ -25,18 +25,27 @@ def encode(path, compress=False):
     return b64encode(data).decode("ascii")
 
 
-def build(folder):
+def build(folder, *, backend="webgl2"):
     run("cargo", "run", "--release", "--features", "levels", "--example", "card_room", "--", folder)
     for name in ("open", "closed"):
         run("cargo", "run", "--release", "--example", "surface_cards",
             "--features", "radiance,surfaces,levels", "--", folder / f"{name}.scw", "-",
             folder / f"{name}.bin", "--center", "0", "1.875", ".875",
             "--dims", "144", "80", "104", "--pitch", ".0625")
-    run(sys.executable, "build.py", "--compact", "--modules", "surface_cache,reflections",
+    modules = "surface_cache,reflections" + (",webgpu" if backend != "webgl2" else "")
+    run(sys.executable, "build.py", "--compact", "--modules", modules,
         "--level", folder / "open.scw", "--sdk-only", "--sdk", folder / "sdk.mjs")
 
 
-def package(folder, output):
+def checks(name):
+    source = (ROOT / "tests" / name).read_text()
+    adapter = 'import {actors} from "../web/actors.mjs";'
+    if source.count(adapter) != 1:
+        raise ValueError(f"Check the actor import in {name}")
+    return source.replace(adapter, "")
+
+
+def package(folder, output, *, backend="webgl2"):
     # The SDK already embeds the starting level. The second level and both
     # captures use its existing gzip decoder, including on file:// URLs.
     style = (HERE / "lab.css").read_text()
@@ -44,17 +53,36 @@ def package(folder, output):
         style = style.replace(f"url({font.name})", f"url(data:font/woff2;base64,{encode(font)})")
     for license_file in sorted((GALLERY / "fonts").glob("*LICENSE.txt")):
         style += "\n/*\n" + license_file.read_text() + "\n*/"
-    tests = (ROOT / "tests" / "card_room.mjs").read_text()
-    adapter = 'import {actors} from "../web/actors.mjs";'
-    if tests.count(adapter) != 1:
-        raise ValueError("Check the actor import in card_room.mjs")
+    tests = []
+    if backend != "webgpu":
+        tests.append(checks("card_room.mjs"))
+    if backend != "webgl2":
+        tests.append(checks("card_gpu.mjs"))
+    lab = (HERE / "lab.js").read_text()
+    if backend == "webgpu":
+        # This profile tests WebGPU explicitly. Never silently run the
+        # WebGL renderer on a device with no compatible WebGPU adapter.
+        lab = ('((createEngine, verifyCardRoom) => {\n' + lab +
+               '\n})(canvas => createEngine(canvas, 0, {backend:"webgpu"}), verifyCardGpu);')
+    elif backend == "auto":
+        # Inspect the backend actually chosen by the SDK. The dedicated
+        # test then explicitly requests the same backend on its own canvas.
+        lab = ("""let runChecks;
+async function openLab(canvas) {
+    const active = await createEngine(canvas);
+    runChecks = active.backend === "webgpu" ? verifyCardGpu : verifyCardRoom;
+    return active;
+}
+((createEngine, verifyCardRoom) => {
+""" + lab + """
+})(openLab, (_, rooms, options) => runChecks({createEngine}, rooms, options));""")
     scripts = [
         (folder / "sdk.mjs").read_text(),
         (ROOT / "web" / "actors.mjs").read_text(),
-        tests.replace(adapter, ""),
+        *tests,
         'const captureData = ["' + '","'.join(encode(folder / name, True) for name in
                                                  ("open.bin", "closed.scw", "closed.bin")) + '"];',
-        (HERE / "lab.js").read_text(),
+        lab,
     ]
     values = {
         "STYLE": style,
@@ -70,9 +98,17 @@ def package(folder, output):
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("output", nargs="?", type=Path, default=ROOT / "dist/card-room/index.html")
+    cli.add_argument("output", nargs="?", type=Path)
+    mode = cli.add_mutually_exclusive_group()
+    mode.add_argument("--webgpu", dest="backend", action="store_const", const="webgpu",
+                      help="Require WebGPU and include its render checks")
+    mode.add_argument("--auto", dest="backend", action="store_const", const="auto",
+                      help="Prefer hardware WebGPU with WebGL 2 fallback")
+    cli.set_defaults(backend="webgl2")
     args = cli.parse_args()
+    filename = "index.html" if args.backend == "webgl2" else args.backend + ".html"
+    output = args.output or ROOT / "dist/card-room" / filename
     with tempfile.TemporaryDirectory() as directory:
         work = Path(directory)
-        build(work)
-        package(work, args.output)
+        build(work, backend=args.backend)
+        package(work, output, backend=args.backend)
