@@ -1,0 +1,852 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "backend": "webgpu",
+  "profile": "full",
+  "models": {
+    "9": {
+      "root": 53518,
+      "parts": 45,
+      "total": 1854462
+    },
+    "12": {
+      "root": 61817,
+      "parts": 31,
+      "total": 1659209
+    },
+    "15": {
+      "root": 65014,
+      "parts": 31,
+      "total": 1636563
+    },
+    "24": {
+      "root": 67837,
+      "parts": 63,
+      "total": 2848695
+    },
+    "44": {
+      "root": 184698,
+      "parts": 3,
+      "total": 1637237
+    },
+    "46": {
+      "root": 147064,
+      "parts": 3,
+      "total": 1926375
+    }
+  },
+  "results": {
+    "conventional": {
+      "lagoon": {
+        "camera": [
+          -246,
+          7,
+          -273,
+          3.141592653589793,
+          -0.4636476090008061,
+          51
+        ],
+        "sourceTriangles": 0,
+        "triangles": 0,
+        "limited": 0,
+        "gpuBytes": 0,
+        "resident": 0,
+        "fetched": 0
+      },
+      "sunlit": {
+        "camera": [
+          -260,
+          8,
+          -240,
+          -0.2662520491509254,
+          -0.4844145147339039,
+          46
+        ],
+        "sourceTriangles": 0,
+        "triangles": 0,
+        "limited": 0,
+        "gpuBytes": 0,
+        "resident": 0,
+        "fetched": 0
+      },
+      "channel": {
+        "camera": [
+          147,
+          5,
+          -99,
+          -0.5404195002705842,
+          -0.5654335423949703,
+          54
+        ],
+        "sourceTriangles": 0,
+        "triangles": 0,
+        "limited": 0,
+        "gpuBytes": 0,
+        "resident": 0,
+        "fetched": 0
+      },
+      "bay": {
+        "camera": [
+          150,
+          6,
+          -85,
+          0.19739555984988075,
+          -0.39902948626311197,
+          53
+        ],
+        "sourceTriangles": 0,
+        "triangles": 0,
+        "limited": 0,
+        "gpuBytes": 0,
+        "resident": 0,
+        "fetched": 0
+      },
+      "tour": {
+        "camera": [
+          -248.41789921875002,
+          10.624369765625,
+          -271.561675390625,
+          -2.0029922101975695,
+          -0.06952625076629815,
+          40.22333255454846
+        ],
+        "sourceTriangles": 0,
+        "triangles": 0,
+        "limited": 0,
+        "gpuBytes": 0,
+        "resident": 0,
+        "fetched": 0
+      }
+    },
+    "pressure": {
+      "lagoon": {
+        "camera": [
+          -246,
+          7,
+          -273,
+          3.141592653589793,
+          -0.4636476090008061,
+          51
+        ],
+        "sourceTriangles": 614994,
+        "triangles": 36075,
+        "limited": 7,
+        "gpuBytes": 1881504,
+        "resident": 6,
+        "sand01": [
+          0
+        ],
+        "sand04": [
+          0
+        ],
+        "fetched": 579948,
+        "mean": 7.302025,
+        "over12": 16.819,
+        "peak": 209,
+        "changedPixels": 2006651
+      },
+      "sunlit": {
+        "camera": [
+          -260,
+          8,
+          -240,
+          -0.2662520491509254,
+          -0.4844145147339039,
+          46
+        ],
+        "sourceTriangles": 413997,
+        "triangles": 25664,
+        "limited": 4,
+        "gpuBytes": 1881504,
+        "resident": 6,
+        "sand01": [
+          0
+        ],
+        "sand04": [
+          0
+        ],
+        "fetched": 579948,
+        "mean": 6.652442,
+        "over12": 16.624,
+        "peak": 192,
+        "changedPixels": 2030028
+      },
+      "channel": {
+        "camera": [
+          147,
+          5,
+          -99,
+          -0.5404195002705842,
+          -0.5654335423949703,
+          54
+        ],
+        "sourceTriangles": 376997,
+        "triangles": 25964,
+        "limited": 4,
+        "gpuBytes": 1881504,
+        "resident": 6,
+        "sand01": [
+          0
+        ],
+        "sand04": [
+          0
+        ],
+        "fetched": 579948,
+        "mean": 1.90769,
+        "over12": 3.905,
+        "peak": 96,
+        "changedPixels": 934880
+      },
+      "bay": {
+        "camera": [
+          150,
+          6,
+          -85,
+          0.19739555984988075,
+          -0.39902948626311197,
+          53
+        ],
+        "sourceTriangles": 445996,
+        "triangles": 29201,
+        "limited": 5,
+        "gpuBytes": 1881504,
+        "resident": 6,
+        "sand01": [
+          0
+        ],
+        "sand04": [
+          0
+        ],
+        "fetched": 579948,
+        "mean": 2.214033,
+        "over12": 4.774,
+        "peak": 157,
+        "changedPixels": 948941
+      },
+      "tour": {
+        "camera": [
+          -248.41789921875002,
+          10.624369765625,
+          -271.561675390625,
+          -2.0029922101975695,
+          -0.06952625076629815,
+          40.22333255454846
+        ],
+        "sourceTriangles": 413997,
+        "triangles": 25664,
+        "limited": 4,
+        "gpuBytes": 1881504,
+        "resident": 6,
+        "sand01": [
+          0
+        ],
+        "sand04": [
+          0
+        ],
+        "fetched": 579948,
+        "mean": 6.291861,
+        "over12": 11.531,
+        "peak": 193,
+        "changedPixels": 1413057
+      }
+    },
+    "streamed": {
+      "lagoon": {
+        "camera": [
+          -246,
+          7,
+          -273,
+          3.141592653589793,
+          -0.4636476090008061,
+          51
+        ],
+        "sourceTriangles": 614994,
+        "triangles": 332731,
+        "limited": 9,
+        "gpuBytes": 21568824,
+        "resident": 76,
+        "sand01": [
+          1,
+          2
+        ],
+        "sand04": [
+          1,
+          2
+        ],
+        "fetched": 6794422,
+        "mean": 0.016435,
+        "over12": 0.006,
+        "peak": 134,
+        "changedPixels": 36389
+      },
+      "sunlit": {
+        "camera": [
+          -260,
+          8,
+          -240,
+          -0.2662520491509254,
+          -0.4844145147339039,
+          46
+        ],
+        "sourceTriangles": 413997,
+        "triangles": 330845,
+        "limited": 0,
+        "gpuBytes": 22368396,
+        "resident": 82,
+        "sand01": [
+          1,
+          2
+        ],
+        "sand04": [
+          1,
+          2
+        ],
+        "fetched": 7073542,
+        "mean": 0.000055,
+        "over12": 0,
+        "peak": 6,
+        "changedPixels": 139
+      },
+      "channel": {
+        "camera": [
+          147,
+          5,
+          -99,
+          -0.5404195002705842,
+          -0.5654335423949703,
+          54
+        ],
+        "sourceTriangles": 376997,
+        "triangles": 166011,
+        "limited": 0,
+        "gpuBytes": 23620716,
+        "resident": 90,
+        "sand01": [
+          1
+        ],
+        "sand04": [
+          1,
+          2
+        ],
+        "fetched": 7495284,
+        "mean": 0.000003,
+        "over12": 0,
+        "peak": 1,
+        "changedPixels": 19
+      },
+      "bay": {
+        "camera": [
+          150,
+          6,
+          -85,
+          0.19739555984988075,
+          -0.39902948626311197,
+          53
+        ],
+        "sourceTriangles": 382997,
+        "triangles": 317831,
+        "limited": 0,
+        "gpuBytes": 23767272,
+        "resident": 91,
+        "sand01": [
+          1,
+          2
+        ],
+        "sand04": [
+          1,
+          2
+        ],
+        "fetched": 7547478,
+        "mean": 0.000026,
+        "over12": 0,
+        "peak": 2,
+        "changedPixels": 143
+      },
+      "tour": {
+        "camera": [
+          -248.41789921875002,
+          10.624369765625,
+          -271.561675390625,
+          -2.0029922101975695,
+          -0.06952625076629815,
+          40.22333255454846
+        ],
+        "sourceTriangles": 413997,
+        "triangles": 255385,
+        "limited": 0,
+        "gpuBytes": 23767272,
+        "resident": 91,
+        "sand01": [
+          1,
+          2
+        ],
+        "sand04": [
+          2
+        ],
+        "fetched": 7547478,
+        "mean": 0.000017,
+        "over12": 0,
+        "peak": 3,
+        "changedPixels": 83
+      }
+    }
+  },
+  "device": "WebGPU amd rdna-2",
+  "requests": [
+    {
+      "slot": 9,
+      "page": 0,
+      "size": 53518
+    },
+    {
+      "slot": 12,
+      "page": 0,
+      "size": 61817
+    },
+    {
+      "slot": 15,
+      "page": 0,
+      "size": 65014
+    },
+    {
+      "slot": 24,
+      "page": 0,
+      "size": 67837
+    },
+    {
+      "slot": 44,
+      "page": 0,
+      "size": 184698
+    },
+    {
+      "slot": 46,
+      "page": 0,
+      "size": 147064
+    },
+    {
+      "slot": 9,
+      "page": 1,
+      "size": 54128
+    },
+    {
+      "slot": 24,
+      "page": 1,
+      "size": 55909
+    },
+    {
+      "slot": 24,
+      "page": 2,
+      "size": 51565
+    },
+    {
+      "slot": 44,
+      "page": 1,
+      "size": 604518
+    },
+    {
+      "slot": 46,
+      "page": 1,
+      "size": 762711
+    },
+    {
+      "slot": 9,
+      "page": 2,
+      "size": 42452
+    },
+    {
+      "slot": 12,
+      "page": 1,
+      "size": 60186
+    },
+    {
+      "slot": 12,
+      "page": 2,
+      "size": 55283
+    },
+    {
+      "slot": 24,
+      "page": 3,
+      "size": 50666
+    },
+    {
+      "slot": 24,
+      "page": 4,
+      "size": 51561
+    },
+    {
+      "slot": 24,
+      "page": 5,
+      "size": 45178
+    },
+    {
+      "slot": 24,
+      "page": 6,
+      "size": 51587
+    },
+    {
+      "slot": 46,
+      "page": 2,
+      "size": 1016600
+    },
+    {
+      "slot": 9,
+      "page": 3,
+      "size": 56560
+    },
+    {
+      "slot": 9,
+      "page": 4,
+      "size": 47243
+    },
+    {
+      "slot": 9,
+      "page": 5,
+      "size": 43086
+    },
+    {
+      "slot": 9,
+      "page": 6,
+      "size": 39518
+    },
+    {
+      "slot": 24,
+      "page": 7,
+      "size": 39543
+    },
+    {
+      "slot": 24,
+      "page": 8,
+      "size": 55351
+    },
+    {
+      "slot": 24,
+      "page": 9,
+      "size": 52817
+    },
+    {
+      "slot": 24,
+      "page": 10,
+      "size": 44557
+    },
+    {
+      "slot": 24,
+      "page": 11,
+      "size": 42231
+    },
+    {
+      "slot": 24,
+      "page": 12,
+      "size": 42212
+    },
+    {
+      "slot": 24,
+      "page": 13,
+      "size": 45817
+    },
+    {
+      "slot": 24,
+      "page": 14,
+      "size": 51155
+    },
+    {
+      "slot": 44,
+      "page": 2,
+      "size": 848021
+    },
+    {
+      "slot": 9,
+      "page": 11,
+      "size": 39026
+    },
+    {
+      "slot": 9,
+      "page": 13,
+      "size": 43404
+    },
+    {
+      "slot": 24,
+      "page": 15,
+      "size": 40812
+    },
+    {
+      "slot": 24,
+      "page": 16,
+      "size": 33469
+    },
+    {
+      "slot": 24,
+      "page": 17,
+      "size": 53859
+    },
+    {
+      "slot": 24,
+      "page": 18,
+      "size": 51497
+    },
+    {
+      "slot": 24,
+      "page": 19,
+      "size": 49114
+    },
+    {
+      "slot": 24,
+      "page": 20,
+      "size": 52454
+    },
+    {
+      "slot": 24,
+      "page": 21,
+      "size": 37139
+    },
+    {
+      "slot": 24,
+      "page": 22,
+      "size": 47381
+    },
+    {
+      "slot": 24,
+      "page": 23,
+      "size": 34237
+    },
+    {
+      "slot": 24,
+      "page": 24,
+      "size": 46222
+    },
+    {
+      "slot": 24,
+      "page": 25,
+      "size": 41161
+    },
+    {
+      "slot": 24,
+      "page": 26,
+      "size": 40829
+    },
+    {
+      "slot": 24,
+      "page": 27,
+      "size": 51155
+    },
+    {
+      "slot": 24,
+      "page": 28,
+      "size": 36859
+    },
+    {
+      "slot": 24,
+      "page": 29,
+      "size": 45119
+    },
+    {
+      "slot": 24,
+      "page": 31,
+      "size": 44821
+    },
+    {
+      "slot": 24,
+      "page": 32,
+      "size": 33994
+    },
+    {
+      "slot": 24,
+      "page": 33,
+      "size": 32677
+    },
+    {
+      "slot": 24,
+      "page": 34,
+      "size": 31801
+    },
+    {
+      "slot": 24,
+      "page": 35,
+      "size": 54204
+    },
+    {
+      "slot": 24,
+      "page": 36,
+      "size": 50674
+    },
+    {
+      "slot": 24,
+      "page": 37,
+      "size": 48451
+    },
+    {
+      "slot": 24,
+      "page": 38,
+      "size": 52304
+    },
+    {
+      "slot": 24,
+      "page": 39,
+      "size": 42966
+    },
+    {
+      "slot": 24,
+      "page": 40,
+      "size": 52234
+    },
+    {
+      "slot": 24,
+      "page": 41,
+      "size": 43368
+    },
+    {
+      "slot": 24,
+      "page": 42,
+      "size": 58173
+    },
+    {
+      "slot": 24,
+      "page": 43,
+      "size": 40035
+    },
+    {
+      "slot": 24,
+      "page": 44,
+      "size": 32024
+    },
+    {
+      "slot": 24,
+      "page": 45,
+      "size": 49132
+    },
+    {
+      "slot": 24,
+      "page": 46,
+      "size": 43032
+    },
+    {
+      "slot": 24,
+      "page": 47,
+      "size": 32383
+    },
+    {
+      "slot": 24,
+      "page": 48,
+      "size": 33847
+    },
+    {
+      "slot": 24,
+      "page": 49,
+      "size": 49241
+    },
+    {
+      "slot": 24,
+      "page": 50,
+      "size": 41076
+    },
+    {
+      "slot": 24,
+      "page": 51,
+      "size": 39853
+    },
+    {
+      "slot": 24,
+      "page": 52,
+      "size": 40179
+    },
+    {
+      "slot": 24,
+      "page": 53,
+      "size": 35634
+    },
+    {
+      "slot": 24,
+      "page": 54,
+      "size": 44941
+    },
+    {
+      "slot": 24,
+      "page": 55,
+      "size": 55241
+    },
+    {
+      "slot": 24,
+      "page": 56,
+      "size": 43405
+    },
+    {
+      "slot": 24,
+      "page": 57,
+      "size": 34592
+    },
+    {
+      "slot": 24,
+      "page": 30,
+      "size": 52518
+    },
+    {
+      "slot": 24,
+      "page": 58,
+      "size": 37112
+    },
+    {
+      "slot": 24,
+      "page": 59,
+      "size": 43397
+    },
+    {
+      "slot": 24,
+      "page": 60,
+      "size": 44027
+    },
+    {
+      "slot": 24,
+      "page": 61,
+      "size": 59265
+    },
+    {
+      "slot": 24,
+      "page": 62,
+      "size": 42801
+    },
+    {
+      "slot": 12,
+      "page": 3,
+      "size": 55940
+    },
+    {
+      "slot": 12,
+      "page": 5,
+      "size": 51689
+    },
+    {
+      "slot": 12,
+      "page": 7,
+      "size": 53674
+    },
+    {
+      "slot": 12,
+      "page": 8,
+      "size": 55083
+    },
+    {
+      "slot": 12,
+      "page": 11,
+      "size": 49647
+    },
+    {
+      "slot": 12,
+      "page": 15,
+      "size": 51240
+    },
+    {
+      "slot": 12,
+      "page": 17,
+      "size": 52887
+    },
+    {
+      "slot": 12,
+      "page": 23,
+      "size": 51582
+    },
+    {
+      "slot": 9,
+      "page": 28,
+      "size": 52194
+    }
+  ]
+}

@@ -127,9 +127,9 @@ The [six-scan package](../benchmarks/Hierarchy/README.md#dense-seams-in-sand) ex
 | Compact | 8,144,816 | 7,514,800 | 8,277,511 | 7,514,800 |
 | Full | 10,565,487 | 10,336,098 | 11,155,720 | 10,336,098 |
 
-Traversal settled the first pose in eight frames in both profiles. Feedback needed 15 and 14 frames here. Across the tour, traversal read back 19,048 and 27,752 bytes against 808 and 924 with feedback. Maximum settled mean absolute RGB error against the CPU planner stayed below 0.023 on an 8-bit scale. These tests read raw pixels directly.
+In the [eight-stop recording](../benchmarks/Hierarchy/sand-tour.json), traversal settled the first pose in eight frames in both profiles. Feedback needed 15 and 14 frames here. Across the tour, traversal read back 19,048 and 28,936 bytes against 832 and 888 with feedback. Readback totals can vary with asynchronous arrival order. Maximum settled mean absolute RGB error against the CPU planner stayed below 0.023 on an 8-bit scale. These tests read raw pixels directly.
 
-The sweep starts at 21 seconds, then turns left and down over 32 draws without a cut. The test checks the selected Sand 04 pages at each step. The new planner deferred the missing side until the turn, drew its whole root during loading, then selected both leaves. Final Full pixels matched the CPU planner. In one Full run the traversal fetched 5,441,320 bytes before turning and 8,354,794 in total. The original fetched 6,375,082 and 8,621,334. Feedback used 7,503,929 in total. Moving totals vary with asynchronous arrival order.
+The [camera sweep](../benchmarks/Hierarchy/sand-sweep.json) starts at 21 seconds, then turns left and down over 32 draws without a cut. The test checks the selected Sand 04 pages at each step. The new planner deferred the missing side until the turn, drew its whole root during loading, then selected both leaves. Final Full pixels matched the CPU planner. In one Full run the traversal fetched 5,441,320 bytes before turning and 8,354,794 in total. The original fetched 6,375,082 and 8,621,334. Feedback used 7,503,929 in total. Moving totals vary with asynchronous arrival order.
 
 ```sh
 scene=dist/site/scenes/smugglers-cove

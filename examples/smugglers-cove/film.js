@@ -10,7 +10,15 @@ function createTour(engine,meta,compact){
         [[245,13,464],[228,9.5,479],[169,13,399],[158,13,396],29.33,28.88,1.22,0,0,[0.5,-0.25,-1.5],[-1.5,0,0.5]]
     ];
     Object.assign(engine.settings,{"4":9.8,"6":1.08,"7":0.00091,"10":1.35,"11":1.08,"12":0.28,"13":1.174,"14":1.25,"15":0.125,"16":0.395,"17":1.13,"18":0.83,"19":0.31,"28":0.87,"29":0.72,"32":0.03,"33":0.391,"34":0.443,"37":0.006});
+    // Fixed inspection poses are also used by tests/showcase/cove_sand.mjs.
+    // They never change the eight timed shots or the source project's camera.
     return {shots,step:4,score:"surf",
+        closeups:{
+            rowboat:[[-260,8,-240],[-263,2,-251],46],
+            shore:[[147,5,-99],[144,1.3,-104],54],
+            lagoon:[[-246,7,-273],[-246,2,-263],51],
+            bay:[[150,6,-85],[152,1.7,-95],53]
+        },
         canopy:{transmission:.91,motion:1.17,speed:1.13,edge:1},
         aerial:{strength:1,aerosol:.82,anisotropy:.72,height:96,wind:[.65,-.27],turbulence:.33,shadows:1},
         exposure:{key:.19,minEV:-.85,maxEV:1.5,strength:.47,grade:.78,warmth:.04,tint:.07,toe:-.19,

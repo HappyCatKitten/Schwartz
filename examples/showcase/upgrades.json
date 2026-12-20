@@ -340,5 +340,33 @@
         "note": "Press Play and watch the engraved scales as the lamp passes behind the globe. Both halves share one 60 fps recording. In the live scene, switch Reuse hits on and off on WebGPU."
       }
     ]
+  },
+  {
+    "id": 17,
+    "title": "Streamed beach detail",
+    "caption": "Six meshes share the same page cache. The left view limits it to the six coarse meshes. The right view loads finer triangles for the visible rocks, cliffs and two patches of sand. Both use the same textures.",
+    "slug": "smugglers-cove",
+    "scene": "Smuggler’s Cove",
+    "views": [
+      {
+        "key": "jetty",
+        "title": "Jetty",
+        "shot": 6,
+        "pose": 21,
+        "note": "Check the foreground and the rocks beside the boat. After streaming, 83 pixels out of 2.07 million differed from Full in this render. Press R in the live scene to switch Mesh detail between Coarse, Stream and Show pages."
+      },
+      {
+        "key": "rowboat",
+        "title": "Rowboat",
+        "look": "rowboat",
+        "note": "Look along the pebbles to the right of the boat. The sand uses a complete 10,867-triangle fallback. Two detail pages replace it with 107,999 triangles. In the live view, drag to look around or use WASD to move."
+      },
+      {
+        "key": "shore",
+        "title": "Shore",
+        "look": "shore",
+        "note": "Watch the silhouette of the raised sand near the water. Its coarse page holds 7,523 triangles, compared with 106,000 in the detailed mesh. The change is subtle from a distance."
+      }
+    ]
   }
 ]

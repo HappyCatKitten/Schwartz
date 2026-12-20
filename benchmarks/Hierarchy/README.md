@@ -73,6 +73,22 @@ node tests/showcase/cove_geometry.mjs --site "$scene" --hardware --width 864
 node tests/showcase/cove_demand.mjs --site "$scene" --hardware --profile both --tour --width 864
 ```
 
+### Gallery views at 1920 × 1080
+
+The [beach comparison](https://happycatkitten.github.io/Schwartz/#upgrades/17) shows the six pinned pages against the settled stream. Each view also has a third, conventional Full capture. The [measurements](sand-hd.json) below compare each side with that reference before any gallery compression. Both streamed renders use WebGPU with CPU page requests and 16 stationary frames after convergence. The two close-ups and the tour frame use the same poses as the 864-pixel test above.
+
+| View | Coarse mean RGB error | Streamed mean RGB error | Pixels changed after streaming vs Full | Peak channel error |
+|---|---:|---:|---:|---:|
+| Jetty at 21 s | 6.291861 | 0.000017 | 83 | 3 |
+| Rowboat | 6.652442 | 0.000055 | 139 | 6 |
+| Shore | 1.907690 | 0.000003 | 19 | 1 |
+| Bay | 2.214033 | 0.000026 | 143 | 2 |
+| Lagoon | 7.302025 | 0.016435 | 36,389 | 134 |
+
+These are whole-frame errors on 0–255 RGB. The lagoon has much larger differences at individual pixels. Multiple rock and cliff meshes change level together. The comparison measures the combined effect of all six meshes, their shadows and the rest of the scene. The 1080p check used `--width 1920 --hardware --save dist/sand-hd` with the same command as above. The saved PNGs encode the raw bytes used for comparison. WebP thumbnails on Pages are for visual review.
+
+For the newer GPU request path, see the [six-scan offscreen test](../../docs/gpu_geometry.md#offscreen-siblings-in-the-six-scan-cove).
+
 ## Camera motion
 
 `--motion` tests the four streamed meshes individually with all pages resident. It uses 241 camera poses per run with frustum tests, a 720 px focal length, 1 px target, 512 pages and 120,000 triangles. Each camera sweeps through ±0.24 radians of azimuth while approaching from 16 root radii to one radius and returning. The table sums the four independent meshes at each elevation. Page entries count drawn pages absent from the previous draw list after the opening pose.
@@ -155,7 +171,7 @@ Both GPU modes reduced Compact mesh transfers by 9.4%. In Full, feedback transfe
 
 ## Combined delivery results
 
-The [new run](packed-demand.json) repeated that same eight-view test with the lossless page encoding. The [live Cove](https://happycatkitten.github.io/Schwartz/#run/smugglers-cove/compact/stream/2/5/traversal) uses these archives. The table counts only mesh response bodies. Both runs made the same number of requests in each corresponding row.
+The [four-scan run](packed-demand.json) repeated that same eight-view test with the lossless page encoding. The [live Cove](https://happycatkitten.github.io/Schwartz/#run/smugglers-cove/compact/stream/2/5/traversal) now includes two additional [sand scans](#dense-seams-in-sand). The table counts only the four original meshes. Both runs made the same number of requests in each corresponding row.
 
 | Profile | Selection | Prior bytes | New bytes | New requests | GPU readback bytes |
 | --- | --- | ---: | ---: | ---: | ---: |

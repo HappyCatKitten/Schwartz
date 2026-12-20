@@ -244,7 +244,10 @@ async function startTour(){
     }
     function change(offset){
         if(mode===1)rig=(rig+offset+meta.cameras.length)%meta.cameras.length;
-        else{mode=0;at=((Math.floor(at/step)+offset+shots.length)%shots.length)*step}
+        else{
+            at=((Math.floor(at/step)+offset+shots.length)%shots.length)*step;
+            if(mode===2)return go(0);
+        }
         refresh();
     }
     function pause(){
@@ -520,6 +523,11 @@ async function startTour(){
     const original=Number(queryParams.get("camera"));
     if(Number.isInteger(original)&&original>=1&&original<=meta.cameras.length){
         mode=1;rig=original-1;document.body.classList.add("original");
+    }else if(tour.closeups&&Object.hasOwn(tour.closeups,queryParams.get("look"))){
+        // A matched, paused 16:9 camera doubles as a free-flight starting point.
+        free=turn(...tour.closeups[queryParams.get("look")]);
+        mode=2;paused=true;
+        document.body.classList.add("original");
     }
     resize();state.textContent="Preparing the first shot";loadingProgress(.94);
     for(let i=0;i<6;i++){draw();await new Promise(r=>setTimeout(r,0))}

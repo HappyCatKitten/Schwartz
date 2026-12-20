@@ -75,7 +75,7 @@ browser, camera poses, renderer counters, sample timings and failures.
 
 ## Gallery navigation
 
-Run the published lighting and geometry cases in real gallery frames. These checks exercise the before and after slider, back navigation, Lightwell’s 11 GPU checks, both streamed Cove poses, mobile sizing and links to the diagnostic views.
+Run the published lighting and geometry cases in real gallery frames. These checks exercise the before and after slider, back navigation, Lightwell’s 11 GPU checks, the moving lamp, five streamed Cove poses, mobile sizing and links to the diagnostic views. Use a six-scan Cove build and supply the matching comparison images and movies.
 
 ```sh
 node tests/showcase/upgrade_routes.mjs --site dist/site
@@ -108,7 +108,7 @@ The default mode requests SwiftShader at 480 pixels wide. Use `--hardware` for A
 
 ### Cove sand
 
-For a Cove SDK cooked with `--sand --webgpu` and hosted with `--geometry`, check four beach close-ups and tour shot six at matched clocks and cameras.
+For a Cove SDK cooked with `--sand --webgpu` and hosted with `--geometry`, check four beach close-ups and tour shot six at matched clocks and cameras. Use Node.js 22.2 or newer for the PNG checksum. Saved captures encode the same raw framebuffer bytes used in the comparison.
 
 ```sh
 node tests/showcase/cove_sand.mjs --hardware --site dist/site/scenes/smugglers-cove \

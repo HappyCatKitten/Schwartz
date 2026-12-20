@@ -140,7 +140,9 @@ Use `--sand` on the **sdk** step to include Sand 01 and Sand 04. This enables `-
 
 The hosted player defaults to conventional rendering. Add `?geometry=stream&shot=3&quality=full` for the fort, `?geometry=pages&shot=3` for a coloured compact view or `?geometry=roots&shot=3` to see only the coarse meshes at close range. Press **R** for page detail, cache occupancy, draw calls and loaded page bytes. Changing to or from Resident reloads the scene. The streamed route omits the corresponding static tier-two assets. Shared materials, medium meshes and the remaining tiers load normally.
 
-The current site uses `--graph --page-codec --webgpu` in the Cove SDK and `--geometry` for hosting and packing. The optional [page codec](../../docs/clusters.md#lossless-page-compression) repacks the mesh without changing vertex values or triangle order. Rebuild the SDK when enabling it for the first time. Older decoders cannot read these pages.
+The current site uses `--sand --webgpu` in the Cove SDK and `--geometry` for hosting and packing. The optional [page codec](../../docs/clusters.md#lossless-page-compression) repacks the mesh without changing vertex values or triangle order. Rebuild the SDK when enabling it for the first time. Older decoders cannot read these pages.
+
+Try [the beach comparison](https://happycatkitten.github.io/Schwartz/#upgrades/17) or [start near the rowboat](https://happycatkitten.github.io/Schwartz/#run/smugglers-cove/compact/stream/rowboat). The player accepts `?geometry=stream&look=rowboat`. Other fixed starting points are `shore`, `lagoon` and `bay`. They open a paused 16:9 view. Drag to look, use WASD to fly or change shots to return to the tour.
 
 In the [streamed fort view](https://happycatkitten.github.io/Schwartz/#run/smugglers-cove/compact/stream/3/11.5), select WebGPU, press **R** and change **Page renderer**. The options cover CPU draws, GPU selection, [hierarchical depth](../../docs/gpu_geometry.md) and [visibility-buffer shading](../../docs/visibility_buffer.md). A standalone URL can use `?geometry=stream&backend=webgpu&raster=combined&shot=3&pose=11.5`. Other `raster` values are `cpu`, `gpu`, `hiz` and `visibility`. This applies only to streamed pages. WebGL 2 draws those pages with CPU selection.
 
@@ -207,10 +209,12 @@ Each scene has its own `cook.py` and `film.js`. The driver selects only the foll
 
 | Scene | Requested module roots |
 | --- | --- |
-| Lower Sector | `surfaces,shadows,cinematic,reflections,indirect,spotlights,weather,volumetrics,skies,radiance,rect_lights,reflection_maps,transmission,exposure,surface_cache` |
+| Lower Sector | `surfaces,shadows,cinematic,reflections,indirect,spotlights,weather,volumetrics,skies,radiance,rect_lights,reflection_maps,transmission,exposure,surface_cache,radiosity,adaptive_probes` |
 | Namaqualand | `landscapes,instancing,shadows,cinematic,indirect,volumetrics,exposure,canopy,aerial` |
 | Smugglers Cove | `landscapes,instancing,shadows,cinematic,indirect,volumetrics,exposure,canopy,aerial,ocean` |
 | Smugglers Cove with `--geometry` | Same roots plus `virtual_geometry` |
+
+With `--webgpu`, Lower Sector adds `hierarchical_reflections,render_graph,transport_links`. Streaming builds of Cove add `visibility_buffer`, plus `geometry_traversal` for graph archives. Other tours add the WebGPU backend alone. These builds include the WebGL 2 fallback.
 
 The Lower Sector `sdk` stage uses the level and material table to produce `cards.bin` and registers it in `meta.json`. Both delivery profiles use the same capture. Rebuild `sdk` after a change to the imported geometry or surface table. See [the capture format](../../docs/card_cook.md) and [lighting controls](../../docs/surface_cache.md).
 

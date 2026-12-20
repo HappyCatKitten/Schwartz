@@ -8,6 +8,7 @@ import {createServer} from "node:http";
 import {join,resolve} from "node:path";
 import {pathToFileURL} from "node:url";
 import {parseArgs} from "node:util";
+import {crc32,deflateSync} from "node:zlib";
 
 const {values:arg}=parseArgs({options:{
     site:{type:"string",default:"dist/site/scenes/smugglers-cove"},
@@ -57,7 +58,27 @@ const views=[
     {name:"bay",eye:[150,6,-85],target:[152,1.7,-95],fov:53},
     {name:"tour",time:21}
 ];
-async function sample({pose,samples,save}){
+// Save the exact readback being compared. A second round trip through a
+// browser's 2D canvas export can perturb low RGB bits on some devices.
+function png(bytes){
+    function chunk(tag,data=Buffer.alloc(0)){
+        const out=Buffer.alloc(12+data.length);
+        out.writeUInt32BE(data.length,0);
+        out.write(tag,4,4,"ascii");
+        data.copy(out,8);
+        out.writeUInt32BE(crc32(out.subarray(4,-4)),out.length-4);
+        return out;
+    }
+    const header=Buffer.alloc(13);
+    header.writeUInt32BE(width,0);
+    header.writeUInt32BE(height,4);
+    header.set([8,6],8);
+    const stride=4*width,rows=Buffer.alloc((stride+1)*height);
+    for(let i=0;i<height;i++)bytes.copy(rows,i*(stride+1)+1,i*stride,(i+1)*stride);
+    return Buffer.concat([Buffer.from("89504e470d0a1a0a","hex"),chunk("IHDR",header),
+        chunk("IDAT",deflateSync(rows)),chunk("IEND")]);
+}
+async function sample({pose,samples}){
     const {readFrame}=await import("/read.mjs");
     const {e}=film,queue=e.device.gpu?.queue;
     if(pose.eye){
@@ -89,14 +110,8 @@ async function sample({pose,samples,save}){
     const raw=await readFrame(e),cut=queue?await e.readGpuGeometry():null;
     const traffic=film.geometry.stats();
     if(traffic.failures||traffic.fetched!==before||e.device.error||e.device.gl?.getError())throw Error("Unstable frame");
-    let rgba="",png;
+    let rgba="";
     for(let i=0;i<raw.length;i+=16384)rgba+=String.fromCharCode(...raw.subarray(i,i+16384));
-    if(save){
-        const {width:w,height:h}=e.canvas;
-        const copy=Object.assign(document.createElement("canvas"),{width:w,height:h});
-        copy.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(raw.buffer),w,h),0,0);
-        png=copy.toDataURL("image/png").split(",")[1];
-    }
     const {sourceTriangles,triangles,limited,gpuBytes,resident}=e.geometryStats();
     const drawn=cut?.nodes.filter(x=>x.selected);
     // Off-screen or occluded siblings may be absent. Two instances of the
@@ -110,12 +125,12 @@ async function sample({pose,samples,save}){
         seen.set(key,root);
     }
     const selected=slot=>drawn?.filter(x=>x.slot===slot).map(x=>x.page);
-    return {rgba:btoa(rgba),png,metrics:{camera:e.camera,sourceTriangles,triangles:cut?.triangles??triangles,
+    return {rgba:btoa(rgba),metrics:{camera:e.camera,sourceTriangles,triangles:cut?.triangles??triangles,
         limited,gpuBytes,resident,sand01:selected(44),sand04:selected(46),fetched:traffic.fetched}};
 }
 function delta(a,b){
     assert.equal(a.length,b.length);
-    let sum=0,large=0;
+    let sum=0,large=0,peak=0,changedPixels=0;
     for(let i=0;i<a.length;i+=4){
         let max=0;
         for(let j=0;j<3;j++){
@@ -123,8 +138,10 @@ function delta(a,b){
             sum+=d;max=Math.max(max,d);
         }
         if(max>12)large++;
+        if(max)changedPixels++;
+        peak=Math.max(peak,max);
     }
-    return {mean:+(sum*4/(a.length*3)).toFixed(4),over12:+(large*400/a.length).toFixed(3)};
+    return {mean:+(sum*4/(a.length*3)).toFixed(6),over12:+(large*400/a.length).toFixed(3),peak,changedPixels};
 }
 const {CHROME_BIN,SCHWARTZ_PLAYWRIGHT}=process.env;
 const {chromium}=await import(SCHWARTZ_PLAYWRIGHT?
@@ -163,13 +180,13 @@ try{
                 await page.evaluate(pages=>film.e.setGeometryBudget({pages}),pages);
             }
             for(const pose of views){
-                const result=await page.evaluate(sample,{pose,samples:arg.hardware?16:3,save:!!arg.save});
+                const result=await page.evaluate(sample,{pose,samples:arg.hardware?16:3});
                 const rgba=Buffer.from(result.rgba,"base64"),stats=result.metrics;
                 assert.equal(rgba.length,width*height*4);
                 let light=0;
                 for(let i=0;i<rgba.length;i+=4)light+=rgba[i]+rgba[i+1]+rgba[i+2];
                 assert.ok(light>width*height*3&&light<254*width*height*3,"Blank frame");
-                if(result.png)writeFileSync(join(arg.save,pose.name+"-"+pass+".png"),Buffer.from(result.png,"base64"));
+                if(arg.save)writeFileSync(join(arg.save,pose.name+"-"+pass+".png"),png(rgba));
                 if(mode==="resident")reference.set(pose.name,{rgba,stats});
                 else{
                     const ref=reference.get(pose.name);

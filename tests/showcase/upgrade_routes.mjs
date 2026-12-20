@@ -270,6 +270,14 @@ try{
     assert.equal(await slats.locator("#probe-group").isHidden(),true);
     await back("upgrades/15/2");
 
+    await open("upgrades/16");
+    await compare("upgrades/16");
+    await p.locator("#upgrade-play").click();
+    await p.waitForFunction(()=>{
+        const c=document.querySelector("#upgrade-motion");
+        return !c.hidden&&c.width===1280&&c.height===720;
+    });
+    await p.locator("#upgrade-play").click();
     const orbit=await play("upgrades/16","mode=motion");
     const moving=async(frame,count)=>{
         await frame.waitForFunction(count=>document.querySelector("#boot")?.hidden&&
@@ -308,7 +316,13 @@ try{
     await back("upgrades/9/2");
     const fort=await play("upgrades/10","geometry=stream");
     const ready=async (f,mode,time)=>{
-        await f.waitForFunction(()=>window.film?.geometry?.stats().mounted===4&&film.e.geometryStats().calls>0);
+        await f.waitForFunction(()=>{
+            const s=window.film?.geometry?.stats();
+            if(!(s?.mounted>=4&&s.mounted===s.available))return false;
+            const mesh=film.e.geometryStats();
+            // Coarse flushes refinements and submits roots as regular meshes.
+            return s.mode==="roots"?mesh.resident===s.available&&mesh.calls===0:mesh.calls>0;
+        });
         const state=await f.evaluate(()=>[film.geometry.stats().mode,film.time,film.paused,film.geometry.stats().failures]);
         assert.deepEqual(state,[mode,time,true,0]);
     };
@@ -331,6 +345,25 @@ try{
         console.log("OK WebGPU fort with hierarchical depth and visibility shading");
     }
     await back("upgrades/10");
+    const pier=await play("upgrades/17","shot=6");
+    await ready(pier,"stream",21);
+    assert.equal(await pier.evaluate(()=>film.geometry.stats().mounted),6);
+    await back("upgrades/17");
+    for(const [i,name,eye] of [[2,"rowboat",[-260,8,-240]],[3,"shore",[147,5,-99]]]){
+        const path="upgrades/17/"+i;
+        const shot=await play(path,"look="+name);
+        await ready(shot,"stream",0);
+        assert.deepEqual(await shot.evaluate(()=>[film.mode,film.e.camera.slice(0,3)]),[2,eye]);
+        await shot.locator("#effects").click();
+        await shot.locator("#fx-geometry").selectOption("roots");
+        await ready(shot,"roots",0);
+        await shot.locator("#fx-geometry").selectOption("pages");
+        await ready(shot,"pages",0);
+        await shot.evaluate(()=>film.change(1));
+        assert.deepEqual(await shot.evaluate(()=>[film.mode,film.time,
+            document.body.classList.contains("original")]),[0,4,false]);
+        await back(path);
+    }
     await p.setViewportSize({width:390,height:809});
     const jetty=await play("upgrades/10/2","geometry=stream");
     await ready(jetty,"stream",20.25);

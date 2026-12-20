@@ -161,8 +161,8 @@ async function mountTourGeometry(engine,geometry,compact,blobs,refresh,fine=1.25
     function controls(option){
         const choices={stream:"Stream",pages:"Show pages",roots:"Coarse"};
         if(hosted)choices.resident="Resident";
-        option("geometry","Rock detail",hosted?"Stream nearby cliffs. Switching to or from Resident reloads the tour.":
-            "Load nearby cliff detail from this file.",mode,value=>{
+        option("geometry","Mesh detail",hosted?"Stream nearby surface detail. Switching to or from Resident reloads the tour.":
+            "Load nearby surface detail from this file.",mode,value=>{
             if(hosted){
                 const url=new URL(location.href);
                 url.searchParams.set("geometry",value);
@@ -189,6 +189,6 @@ async function mountTourGeometry(engine,geometry,compact,blobs,refresh,fine=1.25
             tourUI("options").append(output);
         }
     }
-    return {controls,update,stats:()=>({mode,path,demand,preference,...traffic,
+    return {controls,update,stats:()=>({mode,path,demand,preference,available:geometry.models.length,...traffic,
         detailBytes:traffic.fetched-traffic.rootBytes,readbackBytes:readback(engine.gpuGeometryStats?.())})};
 }

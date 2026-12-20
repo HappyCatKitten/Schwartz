@@ -1,0 +1,544 @@
+{
+  "width": 864,
+  "height": 486,
+  "times": [
+    5,
+    9,
+    13,
+    17,
+    21,
+    1,
+    25,
+    29
+  ],
+  "rootBytes": 579948,
+  "profiles": {
+    "compact": {
+      "cpu": {
+        "requests": 119,
+        "bytes": 8144816,
+        "readback": 0,
+        "shots": [
+          {
+            "time": 5,
+            "frames": 9,
+            "requests": 55,
+            "bytes": 2488016,
+            "readback": 0,
+            "pages": 23,
+            "triangles": 72924,
+            "mae": 0
+          },
+          {
+            "time": 9,
+            "frames": 8,
+            "requests": 53,
+            "bytes": 2541042,
+            "readback": 0,
+            "pages": 30,
+            "triangles": 107118,
+            "mae": 0
+          },
+          {
+            "time": 13,
+            "frames": 4,
+            "requests": 2,
+            "bytes": 66671,
+            "readback": 0,
+            "pages": 23,
+            "triangles": 70227,
+            "mae": 0
+          },
+          {
+            "time": 17,
+            "frames": 3,
+            "requests": 0,
+            "bytes": 0,
+            "readback": 0,
+            "pages": 15,
+            "triangles": 46355,
+            "mae": 0
+          },
+          {
+            "time": 21,
+            "frames": 6,
+            "requests": 3,
+            "bytes": 2469139,
+            "readback": 0,
+            "pages": 29,
+            "triangles": 251711,
+            "mae": 0
+          },
+          {
+            "time": 1,
+            "frames": 3,
+            "requests": 0,
+            "bytes": 0,
+            "readback": 0,
+            "pages": 0,
+            "triangles": 0,
+            "mae": 0
+          },
+          {
+            "time": 25,
+            "frames": 3,
+            "requests": 0,
+            "bytes": 0,
+            "readback": 0,
+            "pages": 0,
+            "triangles": 0,
+            "mae": 0
+          },
+          {
+            "time": 29,
+            "frames": 3,
+            "requests": 0,
+            "bytes": 0,
+            "readback": 0,
+            "pages": 0,
+            "triangles": 0,
+            "mae": 0
+          }
+        ]
+      },
+      "feedback": {
+        "requests": 105,
+        "bytes": 7514800,
+        "readback": 832,
+        "shots": [
+          {
+            "time": 5,
+            "frames": 15,
+            "requests": 49,
+            "bytes": 2248976,
+            "readback": 304,
+            "pages": 23,
+            "triangles": 72924,
+            "mae": 0.000229
+          },
+          {
+            "time": 9,
+            "frames": 12,
+            "requests": 36,
+            "bytes": 1782025,
+            "readback": 408,
+            "pages": 30,
+            "triangles": 107118,
+            "mae": 0
+          },
+          {
+            "time": 13,
+            "frames": 9,
+            "requests": 9,
+            "bytes": 354232,
+            "readback": 72,
+            "pages": 23,
+            "triangles": 70227,
+            "mae": 0
+          },
+          {
+            "time": 17,
+            "frames": 3,
+            "requests": 0,
+            "bytes": 0,
+            "readback": 0,
+            "pages": 15,
+            "triangles": 46355,
+            "mae": 0
+          },
+          {
+            "time": 21,
+            "frames": 7,
+            "requests": 5,
+            "bytes": 2549619,
+            "readback": 48,
+            "pages": 29,
+            "triangles": 251711,
+            "mae": 0
+          },
+          {
+            "time": 1,
+            "frames": 3,
+            "requests": 0,
+            "bytes": 0,
+            "readback": 0,
+            "pages": 0,
+            "triangles": 0,
+            "mae": 0
+          },
+          {
+            "time": 25,
+            "frames": 3,
+            "requests": 0,
+            "bytes": 0,
+            "readback": 0,
+            "pages": 0,
+            "triangles": 0,
+            "mae": 0
+          },
+          {
+            "time": 29,
+            "frames": 3,
+            "requests": 0,
+            "bytes": 0,
+            "readback": 0,
+            "pages": 0,
+            "triangles": 0,
+            "mae": 0
+          }
+        ]
+      },
+      "traversal": {
+        "requests": 105,
+        "bytes": 7514800,
+        "readback": 19048,
+        "shots": [
+          {
+            "time": 5,
+            "frames": 8,
+            "requests": 49,
+            "bytes": 2248976,
+            "readback": 2112,
+            "pages": 23,
+            "triangles": 72924,
+            "mae": 0.000229
+          },
+          {
+            "time": 9,
+            "frames": 7,
+            "requests": 36,
+            "bytes": 1782025,
+            "readback": 5992,
+            "pages": 31,
+            "triangles": 110015,
+            "mae": 0
+          },
+          {
+            "time": 13,
+            "frames": 5,
+            "requests": 6,
+            "bytes": 217574,
+            "readback": 5280,
+            "pages": 26,
+            "triangles": 80133,
+            "mae": 0
+          },
+          {
+            "time": 17,
+            "frames": 4,
+            "requests": 0,
+            "bytes": 0,
+            "readback": 1056,
+            "pages": 15,
+            "triangles": 46355,
+            "mae": 0
+          },
+          {
+            "time": 21,
+            "frames": 8,
+            "requests": 8,
+            "bytes": 2686277,
+            "readback": 4608,
+            "pages": 29,
+            "triangles": 251711,
+            "mae": 0
+          },
+          {
+            "time": 1,
+            "frames": 3,
+            "requests": 0,
+            "bytes": 0,
+            "readback": 0,
+            "pages": 0,
+            "triangles": 0,
+            "mae": 0
+          },
+          {
+            "time": 25,
+            "frames": 3,
+            "requests": 0,
+            "bytes": 0,
+            "readback": 0,
+            "pages": 0,
+            "triangles": 0,
+            "mae": 0
+          },
+          {
+            "time": 29,
+            "frames": 3,
+            "requests": 0,
+            "bytes": 0,
+            "readback": 0,
+            "pages": 0,
+            "triangles": 0,
+            "mae": 0
+          }
+        ]
+      }
+    },
+    "full": {
+      "cpu": {
+        "requests": 170,
+        "bytes": 10565487,
+        "readback": 0,
+        "shots": [
+          {
+            "time": 5,
+            "frames": 9,
+            "requests": 55,
+            "bytes": 2488016,
+            "readback": 0,
+            "pages": 35,
+            "triangles": 110507,
+            "mae": 0
+          },
+          {
+            "time": 9,
+            "frames": 11,
+            "requests": 104,
+            "bytes": 4961713,
+            "readback": 0,
+            "pages": 73,
+            "triangles": 253215,
+            "mae": 0
+          },
+          {
+            "time": 13,
+            "frames": 4,
+            "requests": 2,
+            "bytes": 66671,
+            "readback": 0,
+            "pages": 31,
+            "triangles": 96041,
+            "mae": 0
+          },
+          {
+            "time": 17,
+            "frames": 3,
+            "requests": 0,
+            "bytes": 0,
+            "readback": 0,
+            "pages": 30,
+            "triangles": 93703,
+            "mae": 0
+          },
+          {
+            "time": 21,
+            "frames": 6,
+            "requests": 3,
+            "bytes": 2469139,
+            "readback": 0,
+            "pages": 30,
+            "triangles": 255385,
+            "mae": 0
+          },
+          {
+            "time": 1,
+            "frames": 3,
+            "requests": 0,
+            "bytes": 0,
+            "readback": 0,
+            "pages": 0,
+            "triangles": 0,
+            "mae": 0
+          },
+          {
+            "time": 25,
+            "frames": 3,
+            "requests": 0,
+            "bytes": 0,
+            "readback": 0,
+            "pages": 0,
+            "triangles": 0,
+            "mae": 0
+          },
+          {
+            "time": 29,
+            "frames": 3,
+            "requests": 0,
+            "bytes": 0,
+            "readback": 0,
+            "pages": 0,
+            "triangles": 0,
+            "mae": 0
+          }
+        ]
+      },
+      "feedback": {
+        "requests": 164,
+        "bytes": 10336098,
+        "readback": 888,
+        "shots": [
+          {
+            "time": 5,
+            "frames": 14,
+            "requests": 53,
+            "bytes": 2422746,
+            "readback": 276,
+            "pages": 35,
+            "triangles": 110507,
+            "mae": 0
+          },
+          {
+            "time": 9,
+            "frames": 14,
+            "requests": 96,
+            "bytes": 4646691,
+            "readback": 564,
+            "pages": 73,
+            "triangles": 253215,
+            "mae": 0
+          },
+          {
+            "time": 13,
+            "frames": 7,
+            "requests": 6,
+            "bytes": 217574,
+            "readback": 24,
+            "pages": 31,
+            "triangles": 96041,
+            "mae": 0
+          },
+          {
+            "time": 17,
+            "frames": 3,
+            "requests": 0,
+            "bytes": 0,
+            "readback": 0,
+            "pages": 30,
+            "triangles": 93703,
+            "mae": 0
+          },
+          {
+            "time": 21,
+            "frames": 7,
+            "requests": 3,
+            "bytes": 2469139,
+            "readback": 24,
+            "pages": 30,
+            "triangles": 255385,
+            "mae": 0
+          },
+          {
+            "time": 1,
+            "frames": 3,
+            "requests": 0,
+            "bytes": 0,
+            "readback": 0,
+            "pages": 0,
+            "triangles": 0,
+            "mae": 0
+          },
+          {
+            "time": 25,
+            "frames": 3,
+            "requests": 0,
+            "bytes": 0,
+            "readback": 0,
+            "pages": 0,
+            "triangles": 0,
+            "mae": 0
+          },
+          {
+            "time": 29,
+            "frames": 3,
+            "requests": 0,
+            "bytes": 0,
+            "readback": 0,
+            "pages": 0,
+            "triangles": 0,
+            "mae": 0
+          }
+        ]
+      },
+      "traversal": {
+        "requests": 164,
+        "bytes": 10336098,
+        "readback": 28936,
+        "shots": [
+          {
+            "time": 5,
+            "frames": 8,
+            "requests": 53,
+            "bytes": 2422746,
+            "readback": 4224,
+            "pages": 35,
+            "triangles": 110507,
+            "mae": 0
+          },
+          {
+            "time": 9,
+            "frames": 11,
+            "requests": 96,
+            "bytes": 4646691,
+            "readback": 13024,
+            "pages": 74,
+            "triangles": 256112,
+            "mae": 0
+          },
+          {
+            "time": 13,
+            "frames": 5,
+            "requests": 6,
+            "bytes": 217574,
+            "readback": 6600,
+            "pages": 34,
+            "triangles": 105042,
+            "mae": 0.022384
+          },
+          {
+            "time": 17,
+            "frames": 4,
+            "requests": 0,
+            "bytes": 0,
+            "readback": 1056,
+            "pages": 30,
+            "triangles": 93703,
+            "mae": 0
+          },
+          {
+            "time": 21,
+            "frames": 7,
+            "requests": 3,
+            "bytes": 2469139,
+            "readback": 4032,
+            "pages": 30,
+            "triangles": 255385,
+            "mae": 0
+          },
+          {
+            "time": 1,
+            "frames": 3,
+            "requests": 0,
+            "bytes": 0,
+            "readback": 0,
+            "pages": 0,
+            "triangles": 0,
+            "mae": 0
+          },
+          {
+            "time": 25,
+            "frames": 3,
+            "requests": 0,
+            "bytes": 0,
+            "readback": 0,
+            "pages": 0,
+            "triangles": 0,
+            "mae": 0
+          },
+          {
+            "time": 29,
+            "frames": 3,
+            "requests": 0,
+            "bytes": 0,
+            "readback": 0,
+            "pages": 0,
+            "triangles": 0,
+            "mae": 0
+          }
+        ]
+      }
+    }
+  },
+  "device": "WebGPU amd rdna-2"
+}
