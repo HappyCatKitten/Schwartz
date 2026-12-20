@@ -18,8 +18,8 @@
          credit:"https://github.com/HappyCatKitten/Schwartz/tree/main/examples/neon",focus:68,mobile:57,
          description:"Chase a custom coupe through a rain-soaked neon district, from the tread on the tyres to the monorail overhead."},
         {slug:"dyson-sphere",name:"Dyson Sphere",dir:"Dyson Sphere",artist:"Schwartz",
-         credit:"https://github.com/HappyCatKitten/Schwartz/tree/main/examples/dyson",focus:63,mobile:72,
-         description:"Follow a convoy between six orbital rings and watch a solar receiver come to life above a star."},
+         credit:"https://github.com/HappyCatKitten/Schwartz/tree/main/examples/dyson",focus:54,mobile:71,
+         description:"Fly with five service ships through the collector rings as a tongue of plasma rises above the star."},
         {slug:"ocean-research",name:"Ocean Research",dir:"Ocean Research",artist:"Avery Lanier · Schwartz",
          credit:"https://github.com/N3onNarwhal/OceanResearch",focus:63,mobile:67,duration:"0:48",
          description:"Take the helm of RV Sable as a squall rolls in. Switch between six weather presets or watch the crossing from seven cameras."}
@@ -58,7 +58,7 @@
         $("single-size").hidden=!s.single;
         if(s.single){
             qualityMenu(false);
-            $("single-size").textContent=(scenes[selected].slug==="ocean-research"?
+            $("single-size").textContent=(["dyson-sphere","ocean-research"].includes(scenes[selected].slug)?
                 "WebGPU / WebGL 2 · ":"WebGL 2 · ")+mb(s.single);
             return;
         }
@@ -79,11 +79,23 @@
     };
     document.addEventListener("pointerdown",e=>{if(!e.target.closest(".options"))qualityMenu(false)});
     document.addEventListener("focusin",e=>{if(!e.target.closest(".options"))qualityMenu(false)});
+    // Keep the poster, thumbnail and film in sync across cached Pages releases.
+    function artwork(slug,kind){
+        const build=window.libraryData.builds?.[slug];
+        return "media/"+slug+"-"+kind+".webp"+(build?"?v="+build:"");
+    }
+    const compareCut=document.createElement("a");
+    compareCut.className="compare-cut";
+    compareCut.textContent="Before & after ↗";
+    compareCut.hidden=true;
+    $("single-size").after(compareCut);
     const cards=scenes.map((s,i)=>{
         const el=document.createElement("button");
         el.className="card";
         el.setAttribute("aria-label","Select "+s.name);
-        el.innerHTML='<img alt="" src="media/'+s.slug+'-thumb.webp"><span class="num">'+two(i+1)+'</span><b>'+s.name+'</b><span class="indicator">'+icon("check")+'</span>';
+        el.innerHTML='<img><span class="num">'+two(i+1)+'</span><b><small>Schwartz</small>'+s.name+'</b><span class="indicator">'+icon("check")+'</span>';
+        el.firstElementChild.src=artwork(s.slug,"thumb");
+        el.firstElementChild.alt=s.name+" rendered in Schwartz";
         el.onclick=()=>select(i,true);
         $("cards").append(el);
         return el;
@@ -93,10 +105,10 @@
         const s=scenes[selected];
         if(change)writeHash(s.slug,true);
         const ticket=++serial;
-        const hero=$("hero"),path="media/"+s.slug+"-hero.webp";
+        const hero=$("hero"),path=artwork(s.slug,"hero");
         if(hero.getAttribute("src")!==path){
             const next=new Image();
-            next.alt="";
+            next.alt=s.name+" rendered in Schwartz";
             next.style.opacity="0";
             next.style.setProperty("--focal",s.focus+"%");
             next.style.setProperty("--mobile",s.mobile+"%");
@@ -112,6 +124,9 @@
         $("title").textContent=s.name;
         $("title").classList.toggle("long",s.name.length>12);
         $("blurb").textContent=s.description;
+        const compare=window.libraryData.comparisons?.[s.slug];
+        compareCut.hidden=!compare;
+        if(compare)compareCut.href=compare;
         $("watch").hidden=!hasFilm(s);
         $("watch").querySelector("span").textContent=s.duration||"0:32";
         $("source").href=s.credit;
@@ -267,7 +282,8 @@
         const item=active={el,mode,scene,options};
         if(isFilm){
             el.controls=true;el.playsInline=true;el.autoplay=true;
-            el.poster="media/"+slug+"-hero.webp";
+            el.setAttribute("aria-label",name+" rendered in Schwartz");
+            el.poster=artwork(slug,"hero");
             el.onerror=()=>{if(active===item)problem("Your browser couldn’t load the film. You can try the live scene instead.")};
             el.onended=()=>{if(active===item&&$("auto").checked)advance(1)};
             el.src=moviePath(scene);
