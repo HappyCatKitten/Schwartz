@@ -865,6 +865,10 @@ pub extern "C" fn lighting_stats() {
 }
 #[cfg(feature = "buoyancy")]
 mod boat;
+#[cfg(feature = "chaos")]
+mod chaos;
+#[cfg(feature = "chaos_vehicles")]
+mod chaos_vehicle;
 #[cfg(feature = "checkpoint")]
 mod checkpoint;
 #[cfg(feature = "virtual_geometry")]

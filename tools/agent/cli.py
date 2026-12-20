@@ -197,6 +197,10 @@ def command_tree():
             help="Stage asset packages in a temporary project without project C++ or custom plugins.",
         )
         p.add_argument(
+            "--physics-bridges", action="store_true",
+            help="Build and cache the Schwartz cloth and fracture readers using a Linux Unreal Editor.",
+        )
+        p.add_argument(
             "--landscapes", action="store_true",
             help="Export supported Landscape heightfields as static geometry.",
         )

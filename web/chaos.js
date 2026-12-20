@@ -1,0 +1,100 @@
+// A cooked Unreal profile is installed once per play session, directly into
+// the game's Rust world so scenery, projectiles and joints share one solver.
+Schwartz.prototype.mountChaos = function(profile) {
+    const e=this, bodies=new Map(), joints=new Map();
+// @if chaos_fields
+    const fields=new Map();
+// @end
+// @if chaos_cloth
+    const panels=new Map();
+// @end
+    function requireId(table,name) {
+        const id=table.get(name);
+        if(!id)throw Error('Missing active physics object '+name);
+        return id;
+    }
+    function add(table,name,row,n,fn) {
+        if(typeof name!=="string"||!name||table.has(name)||row.length!==n||!row.every(Number.isFinite))
+            throw Error('Invalid physics profile for '+name);
+        e.buffer(n).set(row);
+        const id=fn(n);
+        if(!id)throw Error('Could not install physics for '+name);
+        table.set(name,id);
+    }
+    this.chaos={
+        start(mode) {
+            bodies.clear();joints.clear();
+// @if chaos_fields
+            fields.clear();
+// @end
+// @if chaos_cloth
+            panels.clear();
+// @end
+            this.resetVehicles?.();
+            if(mode!==1&&mode!==2)return;
+            try {
+                for(const [name,...row] of profile.bodies)add(bodies,name,row,21,e.api.chaos_body);
+                const body=name=>name===null?0:requireId(bodies,name);
+                for(const [name,a,b,...row] of profile.joints)
+                    add(joints,name,[body(a),body(b),...row],12,e.api.chaos_joint);
+// @if chaos_fields
+                for(const [name,masks,...values] of profile.fields??[]){
+                    if(values.length!==8)throw Error('Invalid radial field '+name);
+                    const row=values.concat(masks.flatMap(([key,mask])=>[requireId(bodies,key),mask]));
+                    add(fields,name,row,8+2*masks.length,e.api.chaos_field);
+                }
+// @end
+// @if chaos_cloth
+                for(const [name,...row] of profile.cloth??[])
+                    add(panels,name,row,row.length,e.api.chaos_cloth);
+// @end
+                this.startVehicles?.();
+            } catch(error) {
+                bodies.clear();joints.clear();
+// @if chaos_fields
+            fields.clear();
+// @end
+                e.api.play(0);
+                throw error;
+            }
+        },
+// @if chaos_fields
+        fireField(name) {
+            if(!e.api.chaos_fire_field(requireId(fields,name)))throw Error('Missing field '+name);
+        },
+// @end
+// @if chaos_cloth
+        clothWind(name,acceleration) {
+            if(!Array.isArray(acceleration)||acceleration.length!==3||!acceleration.every(Number.isFinite)||
+               !e.api.chaos_cloth_wind(requireId(panels,name),...acceleration))
+                throw Error('Invalid wind for '+name);
+        },
+        clothPoint(name,index) {
+            if(!Number.isInteger(index)||index<0||index>=16384||!e.api.chaos_cloth_point(requireId(panels,name),index))
+                throw Error('Missing cloth particle '+name+' '+index);
+            return Array.from(e.buffer(3).subarray(0,3));
+        },
+// @end
+        body(name) {
+            if(!e.api.chaos_read(requireId(bodies,name)))throw Error('Missing body '+name);
+            const b=e.buffer(15);
+            return {position:Array.from(b.subarray(0,3)),rotation:Array.from(b.subarray(3,7)),
+                velocity:Array.from(b.subarray(7,10)),angularVelocity:Array.from(b.subarray(10,13)),
+                enabled:!!b[13],sleeping:!!b[14]};
+        },
+        impulse(name,force) {
+            if(!Array.isArray(force)||force.length!==3||!force.every(Number.isFinite)||
+                !e.api.chaos_impulse(requireId(bodies,name),...force))
+                throw Error('Invalid impulse or immovable body '+name);
+        },
+        broken(name) {
+            const state=e.api.chaos_broken(requireId(joints,name));
+            if(state<0)throw Error('Missing joint '+name);
+            return !!state;
+        }
+    };
+// @if chaos_vehicles
+    if(profile.vehicles?.length)installChaosVehicles(this,profile,bodies);
+// @end
+    return this.chaos;
+};

@@ -1,0 +1,12 @@
+{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "1.0",
+  "FriendlyName": "Schwartz Cloth Bridge",
+  "Description": "Read simulation surfaces and pinned vertices from authored cloth components.",
+  "Category": "Importers",
+  "CanContainContent": false,
+  "EnabledByDefault": false,
+  "Plugins": [{"Name": "ChaosClothAsset", "Enabled": true}],
+  "Modules": [{"Name": "SchwartzCloth", "Type": "Editor", "LoadingPhase": "Default"}]
+}

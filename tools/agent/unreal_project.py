@@ -203,7 +203,7 @@ def _stage_content(source, directory, plugins):
     option for projects with unbuilt modules, not a sandbox.
     """
     descriptor = directory / source.name
-    supported = sorted(set(plugins) & {"Water", "PCG", "AudioModulation"})
+    supported = sorted(set(plugins) & {"Water", "PCG", "AudioModulation", "ChaosVehiclesPlugin", "ChaosClothAsset"})
     descriptor.write_text(json.dumps(dict(
         FileVersion=3, Plugins=[dict(Name=p, Enabled=True) for p in [*supported, *PLUGINS]],
     )), encoding="utf-8")
@@ -231,7 +231,72 @@ def _stage_content(source, directory, plugins):
     return descriptor
 
 
-def _run_editor(editor, source, level, dest, *, landscapes=False, ocean_research=False):
+def _build_bridge(editor, kind, source):
+    """Build only the checked-in editor adapters. Never accept plugin paths from assets."""
+    import hashlib
+    import sys
+
+    editor = Path(editor).resolve()
+    if sys.platform != "linux" or not (editor.parents[2] / "Build/BatchFiles/Linux/Build.sh").is_file():
+        raise ValueError("Automatic bridge builds require a Linux Unreal Editor with Build.sh. "
+                         "Set SCHWARTZ_FRACTURE_PLUGIN and SCHWARTZ_CLOTH_PLUGIN for prebuilt readers.")
+    import fcntl
+
+    tools = SCRIPT.parents[2] / "examples/agent"
+    helper = tools / "fracture_build.py"
+    plugin = tools / f"{kind.lower()}_bridge" / f"Schwartz{kind}.uplugin"
+    key = hashlib.sha256(str(editor).encode())
+    for path in [helper, plugin, editor.with_name("UnrealEditor.modules"),
+                 *sorted((plugin.parent / "Source").rglob("*"))]:
+        if path.is_file():
+            key.update(path.name.encode())
+            key.update(path.read_bytes())
+    cache = (Path.home() / ".cache/schwartz/ue" / key.hexdigest()[:20]).resolve()
+    if cache.is_relative_to(source.parent.resolve()):
+        raise ValueError("The bridge build cache must be outside the Unreal project.")
+    cache.mkdir(parents=True, mode=0o700, exist_ok=True)
+    target = cache / "host" / "Plugins" / plugin.stem / plugin.name
+    binary = target.parent / "Binaries/Linux" / f"libUnrealEditor-{plugin.stem}.so"
+    with (cache / "build.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if target.is_file() and binary.is_file() and (cache / "ready").is_file():
+            return target
+        (cache / "ready").unlink(missing_ok=True)
+        with (cache / "build.log").open("w+b") as log:
+            result = subprocess.run(
+                [sys.executable, "-I", str(helper), str(plugin), str(cache / "host"),
+                 "--editor", str(editor)],
+                cwd=cache, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
+                timeout=TIMEOUT,
+            )
+            if result.returncode or not binary.is_file():
+                raise RuntimeError(f"Could not build {plugin.stem}. See {cache / 'build.log'}.")
+        (cache / "ready").touch()
+        return target
+
+
+def _editor_bridges(source, editor=None, build=False):
+    """Native code is opt-in from the caller only."""
+    flags, plugins = [], list(PLUGINS)
+    for kind in ("Fracture", "Cloth"):
+        variable = f"SCHWARTZ_{kind.upper()}_PLUGIN"
+        value = os.getenv(variable)
+        if build and not value:
+            value = _build_bridge(editor, kind, source)
+        if not value:
+            continue
+        name = f"Schwartz{kind}"
+        path = Path(value)
+        if (not path.is_absolute() or path.resolve().name != name + ".uplugin"
+                or not path.is_file() or source.resolve().parent in path.resolve().parents):
+            raise ValueError(f"Set {variable} to an absolute, trusted {name}.uplugin outside the project.")
+        plugins.append(name)
+        flags.append("-PLUGIN=" + str(path.resolve()))
+    return [*flags, "-EnablePlugins=" + ",".join(plugins)]
+
+
+def _run_editor(editor, source, level, dest, *, landscapes=False, ocean_research=False,
+                physics_bridges=False, original_project=None):
     if not SCRIPT.is_file():
         raise ValueError(
             f"Missing Schwartz editor script {SCRIPT.name}. Restore the toolkit installation."
@@ -267,7 +332,7 @@ def _run_editor(editor, source, level, dest, *, landscapes=False, ocean_research
             str(source),
             "-run=pythonscript",
             f"-script={SCRIPT}",
-            "-EnablePlugins=" + ",".join(PLUGINS),
+            *_editor_bridges(original_project or source, editor, physics_bridges),
             "-unattended",
             "-nullrhi",
             "-nop4",
@@ -335,7 +400,7 @@ def _run_editor(editor, source, level, dest, *, landscapes=False, ocean_research
 
 def export_project(
     source: Path, level: str | None, dest: Path, *,
-    content_only=False, landscapes=False, ocean_research=False,
+    content_only=False, landscapes=False, ocean_research=False, physics_bridges=False,
 ) -> dict:
     """Run only for a trusted source, after explicit permission to launch Unreal."""
     info = scan(source)
@@ -362,6 +427,10 @@ def export_project(
         raise ValueError(f"Use a new or empty export directory: {dest}")
     dest.mkdir(parents=True, exist_ok=True)
     flags = dict(landscapes=landscapes, ocean_research=ocean_research)
+    if physics_bridges:
+        flags["physics_bridges"] = True
+    if content_only and (physics_bridges or os.getenv("SCHWARTZ_FRACTURE_PLUGIN") or os.getenv("SCHWARTZ_CLOTH_PLUGIN")):
+        flags["original_project"] = source
     if content_only:
         with tempfile.TemporaryDirectory(prefix="schwartz-assets-", dir=dest.parent) as tmp:
             staged = _stage_content(source, Path(tmp), info["plugins"])

@@ -157,6 +157,12 @@ async function run(r) {
                 shots.push({file:name,...meta});
             }
             result = {files,shots,view:r.view,light:r.light,camera:r.camera,focus:r.focus??null};
+            if(r.physicsPreview) {
+                const {png,...probe}=await page.evaluate(()=>window.captureAgent.physicsPreview());
+                fs.writeFileSync(join(r.output,'simulation.png'),Buffer.from(png,'base64'),{flag:'wx'});
+                result.physics=probe;
+                files.push('simulation.png');
+            }
         } else if (r.mode==='record') {
             result = await record(page,r);
         } else if (r.mode==='benchmark') {

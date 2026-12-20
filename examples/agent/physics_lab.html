@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schwartz · Physics Lab</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--dim:#a1a7b3;--accent:#ff8b57;--rule:#32373f}
+body{margin:0;background:#101217;color:#fafafc;font:15px/1.45 system-ui,sans-serif}
+main{width:min(1510px,96%);margin:0 auto}
+header,nav,footer,.brand,.readout{display:flex;align-items:center}
+header{height:74px;justify-content:space-between}
+.brand{font-size:21px;font-weight:650;letter-spacing:-.7px;gap:12px}
+.brand b{font-style:italic;letter-spacing:-1.45px;font-size:24px}
+.brand i{font-style:normal;color:#646b78;font-size:19px;font-weight:300}
+svg{width:34px;fill:var(--accent)}
+.readout,small,.count,.index{font:600 11px/1.35 ui-monospace,monospace;text-transform:uppercase;letter-spacing:1.55px;color:var(--dim)}
+.readout{gap:9px}
+.readout:before{content:"";width:6px;height:6px;border-radius:50%;background:#a6eacc}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:11px 11px 0 0;overflow:hidden}
+button{color:#d1d6de;background:#191c22;border:0;text-align:left;padding:17px 19px;cursor:pointer;min-width:0;font:inherit}
+button:hover{background:#242830}
+button[aria-pressed=true]{color:white;background:#2c2f35;box-shadow:inset 0 3px var(--accent)}
+button:focus-visible{outline:2px solid white;outline-offset:-3px}
+button b{font-size:16px;letter-spacing:-.36px}
+.index{margin-right:12px;letter-spacing:0;font-size:12px}
+button[aria-pressed=true] .index{color:var(--accent)}
+.count{float:right;margin-top:3px;letter-spacing:.3px}
+section{height:clamp(360px,calc(100dvh - 238px),970px);min-height:320px;position:relative;background:#1a1e25;overflow:hidden}
+iframe{width:100%;height:100%;border:0;display:block}
+footer{padding:18px 24px;min-height:79px;border:1px solid var(--rule);border-top:0;border-radius:0 0 11px 11px;gap:20px;background:#191c22;justify-content:space-between}
+#hint{font-weight:550;letter-spacing:-.2px}
+#limit{font-size:13px;color:var(--dim);margin-top:3px}
+small{white-space:nowrap;letter-spacing:1px}
+@media(max-width:1110px){.count{display:none}}
+@media(max-width:720px){.readout,small,.index{display:none}header{height:56px}.brand,.brand b{font-size:18px}
+nav{grid-template-columns:1fr 1fr}button{padding:10px 12px}button b{font-size:14px}
+section{height:max(390px,calc(100dvh - 270px))}footer{padding:13px 15px}}
+</style></head>
+<body><main>
+<header><div class="brand"><svg viewBox="0 0 40 34" aria-hidden="true"><path d="M12 2H40L35 10H7ZM6 13H31L26 21H1ZM5 24H30L25 32H0Z"/></svg><b>SCHWARTZ</b><i>/</i> Physics Lab</div>
+<div class="readout">UE 5.9 imports &nbsp;·&nbsp; Rust / WebAssembly</div></header>
+<nav aria-label="Physics scenes"></nav>
+<section></section>
+<footer><div aria-live="polite"><div id="hint"></div><div id="limit"></div></div><small>Offline build &nbsp; / &nbsp; WebGL 2</small></footer>
+</main><script>
+const demos=[
+ ["Vehicles","4 wheels","Press Play, then use W to accelerate, A and D to steer, and Space to brake.","The car uses raycast suspension. Paint and glass share an opaque material in this export."],
+ ["Radial force","8 bodies","Press Play, wait for the blue ball to settle, then press B to launch it.","Gravity breaks the weak weld on the left. The pendulum stays attached to its hinge."],
+ ["Fracture","3 pieces","Press Play, then press I to knock the top piece off the stack.","The bottom piece is anchored. Two breakable welds approximate the missing connection graph."],
+ ["Cloth","150 particles","Press Play, then press G to switch the wind on or off.","The 15 upper pins stay fixed. The blue fabric shows the simulation mesh with a substitute material."]
+];
+const pages=__PAGES__;
+const nav=document.querySelector("nav"), stage=document.querySelector("section");
+const tabs=demos.map(([name,info],i)=>{
+    const button=document.createElement("button");
+    button.innerHTML='<span class="index">0'+(i+1)+'</span><b>'+name+'</b><span class="count">'+info+'</span>';
+    button.onclick=()=>load(i);
+    nav.appendChild(button);
+    return button;
+});
+function load(i){
+    tabs.forEach((b,k)=>b.setAttribute("aria-pressed",k===i?"true":"false"));
+    const frame=document.createElement("iframe");
+    frame.title=demos[i][0]+" demo";
+    frame.setAttribute("sandbox","allow-scripts");
+    frame.srcdoc=pages[i];
+    stage.replaceChildren(frame);
+    document.querySelector("#hint").textContent=demos[i][2];
+    document.querySelector("#limit").textContent=demos[i][3];
+}
+load(0)
+</script></body></html>

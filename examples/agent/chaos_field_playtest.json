@@ -1,0 +1,5 @@
+[
+  {"frames":90, "expect":{"body.DropSphere.y":{"min":0.55,"max":0.70}}},
+  {"frames":10, "fireField":"RadialForceActor_0.ForceComponent0",
+   "expect":{"body.DropSphere.speed":{"min":2.5}, "body.DropSphere.y":{"min":1.1}}}
+]

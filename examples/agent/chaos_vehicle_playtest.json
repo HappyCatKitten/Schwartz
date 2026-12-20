@@ -1,0 +1,7 @@
+[
+  {"frames":30,"expect":{"vehicle.SportsCar.contacts":4}},
+  {"frames":60, "drive":["SportsCar",1,0,0],
+   "expect":{"vehicle.SportsCar.speed":{"min":5},"vehicle.SportsCar.contacts":4}},
+  {"frames":90,"drive":["SportsCar",0,0,1],
+   "expect":{"vehicle.SportsCar.speed":{"max":1},"vehicle.SportsCar.contacts":4}}
+]

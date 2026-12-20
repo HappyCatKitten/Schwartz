@@ -8,9 +8,19 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none;cursor:grab}
 #panel{position:fixed;left:0;right:0;bottom:0;padding:24px 4vw;background:linear-gradient(transparent,#06090fcc);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 b{font-size:20px;margin-right:auto}button{background:#ff854a;border:0;border-radius:6px;padding:11px 22px;font:inherit;font-weight:700;color:#151518;cursor:pointer}
 #state{position:fixed;left:6vw;top:10vh;max-width:85vw}#panel[hidden]{display:none}
+#gauges:not([hidden]){display:flex;align-items:center;gap:12px;padding:12px 18px;background:#0b0e13df;border-left:3px solid #ff854a;border-radius:4px;font-variant-numeric:tabular-nums}
+#gauges strong{font-size:30px;line-height:1;min-width:2.4em;text-align:right}
+#gauges small{text-transform:uppercase;letter-spacing:.08em;font-size:11px;font-weight:650;color:#d4d7da}
+#tyres{display:grid;grid-template-columns:repeat(2,6px);gap:4px 8px;margin-left:7px}
+#tyres i{height:13px;border-radius:2px;background:#686d75}
+#tyres i.grounded{background:#ff854a}
 </style>
 <canvas aria-label="Schwartz scene"></canvas><p id="state">Opening scene…</p>
-<div id="panel" hidden><b></b><span></span><button>Play</button></div>
+<div id="panel" hidden><b></b>
+<div id="gauges" hidden><strong>0</strong><small>km/h</small>
+<div id="tyres" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<small id="contacts">0/4 grounded</small></div>
+<span></span><button>Play</button></div>
 <script type="module">
 %SDK%
 const stage=%STAGE%;
@@ -25,19 +35,43 @@ async function boot(){
     await engine.mountSurfaces(pack,bytes);
     if(files.reflection)engine.setReflectionMaps(bytes("reflection"));
     for(const k in files)delete files[k];
+    if(scene.chaos)engine.mountChaos(scene.chaos);
     window.schwartz={engine,scene};
     status.hidden=true;
     if(new URLSearchParams(location.search).has("agent"))return;
     const button=hud.querySelector("button"),label=hud.querySelector("span");
     const title=hud.querySelector("b");
     title.textContent=scene.title;
-    const held=new Set();
+    const held=new Set(), driving=!!scene.chaos?.vehicles?.length;
+    const gauges=document.querySelector("#gauges"),speed=gauges.querySelector("strong");
+    const tyres=gauges.querySelectorAll("i"),contacts=gauges.querySelector("#contacts");
+    const fabrics=scene.chaos?.cloth??[];
+    let gust=false;
+    const impact=scene.chaos?.impact;
+    const pulse=scene.chaos?.fields?.find(row=>row[8]!==0)?.[0];
+    const vehicle=scene.chaos?.vehicles?.[0]?.[0];
+    let lastReading=-Infinity;
+    function instruments(now){
+        if(hud.hidden||now-lastReading<80)return;
+        lastReading=now;
+        const car=engine.chaos.vehicle(vehicle);
+        speed.textContent=String(Math.round(car.speed*3.6));
+        contacts.textContent=car.contacts+"/4 grounded";
+        tyres.forEach((tyre,i)=>tyre.classList.toggle("grounded",car.wheels[i].contact));
+    }
     let playing=false, drag=null, last=performance.now();
     function mode(active){
+        gust=false;
         playing=active;engine.play(active?1:0);held.clear();
+        gauges.hidden=!(active&&driving);
+        if(active&&driving){
+            engine.chaos.followVehicle(vehicle);
+            lastReading=-Infinity;
+        }
         title.textContent=scene.title;
         button.textContent=active?"Exit play":"Play";
-        label.textContent=active?"WASD · Space to jump · Click to throw · Esc":"Drag to orbit · Scroll to zoom";
+        const help=driving?"W/S drive · A/D steer · Space brake · R reset · H hide · Esc":engine.stats[55]?"WASD · Space/Q up/down · Click to throw · Esc":"WASD · Space to jump · Click to throw · Esc";
+        label.textContent=active?help+(impact?" · I impact":"")+(pulse?" · B pulse":"")+(fabrics.length?" · G toggle wind":""):"Drag to orbit · Scroll to zoom";
         if(!active)engine.camera=scene.camera.slice();
     }
     hud.hidden=false;
@@ -45,9 +79,19 @@ async function boot(){
     button.onclick=()=>{mode(!playing);button.blur()};
     window.onkeydown=e=>{
         if(e.code==="Escape")mode(false);
-        if(e.code==="KeyH")hud.hidden=!hud.hidden;
+        if(e.code==="KeyH"&&!e.repeat)hud.hidden=!hud.hidden;
         if(!playing||e.target===button)return;
         held.add(e.code);
+        if(e.code==="KeyG"&&fabrics.length&&!e.repeat){
+            gust=!gust;
+            for(const row of fabrics)engine.chaos.clothWind(row[0],gust?[13,0,4]:row.slice(6,9));
+        }
+        if(e.code==="KeyI"&&impact&&!e.repeat){
+            const [name,mass]=impact;
+            if(engine.chaos.body(name).enabled)engine.chaos.impulse(name,[2*mass,1.3*mass,1.2*mass]);
+        }
+        if(e.code==="KeyB"&&pulse&&!e.repeat)engine.chaos.fireField(pulse);
+        if(driving){if(e.code==="Space"||e.code.startsWith("Arrow"))e.preventDefault();return}
         if(e.code==="Space"){e.preventDefault();if(!e.repeat)engine.input[6]=1}
         if(e.code==="KeyE")engine.input[8]=1;
         if(e.code==="KeyF"&&!e.repeat)engine.input[9]=1;
@@ -64,9 +108,9 @@ async function boot(){
         c[1]=t[1]-r*Math.sin(c[4]);c[2]=t[2]+r*Math.cos(c[3])*Math.cos(c[4]);
     }
     player.onwheel=e=>{if(!playing)orbit(0,0,Math.exp(e.deltaY*.001))};
-    player.onpointerdown=e=>{player.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY];if(playing)engine.input[7]=1};
+    player.onpointerdown=e=>{player.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY];if(playing&&!driving)engine.input[7]=1};
     player.onpointermove=e=>{
-        if(!playing&&!drag)return;
+        if(playing?driving:!drag)return;
         const dx=drag?e.clientX-drag[0]:e.movementX, dy=drag?e.clientY-drag[1]:e.movementY;
         if(drag)drag=[e.clientX,e.clientY];
         if(playing){engine.input[3]+=dx*.003;engine.input[4]=clamp(engine.input[4]-dy*.003)}
@@ -81,8 +125,11 @@ async function boot(){
             engine.input[1]=down("KeyW")-down("KeyS");
             engine.input[2]=down("Space")-down("KeyQ");
             engine.input[5]=down("ShiftLeft")||down("ShiftRight");
-            engine.draw(Math.max(0,Math.min(.066,(now-last)/1000)));last=now;
-            if(playing){
+            const dt=Math.max(0,Math.min(.066,(now-last)/1000));last=now;
+            if(playing&&driving)engine.chaos.controlVehicle(held,dt);
+            engine.draw(dt);
+            if(playing&&driving)instruments(now);
+            else if(playing){
                 const s=engine.stats;
                 const line=s[50]?"Goal reached":s[49]?`Pickups ${s[48]} / ${s[49]}`:scene.title;
                 if(title.textContent!==line)title.textContent=line;

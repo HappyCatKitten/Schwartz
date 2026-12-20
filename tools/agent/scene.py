@@ -291,6 +291,11 @@ def assemble(root, doc, dest):
                 background=bool(a.get("background", False)),
             )
         )
+    cloth = []
+    if doc.get("chaos", {}).get("cloth"):
+        from .chaos_cloth import cook as cook_cloth
+
+        cloth = cook_cloth(doc["chaos"]["cloth"], world, pack, metadata)
     if not pack["materials"] or len(pack["materials"]) > 1024:
         raise ValueError("A scene needs geometry and at most 1,024 materials")
     if len(world.items) > 4096 or len(world.meshes) > 256:
@@ -335,8 +340,17 @@ def assemble(root, doc, dest):
                 else:
                     (dest / label).write_bytes(path.read_bytes())
             layer[c] = label
-    return (
-        world,
-        pack,
-        dict(title=doc["title"], bounds=area, actors=metadata, camera=world.cameras[0], target=aim),
-    )
+    scene = dict(title=doc["title"], bounds=area, actors=metadata, camera=world.cameras[0], target=aim)
+    if "chaos" in doc or any("physics" in a for a in doc["actors"]):
+        from .chaos import cook
+
+        profile = cook(doc, world, metadata[:len(doc["actors"])])
+        if cloth:
+            if "ocean" in doc.get("unreal", {}):
+                raise ValueError("OceanResearch uses its own boat simulation")
+            profile = profile or {"bodies": [], "joints": []}
+            profile["cloth"] = cloth
+            world.settings[24] = number(doc["chaos"].get("gravity", 9.8), -1000, 1000, "gravity")
+        if profile:
+            scene["chaos"] = profile
+    return world, pack, scene

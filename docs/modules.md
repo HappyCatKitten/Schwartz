@@ -89,6 +89,10 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `checkpoint` | gameplay, partition | [Versioned game saves](checkpoint.md) with physics, user data and unloaded region edits |
 | `multiplayer` | — | [Authoritative simulation and prediction](multiplayer.md) with a [Wasm client and server](multiplayer-web.md) |
 | `navigation` | — | [A* routing, waypoint following and disc contact prediction](navigation.md) with a headless Wasm SDK |
+| `chaos` | gameplay, constraints | [Unreal body and joint import](chaos.md), simulated by Schwartz in the game physics world |
+| `chaos_vehicles` | chaos | [Imported four-wheel vehicles](chaos-vehicles.md), driving, telemetry and follow camera |
+| `chaos_fields` | chaos | [Radial forces and triggered impulses](chaos.md) |
+| `chaos_cloth` | chaos, geometry | [Imported cloth](chaos.md), triangle constraints, pins and streamed render meshes |
 | `physics_api` | physics | Raw simulation exports on Wasm, enabled by the physics SDK |
 | `gameplay` | physics | Player movement, projectiles, simple actions, scoring, event flags and goals |
 | `levels` | scene, geometry | SCWORLD v1 encoding, validation and loading |

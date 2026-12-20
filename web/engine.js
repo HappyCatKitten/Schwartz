@@ -883,6 +883,9 @@ class Schwartz {
         this.input[3]=this.stats[11];
         this.input[4]=this.stats[12];
         this.reset=true;
+// @if chaos
+        if(this.chaos && mode!==3 && mode!==4)this.chaos.start(mode);
+// @end
     }
 // @end
 // @if checkpoint

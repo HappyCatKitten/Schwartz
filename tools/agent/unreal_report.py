@@ -23,6 +23,17 @@ def report_page(directory: Path, report: dict):
         ("spawns", "Spawns"),
         ("skipped", "Skipped"),
     ]
+    if "dynamic_bodies" in stats:
+        counts.extend([
+            ("dynamic_bodies", "Dynamic bodies"),
+            ("fixed_bodies", "Fixed bodies"),
+            ("joints", "Joints"),
+            ("approximate_colliders", "Bounds proxies"),
+        ])
+    for metric in (("vehicles", "Vehicles"), ("radial_fields", "Radial fields"),
+                   ("cloth_panels", "Cloth panels"), ("cloth_particles", "Cloth particles")):
+        if stats.get(metric[0]):
+            counts.append(metric)
     if "waves" in stats:
         counts.extend([
             ("waves", "Wave trains"),
@@ -42,6 +53,8 @@ def report_page(directory: Path, report: dict):
     level = escape(report["level"])
     engine = escape(report.get("engine") or "Unreal Engine")
     status = "Partial conversion" if stats.get("skipped") or classes else "Static scene"
+    if "dynamic_bodies" in stats or stats.get("cloth_panels"):
+        status = "Schwartz physics" + (" · partial" if stats.get("skipped") or classes else "")
     if "waves" in stats:
         status = "OceanResearch · Schwartz simulation"
     if not stats.get("actors"):
@@ -55,6 +68,16 @@ def report_page(directory: Path, report: dict):
         photo = """<a class="preview" href="preview.png" target="_blank" rel="noopener">
 <img src="preview.png" alt="Converted scene rendered by Schwartz"><span>Schwartz preview &nbsp; ↗</span></a>"""
 
+    physics = report.get("physics")
+    after = directory / "simulation.png"
+    if photo and physics and after.is_file() and not after.is_symlink():
+        elapsed = float(physics["elapsed"])
+        photo = f"""<div class="comparison">{photo}
+<a class="preview" href="simulation.png" target="_blank" rel="noopener">
+<img src="simulation.png" alt="Schwartz physics simulation after {elapsed:.2f} seconds">
+<span>After {elapsed:.2f} s &nbsp; ↗</span></a>
+<p>Moving bodies {len(physics["moved"])} · Broken joints {len(physics["broken"])} ·
+Peak sampled contacts {int(physics["peakContacts"])}</p></div>"""
     # Use arrays for class counts to preserve names such as "__proto__". Escape
     # every '<' in the embedded data and create DOM text nodes in the viewer.
     data = dict(actors=report["actors"], classes=classes, warnings=warnings)
@@ -76,6 +99,9 @@ def report_page(directory: Path, report: dict):
 <h2>What to review</h2>
 <p>Supported GLB textures and PBR values carry over. Missing or unsupported material graphs can leave plain surfaces. Check lighting and collision in the converted scene. Both are approximate.</p>
 <p>{scope}</p>
+{"<p>Press Play to drive. Use W/S for throttle and reverse, A/D to steer, Space to brake and R to reset.</p>" if stats.get("vehicles") else ""}
+{"<p>Press B during play to trigger the first radial impulse.</p>" if any(field.get("impulse") for field in report.get("chaos", {}).get("fields", [])) else ""}
+{"<p>Press Play to simulate. Compare imported bodies and joint settings in the JSON report. Bounds proxies can block openings.</p>" if "dynamic_bodies" in stats else ""}
 </section>
 </div>
 </section>
@@ -118,6 +144,8 @@ main { width:min(1270px,93%); margin-top:26px }
 .preview span { position:absolute; bottom:14px; left:14px; padding:6px 10px; font-size:12px;
                 background:#0a0c10d1; color:white; border-radius:5px }
 .preview:hover span { background:black }
+.comparison { display:grid; gap:8px }
+.comparison p { margin:2px 0; color:var(--dim); font-size:13px }
 dl { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); margin:0; border-radius:9px;
      background:#1b1d21; padding:16px 0; row-gap:20px }
 dl div { padding:0 18px; border-right:1px solid #36383d; overflow-wrap:anywhere }
@@ -201,6 +229,15 @@ const formats={
   warnings:{titles:['Conversion warning'],prompt:'Search warnings',
             empty:'No conversion warnings reported.',row:w=>[w]}
 };
+if(data.actors.some(a=>a.physics)){
+    const row=formats.actors.row;
+    formats.actors.titles.push('Physics');
+    formats.actors.row=a=>{
+        const p=a.physics;
+        const motion=p?.mass?p.mass+' kg':'fixed';
+        return [...row(a),p?motion+' · '+p.shape+(p.approximation?' (approx.)':''):'—'];
+    };
+}
 let section='actors', page=0, matched=[];
 const text=(tag,value)=>{
     const node=document.createElement(tag);

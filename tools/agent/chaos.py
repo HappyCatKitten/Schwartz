@@ -1,0 +1,279 @@
+"""Translate authored Unreal rigid bodies and constraints into the Rust game world.
+
+The editable project uses metres, kilograms and seconds. Collision primitives
+stay local to a mesh until the final cook so resizing a placement also resizes
+its collider. Joint anchors use world space. A null endpoint means world.
+"""
+
+import math
+from collections import Counter
+
+from .project import number, vector
+
+SHAPES = {"box": 1, "sphere": 2}
+JOINTS = {"weld": 1, "ball": 2, "hinge": 3}
+ZERO = [0, 0, 0]
+
+
+def flag(obj, key, default=False):
+    value = obj.get(key, default)
+    if type(value) is not bool:
+        raise ValueError(f"{key} must be true or false")
+    return value
+
+
+def xyz(v, factor):
+    # The cooker swaps Y and Z. Axial vectors (angular velocity) also
+    # change sign because the coordinate change is a reflection.
+    x, y, z = vector(v, -1e8, 1e8)
+    return [x * factor, z * factor, y * factor]
+
+
+def import_body(raw, name, issues, counts):
+    if not isinstance(raw, dict):
+        raise TypeError(f"{name} needs a physics object")
+    if not flag(raw, "collision", True):
+        counts["disabled"] += 1
+        return None
+    shape = raw.get("shape")
+    if shape not in SHAPES:
+        raise ValueError(f"Unknown shape {shape}")
+    body = {"shape": shape, "center": xyz(raw.get("center", ZERO), 0.01)}
+    if shape == "sphere":
+        body["radius"] = number(raw.get("radius"), 0.0001, 1e8, "radius") * 0.01
+    else:
+        body["half"] = xyz(raw.get("half"), 0.01)
+    dynamic = flag(raw, "simulate")
+    mass = raw.get("mass_kg")
+    if dynamic and mass is None:
+        issues.append(f"{name} had no measured physics mass. Assigned 1 kg.")
+        mass = 1
+    body.update(
+        mass=mass if dynamic else 0,
+        gravity=flag(raw, "gravity", True),
+        friction=raw.get("friction", 0.7),
+        restitution=raw.get("restitution", 0.3),
+        linear_damping=raw.get("linear_damping", 0.01),
+        angular_damping=raw.get("angular_damping", 0),
+    )
+    if dynamic:
+        number(mass, 0.0001, 1e9, "dynamic mass")
+        if "velocity" in raw:
+            body["velocity"] = xyz(raw["velocity"], 0.01)
+        if "angular_velocity" in raw:
+            body["angular_velocity"] = xyz(raw["angular_velocity"], -1)
+    for field in ("ignore_radial_force", "ignore_radial_impulse"):
+        if flag(raw, field):
+            body[field] = True
+    if raw.get("approximation"):
+        body["approximation"] = str(raw["approximation"])
+    return body
+
+
+def import_joint(raw, names, bodies):
+    if not isinstance(raw, dict):
+        raise TypeError("Invalid joint description")
+    joint = {
+        "name": raw.get("name"),
+        "kind": raw.get("kind"),
+        "anchor": xyz(raw.get("p"), 0.01),
+        "axis": xyz(raw.get("axis", [1, 0, 0]), 1),
+        "disable_collision": flag(raw, "disable_collision"),
+    }
+    for side in ("a", "b"):
+        if side not in raw or (raw[side] is not None and raw[side] not in names):
+            raise ValueError(f"Endpoint {side} has no imported collision body")
+        joint[side] = names.get(raw[side])
+    # Force in kg cm/s², torque in kg cm²/s². Store N and N·m.
+    for field, scale in (("break_force", 0.01), ("break_torque", 0.0001)):
+        if field in raw:
+            joint[field] = number(raw[field], 0, 1e25, field) * scale
+    joint_row(joint, bodies)
+    return joint
+
+
+def attach(data, mapped, doc, rows, issues, skipped):
+    """Match exact source component names only. Never infer a world attachment."""
+    if "ocean" in data:
+        return {}
+    counts = Counter()
+    names, bodies, duplicates = {}, {}, set()
+    for (row, actor), report in zip(mapped, rows, strict=True):
+        if "physics" not in row or not row.get("mesh"):
+            continue
+        source, key = row["name"], actor["name"]
+        if source in names:
+            duplicates.add(source)
+        try:
+            body = import_body(row["physics"], key, issues, counts)
+            if body is None:
+                continue
+            body_values(actor, body)
+        except (ValueError, TypeError) as error:
+            issues.append(f"Skipped physics on {key}. {error}")
+            skipped["Invalid collision body"] += 1
+            continue
+        names[source] = key
+        bodies[key] = actor["physics"] = body
+        report["physics"] = body
+        counts["dynamic" if body["mass"] else "fixed"] += 1
+        if "approximation" in body:
+            counts["approximations"] += 1
+    for name in duplicates:
+        del names[name]
+    constraints = data.get("constraints", [])
+    if not isinstance(constraints, list) or len(constraints) > 4096:
+        raise ValueError("Expected up to 4,096 Unreal constraints")
+    joints, seen = [], set()
+    for i, raw in enumerate(constraints):
+        try:
+            joint = import_joint(raw, names, bodies)
+            if joint["name"] in seen:
+                raise ValueError(f"Duplicate joint name {joint['name']}")
+            seen.add(joint["name"])
+            joints.append(joint)
+        except (ValueError, TypeError) as error:
+            label = raw.get("name", i) if isinstance(raw, dict) else i
+            issues.append(f"Skipped constraint {label}. {error}")
+            skipped["Invalid or unresolved joint"] += 1
+    if not bodies:
+        return {}
+    g = number(data.get("gravity_z", -980), -1e5, 1e5, "gravity_z") * -0.01
+    doc["chaos"] = {"gravity": g, "joints": joints}
+    if counts["approximations"]:
+        issues.append(
+            f"{counts['approximations']} colliders use bounds. See actors in report.json."
+        )
+    return {
+        "dynamic_bodies": counts["dynamic"],
+        "fixed_bodies": counts["fixed"],
+        "joints": len(joints),
+        "approximate_colliders": counts["approximations"],
+        "disabled_colliders": counts["disabled"],
+    }
+
+
+def body_values(actor, body):
+    if not isinstance(body, dict) or body.get("shape") not in SHAPES:
+        raise ValueError("Expected a box or sphere body")
+    if actor.get("body", "ghost") != "ghost" or actor.get("action", "still") != "still":
+        raise ValueError(
+            "Use a single source for rigid motion. Remove the imported physics first."
+        )
+    if actor["asset"] in ("light", "spawn"):
+        raise ValueError("A collider needs a renderable mesh")
+    scale = actor.get("scale", [1, 1, 1])
+    center = vector(body.get("center", ZERO), -1e6, 1e6, "local collider center")
+    offset = [v * s for v, s in zip(center, scale)]
+    if actor.get("mirror_x"):
+        offset[0] *= -1
+    vector(offset, -1e6, 1e6, "scaled collider center")
+    shape = body["shape"]
+    if shape == "sphere":
+        extent = [number(body.get("radius"), 1e-8, 1e6, "radius") * min(scale)] * 3
+    else:
+        half = vector(body.get("half"), 1e-8, 1e6, "box half extents")
+        extent = [v * s for v, s in zip(half, scale)]
+    vector(extent, 0.0001, 1e6, "scaled collider size")
+    mass = body.get("mass", 0)
+    return [
+        SHAPES[shape],
+        *extent,
+        *offset,
+        number(mass, 0.0001 if mass else 0, 1e9, "mass"),
+        number(body.get("friction", 0.7), 0, 4, "friction"),
+        number(body.get("restitution", 0.3), 0, 1, "restitution"),
+        int(flag(body, "gravity", True)),
+        number(body.get("linear_damping", 0.01), 0, 1e6, "linear_damping"),
+        number(body.get("angular_damping", 0), 0, 1e6, "angular_damping"),
+        *vector(body.get("velocity", ZERO), -1e6, 1e6, "velocity"),
+        *vector(body.get("angular_velocity", ZERO), -1e6, 1e6, "angular velocity"),
+    ]
+
+
+def joint_row(joint, bodies):
+    if not isinstance(joint, dict) or joint.get("kind") not in JOINTS:
+        raise ValueError("Expected a hinge, weld or ball joint")
+    key = joint.get("name")
+    if not isinstance(key, str) or not key or len(key) > 512:
+        raise ValueError("A joint needs a unique name")
+    for field in ("a", "b"):
+        if field not in joint or (
+            joint[field] is not None and joint[field] not in bodies
+        ):
+            raise ValueError(f"Unresolved body on {key}")
+    a, b = joint["a"], joint["b"]
+    if a == b or not any(bodies[k].get("mass", 0) for k in (a, b) if k is not None):
+        raise ValueError("A joint requires distinct endpoints and a moving body")
+    axis = vector(joint.get("axis", [1, 0, 0]), -1e6, 1e6, "joint axis")
+    if joint["kind"] == "hinge" and math.hypot(*axis) < 1e-6:
+        raise ValueError("Hinge axis must have a direction")
+
+    def limit(field):
+        # The solver tests accumulated impulse per fixed 90 Hz tick.
+        # Zero in the packet means unbreakable. An authored zero threshold
+        # must still break on the first nonzero load.
+        if field not in joint:
+            return 0
+        return max(1e-12, number(joint[field], 0, 1e25, field) / 90)
+
+    return [
+        key,
+        a,
+        b,
+        JOINTS[joint["kind"]],
+        *vector(joint.get("anchor"), -1e6, 1e6),
+        *axis,
+        limit("break_force"),
+        limit("break_torque"),
+        int(flag(joint, "disable_collision")),
+    ]
+
+
+def cook(doc, world, metadata):
+    """Resolve actor groups after material splits, immediately before SCWORLD packing."""
+    config = doc.get("chaos", {})
+    if not isinstance(config, dict):
+        raise TypeError("Expected a chaos settings object")
+    bodies, rows, joints, seen = {}, [], [], set()
+    for actor, meta in zip(doc["actors"], metadata, strict=True):
+        if "physics" not in actor:
+            continue
+        key = actor["name"]
+        body = bodies[key] = actor["physics"]
+        rows.append([key, meta["first"], meta["count"], *body_values(actor, body)])
+    constraints = config.get("joints", [])
+    if not isinstance(constraints, list) or len(constraints) > 4096:
+        raise ValueError("Expected up to 4,096 joints")
+    for desc in constraints:
+        row = joint_row(desc, bodies)
+        if row[0] in seen:
+            raise ValueError(f"Duplicate joint {row[0]}")
+        seen.add(row[0])
+        joints.append(row)
+    profile = {"bodies": rows, "joints": joints}
+    # Allow an explicit test impact even if already broken pieces remain
+    # supported by gravity and their neighbours. Do not disturb them on load.
+    for joint in reversed(constraints):
+        if joint["kind"] != "weld" or not {"break_force", "break_torque"}.intersection(joint):
+            continue
+        target = next((k for k in (joint["b"], joint["a"]) if k and bodies[k].get("mass")), None)
+        if target:
+            profile["impact"] = [target, bodies[target]["mass"]]
+            break
+    if config.get("vehicles"):
+        from .chaos_vehicle import cook as cook_vehicles
+
+        profile["vehicles"] = cook_vehicles(doc, metadata)
+    if config.get("fields"):
+        from .chaos_fields import cook as cook_fields
+
+        profile["fields"] = cook_fields(config["fields"], bodies)
+    if rows:
+        if "ocean" in doc.get("unreal", {}):
+            raise ValueError("OceanResearch uses its own boat simulation")
+        world.settings[24] = number(config.get("gravity", 9.8), -1000, 1000, "gravity")
+        return profile
+    if config.get("vehicles"):
+        raise ValueError("Vehicles require imported chassis bodies")
+    return None

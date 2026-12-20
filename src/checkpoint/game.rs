@@ -184,6 +184,23 @@ impl Game {
 
     pub(crate) fn write_game(&self, out: &mut Writer, scene: &Scene) -> Result<()> {
         self.check_game()?;
+        #[cfg(feature = "chaos")]
+        require(
+            self.physics
+                .bodies
+                .iter()
+                .all(|body| body.profile.is_none()),
+            "checkpoints do not yet support imported physics profiles",
+        )?;
+        #[cfg(feature = "chaos_cloth")]
+        require(
+            self.physics
+                .constraints
+                .cloths
+                .iter()
+                .all(|(_, cloth)| cloth.columns() != 0),
+            "checkpoints do not yet support triangular cloth",
+        )?;
         require(
             !self.course || scene.preset == Some(4),
             "wrong flight course",

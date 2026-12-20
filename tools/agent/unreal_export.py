@@ -427,6 +427,7 @@ class Scene:
         self.meshes = {}
         self.materials = Materials(folder / "glb", self.warnings)
         self.names = Counter()
+        self.physics_components = {}
 
     def add(self, actor, cls, transform, component=None, instance=None, **extra):
         p, q, s = transform.translation, transform.rotation, transform.scale3d
@@ -457,6 +458,8 @@ class Scene:
         if instance is not None:
             row["instance"] = instance
         self.rows.append(row)
+        if cls == "StaticMeshActor" and component is not None:
+            self.physics_components[row["name"]] = component
 
     def component(self, actor, comp, cls):
         if cls.endswith("CameraActor"):
@@ -577,8 +580,11 @@ def run():
         raise RuntimeError("Failed to load " + level)
     scene = Scene(folder)
     actors = u.get_editor_subsystem(u.EditorActorSubsystem).get_all_level_actors()
+    adapter = runpy.run_path(str(Path(__file__).with_name("unreal_vehicle.py")))
+    vehicles = adapter["collect"](u, actors, scene, patch_glb)
     for actor in sorted(actors, key=lambda a: a.get_path_name()):
-        scene.visit(actor)
+        if actor.get_name() not in vehicles:
+            scene.visit(actor)
     scene.export()
     source = dict(
         project=Path(u.Paths.get_project_file_path()).name,
@@ -598,6 +604,10 @@ def run():
         skipped=scene.skipped,
         warnings=sorted(scene.warnings),
     )
+    physics = runpy.run_path(str(Path(__file__).with_name("unreal_chaos_export.py")))
+    if vehicles:
+        result["vehicles"] = list(vehicles.values())
+    physics["collect"](u, actors, scene.physics_components, result, scene, patch_glb)
     if os.getenv("SCHWARTZ_OCEAN_RESEARCH") == "1":
         adapter = runpy.run_path(str(Path(__file__).with_name("unreal_ocean.py")))
         result["ocean"] = adapter["collect"](actors)
@@ -607,7 +617,7 @@ def run():
     print(
         f"Schwartz exported {len(scene.rows)} placements and {len(scene.meshes)} GLBs to {folder}"
     )
-    if not scene.meshes:
+    if not result["meshes"] and not vehicles and not result.get("cloth"):
         raise RuntimeError(
             "No visible static mesh exported. See skipped counts and warnings in scene.json."
         )

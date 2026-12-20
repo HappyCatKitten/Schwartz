@@ -164,7 +164,15 @@ impl Physics {
         {
             return Err("use a dynamic chassis without another suspension".into());
         }
-        let car = Vehicle {
+        self.constraints
+            .vehicles
+            .insert(Vehicle::initial(body, config, b))
+    }
+}
+
+impl Vehicle {
+    fn initial(body: usize, config: VehicleConfig, b: &Body) -> Self {
+        Self {
             body,
             config,
             input: Drive::default(),
@@ -175,12 +183,14 @@ impl Physics {
                 ..Wheel::default()
             }),
             patches: [Patch::default(); 4],
-        };
-        self.constraints.vehicles.insert(car)
+        }
     }
-}
 
-impl Vehicle {
+    #[cfg(feature = "chaos_vehicles")]
+    pub(crate) fn reset(&mut self, b: &Body) {
+        *self = Self::initial(self.body, self.config, b);
+    }
+
     pub fn body(&self) -> usize {
         self.body
     }

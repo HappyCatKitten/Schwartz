@@ -10,6 +10,14 @@ use crate::scene::{
     PULSE, SPIN, SWITCH, TARGET,
 };
 use crate::terrain::VOID;
+#[cfg(feature = "chaos")]
+mod chaos;
+#[cfg(feature = "chaos_cloth")]
+mod chaos_cloth;
+#[cfg(feature = "chaos_fields")]
+mod chaos_fields;
+#[cfg(feature = "chaos_vehicles")]
+mod chaos_vehicle;
 mod course;
 #[cfg(all(test, feature = "worlds"))]
 mod missions;
@@ -47,6 +55,14 @@ pub struct Game {
     pub physics: Physics,
     pub actors: Vec<Actor>,
     pub transforms: Vec<(V3, Quat)>,
+    #[cfg(feature = "chaos")]
+    bindings: Vec<chaos::Binding>,
+    #[cfg(feature = "chaos_fields")]
+    fields: Vec<chaos_fields::Radial>,
+    #[cfg(feature = "chaos_cloth")]
+    panels: Vec<chaos_cloth::Panel>,
+    #[cfg(feature = "chaos_vehicles")]
+    cars: chaos_vehicle::Cars,
     pub hidden: Vec<bool>,
     /// Circular buffer of water entries as [x, z, game time, strength].
     /// Negative strength marks unused slots.
@@ -137,6 +153,14 @@ impl Game {
             physics,
             actors,
             hidden,
+            #[cfg(feature = "chaos")]
+            bindings: Vec::new(),
+            #[cfg(feature = "chaos_fields")]
+            fields: Vec::new(),
+            #[cfg(feature = "chaos_cloth")]
+            panels: Vec::new(),
+            #[cfg(feature = "chaos_vehicles")]
+            cars: Default::default(),
             gallery,
             gate,
             behaviors,
@@ -251,6 +275,13 @@ impl Game {
     }
     fn update_behaviors(&mut self, scene: &Scene) {
         self.state.near_switch = 0;
+        let focus = if self.course {
+            self.player.camera.pos
+        } else {
+            self.player.feet + Y * 0.98
+        };
+        #[cfg(feature = "chaos_vehicles")]
+        let focus = self.cars.focus(&self.physics).unwrap_or(focus);
         let progress = self.state.collected;
         for &i in &self.behaviors {
             if self.hidden[i] {
@@ -281,11 +312,7 @@ impl Game {
             if scene.preset == Some(4) && !self.course && matches!(a.action, PICKUP | GOAL) {
                 continue;
             }
-            let delta = if self.course {
-                self.player.camera.pos - p
-            } else {
-                self.player.feet + Y * 0.98 - p
-            };
+            let delta = focus - p;
             let close = if self.course {
                 Self::in_ring(delta, q, a.range)
             } else {
@@ -348,11 +375,18 @@ impl Game {
     }
     pub fn tick(&mut self, scene: &Scene, dt: f32, input: Input) {
         self.state.events = 0;
+        #[cfg(feature = "chaos_vehicles")]
+        let driving = self.cars.follow.is_some();
+        #[cfg(not(feature = "chaos_vehicles"))]
+        let driving = false;
+        let input = if driving { Input::default() } else { input };
         let input = Input {
             fly_toggle: input.fly_toggle && !self.course,
             ..input
         };
-        self.player.commands(input);
+        if !driving {
+            self.player.commands(input);
+        }
         if input.respawn {
             self.old_feet = self.player.feet;
             self.clear_splashes();
@@ -383,6 +417,8 @@ impl Game {
             self.previous.clone_from(&self.poses);
             previous_feet = self.player.feet;
             self.update_behaviors(scene);
+            #[cfg(feature = "chaos_fields")]
+            self.apply_chaos_fields();
             self.physics
                 .step(&scene.ground, scene.settings[field::GRAVITY]);
             #[cfg(feature = "partition")]
@@ -408,8 +444,10 @@ impl Game {
             }
             let swim = self.player.swimming;
             let entry_speed = self.player.velocity.len();
-            self.player
-                .step(&mut self.physics, &scene.ground, &scene.settings, input);
+            if !driving {
+                self.player
+                    .step(&mut self.physics, &scene.ground, &scene.settings, input);
+            }
             if self.player.swimming && !swim {
                 self.splash(self.player.feet, entry_speed);
             }
@@ -426,7 +464,15 @@ impl Game {
                 let distant = b.p.horiz().len() > 2800.;
                 #[cfg(feature = "partition")]
                 let distant = !partitioned && distant;
-                if b.p.y < -130. || distant {
+                let escaped = b.p.y < -130. || distant;
+                #[cfg(feature = "chaos")]
+                let escaped = if b.profile.is_some() {
+                    // Imported maps may have deep basements and distant props.
+                    !b.p.finite() || b.p.abs().max_component() > 5000. + b.offset.len()
+                } else {
+                    escaped
+                };
+                if escaped {
                     b.enabled = false;
                     self.hidden[id] = true;
                     continue;
@@ -468,8 +514,16 @@ impl Game {
             out.0 = last.0.lerp(pose.0, alpha);
             out.1 = pose.1;
         }
+        #[cfg(feature = "chaos")]
+        self.sync_chaos();
+        #[cfg(feature = "chaos_vehicles")]
+        self.sync_vehicles(&scene.ground, dt);
     }
     pub fn camera(&self) -> Camera {
+        #[cfg(feature = "chaos_vehicles")]
+        if let Some(camera) = self.cars.camera {
+            return camera;
+        }
         let mut c = self.player.camera;
         let dv = self.old_feet - self.player.feet;
         c.pos += dv.horiz() * (1. - self.time_remaining / STEP);

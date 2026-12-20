@@ -21,6 +21,16 @@ pub enum Shape {
     Sphere(f32),
     Box(V3),
 }
+/// Optional integration coefficients for imported rigid bodies. Retention
+/// factors are computed once for the fixed timestep when the body is added.
+#[cfg(feature = "chaos")]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct MotionProfile {
+    pub gravity_scale: f32,
+    pub linear_retention: f32,
+    pub angular_retention: f32,
+}
+
 #[derive(Clone, Copy, Debug)]
 #[cfg_attr(test, derive(PartialEq))]
 pub struct Body {
@@ -40,6 +50,8 @@ pub struct Body {
     pub offset: V3,
     pub local_q: Quat,
     pub sleep: u16,
+    #[cfg(feature = "chaos")]
+    pub(crate) profile: Option<MotionProfile>,
 }
 pub const STATIC: usize = usize::MAX;
 impl Body {
@@ -69,6 +81,8 @@ impl Body {
             offset: ZERO,
             local_q: Quat::IDENTITY,
             sleep: 0,
+            #[cfg(feature = "chaos")]
+            profile: None,
         };
         b.bounds();
         b
@@ -494,6 +508,8 @@ impl FixedGrid {
 pub struct Physics {
     #[cfg(feature = "constraints")]
     pub constraints: crate::constraints::System,
+    #[cfg(feature = "chaos")]
+    excluded_pairs: std::collections::BTreeMap<(usize, usize), Vec<u32>>,
     pub bodies: Vec<Body>,
     pub moving: Vec<usize>,
     contacts: Vec<Contact>,
@@ -515,6 +531,8 @@ impl Physics {
             bodies: vec![anchor],
             #[cfg(feature = "constraints")]
             constraints: Default::default(),
+            #[cfg(feature = "chaos")]
+            excluded_pairs: Default::default(),
             moving: Vec::new(),
             contacts: Vec::new(),
             order: Vec::new(),
@@ -577,6 +595,26 @@ impl Physics {
     pub fn contact_count(&self) -> usize {
         self.contacts.len()
     }
+    #[cfg(feature = "chaos")]
+    pub(crate) fn exclude_joint_pair(&mut self, a: usize, b: usize, id: u32) {
+        self.excluded_pairs
+            .entry((a.min(b), a.max(b)))
+            .or_default()
+            .push(id);
+    }
+
+    // A joint may be broken, repaired or removed without changing the pair
+    // table. Another intact joint can independently suppress the same pair.
+    #[cfg(feature = "chaos")]
+    fn excluded(&self, a: usize, b: usize) -> bool {
+        self.excluded_pairs
+            .get(&(a.min(b), a.max(b)))
+            .is_some_and(|ids| {
+                ids.iter()
+                    .any(|&id| self.constraints.joints.get(id).is_some_and(|j| !j.broken()))
+            })
+    }
+
     pub fn step(&mut self, ground: &Ground, gravity: f32) {
         self.contacts.clear();
         #[cfg(all(feature = "partition", feature = "gameplay"))]
@@ -595,9 +633,19 @@ impl Physics {
             if b.sleep >= 50 {
                 continue;
             }
+            let (linear, angular) = (0.9996, 0.995);
+            #[cfg(feature = "chaos")]
+            let (gravity, linear, angular) = match b.profile {
+                Some(p) => (
+                    gravity * p.gravity_scale,
+                    p.linear_retention,
+                    p.angular_retention,
+                ),
+                None => (gravity, linear, angular),
+            };
             b.velocity.y -= gravity * STEP;
-            b.velocity *= 0.9996;
-            b.spin *= 0.995;
+            b.velocity *= linear;
+            b.spin *= angular;
             let r = match b.shape {
                 Shape::Sphere(r) => r,
                 Shape::Box(h) => h.min_component(),
@@ -645,6 +693,10 @@ impl Physics {
                 }
                 let dist = (b.p - a.p).abs() - (a.extent + b.extent);
                 if dist.y > SKIN || dist.z > SKIN {
+                    continue;
+                }
+                #[cfg(feature = "chaos")]
+                if self.excluded(i, j) {
                     continue;
                 }
                 contacts(a, b, |hit| {

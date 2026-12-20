@@ -1,0 +1,11 @@
+{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "1.0",
+  "FriendlyName": "Schwartz Fracture Bridge",
+  "Description": "Read geometry collection shard data in the Unreal Editor for Schwartz.",
+  "Category": "Importers",
+  "CanContainContent": false,
+  "EnabledByDefault": false,
+  "Modules": [{"Name": "SchwartzFracture", "Type": "Editor", "LoadingPhase": "Default"}]
+}

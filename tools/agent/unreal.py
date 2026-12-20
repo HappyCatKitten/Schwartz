@@ -106,13 +106,6 @@ def convert_scene(source, root, size=256, selected=None, extra_warnings=()):
             "OceanResearch uses the exported wave, weather and hull data with Schwartz water, "
             "lighting, physics and controls. The original C++, UMG and Niagara do not run."
         )
-    else:
-        issues.append(
-            "Static map only. Port Blueprint and C++ behaviour, UI and gameplay systems separately."
-        )
-        issues.append(
-            "Lights are approximations. The imported level starts in free flight without Unreal collision."
-        )
     meshes = {}
     failures = set()
     used = set()
@@ -120,6 +113,7 @@ def convert_scene(source, root, size=256, selected=None, extra_warnings=()):
     skipped = Counter(data.get("skipped", {}))
     unsupported = Counter(data.get("unsupported", {}))
     rows = []
+    mapped = []
     cameras = []
     sun = False
     lights = spawns = instances = 0
@@ -217,6 +211,7 @@ def convert_scene(source, root, size=256, selected=None, extra_warnings=()):
             continue
         validate_actor(base)
         doc["actors"].append(base)
+        mapped.append((row, base))
         instances += int(base["asset"] in ("light", "spawn"))
         rows.append(
             dict(
@@ -228,13 +223,6 @@ def convert_scene(source, root, size=256, selected=None, extra_warnings=()):
                 source=row["name"],
             )
         )
-    if not triangle_count:
-        raise ValueError(
-            "No visible static geometry converted. Check the map, export log and mesh files. "
-            + " ".join(issues[-3:])
-        )
-    if instances > 4096:
-        raise ValueError(f"{instances} instances exceed the 4096 limit. Export a smaller level.")
     if selected:
         choices = [item for item in cameras if selected in (item["name"], item["label"])]
         if len(choices) != 1:
@@ -265,6 +253,44 @@ def convert_scene(source, root, size=256, selected=None, extra_warnings=()):
         doc["unreal"]["oceanActors"] = roles
         for cls in ("BP_OceanManager_C", "BP_WeatherManager_C"):
             unsupported.pop(cls, None)
+    from .chaos import attach
+
+    physics = attach(data, mapped, doc, rows, issues, skipped)
+    if data.get("vehicles"):
+        from .chaos_vehicle import attach as vehicles
+
+        physics.update(vehicles(data, doc, rows, issues, skipped, model, used, unique, root=root))
+        triangle_count += physics.get("vehicle_triangles", 0)
+        instances += physics.get("vehicle_instances", 0)
+        for key in ("dynamic_bodies", "approximate_colliders"):
+            physics[key] = physics.get(key, 0) + physics.get("vehicles", 0)
+    if data.get("fields"):
+        from .chaos_fields import attach as fields
+
+        physics.update(fields(data, mapped, doc, issues, skipped))
+    if data.get("cloth"):
+        from .chaos_cloth import attach as cloth
+
+        physics.update(cloth(data, doc, rows, issues, skipped, used, unique))
+        triangle_count += physics.get("cloth_triangles", 0)
+        instances += physics.get("cloth_panels", 0)
+    if not triangle_count:
+        raise ValueError(
+            "No visible static geometry converted. Check the map, export log and mesh files. "
+            + " ".join(issues[-3:])
+        )
+    if instances > 4096:
+        raise ValueError(f"{instances} instances exceed the 4096 limit. Export a smaller level.")
+    if "ocean" not in data:
+        if physics:
+            mode = "drive the first converted vehicle" if physics.get("vehicles") else "simulate and fly through the scene"
+            issues.append(
+                f"Press Play to {mode}. The solver approximates Unreal "
+                "contacts and joint reactions. Check collision profiles, channels and lighting."
+            )
+        else:
+            issues.append("Static map only. Lighting is approximate. No physics bodies imported.")
+        issues.append("Port Blueprint and C++ behaviour, UI and gameplay systems separately.")
     if not texture_count:
         issues.append("No mapped textures were exported. The scene uses material factors only.")
     if skipped:
@@ -289,7 +315,9 @@ def convert_scene(source, root, size=256, selected=None, extra_warnings=()):
     if "ocean" in data:
         stats.update(waves=2, weather_presets=len(data["ocean"]["weather"]),
                      buoyancy_points=len(data["ocean"]["boat"]["points"]))
+    stats.update(physics)
     return dict(
+        **({"chaos": doc["chaos"]} if physics else {}),
         project=title,
         level=level,
         engine=str(origin.get("engine") or ""),
@@ -314,7 +342,7 @@ def unreal(root, opt, sandbox=None):
     if launch and (sandbox or not opt.build):
         raise ValueError("Use --open with a local CLI conversion and web build.")
     is_project = src.suffix.lower() == ".uproject"
-    flags = {k: True for k in ("content_only", "landscapes", "ocean_research") if getattr(opt, k, False)}
+    flags = {k: True for k in ("content_only", "landscapes", "ocean_research", "physics_bridges") if getattr(opt, k, False)}
     if flags and not is_project:
         raise ValueError("Use export options with a .uproject. An existing scene.json includes its export settings.")
     if is_project and sandbox and os.getenv("SCHWARTZ_MCP_UE") != "1":
@@ -373,6 +401,7 @@ def unreal(root, opt, sandbox=None):
                     html=product["html"],
                     width=1440,
                     height=810,
+                    physicsPreview=bool(report["stats"].get("dynamic_bodies") or report["stats"].get("cloth_panels")),
                     angles=1,
                     output=str(shots),
                 ),
@@ -384,6 +413,10 @@ def unreal(root, opt, sandbox=None):
                     "Camera sees no geometry. Choose another camera or frame the scene manually."
                 )
             shutil.copyfile(inside(shots, shot["file"]), info / "preview.png")
+            if "physics" in result:
+                shutil.copyfile(shots / "simulation.png", info / "simulation.png")
+                summary["simulation"] = str(dest / "conversion" / "simulation.png")
+                summary["physics"] = report["physics"] = result["physics"]
             report.update(preview=True, capture=shot)
             summary.update(preview=str(dest / "conversion" / "preview.png"))
         from .unreal_report import report_page

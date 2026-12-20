@@ -1,0 +1,34 @@
+[
+  {
+    "frames": 20,
+    "expect": {
+      "movingBodies": 4,
+      "body.DropBox.y": {"min": 2.45, "max": 2.55},
+      "body.DropSphere.y": {"min": 3.35, "max": 3.49},
+      "body.Pivot.y": {"min": 3.54, "max": 3.56},
+      "joint.PhysicsConstraintActor_1.MyConstraintComp.broken": true
+    }
+  },
+  {
+    "frames": 70,
+    "expect": {
+      "peakContacts": {"min": 1},
+      "body.DropSphere.y": {"min": 0.57, "max": 0.7},
+      "body.DropBox.y": {"min": 0.51, "max": 0.68},
+      "body.BreakBlock.y": {"min": 0.15, "max": 0.65},
+      "body.Pendulum.y": {"min": 1.8, "max": 2.2},
+      "body.Pendulum.z": {"max": 1.4},
+      "joint.PhysicsConstraintActor_0.MyConstraintComp.broken": false
+    }
+  },
+  {
+    "frames": 10,
+    "impulse": ["DropSphere", 0, 20, 0],
+    "expect": {
+      "body.DropSphere.y": {"min": 1.1},
+      "body.DropSphere.speed": {"min": 2.5},
+      "body.DropSphere.enabled": true,
+      "joint.PhysicsConstraintActor_0.MyConstraintComp.broken": false
+    }
+  }
+]

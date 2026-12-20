@@ -174,6 +174,65 @@ module.exports = function configure(r) {
             elapsed:s[53],thrown:s[54],flying:!!s[55],grounded:!!s[56],swimming:!!s[57],
             speed:s[58],contacts:s[59],movingBodies:s[60],goal:!!s[61],feet:s[62]};
     }
+    // Resolve only the requested bodies. Large scenes have thousands of
+    // colliders, and emitting all their transforms every step is unnecessary.
+    function physicsChecks(state,spec) {
+        for(const key of Object.keys(spec)) {
+            const match=/^body\.(.+)\.(x|y|z|speed|sleeping|enabled)$/.exec(key);
+            const joint=/^joint\.(.+)\.broken$/.exec(key);
+            const car=/^vehicle\.(.+)\.(x|y|z|speed|contacts)$/.exec(key);
+            const vertex=/^cloth\.(.+)\.(\d+)\.([xyz])$/.exec(key);
+            if(!match&&!joint&&!car&&!vertex)continue;
+            check(e.chaos,'No imported physics profile for '+key);
+            if(joint) {
+                state[key]=e.chaos.broken(joint[1]);
+                continue;
+            }
+            if(vertex){
+                state[key]=e.chaos.clothPoint(vertex[1],Number(vertex[2]))['xyz'.indexOf(vertex[3])];
+                continue;
+            }
+            if(car){
+                const v=e.chaos.vehicle(car[1]), k=car[2];
+                state[key]=k.length===1?v.position['xyz'.indexOf(k)]:v[k];
+                continue;
+            }
+            const [,name,field]=match;
+            const b=e.chaos.body(name);
+            state[key]=field==='speed'?Math.hypot(...b.velocity):
+                field.length===1?b.position['xyz'.indexOf(field)]:b[field];
+        }
+    }
+    function physicsPreview() {
+        check(e.chaos,'No imported physics profile');
+        e.play(2);
+        const snapshot=()=>scene.chaos.bodies.map(([key])=>e.chaos.body(key).position);
+        const initial=snapshot();
+        const probes=(scene.chaos.cloth??[]).map(([name,,,count])=>{
+            const index=count-1;
+            return {name,index,start:e.chaos.clothPoint(name,index)};
+        });
+        let contacts=0;
+        for(let i=0;i<30;i++) {
+            e.draw(1/20);
+            contacts=Math.max(contacts,e.stats[59]);
+            check(e.stats.every(Number.isFinite),'Physics preview produced invalid telemetry');
+        }
+        // Resolve temporal history without advancing the simulation.
+        for(let i=0;i<(e.taa?10:1);i++)e.draw(0);
+        const moved=[];
+        snapshot().forEach((p,i)=>{
+            check(p.every(Number.isFinite),'Non-finite simulated position');
+            if(Math.hypot(...delta(p,initial[i]))>.001)moved.push(scene.chaos.bodies[i][0]);
+        });
+        const broken=scene.chaos.joints.filter(([name])=>e.chaos.broken(name)).map(([name])=>name);
+        for(const probe of probes) {
+            probe.end=e.chaos.clothPoint(probe.name,probe.index);
+            check(probe.end.every(Number.isFinite),'Non-finite simulated cloth position');
+        }
+        return {png:png(),elapsed:e.stats[53],peakContacts:contacts,moved,broken,
+            ...(probes.length?{cloth:probes}:{})};
+    }
     function expectations(state,spec) {
         check(spec && typeof spec==='object'&&!Array.isArray(spec),'Invalid expect object.');
         const failed=[];
@@ -221,6 +280,29 @@ module.exports = function configure(r) {
             check(Number.isInteger(n)&&n>=1&&frames+n<=18000, 'Use 1–18,000 total simulation frames.');
             for(const [key,value] of Object.entries(step)) {
                 if(key==='expect'||key==='frames') continue;
+                if(key==='clothWind'){
+                    check(e.chaos?.clothWind&&Array.isArray(value)&&value.length===4&&typeof value[0]==='string',
+                        'Use clothWind [panel, x, y, z] in a cloth scene');
+                    e.chaos.clothWind(value[0],value.slice(1));
+                    continue;
+                }
+                if(key==='drive'){
+                    check(e.chaos?.drive&&Array.isArray(value)&&value.length===4&&typeof value[0]==='string'&&value.slice(1).every(Number.isFinite),
+                        'Use drive [vehicle, throttle, steer, brake] in a vehicle scene');
+                    e.chaos.drive(value[0],{throttle:value[1],steer:value[2],brake:value[3]});
+                    continue;
+                }
+                if(key==='fireField'){
+                    check(e.chaos?.fireField&&typeof value==='string','Use fireField with a radial field name');
+                    e.chaos.fireField(value);
+                    continue;
+                }
+                if(key==='impulse') {
+                    check(e.chaos&&Array.isArray(value)&&value.length===4&&typeof value[0]==='string',
+                        'Use impulse [body, x, y, z] in a physics scene');
+                    e.chaos.impulse(value[0],value.slice(1));
+                    continue;
+                }
                 if(axes.includes(key)) {
                     const limit=key==='yaw'?1e4:key==='pitch'?1.567:1;
                     check(Number.isFinite(value)&&Math.abs(value)<=limit,'Invalid '+key+' in step '+index);
@@ -245,6 +327,7 @@ module.exports = function configure(r) {
             const state=gameState();
             const distance=Math.hypot(state.x-prior.x,state.z-prior.z);
             Object.assign(state,ocean?{distance}:{distance,peakContacts,peakFeet,eventMask});
+            physicsChecks(state,step.expect??{});
             const failed=expectations(state,step.expect??{});
             const {expect={},frames:duration=1,...inputs}=step;
             results.push({step:index,frame:frames,duration,inputs,expect,state,failed});
@@ -254,5 +337,5 @@ module.exports = function configure(r) {
         return {passed:results.every(x=>!x.failed.length),frames,start,steps:results,
             assertions:steps.reduce((n,x)=>n+Object.keys(x.expect??{}).length,0)};
     }
-    window.captureAgent={still,movie,benchmark,playtest};
+    window.captureAgent={still,movie,benchmark,playtest,physicsPreview};
 };

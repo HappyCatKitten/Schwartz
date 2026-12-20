@@ -226,7 +226,8 @@ def _save(image, dest, files):
     files.append(name)
 
 
-def bake(world, pack: dict, dest: Path, *, resolution: int = 128, samples: int = 16):
+def bake(world, pack: dict, dest: Path, *, resolution: int = 128, samples: int = 16,
+         moving_indices=()):
     """Fill pack.lightmaps, pack.instances and UV1 before writing the SCWORLD."""
     try:
         import embreex.rtcore_scene  # noqa: F401
@@ -246,10 +247,10 @@ def bake(world, pack: dict, dest: Path, *, resolution: int = 128, samples: int =
     receivers = []
     lamps = []
     moving_light = False
-    for actor in world.items:
+    for index, actor in enumerate(world.items):
         if int(actor[2]) & (1 | 1024):  # hidden or glass
             continue
-        moving = actor[19] == 2 or actor[23] != 0
+        moving = index in moving_indices or actor[19] == 2 or actor[23] != 0
         if actor[1] == 15 and actor[17] > 0:
             lamps.append(actor)
             moving_light |= moving

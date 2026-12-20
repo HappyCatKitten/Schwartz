@@ -204,6 +204,23 @@ impl Visibility {
             .insert(id, crate::render::tiles::Footprint::new(m, center, extent));
         gpu::mesh(id as u32, m);
     }
+    #[cfg(feature = "chaos_cloth")]
+    pub(crate) fn stream_cloth(&mut self, kind: u32, mesh: &Mesh) {
+        let id = slot(kind, 0);
+        let (center, extent) = mesh.bounds();
+        let geometry = &mut self.geometry[id];
+        geometry.center = center;
+        geometry.extent = extent;
+        #[cfg(feature = "occlusion")]
+        {
+            geometry.deformed = true;
+        }
+        #[cfg(feature = "shadows")]
+        {
+            self.custom_changed = true;
+        }
+        gpu::stream(id as u32, &mesh.verts);
+    }
     pub fn custom(&mut self, kind: u32, m: &Mesh) {
         if (CUSTOM..CUSTOM + 256).contains(&kind) {
             #[cfg(feature = "virtual_geometry")]

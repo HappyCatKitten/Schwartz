@@ -45,7 +45,7 @@ def edit(root, opt):
         write(root / NAME, doc)
         return doc["camera"]
     if opt.command == "list":
-        return {k: doc[k] for k in ("title", "actors", "assets", "materials")}
+        return {k: doc[k] for k in ("title", "actors", "assets", "materials", "chaos") if k in doc}
     key = name(opt.name or opt.asset)
     actor = next((x for x in actors if x["name"] == key), None)
     if opt.command == "place":
@@ -57,6 +57,17 @@ def edit(root, opt):
         raise ValueError(f"No actor named {key}")
     if opt.command == "remove":
         actors.remove(actor)
+        if "chaos" in doc:
+            physics = doc["chaos"]
+            for field in physics.get("fields", []):
+                field["ignored"] = [ref for ref in field.get("ignored", []) if ref != key]
+            if "vehicles" in physics:
+                physics["vehicles"] = [v for v in physics["vehicles"]
+                                       if key not in (v["chassis"], *v["wheels"])]
+            if not any("physics" in a for a in actors):
+                physics.pop("fields", None)
+            joints = physics.get("joints", [])
+            doc["chaos"]["joints"] = [j for j in joints if key not in (j["a"], j["b"])]
     else:
         for field in (
             "at",
@@ -84,6 +95,10 @@ def edit(root, opt):
         if actor.get("material") and actor["material"] not in doc["materials"]:
             raise ValueError(f"No material named {actor['material']}")
         validate_actor(actor)
+        if "physics" in actor:
+            from .chaos import body_values
+
+            body_values(actor, actor["physics"])
     write(root / NAME, doc)
     return dict(actor=actor, actors=len(actors))
 

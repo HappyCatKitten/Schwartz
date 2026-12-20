@@ -30,7 +30,7 @@ def bundle(folder, output, sdk, agent):
     scene = read(folder / "scene.json")
     ocean = "ocean" in scene
     if not agent and not ocean:
-        scene = {key: scene[key] for key in ("title", "camera", "target")}
+        scene = {key: scene[key] for key in ("title", "camera", "target", "chaos") if key in scene}
     files = {}
     for path in (
         [p for layer in pack["layers"] for p in layer.values()] + pack["lightmaps"] + pack["images"]
@@ -99,7 +99,18 @@ def cook(root, doc, temp, bake=None):
     if bake:
         from .lighting import bake as trace
 
-        result = trace(world, pack, temp, resolution=bake.resolution, samples=bake.samples)
+        # Imported colliders attach on Play. Exclude their dynamic render parts
+        # from static lightmaps even though the level initially has no proxy.
+        dynamic = {a["name"] for a in doc["actors"] if a.get("physics", {}).get("mass")}
+        for car in doc.get("chaos", {}).get("vehicles", []):
+            dynamic.update(car.get("wheels", []))
+        moving = {
+            i for meta in scene["actors"]
+            if meta["name"] in dynamic or meta["asset"] == "cloth"
+            for i in range(meta["first"], meta["first"] + meta["count"])
+        }
+        result = trace(world, pack, temp, resolution=bake.resolution, samples=bake.samples,
+                       moving_indices=moving)
     world.write(temp / "stage.scw")
     write(temp / "pack.json", pack)
     write(temp / "scene.json", scene)
@@ -117,6 +128,11 @@ def compile_game(folder, dest, temp, agent, reflection=False):
     report = temp / "build.json"
     modules = ["surfaces", "gameplay", "shadows", "cinematic", "indirect", "reflections"]
     scene = read(folder / "scene.json")
+    if "chaos" in scene:
+        modules.append("chaos")
+        for subsystem in ("vehicles", "fields", "cloth"):
+            if scene["chaos"].get(subsystem):
+                modules.append("chaos_" + subsystem)
     if "ocean" in scene:
         modules.extend(("storm_sky", "buoyancy", "webgpu", "transmission"))
         if not agent:

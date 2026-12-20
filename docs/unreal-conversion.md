@@ -1,6 +1,6 @@
 # Open an Unreal level in Schwartz
 
-Use the [Agent Toolkit](agent-toolkit.md) to turn one map in a source `.uproject` into an editable Schwartz project. The default conversion also builds an offline HTML player. The resulting world supports camera inspection and free flight. **Original Blueprint and C++ gameplay still needs to be ported.**
+Use the [Agent Toolkit](agent-toolkit.md) to turn one map in a source `.uproject` into an editable Schwartz project. The default conversion also builds an offline HTML player. The resulting world supports camera inspection, free flight and [simulation of imported bodies, joints, vehicles, fracture pieces, radial forces and cloth](chaos.md). **Original Blueprint and C++ gameplay still needs to be ported.**
 
 ![A street-level camera from Lower Sector, converted from the Unreal map and running in the Schwartz WebGL player](media/toolkit-sector.png)
 
@@ -31,7 +31,8 @@ schwartz --project city-web inspect --camera scene --view normals --out checks/n
 | `--map /Game/…` | Choose a source map. Omit to use a detected startup map or the only available map. |
 | `--camera NAME` | Choose an exported camera by label or unique name. The default is the first camera, then a PlayerStart, then automatic framing. |
 | `--size 256` | Set texture resolution. Shared, identical packed layers are reused. Higher values raise memory and file size. |
-| `--preview` | Compile the inspection build and render a 1440 × 810 preview into the report. Requires Playwright and WebGL 2. |
+| `--physics-bridges` | On Linux, build and cache the [native cloth and fracture readers](chaos.md#import-vehicle-fracture-radial-force-and-cloth-data) using the installed Unreal Editor. Use this flag for trusted source projects. |
+| `--preview` | Render a 1440 × 810 preview. For maps with cloth or moving rigid bodies, also simulate 1.5 seconds and capture the result. Requires Playwright and WebGL 2. |
 | `--no-build` | Produce the editable project without compiling a release. Omit `--preview` too to avoid the web toolchain. |
 | `--json` | Print counts, loss summaries, output paths and warnings as one JSON object. The complete actor mapping stays in `conversion/report.json`. |
 
@@ -79,7 +80,10 @@ For MCP clients, use `schwartz_unreal_scan`, `schwartz_unreal_export` and `schwa
 | Direct texture samples, constants and supported material parameters | Packed PBR layers with normals, roughness, metallic, occlusion and emission where available. UV or node graphs may simplify. Unsupported glass may become opaque. Check the warnings and compare with the original. |
 | Perspective cameras, CineCameraActors and PlayerStart | Converted camera position, forward direction and approximate vertical field of view. The camera list stays in the scene metadata. Lens effects, camera roll and Sequencer animation are outside the conversion. |
 | One directional sun and up to 32 local lights | Approximate direction, colour, range and energy. Spot and rectangular lights become point lights. Schwartz supplies the sky. Rebuild lighting with `schwartz lighting bake` if appropriate. |
-| Niagara, decals, skeletal animation, landscapes, navigation, gameplay logic, UI, audio and Unreal collision | Require separate work. Free flight lets you inspect the map without relying on missing collision. Report counts describe loaded actors and encountered components. They do not enumerate hidden dependencies or unloaded World Partition cells. |
+| Simple box and sphere colliders, simulated static mesh components, and supported Physics Constraints | [Schwartz physics](chaos.md) uses the imported mass, collider, gravity, damping, friction, restitution and break limits. Check bounds approximations in the report. |
+| Placed four-wheel vehicles and Radial Force components | [Vehicle controls](chaos-vehicles.md), tyre contacts, brake and steering inputs. Continuous forces and explicit impulses transfer. Recreate Blueprint triggers separately. |
+| [Geometry Collections](fracture.md) and cloth | The native readers extract fracture pieces and simulation triangles. Check anchors, inferred bonds, cloth pins and proxy warnings. |
+| Niagara, decals, skeletal animation, navigation, gameplay logic, UI, audio and complex collision | Require separate work. Free flight lets you inspect the map. Report counts describe loaded actors and encountered components. They do not enumerate hidden dependencies or unloaded World Partition cells. |
 
 The converter reads a source project with loose `Content/*.umap` files or the bridge's exported manifest. Packaged games, cooked archives and arbitrary individual `.uasset` files are outside this workflow. The resident stage supports 4,096 runtime instances, 256 meshes, 1,024 materials, 256 distinct texture layers, a 32-megapixel layer budget per channel group and a 64 MiB geometry file. Split larger levels before conversion. These limits apply to the generated stage, including extra mesh parts and mirrored variants.
 

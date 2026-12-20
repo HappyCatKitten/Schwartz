@@ -113,6 +113,10 @@ impl Engine {
     }
     #[cfg(feature = "gameplay")]
     pub fn start(&mut self, fly: bool) {
+        #[cfg(feature = "chaos_cloth")]
+        if let Some(game) = &mut self.game {
+            game.draw_panels(&mut self.renderer.visibility, true);
+        }
         self.game = Some(Game::new(
             &self.scene,
             &self.renderer.visibility.environment,
@@ -132,6 +136,10 @@ impl Engine {
         self.renderer.invalidate();
     }
     pub fn stop(&mut self) {
+        #[cfg(feature = "chaos_cloth")]
+        if let Some(game) = &mut self.game {
+            game.draw_panels(&mut self.renderer.visibility, true);
+        }
         #[cfg(feature = "gameplay")]
         {
             self.game = None;
@@ -405,6 +413,10 @@ impl Engine {
         self.renderer
             .radiance
             .ground(&self.scene.ground, camera.pos);
+        #[cfg(feature = "chaos_cloth")]
+        if let Some(game) = &mut self.game {
+            game.draw_panels(&mut self.renderer.visibility, false);
+        }
         #[cfg(feature = "gameplay")]
         let (actors, transforms, hidden) = match self.game.as_ref() {
             Some(g) => (

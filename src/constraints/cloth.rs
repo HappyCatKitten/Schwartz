@@ -90,8 +90,8 @@ impl Link {
     }
 }
 
-/// A rectangular cloth grid, with positions in world space and row-major
-/// indices. Collision moves the cloth only. Pins may follow moving bodies.
+/// A cloth surface with world-space positions. Grids have row-major indices.
+/// Collision moves the cloth only. Pins may follow moving bodies.
 pub struct Cloth {
     #[cfg(feature = "checkpoint")]
     recipe: [V3; 3],
@@ -216,12 +216,121 @@ impl Cloth {
         })
     }
 
+    /// Simulate an authored indexed surface, preserving vertex and face order.
+    /// Each distinct edge resists stretch. Across each interior edge, a link
+    /// between the opposite corners resists bending. Triangles already brace
+    /// in-plane shear so the grid-specific shear compliance is unused.
+    #[cfg(feature = "chaos_cloth")]
+    pub fn triangles(
+        positions: Vec<V3>,
+        indices: Vec<u32>,
+        config: ClothConfig,
+    ) -> Result<Self, String> {
+        config.validate()?;
+        let count = positions.len();
+        if !(3..=16_384).contains(&count) || !positions.iter().copied().all(valid_vec) {
+            return Err("cloth requires 3 to 16384 finite vertices within 1000000 m".into());
+        }
+        let (faces, tail) = indices.as_chunks::<3>();
+        if !tail.is_empty() || !(1..=32_768).contains(&faces.len()) {
+            return Err("cloth requires 1 to 32768 indexed triangles".into());
+        }
+        // Sort undirected edges and their opposite vertices. This keeps the
+        // XPBD solver order stable even if an exporter reorders the faces.
+        let mut edges = Vec::with_capacity(indices.len());
+        let mut used = vec![false; count];
+        for &face in faces {
+            let [a, b, c] = face.map(|i| i as usize);
+            if a >= count || b >= count || c >= count {
+                return Err("cloth vertex index out of bounds".into());
+            }
+            let ab = positions[b] - positions[a];
+            let ac = positions[c] - positions[a];
+            if ab.cross(ac).len2() < 1e-24 {
+                return Err("degenerate cloth triangle".into());
+            }
+            for (i, j, opposite) in [(a, b, c), (b, c, a), (c, a, b)] {
+                used[i] = true;
+                edges.push(((i.min(j), i.max(j)), opposite));
+            }
+        }
+        if used.contains(&false) {
+            return Err("cloth contains unused vertices".into());
+        }
+        edges.sort_unstable();
+        let dt = STEP / config.substeps as f32;
+        let link = |a: usize, b: usize, compliance: f32| Link {
+            a,
+            b,
+            rest: (positions[a] - positions[b]).len(),
+            alpha: config.point_mass * compliance / (dt * dt),
+            lambda: 0.,
+        };
+        let mut links = Vec::with_capacity(edges.len());
+        let mut bends = Vec::new();
+        for adjacent in edges.chunk_by(|x, y| x.0 == y.0) {
+            let ((a, b), c) = adjacent[0];
+            if adjacent.len() > 2 {
+                return Err("cloth edge shared by more than two faces".into());
+            }
+            if let Some(&(_, d)) = adjacent.get(1) {
+                if c == d {
+                    return Err("duplicate cloth triangle".into());
+                }
+                bends.push((c, d));
+            }
+            let edge = link(a, b, config.stretch);
+            if edge.rest < 1e-6 {
+                return Err("collapsed cloth edge".into());
+            }
+            links.push(edge);
+        }
+        let stretch_links = links.len();
+        bends.sort_unstable();
+        bends.dedup();
+        for (a, b) in bends {
+            // Closed or folded meshes can already constrain these corners.
+            if links[..stretch_links]
+                .binary_search_by_key(&(a, b), |e| (e.a, e.b))
+                .is_err()
+            {
+                let bend = link(a, b, config.bend);
+                if bend.rest >= 1e-6 {
+                    links.push(bend);
+                }
+            }
+        }
+        let mut cloth = Self {
+            #[cfg(feature = "checkpoint")]
+            recipe: [ZERO; 3],
+            config,
+            columns: 0,
+            rows: 0,
+            velocities: vec![ZERO; count],
+            previous: positions.clone(),
+            pins: vec![None; count],
+            normals: vec![ZERO; count],
+            positions,
+            indices,
+            links,
+            stretch_links,
+            candidates: Vec::new(),
+            contacts: 0,
+            max_strain: 0.,
+            wind: ZERO,
+        };
+        cloth.update_surface();
+        Ok(cloth)
+    }
+
     pub fn config(&self) -> ClothConfig {
         self.config
     }
+    /// Zero for a freeform triangle surface.
     pub fn columns(&self) -> usize {
         self.columns
     }
+    /// Zero for a freeform triangle surface.
     pub fn rows(&self) -> usize {
         self.rows
     }
@@ -276,11 +385,19 @@ impl Cloth {
 
     #[cfg(feature = "geometry")]
     /// Reuse a mesh buffer for CPU-side rendering. Vertex positions and
-    /// normals are in world space, with UVs over the complete grid.
+    /// normals are in world space, with UVs over the complete grid. A
+    /// freeform surface has no UV layout and emits [0, 0] for each point.
     pub fn write_mesh(&self, mesh: &mut crate::mesh::Mesh, finish: crate::mesh::Finish) {
         mesh.verts.clear();
         mesh.indices.clear();
         mesh.indices.extend_from_slice(&self.indices);
+        #[cfg(feature = "chaos_cloth")]
+        if self.columns == 0 {
+            for (&p, &n) in self.positions.iter().zip(&self.normals) {
+                mesh.vertex(p, n, [0., 0.], finish);
+            }
+            return;
+        }
         for (i, &p) in self.positions.iter().enumerate() {
             let u = (i % self.columns) as f32 / (self.columns - 1) as f32;
             let v = (i / self.columns) as f32 / (self.rows - 1) as f32;
@@ -461,5 +578,142 @@ impl Physics {
             cloth.velocities[vertex] = ZERO;
         }
         Ok(())
+    }
+}
+
+#[cfg(all(test, feature = "chaos_cloth"))]
+mod triangle_tests {
+    use super::*;
+    use crate::{
+        mesh::{Mesh, BASE},
+        terrain::STAGE,
+    };
+
+    fn patch() -> Cloth {
+        Cloth::triangles(
+            vec![Y * 2., Y * 2. + X, Y, Y + X],
+            vec![0, 2, 1, 1, 2, 3],
+            ClothConfig::default(),
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn triangular_patch_has_unique_edges_and_one_cross_edge_bend() {
+        let c = patch();
+        assert_eq!((c.columns(), c.rows()), (0, 0));
+        assert_eq!(c.stretch_links, 5);
+        assert_eq!(c.links.len(), 6);
+        let bend = &c.links[5];
+        assert_eq!((bend.a, bend.b), (0, 3));
+        assert_eq!(bend.rest, 2f32.sqrt());
+        assert!(bend.alpha > c.links[0].alpha);
+        assert!(c.normals().iter().all(|n| *n == Z));
+        let mut mesh = Mesh::default();
+        c.write_mesh(&mut mesh, BASE);
+        c.write_mesh(&mut mesh, BASE);
+        assert_eq!(mesh.indices, [0, 2, 1, 1, 2, 3]);
+        assert_eq!(mesh.verts.len(), 4);
+        for (i, vertex) in mesh.verts.iter().enumerate() {
+            assert_eq!(vertex.p, c.positions()[i]);
+            assert_eq!(vertex.n, Z);
+            assert_eq!(vertex.uv, [0., 0.]);
+        }
+    }
+
+    #[test]
+    fn pinned_triangle_patch_flutters_then_lands_on_release() {
+        let mut world = Physics::new();
+        let ground = Ground::new(STAGE, 0);
+        let mut patch = patch();
+        patch.set_wind(Z * 4.).unwrap();
+        let initial = patch.positions.clone();
+        let id = world.add_cloth(patch).unwrap();
+        for (i, &p) in initial[..2].iter().enumerate() {
+            world.pin_cloth(id, i, Anchor::world(p)).unwrap();
+        }
+        for _ in 0..50 {
+            world.step(&ground, 9.81);
+        }
+        let c = world.constraints.cloths.get(id).unwrap();
+        assert_eq!(&c.positions()[..2], &initial[..2]);
+        assert!(c.positions()[3].z > 0.1);
+        assert!(c
+            .normals()
+            .iter()
+            .all(|n| n.finite() && n.z < 0.999 && n.len() > 0.99));
+        assert!(c.max_strain() < 0.02);
+        for i in 0..2 {
+            world.unpin_cloth(id, i).unwrap();
+        }
+        world
+            .constraints
+            .cloths
+            .get_mut(id)
+            .unwrap()
+            .set_wind(ZERO)
+            .unwrap();
+        for _ in 0..160 {
+            world.step(&ground, 9.81);
+        }
+        let c = world.constraints.cloths.get(id).unwrap();
+        assert!(c.contacts() > 0);
+        assert!(c
+            .positions()
+            .iter()
+            .all(|p| p.y >= c.config.radius - 0.0001));
+    }
+
+    #[test]
+    fn malformed_triangle_soups_fail_before_simulation() {
+        let points = vec![ZERO, X, Y, Z];
+        let good = vec![0, 1, 2, 0, 2, 3];
+        for bad in [
+            vec![],
+            vec![0, 1, 2, 3],
+            vec![0, 1, 2],
+            vec![0, 1, 3, 0, 2, 2],
+            vec![0, 1, 2, 0, 1, u32::MAX],
+            vec![0, 1, 2, 0, 2, 3, 3, 2, 0],
+            vec![0; 32_769 * 3],
+        ] {
+            assert!(Cloth::triangles(points.clone(), bad, ClothConfig::default()).is_err());
+        }
+        for point in [ZERO, X * 2., X * 1.1e6, X * f32::NAN] {
+            assert!(Cloth::triangles(
+                vec![ZERO, X, point, Z],
+                good.clone(),
+                ClothConfig::default()
+            )
+            .is_err());
+        }
+        let mut folded = points;
+        folded.push(-Y);
+        assert!(Cloth::triangles(
+            folded,
+            vec![0, 1, 2, 1, 0, 3, 0, 1, 4],
+            ClothConfig::default()
+        )
+        .is_err());
+        assert!(Cloth::triangles(
+            vec![ZERO, X, Y],
+            vec![0, 1, 2],
+            ClothConfig {
+                substeps: 0,
+                ..ClothConfig::default()
+            }
+        )
+        .is_err());
+    }
+
+    #[cfg(feature = "checkpoint")]
+    #[test]
+    fn triangle_only_game_does_not_emit_an_unreadable_grid_checkpoint() {
+        use crate::{runtime::Game, scene::Scene};
+        let scene = Scene::blank(STAGE, 0);
+        let mut game = Game::new(&scene, &[], false);
+        game.physics.add_cloth(patch()).unwrap();
+        let err = crate::checkpoint::save(&scene, &game, None, &[]).unwrap_err();
+        assert!(err.contains("triangular cloth"));
     }
 }
