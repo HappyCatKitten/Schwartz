@@ -192,6 +192,35 @@ Version 1 uses little-endian records. The resident prefix begins with a 64-byte 
 
 The format permits 1–4,096 details and 1–256 proxies per cell, up to 131,072 cells, 131,072 total proxies and 256 mesh slots. The nominal pitch must be 1–8,192 metres. Files must be smaller than 2 GiB. Keep cell sizes well below the target transfer budget.
 
+## Keep a crossing continuous
+
+For cells with suitable proxies, call `Stream::link_cell(cell, structural, support, horizon)` after mounting. The original two-tier path remains the default. The [Causeway experiment](../benchmarks/Partition/Causeway.md) includes a packer, route and recorded readbacks.
+
+1. Order the proxy directory with the fixed collision supports first. Give each a unique, positive local ID. Match its shape, transform and physical properties to the detail surface, especially on walkable seams.
+2. Follow with any additional shadow casters. Together these make the first `structural` records. They form the complete distant silhouette. During a nearby read they join the near lighting and shadow pass. Only the first `support` become solid.
+3. Put medium-distance ornament last. The stream retains the full proxy set up to `horizon` metres from the cell bounds and applies the existing hysteresis on departure. A tight budget can choose the whole structural tier, or cull the cell if even that tier cannot fit.
+4. Linked emitters on visible placements share the existing light limit with persistent actors. The authoritative near payload supersedes all of that cell's proxies together. Use linked proxy IDs for hidden, recoloured or mobile parts. A baked aggregate with ID zero cannot hide a moving component independently.
+
+```js
+const p = engine.partition
+const home = engine.findCell(49152, -1) // Causeway's distant carriage
+p.linkCell(home, {structural: 8, support: 6, horizon: 48})
+p.setOrigin([786432, 0, 0])
+engine.camera = [...p.localPosition([786430.75, 1.85, 4]), 0.096, 0.028, 54]
+
+// In the game's normal update loop, acquire while resident.
+if (p.cellLevel(home) === "detail") {
+    p.handoff(home, 8, [786432.003, 0.91, -16.01])
+}
+// p.actorGrid(home, 8) now reports [49152, -2].
+```
+
+Continue calling `handoff` with that original key, even after its source unloads. The author supplies the pose of a fixed or decorative placement. The engine moves collision to the new pose if it is solid. It does not simulate a vehicle or impart a platform's velocity. `returnActor(home, 8)` releases the placement back to the original records. Up to 256 copies live independently of payload residency. Their centres are distance-culled and their source keys survive empty destination cells. Save the game-owned positions separately from visibility and material overrides and reacquire each source when restoring.
+
+Rust uses `set_origin`, `local_position`, `cell_level`, `actor_grid` and `return_actor` on the stream. Apply the same offset to the camera and all persistent game poses before the next tick. Changing the partition origin moves the streamed layer only. Subtract double-precision world coordinates before conversion to local floats. In SCPART v1 stored actor centres remain absolute f32. For example, 786432 + 4.24 metres rounds to 786436.25 in the pack. Rebasing cannot recover those missing bits. Use an exactly representable cell anchor and retain fine offsets inside shared mesh geometry, or pass precise moving positions at runtime.
+
+`actors()` includes the visible resident details, promoted structural records and movers. `actor_cells()` always identifies the original owner. `proxies()` excludes promoted records so they render once. The counters `actors` and `proxies` charge their original budgets. `promoted` counts near proxies, `supports` counts the fixed subset and `movers` counts visible independent placements. These counters describe the last published update.
+
 ## Check a deployment
 
 The [packaging tests](../tools/partition_test.py) check manifest resolution, inferred modules, damaged records and output collisions. The Rust tests include out-of-order replies, teleport cancellation, bounds queries and transactional save loading.

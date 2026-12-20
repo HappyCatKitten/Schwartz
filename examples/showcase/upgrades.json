@@ -909,5 +909,25 @@
         "note": "The two lamps reflect in the damp road. All four maps choose the same mip for each sample. Under memory pressure, adjacent parts of a surface may still resolve at different levels."
       }
     ]
+  },
+  {
+    "id": 40,
+    "title": "Camera motion across a large world",
+    "scene": "Causeway",
+    "caption": "Two identical bridge spans are 786,432 metres apart. The camera takes eight tiny sideways steps on each span, then follows a maintenance carriage across cell boundaries.",
+    "views": [
+      {
+        "key": "causeway",
+        "title": "786 km from home",
+        "captureWidth": 960,
+        "note": "A local origin preserved all eight 7.8125 mm steps. The camera and object positions use double precision until conversion to local coordinates. This cannot recover precision already lost in authored assets."
+      },
+      {
+        "key": "causeway-load",
+        "title": "Waiting for detail",
+        "captureWidth": 960,
+        "note": "With three detail requests held back, 18 structural pieces still support collision and 22 proxies keep their lighting. The change between arrival and full detail is smaller, and still visible."
+      }
+    ]
   }
 ]

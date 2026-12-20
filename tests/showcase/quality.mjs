@@ -86,6 +86,15 @@ try {
                         assert.equal(await zoom.inputValue(),'69');
                         await p.selectOption('#scan','46');
                     }else assert.equal(await p.locator('#zoom-plot').isVisible(),false);
+                    if(hash==='#pair/causeway'){
+                        const read=p.locator('#travel-read');
+                        assert.match(await read.textContent(),/Step 5 .*Far 14\.255/);
+                        await p.locator('#travel-bars button').first().click();
+                        assert.match(await read.textContent(),/Step 1 .*frozen/);
+                        await p.selectOption('#space-mode',{index:1});
+                        assert.match(await read.textContent(),/Near 1\.710 .*Far 1\.710/);
+                        await fit();
+                    }else assert.equal(await p.locator('#travel-plot').isVisible(),false);
                     if(hash==='#pair/foliage'){
                         const info=p.locator('#raster-table');
                         await info.locator('summary').click();

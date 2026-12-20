@@ -196,6 +196,9 @@ required-features = ["clusters", "levels"]
 name = "dyson"
 required-features = ["levels"]
 [[example]]
+name="causeway"
+required-features=["partition","levels"]
+[[example]]
 name="meridian"
 required-features=["partition","levels"]
 [[example]]

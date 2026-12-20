@@ -1,6 +1,8 @@
 //! Distance selection, reservation, asynchronous ownership and active views.
+mod environment;
 use super::{state, Asset, Catalog};
 use crate::{math::V3, scene::Actor};
+pub use environment::{CellLevel, MAX_MOVERS};
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -88,7 +90,15 @@ pub struct Stats {
     pub canceled: u32,
     pub faults: u32,
     pub limited: u32,
+    /// Visible structural proxies participating in nearby lighting.
+    pub promoted: u32,
+    /// Visible authored collision supports among the promoted proxies.
+    pub supports: u32,
+    /// Visible placements charged to the separate MAX_MOVERS pool.
+    pub movers: u32,
+    /// Visible resident detail, excluding promoted supports and movers.
     pub actors: u32,
+    /// Visible directory proxies, including supports.
     pub proxies: u32,
     pub proxy_cells: u32,
     /// Near cells currently represented by coarse geometry.
@@ -129,14 +139,32 @@ struct View {
     next: Vec<u32>,
     owners: Vec<u32>,
     actors: Vec<Actor>,
+    #[cfg(feature = "renderer")]
+    emitters: Vec<u32>,
+    supports: u32,
+    promoted: u32,
+    movers: u32,
     dirty: bool,
 }
 impl View {
+    fn add(&mut self, id: u32, mut a: Actor, changes: &state::Changes) -> bool {
+        if let Some(edit) = changes.get(&(id, a.id)) {
+            edit.apply(&mut a);
+        }
+        if a.is_visible() {
+            self.owners.push(id);
+            self.actors.push(a);
+            true
+        } else {
+            false
+        }
+    }
     fn publish(
         &mut self,
         catalog: &Catalog,
         details: Option<&Residents>,
         changes: &state::Changes,
+        env: &environment::Environment,
     ) -> bool {
         self.next.sort_unstable();
         if self.next == self.cells && !self.dirty {
@@ -146,25 +174,32 @@ impl View {
         self.dirty = false;
         self.actors.clear();
         self.owners.clear();
-        for &id in &self.cells {
-            let mut add = |mut a: Actor| {
-                if !changes.is_empty() {
-                    if let Some(edit) = changes.get(&(id, a.id)) {
-                        edit.apply(&mut a)
+        for i in 0..self.cells.len() {
+            let id = self.cells[i];
+            if let Some(source) = details {
+                for mut a in source[&id].iter().copied() {
+                    if env.place(id, &mut a) {
+                        self.add(id, a, changes);
                     }
                 }
-                if a.is_visible() {
-                    self.owners.push(id);
-                    self.actors.push(a);
-                }
-            };
-            if let Some(source) = details {
-                for &a in &source[&id] {
-                    add(a)
-                }
             } else {
-                for a in catalog.proxies(id) {
-                    add(a)
+                let (support, total) = env.range(id);
+                for mut a in catalog.proxies(id).take(total).skip(support) {
+                    if env.place(id, &mut a) {
+                        self.add(id, a, changes);
+                    }
+                }
+            }
+        }
+        if details.is_some() {
+            env.append(self, catalog, changes);
+        }
+        #[cfg(feature = "renderer")]
+        {
+            self.emitters.clear();
+            for (i, a) in self.actors.iter().enumerate() {
+                if a.mat.glow > 0. && env.linked(self.owners[i], a.id) {
+                    self.emitters.push(i as u32);
                 }
             }
         }
@@ -174,6 +209,7 @@ impl View {
 #[derive(Clone, Copy)]
 struct Candidate {
     id: u32,
+    distance2: f32,
     score: f32,
     near: bool,
 }
@@ -201,6 +237,7 @@ pub struct Stream {
     pending: BTreeMap<u32, Request>,
     outgoing: Vec<Request>,
     retry: BTreeMap<u32, u64>,
+    environment: environment::Environment,
     near: View,
     far: View,
     dirty: bool,
@@ -240,6 +277,7 @@ impl Stream {
             pending: BTreeMap::new(),
             outgoing: vec![],
             retry: BTreeMap::new(),
+            environment: environment::Environment::default(),
             near: View::default(),
             far: View::default(),
             dirty: true,
@@ -266,7 +304,8 @@ impl Stream {
         }
         Ok(())
     }
-    /// Visible near records. IDs are local to the corresponding owner cell.
+    /// Visible near records, then any supports and active movers. IDs are
+    /// local to the source cell even after a moving actor crosses a boundary.
     pub fn actors(&self) -> &[Actor] {
         &self.near.actors
     }
@@ -327,7 +366,7 @@ impl Stream {
             return false;
         }
         self.tick = self.tick.saturating_add(1);
-        let eye = eye.horiz();
+        let eye = self.environment.world_eye(eye);
         if self.eye != Some(eye) {
             self.plan(eye);
             self.eye = Some(eye);
@@ -372,6 +411,7 @@ impl Stream {
             candidates.push(Candidate {
                 id,
                 score,
+                distance2: d2,
                 near: d2 <= radius * radius,
             });
         });
@@ -521,17 +561,29 @@ impl Stream {
                 self.near.next.push(c.id);
             } else {
                 let count = catalog.cells()[c.id as usize].proxies;
-                if proxy_count + count <= self.budget.proxies {
+                if let Some(count) = self.environment.reserve(
+                    *c,
+                    count,
+                    self.budget.proxies - proxy_count,
+                    self.budget.hysteresis,
+                ) {
                     self.far.next.push(c.id);
                     proxy_count += count;
                     fallbacks += u32::from(c.near);
                 }
             }
         }
-        let detail = self
-            .near
-            .publish(catalog, Some(&self.residents), &self.changes);
-        let proxy = self.far.publish(catalog, None, &self.changes);
+        self.environment
+            .finish(self.eye, self.budget.far, &mut self.near, &mut self.far);
+        let detail = self.near.publish(
+            catalog,
+            Some(&self.residents),
+            &self.changes,
+            &self.environment,
+        );
+        let proxy = self
+            .far
+            .publish(catalog, None, &self.changes, &self.environment);
         if detail {
             self.detail_revision += 1;
         }
@@ -540,11 +592,18 @@ impl Stream {
         }
         self.stats.fallbacks = fallbacks;
         self.stats.proxy_cells = self.far.cells.len() as u32;
-        self.stats.actors = self.near.actors.len() as u32;
-        self.stats.proxies = self.far.actors.len() as u32;
+        self.stats.promoted = self.near.promoted;
+        self.stats.supports = self.near.supports;
+        self.stats.movers = self.near.movers;
+        self.stats.actors = self.near.actors.len() as u32 - self.near.promoted - self.near.movers;
+        self.stats.proxies = self.far.actors.len() as u32 + self.near.promoted;
         self.dirty = false;
     }
     pub(super) fn changed(&mut self, id: Option<u32>) {
+        if id.is_some_and(|id| self.environment.affects_detail(id)) {
+            self.near.dirty = true;
+            self.dirty = true;
+        }
         for view in [&mut self.near, &mut self.far] {
             if id.is_none_or(|id| view.cells.binary_search(&id).is_ok()) {
                 view.dirty = true;

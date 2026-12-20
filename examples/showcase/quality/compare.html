@@ -24,6 +24,19 @@
   <p class="hint" id="reel-status" role="status"></p>
 </div>
 <div id="pair-stats" aria-label="Measured comparison" hidden></div>
+<section id="travel-plot" hidden aria-label="Camera motion at two world positions">
+  <div class="gap-head">
+    <h3>Eight steps across the bridge</h3>
+    <select aria-label="Camera coordinates" id="space-mode">
+      <option>World coordinates</option>
+      <option>Local origin</option>
+    </select>
+  </div>
+  <p>The camera slides 7.8125 mm each step. Each bar measures how much the picture changed since the previous step, averaged over 8-bit RGB. An empty bar means the picture froze. Select a step to compare the two tracks.</p>
+  <div id="travel-bars"></div>
+  <div id="travel-legend"><span>Near zero</span><span>786 km away</span></div>
+  <output id="travel-read" aria-live="polite"></output>
+</section>
 <section id="gaps" aria-label="Frame intervals while loading" hidden>
   <div class="gap-head"><h3>Time between draws</h3><button type="button" id="worst-gap">Longest original gap</button></div>
   <p>Each bar spans one interval. Taller bars mean a longer wait. Drag across time or use the arrow keys to inspect both runs.</p>

@@ -17,7 +17,7 @@ pub use catalog::{Asset, Catalog, CellInfo};
 pub use cook::cook_with_level;
 pub use cook::{cook, Cell};
 pub use state::Override;
-pub use stream::{Budget, Request, Stats, Stream};
+pub use stream::{Budget, CellLevel, Request, Stats, Stream, MAX_MOVERS};
 
 /// Read this much before consulting [Catalog::prefix_len].
 pub const HEADER_BYTES: usize = 64;

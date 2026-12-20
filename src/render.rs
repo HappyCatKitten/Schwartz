@@ -387,12 +387,13 @@ fn sun_camera(eye: V3, sun: V3, r: f32, depth: f32, res: f32) -> M4 {
         + sun * snap(sun.dot(eye), r * 0.5);
     M4::ortho(r, depth) * M4::view(center, right, up, sun)
 }
-fn local_lights(
+fn local_lights<'a>(
     frame: &mut Frame,
-    actors: &[Actor],
+    actors: &'a [Actor],
     transforms: &[(V3, Quat)],
     hidden: &[bool],
     time: f32,
+    streamed: impl Iterator<Item = &'a Actor>,
 ) {
     // Fixed-capacity min heap keyed by projected influence. A level may
     // have thousands of emissive pieces. Prioritize actual nearby lights
@@ -400,7 +401,10 @@ fn local_lights(
     let mut count = 0;
     let eye = V3::from(&frame.eye);
     let mut weights = [0.; MAX_LIGHTS];
-    for (i, a) in actors.iter().enumerate() {
+    // Published stream poses are independent of gameplay transform slots.
+    let transforms = &transforms[..transforms.len().min(actors.len())];
+    let hidden = &hidden[..hidden.len().min(actors.len())];
+    for (i, a) in actors.iter().chain(streamed).enumerate() {
         // The same material word holds the IOR on a glass actor.
         if !a.is_visible()
             || hidden.get(i) == Some(&true)
@@ -764,6 +768,19 @@ impl Renderer {
         self.stats.passes += 1;
     }
     pub fn render(&mut self, frame: RenderInput<'_>, prepare: impl FnOnce(&mut Visibility)) {
+        self.render_world(
+            #[cfg(feature = "partition")]
+            None,
+            frame,
+            prepare,
+        );
+    }
+    pub(crate) fn render_world(
+        &mut self,
+        #[cfg(feature = "partition")] stream: Option<&crate::partition::Stream>,
+        frame: RenderInput<'_>,
+        prepare: impl FnOnce(&mut Visibility),
+    ) {
         let RenderInput {
             settings: s,
             actors,
@@ -905,7 +922,13 @@ impl Renderer {
         }
         #[cfg(feature = "horizon_ao")]
         horizon::prepare(self.horizon, &mut frame);
-        local_lights(&mut frame, actors, transforms, hidden, time);
+        #[cfg(feature = "partition")]
+        let emitters = stream
+            .into_iter()
+            .flat_map(crate::partition::Stream::emitters);
+        #[cfg(not(feature = "partition"))]
+        let emitters = std::iter::empty();
+        local_lights(&mut frame, actors, transforms, hidden, time, emitters);
         #[cfg(feature = "rect_lights")]
         self.rect.configure(&mut frame);
         lights::bin(&mut frame);
@@ -1281,11 +1304,43 @@ mod tests {
         let mut actor = Actor::new(crate::scene::kind::BOX, X);
         actor.flags = crate::scene::GLASS;
         actor.mat.glow = 1.52;
-        local_lights(&mut f, &[actor], &[], &[], 0.);
+        local_lights(&mut f, &[actor], &[], &[], 0., std::iter::empty());
         assert_eq!(f.options[2], 0.);
         actor.flags = 0;
-        local_lights(&mut f, &[actor], &[], &[], 0.);
+        local_lights(&mut f, &[actor], &[], &[], 0., std::iter::empty());
         assert_eq!(f.options[2], 1.);
+    }
+    #[cfg(feature = "partition")]
+    #[test]
+    fn streamed_lights_share_one_cap_and_use_their_own_poses() {
+        let mut frame = Frame::default();
+        let mut points = vec![Actor::new(POINT, X * 40.); MAX_LIGHTS];
+        for point in &mut points {
+            point.mat.glow = 1.;
+        }
+        let mut lamp = Actor::new(crate::scene::kind::BOX, Y * 2.);
+        lamp.mat.glow = 4.;
+        let mut hidden = vec![false; MAX_LIGHTS + 1];
+        // An oversized gameplay array must not alias a streamed pose.
+        hidden[MAX_LIGHTS] = true;
+        let poses = vec![(X * 40., Quat::IDENTITY); MAX_LIGHTS + 1];
+        local_lights(
+            &mut frame,
+            &points,
+            &poses,
+            &hidden,
+            0.,
+            std::iter::once(&lamp),
+        );
+        assert_eq!(frame.options[2], MAX_LIGHTS as f32);
+        assert_eq!(
+            frame
+                .lights
+                .iter()
+                .filter(|l| l.pos_radius[1] == 2.)
+                .count(),
+            1
+        );
     }
     #[test]
     fn priority_is_local_and_never_changes_brightness() {
@@ -1298,14 +1353,14 @@ mod tests {
         lamp.mat.glow = 0.8;
         lamp.flags |= crate::scene::PRIORITY_LIGHT;
         objects.push(lamp);
-        local_lights(&mut f, &objects, &[], &[], 0.);
+        local_lights(&mut f, &objects, &[], &[], 0., std::iter::empty());
         let selected = f.lights.iter().find(|l| l.pos_radius[0] == 10.).unwrap();
         let mut reference = Frame::default();
         lamp.flags = 0;
-        local_lights(&mut reference, &[lamp], &[], &[], 0.);
+        local_lights(&mut reference, &[lamp], &[], &[], 0., std::iter::empty());
         assert_eq!(selected.power, reference.lights[0].power);
         objects[MAX_LIGHTS].pos = 40. * X;
-        local_lights(&mut f, &objects, &[], &[], 0.);
+        local_lights(&mut f, &objects, &[], &[], 0., std::iter::empty());
         assert!(f.lights.iter().all(|l| l.pos_radius[0] == 0.));
     }
     #[test]
@@ -1315,7 +1370,7 @@ mod tests {
             .rev()
             .map(|i| Actor::new(POINT, X * i as f32))
             .collect();
-        local_lights(&mut f, &objects, &[], &[], 0.);
+        local_lights(&mut f, &objects, &[], &[], 0., std::iter::empty());
         let mut xs: Vec<_> = f.lights.iter().map(|l| l.pos_radius[0] as i32).collect();
         xs.sort_unstable();
         assert_eq!(xs, (1..=MAX_LIGHTS as i32).collect::<Vec<_>>());

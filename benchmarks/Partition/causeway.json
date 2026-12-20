@@ -1,0 +1,515 @@
+{
+  "width": 960,
+  "height": 540,
+  "offset": 786432,
+  "stepMetres": 0.0078125,
+  "sdk": "6be6381b05c606f5c5b9541cbe8e15b9797cdd860e287639300bf46d5f0c3098",
+  "pack": "92ffc27755756ae5974af02d2d77e925732f263da761b06921e663e1b4299d52",
+  "frames": {
+    "before-arrival.png": "099f99612197bcf557f2d21e320960c2c3e62e84007b0d6ef339f536a4e9dad9",
+    "before-settled.png": "ed32954c07464a6a96413c948f1aab29f28a3a03cf4415dda15ba44c8cd264ad",
+    "before-distant.png": "4432c853443d50904771976a0586ffe64d0186342d28c8608b6b620bbcf8e8d4",
+    "before-returned.png": "ed32954c07464a6a96413c948f1aab29f28a3a03cf4415dda15ba44c8cd264ad",
+    "after-arrival.png": "fd780b92385be2c1b15a5ff00bffa3c9f5b6203a63cb4ba5c977e0f20b2d5d01",
+    "after-settled.png": "703974cefdce557946b4ed2175d0e106438ce2cf5cc87461ed279a55605ace61",
+    "after-distant.png": "149fa3177ce3b2d94ecf313e75ed7b35636620311cda2a0b494c7cd9ee93cd88",
+    "after-returned.png": "703974cefdce557946b4ed2175d0e106438ce2cf5cc87461ed279a55605ace61",
+    "after-handoff.png": "a65540c7ce49f87b5e130945066f652bcceadf412b29084c9d972e9dc1499904"
+  },
+  "before": {
+    "adapter": {
+      "vendor": "amd",
+      "architecture": "rdna-2",
+      "isFallback": false
+    },
+    "backend": "webgpu",
+    "pendingLevels": {
+      "culled": 13,
+      "proxy": 11
+    },
+    "settledLevels": {
+      "culled": 13,
+      "proxy": 8,
+      "detail": 3
+    },
+    "pendingCells": 3,
+    "activeSupports": 0,
+    "litProxies": 0,
+    "arrivalToSettled": {
+      "mae": 3.0448109567901236,
+      "pixels": 205236,
+      "max": 210
+    },
+    "agreement": [
+      {
+        "mae": 10.168091563786009,
+        "pixels": 515400,
+        "max": 239
+      },
+      {
+        "mae": 10.023318544238682,
+        "pixels": 515356,
+        "max": 238
+      },
+      {
+        "mae": 10.118613683127572,
+        "pixels": 515351,
+        "max": 237
+      },
+      {
+        "mae": 10.511622299382717,
+        "pixels": 515371,
+        "max": 234
+      },
+      {
+        "mae": 11.087618312757202,
+        "pixels": 515538,
+        "max": 231
+      },
+      {
+        "mae": 17.027761702674898,
+        "pixels": 516157,
+        "max": 241
+      },
+      {
+        "mae": 16.358880529835393,
+        "pixels": 516140,
+        "max": 241
+      },
+      {
+        "mae": 15.663270961934156,
+        "pixels": 516089,
+        "max": 241
+      },
+      {
+        "mae": 14.956226851851852,
+        "pixels": 515937,
+        "max": 241
+      }
+    ],
+    "steps": [
+      {
+        "near": {
+          "mae": 1.7228851594650205,
+          "pixels": 157683,
+          "max": 217
+        },
+        "far": {
+          "mae": 0,
+          "pixels": 0,
+          "max": 0
+        }
+      },
+      {
+        "near": {
+          "mae": 1.8106667952674897,
+          "pixels": 157061,
+          "max": 221
+        },
+        "far": {
+          "mae": 0,
+          "pixels": 0,
+          "max": 0
+        }
+      },
+      {
+        "near": {
+          "mae": 1.732510931069959,
+          "pixels": 157743,
+          "max": 228
+        },
+        "far": {
+          "mae": 0,
+          "pixels": 0,
+          "max": 0
+        }
+      },
+      {
+        "near": {
+          "mae": 1.8027295524691358,
+          "pixels": 158020,
+          "max": 218
+        },
+        "far": {
+          "mae": 0,
+          "pixels": 0,
+          "max": 0
+        }
+      },
+      {
+        "near": {
+          "mae": 1.776934799382716,
+          "pixels": 157642,
+          "max": 233
+        },
+        "far": {
+          "mae": 14.255118312757201,
+          "pixels": 375679,
+          "max": 243
+        }
+      },
+      {
+        "near": {
+          "mae": 1.767142489711934,
+          "pixels": 157717,
+          "max": 218
+        },
+        "far": {
+          "mae": 0,
+          "pixels": 0,
+          "max": 0
+        }
+      },
+      {
+        "near": {
+          "mae": 1.7918994341563785,
+          "pixels": 157391,
+          "max": 234
+        },
+        "far": {
+          "mae": 0,
+          "pixels": 0,
+          "max": 0
+        }
+      },
+      {
+        "near": {
+          "mae": 1.756885931069959,
+          "pixels": 157675,
+          "max": 230
+        },
+        "far": {
+          "mae": 0,
+          "pixels": 0,
+          "max": 0
+        }
+      }
+    ],
+    "returned": {
+      "mae": 0,
+      "pixels": 0,
+      "max": 0
+    },
+    "route": []
+  },
+  "after": {
+    "adapter": {
+      "vendor": "amd",
+      "architecture": "rdna-2",
+      "isFallback": false
+    },
+    "backend": "webgpu",
+    "pendingLevels": {
+      "culled": 13,
+      "horizon": 6,
+      "proxy": 2,
+      "fallback": 3
+    },
+    "settledLevels": {
+      "culled": 13,
+      "horizon": 6,
+      "proxy": 2,
+      "detail": 3
+    },
+    "pendingCells": 3,
+    "activeSupports": 18,
+    "litProxies": 22,
+    "arrivalToSettled": {
+      "mae": 1.3078002829218107,
+      "pixels": 154293,
+      "max": 149
+    },
+    "agreement": [
+      {
+        "mae": 0,
+        "pixels": 0,
+        "max": 0
+      },
+      {
+        "mae": 0,
+        "pixels": 0,
+        "max": 0
+      },
+      {
+        "mae": 0,
+        "pixels": 0,
+        "max": 0
+      },
+      {
+        "mae": 0,
+        "pixels": 0,
+        "max": 0
+      },
+      {
+        "mae": 0,
+        "pixels": 0,
+        "max": 0
+      },
+      {
+        "mae": 0,
+        "pixels": 0,
+        "max": 0
+      },
+      {
+        "mae": 0,
+        "pixels": 0,
+        "max": 0
+      },
+      {
+        "mae": 0,
+        "pixels": 0,
+        "max": 0
+      },
+      {
+        "mae": 0,
+        "pixels": 0,
+        "max": 0
+      }
+    ],
+    "steps": [
+      {
+        "near": {
+          "mae": 1.7104809670781893,
+          "pixels": 158227,
+          "max": 217
+        },
+        "far": {
+          "mae": 1.7104809670781893,
+          "pixels": 158227,
+          "max": 217
+        }
+      },
+      {
+        "near": {
+          "mae": 1.8026150977366255,
+          "pixels": 158216,
+          "max": 221
+        },
+        "far": {
+          "mae": 1.8026150977366255,
+          "pixels": 158216,
+          "max": 221
+        }
+      },
+      {
+        "near": {
+          "mae": 1.7186773405349793,
+          "pixels": 158178,
+          "max": 228
+        },
+        "far": {
+          "mae": 1.7186773405349793,
+          "pixels": 158178,
+          "max": 228
+        }
+      },
+      {
+        "near": {
+          "mae": 1.788545524691358,
+          "pixels": 158591,
+          "max": 218
+        },
+        "far": {
+          "mae": 1.788545524691358,
+          "pixels": 158591,
+          "max": 218
+        }
+      },
+      {
+        "near": {
+          "mae": 1.763764146090535,
+          "pixels": 157532,
+          "max": 233
+        },
+        "far": {
+          "mae": 1.763764146090535,
+          "pixels": 157532,
+          "max": 233
+        }
+      },
+      {
+        "near": {
+          "mae": 1.7514011059670782,
+          "pixels": 157715,
+          "max": 219
+        },
+        "far": {
+          "mae": 1.7514011059670782,
+          "pixels": 157715,
+          "max": 219
+        }
+      },
+      {
+        "near": {
+          "mae": 1.784710648148148,
+          "pixels": 158531,
+          "max": 234
+        },
+        "far": {
+          "mae": 1.784710648148148,
+          "pixels": 158531,
+          "max": 234
+        }
+      },
+      {
+        "near": {
+          "mae": 1.739690072016461,
+          "pixels": 158857,
+          "max": 230
+        },
+        "far": {
+          "mae": 1.739690072016461,
+          "pixels": 158857,
+          "max": 230
+        }
+      }
+    ],
+    "returned": {
+      "mae": 0,
+      "pixels": 0,
+      "max": 0
+    },
+    "route": [
+      {
+        "z": -5,
+        "grid": [
+          0,
+          -1
+        ],
+        "source": "detail",
+        "movers": 1
+      },
+      {
+        "z": -15.99,
+        "grid": [
+          0,
+          -1
+        ],
+        "source": "detail",
+        "movers": 1
+      },
+      {
+        "z": -16,
+        "grid": [
+          0,
+          -1
+        ],
+        "source": "detail",
+        "movers": 1
+      },
+      {
+        "z": -16.01,
+        "grid": [
+          0,
+          -2
+        ],
+        "source": "detail",
+        "movers": 1
+      },
+      {
+        "z": -32,
+        "grid": [
+          0,
+          -2
+        ],
+        "source": "detail",
+        "movers": 1
+      },
+      {
+        "z": -53,
+        "grid": [
+          0,
+          -4
+        ],
+        "source": "proxy",
+        "movers": 1
+      },
+      {
+        "z": -85,
+        "grid": [
+          0,
+          -6
+        ],
+        "source": "horizon",
+        "movers": 1
+      },
+      {
+        "z": -160,
+        "grid": [
+          0,
+          -10
+        ],
+        "source": "culled",
+        "movers": 1
+      },
+      {
+        "z": -85,
+        "grid": [
+          0,
+          -6
+        ],
+        "source": "horizon",
+        "movers": 1
+      },
+      {
+        "z": -53,
+        "grid": [
+          0,
+          -4
+        ],
+        "source": "proxy",
+        "movers": 1
+      },
+      {
+        "z": -32,
+        "grid": [
+          0,
+          -2
+        ],
+        "source": "detail",
+        "movers": 1
+      },
+      {
+        "z": -16.01,
+        "grid": [
+          0,
+          -2
+        ],
+        "source": "detail",
+        "movers": 1
+      },
+      {
+        "z": -16,
+        "grid": [
+          0,
+          -1
+        ],
+        "source": "detail",
+        "movers": 1
+      },
+      {
+        "z": -15.99,
+        "grid": [
+          0,
+          -1
+        ],
+        "source": "detail",
+        "movers": 1
+      },
+      {
+        "z": -5,
+        "grid": [
+          0,
+          -1
+        ],
+        "source": "detail",
+        "movers": 1
+      }
+    ],
+    "handoffReturn": {
+      "mae": 0,
+      "pixels": 0,
+      "max": 0
+    }
+  }
+}

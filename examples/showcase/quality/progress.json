@@ -1,6 +1,6 @@
 {
   "lede": "Two cameras, two real-time renderers. Inspect the first 1080p reference frames and track 65 tests for lighting, geometry, materials and frame delivery.",
-  "latest": "Slide between colour-only textures and complete materials on the sign, brick wall and wet street in Sector 07.",
+  "latest": "Try moving a camera 786 km from the origin. Seven small steps used to freeze. The new route matches all nine views on the nearby track.",
   "items": {
     "01.1": {
       "state": "Verified",
@@ -168,6 +168,12 @@
       "note": "Three materials streamed together across WebGPU, WebGL 2 and a forced RGBA fallback. Six 36-frame passes had no gaps or page faults. The 24 capture hashes repeated exactly. BC3 kept GPU bytes per page unchanged. The RGBA fallback took four times as much.",
       "path": "benchmarks/Materials/streaming.md",
       "pair": "tiles-sign"
+    },
+    "06.3": {
+      "state": "Verified",
+      "note": "All nine remote views matched the local track on WebGPU. A carriage kept its identity at 15 positions, even when its source cell was culled. Linked support and lighting proxies reduced changes while waiting for detail. The pack still rounds large coordinates to 32-bit floats.",
+      "path": "benchmarks/Partition/Causeway.md",
+      "pair": "causeway"
     }
   },
   "pairs": [
@@ -1583,6 +1589,73 @@
       "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Materials/zoom.mjs",
       "author": "Test harness ↗",
       "help": "These settled views use WebGPU on AMD RDNA 2. Both archives total 5.92 MB. Hardware BC3 fits the four maps into one page of uncompressed colour data. The RGBA fallback needs four times as much GPU space."
+    },
+    {
+      "id": "causeway",
+      "title": "786 km from home",
+      "group": "Streaming",
+      "scene": "Causeway · Long crossing",
+      "description": "Two identical bridge spans are 786,432 metres apart. The camera takes eight tiny sideways steps on each span, then follows a maintenance carriage across cell boundaries.",
+      "left": "World space",
+      "right": "Local origin",
+      "a": "upgrade-40-causeway-before",
+      "b": "upgrade-40-causeway-after",
+      "note": "A local origin preserved all eight 7.8125 mm steps. The camera and object positions use double precision until conversion to local coordinates. This cannot recover precision already lost in authored assets.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Partition/Causeway.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Partition/causeway.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/tests/showcase/causeway.mjs",
+      "author": "Test harness ↗",
+      "help": "Inspect the cables, sky and road markings. The image shows the third step on the distant track. The graph below measures all eight steps. Both tracks use positions that the asset format can store exactly.",
+      "stats": [
+        {
+          "name": "Frozen steps",
+          "unit": "of 8",
+          "values": [
+            7,
+            0
+          ]
+        },
+        {
+          "name": "Mean RGB error",
+          "unit": "/ 255",
+          "digits": 2,
+          "values": [
+            12.8795,
+            0
+          ]
+        }
+      ],
+      "travel": true
+    },
+    {
+      "id": "causeway-load",
+      "title": "Waiting for detail",
+      "group": "Streaming",
+      "scene": "Causeway · Long crossing",
+      "description": "Two identical bridge spans are 786,432 metres apart. The camera takes eight tiny sideways steps on each span, then follows a maintenance carriage across cell boundaries.",
+      "left": "Basic proxy",
+      "right": "Linked proxy",
+      "a": "upgrade-40-causeway-load-before",
+      "b": "upgrade-40-causeway-load-after",
+      "note": "With three detail requests held back, 18 structural pieces still support collision and 22 proxies keep their lighting. The change between arrival and full detail is smaller, and still visible.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Partition/Causeway.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Partition/causeway.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/tests/showcase/causeway.mjs",
+      "author": "Test harness ↗",
+      "help": "Compare the trusses, rails and road markings as the camera approaches. Error measures how much the picture changes once all three requests finish.",
+      "stats": [
+        {
+          "name": "Mean RGB error",
+          "unit": "/ 255",
+          "digits": 3,
+          "values": [
+            3.0448109568,
+            1.30780028
+          ]
+        }
+      ]
     }
   ]
 }

@@ -230,6 +230,20 @@ def build(site, verify_media=True):
 <span><b>{html.escape(row['title'])}</b><small>{html.escape(row['scene'])} · {n} {label}</small></span><i>↗</i></a>""")
     count = sum(x["state"] == "Verified" for x in progress["items"].values())
     for pair_info in progress["pairs"]:
+        if pair_info.get("travel"):
+            proof = json.loads((REPO / "benchmarks/Partition/causeway.json").read_bytes())
+            steps = []
+            if proof["offset"] != 786432 or proof["stepMetres"] != 1 / 128:
+                raise ValueError("Unexpected Causeway scale")
+            for mode in ("before", "after"):
+                samples = proof[mode]["steps"]
+                if len(samples) != 8 or proof[mode]["adapter"]["isFallback"]:
+                    raise ValueError(f"{mode} requires eight hardware steps")
+                readings = [[row[place]["mae"] for place in ("near", "far")] for row in samples]
+                if any(not (0 <= v <= 255) for row in readings for v in row):
+                    raise ValueError(f"Bad Causeway readback for {mode}")
+                steps.append(readings)
+            pair_info["travel"] = steps
         if pair_info.get("raster"):
             path = REPO / "benchmarks/Hierarchy/raster-amd.json"
             tests = json.loads(path.read_bytes())

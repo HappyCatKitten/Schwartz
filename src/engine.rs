@@ -450,7 +450,9 @@ impl Engine {
         self.renderer.impacts(self.game.as_ref());
         #[cfg(not(feature = "gameplay"))]
         let (actors, transforms, hidden) = (self.scene.actors.as_slice(), &[][..], &[][..]);
-        self.renderer.render(
+        self.renderer.render_world(
+            #[cfg(feature = "partition")]
+            self.world.as_ref(),
             crate::render::RenderInput {
                 settings: &self.scene.settings,
                 actors,

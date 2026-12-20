@@ -269,6 +269,9 @@ pub extern "C" fn wp_stats() {
                 .map(f32::from_bits),
             );
             b[28..31].copy_from_slice(&[k.near, k.far, k.hysteresis]);
+            b[38] = f32::from_bits(s.supports);
+            b[39] = f32::from_bits(s.movers);
+            b[40] = f32::from_bits(s.promoted);
             b[31..38].copy_from_slice(
                 &[
                     k.cells,
@@ -283,4 +286,90 @@ pub extern "C" fn wp_stats() {
             );
         });
     });
+}
+
+#[no_mangle]
+pub extern "C" fn wp_link(cell: u32, structural: u32, support: u32, horizon: f32) -> u32 {
+    with(|ctx| {
+        u32::from(
+            ctx.partition_mut()
+                .is_some_and(|s| s.link_cell(cell, structural, support, horizon).is_ok()),
+        )
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn wp_level(cell: u32) -> i32 {
+    use crate::partition::CellLevel;
+    with(|ctx| {
+        let Some(s) = ctx.partition() else {
+            return -1;
+        };
+        if s.catalog().cell(cell).is_none() {
+            return -1;
+        }
+        match s.cell_level(cell) {
+            CellLevel::Culled => 0,
+            CellLevel::Horizon => 1,
+            CellLevel::Proxy => 2,
+            CellLevel::Fallback => 3,
+            CellLevel::Detail => 4,
+        }
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn wp_origin(x: f64, y: f64, z: f64) -> u32 {
+    with(|ctx| {
+        u32::from(
+            ctx.partition_mut()
+                .is_some_and(|s| s.set_origin([x, y, z]).is_ok()),
+        )
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn wp_relative(x: f64, y: f64, z: f64) -> u32 {
+    with(|ctx| {
+        let Some(s) = ctx.partition() else {
+            return 0;
+        };
+        let p = s.local_position([x, y, z]);
+        if !p.finite() {
+            return 0;
+        }
+        buffer(|b| b[..3].copy_from_slice(&[p.x, p.y, p.z]));
+        1
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn wp_handoff(cell: u32, local: u32, x: f64, y: f64, z: f64) -> u32 {
+    with(|ctx| {
+        u32::from(
+            ctx.partition_mut()
+                .is_some_and(|s| s.handoff(cell, local, [x, y, z]).is_ok()),
+        )
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn wp_grid(cell: u32, local: u32) -> u32 {
+    with(|ctx| {
+        let Some((x, z)) = ctx.partition().and_then(|s| s.actor_grid(cell, local)) else {
+            return 0;
+        };
+        buffer(|b| b[..2].copy_from_slice(&[f32::from_bits(x as u32), f32::from_bits(z as u32)]));
+        1
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn wp_home(cell: u32, local: u32) -> u32 {
+    with(|ctx| {
+        u32::from(
+            ctx.partition_mut()
+                .is_some_and(|s| s.return_actor(cell, local)),
+        )
+    })
 }

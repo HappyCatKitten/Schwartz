@@ -132,6 +132,42 @@ function showMeasurements(row){
     box.append(block);
   }
 }
+function showTravel(rows){
+  const box=one('#travel-plot'),bars=one('#travel-bars'),mode=one('#space-mode');
+  box.hidden=!rows;
+  bars.replaceChildren();
+  if(box.hidden)return;
+  mode.selectedIndex=0;
+  const max=Math.max(...rows.flat(2));
+  let step=rows[0].findIndex(([,far])=>far===max);
+  if(step<0)step=0;
+  function display(){
+    const [near,far]=rows[mode.selectedIndex][step];
+    for(const [i,el] of [...bars.children].entries())el.setAttribute('aria-pressed',String(i===step));
+    one('#travel-read').textContent='Step '+(step+1)+' · Near '+near.toFixed(3)+' · Far '+(far?far.toFixed(3):'0.000 (frozen)');
+  }
+  function refresh(){
+    bars.replaceChildren();
+    rows[mode.selectedIndex].forEach((values,i)=>{
+      const b=document.createElement('button');
+      b.type='button';
+      b.setAttribute('aria-label','Step '+(i+1)+', near '+values[0].toFixed(3)+', far '+values[1].toFixed(3));
+      for(const value of values){
+        const bar=document.createElement('i');
+        bar.style.height=(max?100*value/max:0)+'%';
+        b.append(bar);
+      }
+      const x=document.createElement('span');
+      x.textContent=String(i+1);
+      b.append(x);
+      b.onclick=()=>{step=i;display()};
+      bars.append(b);
+    });
+    display();
+  }
+  mode.onchange=refresh;
+  refresh();
+}
 function showGaps(row){
   const panel=one('#gaps'),bars=one('#bars'),control=one('#moment');
   panel.hidden=!row.intervals;
@@ -306,6 +342,7 @@ async function selectPair(id){
   const turn=++request, row=pairs[id];
   selected=id;
   showMeasurements(row);
+  showTravel(row.travel);
   showGaps(row);
   showZoom(row.zoom);
   showRaster(row.raster);

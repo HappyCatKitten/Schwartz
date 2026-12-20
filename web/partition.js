@@ -124,14 +124,14 @@ class PartitionPages {
         e.assertActive();
         e.api.wp_stats();
         const b=e.buffer();
-        const u=new Uint32Array(b.buffer,b.byteOffset,38);
+        const u=new Uint32Array(b.buffer,b.byteOffset,41);
         const total=i=>u[i]+u[i+1]*4294967296;
         return {mounted:u[0]!==0,generation:u[0],cells:u[1],sourceActors:u[2],candidates:u[3],
             wanted:u[4],resident:u[5],pending:u[6],requested:u[7],loaded:u[8],evicted:u[9],
             canceled:u[10],faults:u[11],limited:u[12],actors:u[13],proxies:u[14],proxyCells:u[15],
             fallbacks:u[16],bytes:u[17],bytesRead:u[18],overrides:u[19],totalRead:total(20),
             totalEvictions:total(22),totalRequests:total(24),totalFaults:total(26),
-            reads:this.source?.reads??0,received:this.source?.received??0,lastError:this.lastError,
+            supports:u[38],movers:u[39],promoted:u[40],reads:this.source?.reads??0,received:this.source?.received??0,lastError:this.lastError,
             budget:{near:b[28],far:b[29],hysteresis:b[30],cells:u[31],actors:u[32],bytes:u[33],
                 proxies:u[34],requests:u[35],pending:u[36],transferBytes:u[37]}};
     }
@@ -154,6 +154,47 @@ class PartitionPages {
             throw new RangeError("Expected signed cell coordinates.");
         const id=this.engine.api.wp_find(x,z);
         return id<0?null:id;
+    }
+    checked(...ids){
+        this.engine.assertActive();
+        if(!ids.every(n=>Number.isInteger(n)&&n>=0&&n<=0xffffffff))
+            throw new RangeError("Invalid partition index.");
+        return this.engine.api;
+    }
+    point(world){
+        if(!world||world.length!==3||!Array.from(world).every(Number.isFinite))
+            throw new RangeError("Expected three finite world coordinates.");
+        return Array.from(world);
+    }
+    linkCell(cell,{structural,support=0,horizon}){
+        const api=this.checked(cell,structural,support);
+        if(!Number.isFinite(horizon)||!api.wp_link(cell,structural,support,horizon))
+            throw new RangeError("Invalid partition hierarchy or support records.");
+    }
+    cellLevel(cell){
+        const code=this.checked(cell).wp_level(cell);
+        return ["culled","horizon","proxy","fallback","detail"][code]??null;
+    }
+    setOrigin(world){
+        if(!this.checked().wp_origin(...this.point(world)))
+            throw new RangeError("Invalid origin or unmounted partition.");
+    }
+    localPosition(world){
+        if(!this.checked().wp_relative(...this.point(world)))
+            throw new Error("Mount a partition first.");
+        return Array.from(this.engine.buffer().subarray(0,3));
+    }
+    handoff(cell,local,world){
+        if(!this.checked(cell,local).wp_handoff(cell,local,...this.point(world)))
+            throw new RangeError("Invalid placement, unavailable source actor or full pool.");
+    }
+    actorGrid(cell,local){
+        if(!this.checked(cell,local).wp_grid(cell,local))return null;
+        const b=this.engine.buffer();
+        return Array.from(new Int32Array(b.buffer,b.byteOffset,2));
+    }
+    returnActor(cell,local){
+        return !!this.checked(cell,local).wp_home(cell,local);
     }
     edit(cell,local,opts){
         const e=this.engine;
