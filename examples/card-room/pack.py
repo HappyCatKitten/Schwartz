@@ -32,7 +32,7 @@ def build(folder, *, backend="webgl2"):
             "--features", "radiance,surfaces,levels", "--", folder / (room + ".scw"), "-",
             folder / (room + ".bin"), "--center", "0", "1.875", ".875",
             "--dims", "144", "80", "104", "--pitch", ".0625")
-    modules = "card_occluders,card_guides,radiosity,reflections,taa,bloom"
+    modules = "card_occluders,card_guides,adaptive_probes,radiosity,reflections,taa,bloom"
     if backend != "webgl2":
         modules += ",render_graph"
     run(sys.executable, "build.py", "--compact", "--modules", modules,
@@ -82,6 +82,7 @@ async function openLab(canvas) {
     scripts = [
         (folder / "sdk.mjs").read_text(),
         (ROOT / "web" / "actors.mjs").read_text(),
+        (HERE / "rails.mjs").read_text(),
         *tests,
         'const captureData = "' + encode(folder / "open.bin", True) + '";',
         'const globeLevel = "' + encode(folder / "armillary.scw", True) + '";',

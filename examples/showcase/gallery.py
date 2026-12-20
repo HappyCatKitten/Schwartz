@@ -91,7 +91,7 @@ def comparisons(captures,dest,media):
                 source=captures/"Upgrades"/(name+".png")
                 output=dest/"media"/("upgrade-"+name+".webp")
                 if media and source.is_file():
-                    thumbnail(source,output,1920,98)
+                    thumbnail(source,output,view.get("captureWidth",1920),98)
                 if output.is_file():
                     urls[side]=output.relative_to(dest).as_posix()
             if len(urls)==2:

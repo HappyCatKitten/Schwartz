@@ -17,6 +17,8 @@ Use the renderer menu above a live tour to select WebGPU or WebGL 2. In Lower Se
 
 In Schwartz, a screen probe first searches visible pixels. On a miss, the GPU follows the ray through an [unsigned distance grid](card_cook.md), then checks a projected surface. Small panels receive extra sampling with [emitter guides](card_guides.md). [Moving boxes](card_occluders.md) can interrupt those rays. A separate [CPU radiance field](radiance.md) supplies low-frequency lighting in selected scenes. Glossy reflections also use the screen, local HDR captures and world-space fallback. WebGPU optionally walks a [depth hierarchy](hierarchical_reflections.md) to recover fine detail.
 
+The [adaptive gather](adaptive_probes.md) adds a probe in a tile when a thin foreground receiver falls between samples. [Try the rails](https://happycatkitten.github.io/Schwartz/#upgrades/15). It recovered ten unlit rails in the test. In two imported street views the mean error relative to a denser gather fell about 5%, with more bright outliers.
+
 **Scope.** The surface capture covers a bounded volume. One projection per cell can miss thin edges and overlapping geometry. Dynamic occluders are limited to eight opaque boxes. Extra diffuse transfers settle in slices and restart after lighting changes. There is no hardware triangle-ray path or continuously rebuilt city-scale lighting scene.
 
 ## Virtualized geometry

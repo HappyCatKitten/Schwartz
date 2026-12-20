@@ -216,6 +216,9 @@
                 if(options.view==="globe"){
                     suffix+="/globe/"+(options.bounces??4);
                     if(options.mode==="detail")suffix+="/detail";
+                }else if(options.view==="rails"){
+                    suffix+="/rails/"+(options.probes||"adaptive");
+                    if(options.mode==="tilt")suffix+="/tilt";
                 }
             }
             if(mode==="demo"&&slug==="sundial"&&options.view){
@@ -333,9 +336,11 @@
             case "schwartz:opening":
                 if(item.scene.slug==="lightwell"&&Number.isInteger(e.data.opening)&&e.data.opening>=0&&e.data.opening<=100){
                     item.options.opening=e.data.opening;
-                    if(["mirror","globe"].includes(e.data.view))item.options.view=e.data.view;
+                    if(["mirror","globe","rails"].includes(e.data.view))item.options.view=e.data.view;
                     if([0,1,2,4].includes(e.data.bounces))item.options.bounces=e.data.bounces;
+                    if(["regular","adaptive","reference"].includes(e.data.probes))item.options.probes=e.data.probes;
                     if(e.data.detail===true)item.options.mode="detail";
+                    else if(e.data.tilt===true)item.options.mode="tilt";
                     else delete item.options.mode;
                 }
                 break;
@@ -555,6 +560,7 @@
             if(scene.extra){
                 if(view.opening!=null)options.opening=view.opening;
                 if(view.bounces!=null)options.bounces=view.bounces;
+                if(view.probes)options.probes=view.probes;
                 if(view.view)options.view=view.view;
                 if(view.mode)options.mode=view.mode;
                 return launch(scene,"demo",options);
@@ -625,6 +631,10 @@
                     options.view=cam;
                     if(["0","1","2","4"].includes(lighting))options.bounces=Number(lighting);
                     if(option==="detail")options.mode=option;
+                }else if(cam==="rails"){
+                    options.view=cam;
+                    if(["regular","adaptive","reference"].includes(lighting))options.probes=lighting;
+                    if(option==="tilt")options.mode=option;
                 }
             }
             if(id==="sundial"&&["aerial","pergola"].includes(detail)){

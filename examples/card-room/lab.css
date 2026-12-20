@@ -49,7 +49,8 @@ canvas,#pair,.mask{display:block;position:absolute;inset:0;width:100%;height:100
 .choices button[aria-pressed=true]{background:#2b313a;color:white;box-shadow:inset 0 0 0 1px #ffffff18}
 #room button{padding:0 12px;min-height:31px}
 #bounces button{min-width:37px}
-#room [aria-pressed=true],#bounces [aria-pressed=true]{background:var(--hot);color:#110f0d}
+#room [aria-pressed=true],#bounces [aria-pressed=true],#probes [aria-pressed=true]{background:var(--hot);color:#110f0d}
+#stage.rails{aspect-ratio:16/9}
 #mix button[aria-pressed=true]{background:#f4f4f3;color:#101419}
 .choices i{width:9px;height:9px;border-radius:100%;background:white}
 [data-value=amber] i{background:#ff994b}
@@ -97,18 +98,26 @@ th:first-child,td:first-child{text-align:left}
   .actions button:not(#tests){width:34px}
   #tests{padding:0 9px;min-height:35px;font-size:12px}
 }
-@media (max-width:530px){
+@container (max-width:760px){
+  .brand b,#tests span{display:none}
+  #tests{width:34px;padding:0;margin-right:0}
+  .choices button{padding-inline:8px;font-size:12px}
+}
+@media (max-width:590px){
   #stage{aspect-ratio:5/4}
   .mask{font-size:13px}
   #closed{padding-bottom:52px}
   .choices button,#shutter{font-size:12px;padding:0 7px;gap:6px}
-  #door,#mix-group,#bounce-group{grid-column:span 2;width:100%}
+  #door,#mix-group,#bounce-group,#probe-group{grid-column:span 2;width:100%}
   .brand,#tests span{display:none}
   #tests{width:32px;padding:0;margin-right:0}
   #room button{padding:0 8px}
   #controls{gap:12px 8px}
   dialog{padding:21px 14px}
   table,th,td:first-child{font-size:10px}
+}
+@media (max-width:440px){
+  header h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
 @media (max-width:380px){
   header{gap:7px}
@@ -119,13 +128,14 @@ th:first-child,td:first-child{text-align:left}
   #room button{padding:0 7px;font-size:11px}
   .actions button:not(#tests){width:29px}
 }
-@media (max-height:640px) and (orientation:landscape){
+@media (min-width:570px) and (max-height:640px) and (orientation:landscape){
   .wrap{width:96vw;display:grid;grid-template-columns:minmax(0,1fr) 165px;column-gap:13px}
   header{grid-column:1/-1;height:52px}
   main{display:contents}
   #controls{display:flex;flex-direction:column;align-items:stretch;margin:0;gap:10px;justify-content:center}
   #controls>div>span{margin-bottom:5px;font-size:10px}
   #bounces button{min-width:0}
+  #probes button:last-child{flex-basis:100%}
   .choices{flex-wrap:wrap}
   .choices button{min-height:27px;font-size:11px;padding:0 4px;flex:1}
   #door{width:100%}

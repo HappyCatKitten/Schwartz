@@ -11,13 +11,18 @@ const presets = {
     white:{color:[1,1,1],glow:4.4}, amber:{color:[1,.34,.045],glow:7},
     cyan:{color:[.02,.72,1],glow:7}, off:{color:[1,1,1],glow:0}
 };
-const defaults = {lamp:"white",mix:"both",opening:100,reverse:false,compare:false,view:"mirror",bounces:"4"};
+const defaults = {lamp:"white",mix:"both",opening:100,reverse:false,compare:false,
+    view:"mirror",bounces:"4",probes:"adaptive"};
 const query = new URLSearchParams(location.search);
 const opening = query.get("opening");
 let state = {...defaults};
 if (query.get("view")==="globe") {
     state.view = "globe";
     state.reverse = query.get("mode")==="detail";
+} else if (query.get("view")==="rails") {
+    state.view = "rails";
+    state.reverse = query.get("mode")==="tilt";
+    if (["regular","reference"].includes(query.get("probes"))) state.probes = query.get("probes");
 }
 if (["0","1","2","4"].includes(query.get("bounces"))) state.bounces = query.get("bounces");
 if (/^\d{1,3}$/.test(opening) && Number(opening)<=100) state.opening = Number(opening);
@@ -56,21 +61,23 @@ function freezeBefore() {
 function render() {
     if (disposed || remaining === 0 || document.hidden) return;
     engine.draw(0);
-    const {surfaceCache:cards,radiosity:r} = engine.lightingStats();
-    const globe = state.view==="globe";
+    const {surfaceCache:cards,radiosity:r,adaptiveProbes:extra} = engine.lightingStats();
+    const globe = state.view==="globe", rails = state.view==="rails";
     if (beforeFrames && --beforeFrames===0) {
         freezeBefore();
-        engine.setRadiosity(Number(state.bounces));
+        if (rails) engine.setAdaptiveProbes(true);
+        else engine.setRadiosity(Number(state.bounces));
         engine.api.rewind_effects();
         engine.reset = true;
-        remaining = 49;
+        remaining = rails ? 25 : 49;
     } else if (globe && state.opening && r.active && r.visible<r.bounces) {
         // A transfer is visible only after its last slice. Allow the
         // screen history to settle after that final lighting change.
         remaining = 49;
     }
     const status = (engine.backend==="webgpu"?"WebGPU":"WebGL 2")+" · "+
-        (globe && state.opening ? (beforeFrames ? "Baseline" : r.visible+" / "+state.bounces+" bounces") :
+        (rails ? canvas.width+" × "+canvas.height+(extra.active?" · "+extra.extraBytes/1024+" KiB extra":"") :
+            globe && state.opening ? (beforeFrames ? "Baseline" : r.visible+" / "+state.bounces+" bounces") :
             cards.cards.toLocaleString("en-US")+" cards");
     if ($("stats").textContent!==status) $("stats").textContent = status;
     if (--remaining > 0) animation = requestAnimationFrame(render);
@@ -92,20 +99,24 @@ function refresh(install=false) {
     if (!engine || !rooms || disposed) return;
     try {
         cancelAnimationFrame(animation);
-        const {opening, reverse, compare, lamp, mix, view, bounces} = state;
-        const globe = view==="globe";
+        const {opening, reverse, compare, lamp, mix, view, bounces, probes} = state;
+        const globe = view==="globe", rails = view==="rails";
+        const layout = rails && reverse ? "tilt" : view;
         const closed = opening===0;
         beforeFrames = 0;
-        if (install || installed!==view) {
+        if (install || installed!==layout) {
             const room = globe ? rooms.globe : rooms.open;
             if (installed || globe) engine.loadLevel(room.level);
+            engine.quality = rails ? 2 : 3;
             engine.setRadiance(false);
             engine.setSurfaceCache(room.cards);
             engine.taa = globe;
+            if (rails) installRails(engine, reverse);
+            else engine.setAdaptiveProbes(false);
             shutter = addDoor(engine, opening);
             lastLamp = null;
             lastOpening = opening;
-            installed = view;
+            installed = layout;
         }
         const scene = actors(engine);
         if (lastLamp!==lamp) {
@@ -120,7 +131,13 @@ function refresh(install=false) {
         // A wider vertical angle keeps the receivers in frame on phones.
         const fov = 2*Math.atan(Math.tan(29*Math.PI/180)*Math.max(1,16/9/aspect))*180/Math.PI;
         $("pair").hidden = true;
-        if (globe) {
+        if (rails) {
+            engine.camera = [0,1.64,2.14,0,0,58];
+            engine.configureSurfaceCache({specular:0});
+            engine.setRadiosity(0);
+            engine.setAdaptiveProbes(probes==="adaptive" && !compare);
+            if (compare) beforeFrames = 24;
+        } else if (globe) {
             scene.camera(reverse ?
                 {position:[-.86,1.34,-.67],target:[-.07,1.56,1.12],fov:39} :
                 {position:[0,1.45,-1.26],target:[0,1.48,1.1],fov:54});
@@ -139,15 +156,18 @@ function refresh(install=false) {
             }
             engine.configureSurfaceCache({diffuse:Number(mix!=="mirror"),specular:Number(mix!=="bounce")});
         }
-        canvas.setAttribute("aria-label",globe?"Backlit armillary sphere":"Circular mirror between two matte panels");
-        $("before").setAttribute("aria-label",globe?"No extra light bounces":"Same view with the surface cache disabled");
-        $("pair").querySelector(".start").textContent = globe?"0 extra":"Before · Cache off";
-        $("pair").querySelector(".end").textContent = globe?bounces+" extra":"After · Cache on";
+        canvas.setAttribute("aria-label",rails?"Twenty narrow rails in indirect light":globe?"Backlit armillary sphere":"Circular mirror between two matte panels");
+        $("before").setAttribute("aria-label",rails?"Regular probe grid":globe?"No extra light bounces":"Same view with the surface cache disabled");
+        $("pair").querySelector(".start").textContent = rails?"Regular":globe?"0 extra":"Before · Cache off";
+        $("pair").querySelector(".end").textContent = rails?"Adaptive":globe?bounces+" extra":"After · Cache on";
         engine.api.rewind_effects();
         engine.reset = true;
-        remaining = closed ? 2 : 48;
+        remaining = closed ? 2 : rails ? 24 : 48;
         render();
         $("hint").textContent = closed ? "The shutter blocks all nine lights. No direct light reaches the walls." :
+            rails ? (compare ? "Drag the divider. Both grids sample the same twenty rails at 640 × 360." :
+                probes==="reference" ? "This regular grid uses three times the width and height. The rails and lighting are unchanged." :
+                "The regular grid can miss thin surfaces. Adaptive adds samples where the rails would stay dark. Both run at 640 × 360.") :
             globe ? (compare ? "Drag the divider. Only the number of extra light bounces changes." :
                 bounces==="0" ? "The globe is backlit. Add a bounce to bring light onto its front." :
                 "The lamps are behind the globe. Look for light reflected onto its face and the engraved scales.") :
@@ -159,35 +179,41 @@ function refresh(install=false) {
             lamp==="off" ? "The centre lamp is off. The two banks of coloured panels still light the room." :
             "The lights are behind you. Switch the centre lamp and watch both walls change.";
         $("closed").hidden = !closed;
-        $("mix-group").hidden = globe;
+        $("mix-group").hidden = globe || rails;
         $("bounce-group").hidden = !globe;
+        $("probe-group").hidden = !rails;
         $("controls").disabled = false;
         $("slide").value = opening;
         $("aperture").value = opening+"%";
         $("shutter").textContent = closed ? "Open" : "Close";
         $("shutter").setAttribute("aria-label",closed ? "Open shutter" : "Close shutter");
-        $("reverse").lastElementChild.textContent = globe ? (reverse?"Overview":"Detail") : (reverse?"See mirror":"See lights");
+        $("reverse").lastElementChild.textContent = rails ? (reverse?"Front":"Tilt") :
+            globe ? (reverse?"Overview":"Detail") : (reverse?"See mirror":"See lights");
         for (const id of ["reverse","compare"]) {
-            $(id).disabled = closed || (id==="compare" && globe && bounces==="0");
+            $(id).disabled = closed || (id==="compare" && ((globe && bounces==="0") || (rails && probes!=="adaptive")));
             $(id).setAttribute("aria-pressed",String(state[id]));
         }
-        for (const id of ["room","lamp","mix","bounces"]) {
+        for (const id of ["room","lamp","mix","bounces","probes"]) {
             for (const button of $(id).querySelectorAll("button")) {
                 button.setAttribute("aria-pressed",String(button.dataset.value===(id==="room"?view:state[id])));
                 button.disabled = id!=="room" && (closed || (id==="mix" && reverse));
             }
         }
-        gallery("opening",{opening,view,bounces:Number(bounces),detail:globe&&reverse});
+        gallery("opening",{opening,view,bounces:Number(bounces),detail:globe&&reverse,tilt:rails&&reverse,probes});
         $("tests").disabled = $("reset").disabled = false;
     } catch (error) {
         problem(error);
     }
 }
 function resize(install=false) {
+    const rails = state.view==="rails";
+    $("stage").classList.toggle("rails",rails);
     const rect = $("stage").getBoundingClientRect();
     const scale = Math.min(1.5, Math.max(1,devicePixelRatio), 1536/rect.width);
-    const width = Math.max(2,2*Math.round(rect.width*scale*.5));
-    const height = Math.max(2,2*Math.round(rect.height*scale*.5));
+    // Resizing the window must not move any probe relative to a rail.
+    const factor = state.probes==="reference" ? 3 : 1;
+    const width = rails ? 640*factor : Math.max(2,2*Math.round(rect.width*scale*.5));
+    const height = rails ? 360*factor : Math.max(2,2*Math.round(rect.height*scale*.5));
     if (!install && width === canvas.width && height === canvas.height) return;
     canvas.width = width;
     canvas.height = height;
@@ -216,6 +242,10 @@ function choose(event) {
     if (button && !button.disabled) {
         state[event.currentTarget.id] = button.dataset.value;
         if (state.view==="globe" && state.bounces==="0") state.compare = false;
+        if (event.currentTarget.id==="probes") {
+            if (state.probes!=="adaptive") state.compare = false;
+            return resize(true);
+        }
         refresh();
     }
 }
@@ -223,7 +253,7 @@ function split() {
     $("pair").style.setProperty("--at",$("split").value+"%");
 }
 $("split").oninput = split;
-$("mix").onclick = $("lamp").onclick = $("bounces").onclick = choose;
+$("mix").onclick = $("lamp").onclick = $("bounces").onclick = $("probes").onclick = choose;
 async function loadGlobe() {
     exhibit ??= Promise.all([decodePayload(globeLevel),decodePayload(globeCards)]);
     const [level,cards] = await exhibit;
@@ -240,7 +270,7 @@ $("room").onclick = async event => {
         }
         if (disposed) return;
         Object.assign(state,{view,reverse:false,compare:false,opening:100});
-        refresh();
+        resize(true);
         if (!disposed) $("boot").hidden = true;
     } catch (error) { problem(error); }
 };
@@ -257,7 +287,7 @@ $("reset").onclick = () => {
     state = {...defaults,view:state.view};
     $("split").value = 36;
     split();
-    refresh();
+    resize(true);
 };
 $("full").onclick = async () => {
     if (embedded) return gallery("full");
@@ -336,6 +366,11 @@ async function start() {
     gallery("ready",{backend:engine.backend});
     if (query.has("capture")) window.lightwell = {
         engine, slide,
+        probes(enabled) {
+            if (state.view!=="rails") throw Error("Rails view required");
+            state.probes = enabled?"adaptive":"regular";
+            refresh();
+        },
         bounces(value) {
             if (state.view!=="globe" || ![0,1,2,4].includes(value)) throw Error("Invalid globe setting");
             state.bounces = String(value);

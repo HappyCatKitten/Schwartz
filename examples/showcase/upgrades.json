@@ -294,5 +294,33 @@
         "note": "Follow the reflected minute marks around the rim. In the live scene press A and B on WebGPU to switch tracing methods at any point in the shot."
       }
     ]
+  },
+  {
+    "id": 15,
+    "title": "Light on thin surfaces",
+    "caption": "Twenty white rails receive light from behind the camera. A regular grid skips some of them. The second view adds samples where the grid misses a surface. Both run at 640 × 360.",
+    "slug": "lightwell",
+    "scene": "Lightwell",
+    "views": [
+      {
+        "key": "rails",
+        "title": "Rails",
+        "opening": 100,
+        "view": "rails",
+        "probes": "adaptive",
+        "captureWidth": 640,
+        "note": "Look for the ten dark rails. In the live scene compare Adaptive with the regular grid at three times the width and height."
+      },
+      {
+        "key": "tilt",
+        "title": "Slats",
+        "opening": 100,
+        "view": "rails",
+        "mode": "tilt",
+        "probes": "adaptive",
+        "captureWidth": 640,
+        "note": "These slats sit close to the back wall at a 48° angle. Look for stripes that pick up light meant for the wall. The adaptive grid checks the surface angle as well as depth."
+      }
+    ]
   }
 ]

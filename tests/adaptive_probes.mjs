@@ -35,7 +35,7 @@ async function measure({backend,hardware,timings,capture}){
     const check=(ok,message)=>{if(!ok)throw new Error(backend+" "+message)};
     const frames={},errors=[];
     const width=640,height=360;
-    const rails=Array.from({length:20},(_,i)=>80+25*i);
+    const {railColumns:rails,installRails}=await import("/rails.mjs");
     const mean=values=>values.reduce((sum,v)=>sum+v,0)/values.length;
     const error=(row,ref)=>mean(row.map((v,i)=>Math.abs(v-ref[i])));
     async function read(h,id){
@@ -79,18 +79,7 @@ async function measure({backend,hardware,timings,capture}){
             e.setSurfaceCache(open);
             e.configureSurfaceCache({specular:0});
             e.camera=[0,1.64,2.14,0,0,58];
-            const d=tilted?3.595:1.86;
-            const pixel=2*d*Math.tan(29*Math.PI/180)/height;
-            for(const [i,x] of rails.entries()){
-                const row=e.createActor(0,[(x-width/2)*pixel,1.64,2.14-d-(tilted?.002:.035)]);
-                row[2]=4;
-                if(tilted)row[7]=x<width/2?48:-48;
-                row.splice(9,10,(tilted?8.15:5.4)*pixel,(222+Math.abs(10-i)*3)*pixel,
-                    tilted?.004:.07,.9,.9,.9,.8,0,0,-1);
-                e.addActor(row);
-            }
-            e.updateActors();
-            return pixel;
+            return installRails(e,tilted);
         }
         // The middle two columns of each rail are unaffected by either edge.
         // This vertical interval is symmetric about the eye in both APIs.
@@ -246,6 +235,7 @@ async function main(dir){
         await page.route("http://127.0.0.1/**",route=>{
             const path=new URL(route.request().url()).pathname;
             if(path==="/")return route.fulfill({contentType:"text/html",body:"<html/>"});
+            if(path==="/rails.mjs")return route.fulfill({contentType:"text/javascript",path:join(root,"examples/card-room/rails.mjs")});
             if(path==="/engine.mjs")return route.fulfill({contentType:"text/javascript",path:join(dir,path)});
             if(/^\/(open|closed)\.(bin|scw)$/.test(path))
                 return route.fulfill({contentType:"application/octet-stream",path:join(dir,path)});

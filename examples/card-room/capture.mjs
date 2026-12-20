@@ -1,5 +1,6 @@
 // Paired GPU captures. Freeze time and start the temporal sequence again
-// after the final world transfer so every screen estimate gets 48 frames.
+// after the final world transfer. Use 48 samples, except in the 24-frame
+// thin-surface benchmark where resolution and shot length are fixed.
 // node examples/card-room/capture.mjs path/to/Lightwell.html path/to/Upgrades [webgpu|webgl2]
 import {mkdirSync,writeFileSync} from "node:fs";
 import {join,resolve} from "node:path";
@@ -20,35 +21,41 @@ try{
     for (const [name,args] of [
         ["11-shutter","opening=50"],
         ["13-globe","view=globe"],
-        ["13-meridian","view=globe&mode=detail"]
+        ["13-meridian","view=globe&mode=detail"],
+        ["15-rails","view=rails"],
+        ["15-tilt","view=rails&mode=tilt"]
     ]){
         const page=await browser.newPage({viewport:{width:1600,height:960},reducedMotion:"reduce"});
         url.search="?capture&backend="+backend+"&"+args;
         await page.goto(url.href);
         await page.waitForFunction(()=>window.lightwell||document.querySelector("#boot p")?.textContent.includes("could not"));
         assert.equal(await page.locator("#boot").isHidden(),true,await page.locator("#message").textContent());
-        const globe=name!=="11-shutter";
-        assert.equal(await page.locator("#slide").inputValue(),globe?"100":"50");
-        assert.equal(await page.locator("#room [aria-pressed=true]").getAttribute("data-value"),globe?"globe":"mirror");
+        const globe=name.startsWith("13-"),rails=name.startsWith("15-");
+        assert.equal(await page.locator("#slide").inputValue(),globe||rails?"100":"50");
+        assert.equal(await page.locator("#room [aria-pressed=true]").getAttribute("data-value"),rails?"rails":globe?"globe":"mirror");
         await page.evaluate(()=>document.fonts.ready);
         const frames=[];
         for(const enabled of [false,true]){
-            const {png,api,stats,radiosity}=await page.evaluate(async ({globe,enabled})=>{
-                const {engine,track,bounces,settle}=window.lightwell;
+            const {png,api,stats,radiosity,extra}=await page.evaluate(async ({globe,rails,enabled})=>{
+                const {engine,track,bounces,probes,settle}=window.lightwell;
                 const canvas=engine.canvas;
-                canvas.width=1920;
-                canvas.height=1080;
-                if(globe)bounces(enabled?4:0);
+                canvas.width=rails?640:1920;
+                canvas.height=rails?360:1080;
+                if(rails)probes(enabled);
+                else if(globe)bounces(enabled?4:0);
                 else track(enabled);
-                settle();
+                settle(rails?24:48);
                 const png=canvas.toDataURL();
                 if(engine.device.gpu)await engine.device.gpu.queue.onSubmittedWorkDone();
                 if(engine.device.error)throw Error(engine.device.error);
-                const {surfaceCache:stats,radiosity}=engine.lightingStats();
-                return {png,api:engine.backend,stats,radiosity};
-            },{globe,enabled});
+                const {surfaceCache:stats,radiosity,adaptiveProbes:extra}=engine.lightingStats();
+                return {png,api:engine.backend,stats,radiosity,extra};
+            },{globe,rails,enabled});
             assert.equal(api,backend);
-            assert(stats.cards>100000&&stats.history&&stats.reflections);
+            assert(stats.cards>100000&&stats.history);
+            assert.equal(stats.reflections,!rails);
+            assert.equal(extra.active,rails&&enabled);
+            assert.equal(extra.extraBytes,rails&&enabled?90*1024:0);
             assert.equal(radiosity.visible,globe&&enabled?4:0);
             const file=join(dest,name+"-"+(enabled?"after":"before")+".png");
             const data=Buffer.from(png.split(",")[1],"base64");

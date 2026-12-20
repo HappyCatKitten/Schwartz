@@ -230,6 +230,46 @@ try{
     await platform(await play("upgrades/14/2","view=3"),3);
     await back("upgrades/14/2");
 
+    const validateRails=async(frame,mode,tilt=false)=>{
+        const [w,h]=mode==="reference"?[1920,1080]:[640,360];
+        await frame.waitForFunction(([w,h,mode])=>{
+            const c=document.querySelector("#live");
+            return document.querySelector("#boot")?.hidden&&c.width===w&&c.height===h&&
+                document.querySelector("#probes [aria-pressed=true]")?.dataset.value===mode;
+        },[w,h,mode]);
+        assert.equal(await frame.locator("#room [aria-pressed=true]").getAttribute("data-value"),"rails");
+        assert.equal(await frame.locator("#reverse").getAttribute("aria-pressed"),String(tilt));
+        assert.equal(await frame.locator("#compare").isDisabled(),mode!=="adaptive");
+    };
+    const rails=await play("upgrades/15","view=rails");
+    await validateRails(rails,"adaptive");
+    await rails.locator("#compare").click();
+    await rails.locator("#pair").waitFor();
+    for(const mode of ["regular","reference","adaptive"]){
+        await rails.locator('#probes [data-value="'+mode+'"]').click();
+        await validateRails(rails,mode);
+        assert.equal(await rails.locator("#pair").isHidden(),true);
+    }
+    await rails.locator("#reverse").click();
+    await validateRails(rails,"adaptive",true);
+    if(arg.renderers&&!arg.software){
+        const select=p.locator("#renderer");
+        await select.selectOption("webgl2");
+        const fallback=await screen("backend=webgl2");
+        await validateRails(fallback,"adaptive",true);
+        await fallback.locator('#probes [data-value="regular"]').click();
+        await validateRails(fallback,"regular",true);
+        await select.selectOption("auto");
+        await validateRails(await screen("probes=regular"),"regular",true);
+    }
+    await back("upgrades/15");
+    const slats=await play("upgrades/15/2","mode=tilt");
+    await validateRails(slats,"adaptive",true);
+    await slats.locator('#room [data-value="mirror"]').click();
+    await slats.locator("#mix").waitFor();
+    assert.equal(await slats.locator("#probe-group").isHidden(),true);
+    await back("upgrades/15/2");
+
     const street=await play("upgrades/9/2","camera=1");
     await street.waitForFunction(()=>window.film?.e.lightingStats().surfaceCache?.history);
     assert.deepEqual(await street.evaluate(()=>[film.mode,film.inputs.get("cache-view").value,

@@ -1,5 +1,7 @@
 # Adaptive diffuse probes
 
+[Compare both grids](https://happycatkitten.github.io/Schwartz/#upgrades/15) · [Run the experiment](https://happycatkitten.github.io/Schwartz/#demo/lightwell/100/rails/adaptive)
+
 A regular grid can miss an entire narrow receiver. In this Lightwell scene the twenty rails have the same finish. No direct lamp reaches them. Ten fall between probe centres and lose the light from the emitters behind the camera. The adaptive pass finds the missing receivers and traces their illumination.
 
 | Regular grid | Adaptive probes |
@@ -7,6 +9,8 @@ A regular grid can miss an entire narrow receiver. In this Lightwell scene the t
 | ![Ten dark strips alternating with lit rails](media/regular-probes.webp) | ![All twenty rails receiving off-camera light](media/adaptive-probes.webp) |
 
 ## Use it
+
+In Lightwell, select **Rails**. **Regular** and **Adaptive** use 640 × 360 pixels on every display so the grid cannot move when you resize the window. **3× reference** traces the same view at 1920 × 1080 with the regular grid. **Tilt** moves the receivers close to the back wall and turns them 48°. Both the player and the error test build the rails from the same [geometry](../examples/card-room/rails.mjs).
 
 Build with `--modules adaptive_probes` for WebGL 2 or add `webgpu` for both backends. The feature includes `surface_cache`. Native builds use the GLSL path. Install a [surface capture](card_cook.md), use positive diffuse and bounce strengths and select quality 1 or higher.
 
