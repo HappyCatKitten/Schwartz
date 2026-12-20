@@ -501,5 +501,62 @@
         "note": "The signs still glow. Look at the metal rim and the edges of the light strips. This change corrects the lighting inputs. The difference in the finished image is subtle."
       }
     ]
+  },
+  {
+    "id": 22,
+    "title": "Recover paint and road markings",
+    "caption": "Unlit inspection · same cameras, earlier and current agent imports",
+    "scene": "Lower Sector",
+    "views": [
+      {
+        "key": "materials",
+        "comparison": "quality-02-materials",
+        "title": "Surface IDs",
+        "camera": 1,
+        "light": "day",
+        "note": "Street sits above Bridge. The colours on the left identify materials. The right side shows paint without lighting. Find the stripes on the road and the two red cables on the bridge."
+      },
+      {
+        "key": "palette",
+        "comparison": "quality-02-palette",
+        "title": "Material library",
+        "camera": 2,
+        "light": "day",
+        "note": "The generic import now carries 51 decal placements, 73 paint masks and six panes of glass. The palette shows their source colours. The live film is a separately cooked version of the same block."
+      }
+    ]
+  },
+  {
+    "id": 23,
+    "title": "Six finishes from one graph",
+    "caption": "Dynamo · Vertex colours and procedural materials on the same generator",
+    "slug": "dynamo",
+    "scene": "Dynamo",
+    "views": [
+      {
+        "key": "assembly",
+        "title": "Assembly",
+        "note": "The six finishes change together. Watch the enamel shell, the copper ring and the cyan slots. The 50,448 triangles, camera and light rig stay fixed.",
+        "view": "1"
+      },
+      {
+        "key": "windings",
+        "title": "Windings",
+        "note": "The copper spokes pick up fine ridges. The thin cyan filament between them emits light, while the central nickel surfaces keep their own reflection.",
+        "view": "2"
+      },
+      {
+        "key": "manifold",
+        "title": "Manifold",
+        "note": "The same graph controls surface colour, roughness and height across the four copper cylinders. The collars use a separate nickel finish.",
+        "view": "3"
+      },
+      {
+        "key": "baseplate",
+        "title": "Baseplate",
+        "note": "Look at the top plane and the warning stripe. The graph generates pigment, relief and roughness directly on the surface, without a texture file.",
+        "view": "4"
+      }
+    ]
   }
 ]

@@ -27,6 +27,7 @@ ORIGINALS=[
     ("ocean-research","Ocean Research"),
 ]
 EXTRAS=[
+    ("dynamo","Dynamo","Procedural finishes","Dynamo"),
     ("lightwell","Lightwell","Off-camera lighting","Lightwell"),
     ("afterimage","Afterimage","Fine reflections","Afterimage"),
     ("neon-run","Neon Run","Night drive film","Neon Run"),
@@ -90,8 +91,16 @@ def comparisons(captures,dest,media):
             for side in ("before","after"):
                 name=f'{step["id"]}-{view["key"]}-{side}'
                 source=captures/"Upgrades"/(name+".png")
-                output=dest/"media"/("upgrade-"+name+".webp")
-                if media and source.is_file():
+                # Reuse the full-resolution comparison without publishing two copies.
+                shared=view.get("comparison")
+                prefix=shared+"-"+side if shared else "upgrade-"+name
+                output=dest/"media"/(prefix+".webp")
+                if shared:
+                    asset=captures/"media"/output.name
+                    if media and asset!=output and asset.is_file() and changed(asset,output):
+                        output.parent.mkdir(parents=True,exist_ok=True)
+                        shutil.copy2(asset,output)
+                elif media and source.is_file():
                     thumbnail(source,output,view.get("captureWidth",1920),98)
                 if output.is_file():
                     urls[side]=output.relative_to(dest).as_posix()

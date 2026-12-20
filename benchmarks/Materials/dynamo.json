@@ -1,0 +1,161 @@
+{
+  "implementation": "b40c787",
+  "graph": "fb78b928f1da022b0737697ff8bb15e53aa2ca8a51e8cc6f9d13d1e2c1604530",
+  "test": "91862c36216cba2f44644540bc4cb8b33207f6c1e92c43e74ae5ba15b867c948",
+  "program": {
+    "sha256": "32ded5d47707d4bb5dd476a3b1a5fd764fc90fb106bfc6b004b5c00fa35c6bce",
+    "bytes": 1327775
+  },
+  "gbuffer": {
+    "webgl2": {
+      "adapter": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+      "ranges": [
+        [
+          17,
+          255
+        ],
+        [
+          136,
+          136
+        ]
+      ]
+    },
+    "webgpu": {
+      "adapter": "WebGPU amd rdna-2",
+      "ranges": [
+        [
+          17,
+          255
+        ],
+        [
+          136,
+          136
+        ]
+      ]
+    },
+    "parity": [
+      {
+        "rms": 0,
+        "large": 0
+      },
+      {
+        "rms": 0.0007973599423122325,
+        "large": 0
+      },
+      {
+        "rms": 0,
+        "large": 0
+      }
+    ],
+    "visibility": [
+      {
+        "rms": 0.06735214051316951,
+        "large": 0
+      },
+      {
+        "rms": 0.06480236034725526,
+        "large": 0
+      },
+      {
+        "rms": 0,
+        "large": 0
+      }
+    ],
+    "oblique": [
+      {
+        "rms": 0.04856046430002347,
+        "large": 0
+      },
+      {
+        "rms": 0.04597801722599457,
+        "large": 0
+      },
+      {
+        "rms": 0,
+        "large": 0
+      }
+    ]
+  },
+  "dynamo": [
+    {
+      "backend": "webgpu",
+      "view": "assembly",
+      "triangles": 50448,
+      "meanChangeRGB": 11.426736754115227,
+      "fractionOver32SumRGB": 0.19989245756172838,
+      "topCornerMeanChangeRGB": 0.0,
+      "capture": {
+        "before": "ab6848bb699eadec228d0364c58a0b91f02025817adf23b6b4abec9d49739c2c",
+        "after": "ed5f5f95cf3de14f2a903c6d1069d9f9e10916d500b9d91d6f504b7a6f303f7c"
+      }
+    },
+    {
+      "backend": "webgpu",
+      "view": "windings",
+      "triangles": 50448,
+      "meanChangeRGB": 35.346369438014406,
+      "fractionOver32SumRGB": 0.592163387345679,
+      "topCornerMeanChangeRGB": 4.480051841162952,
+      "capture": {
+        "before": "e90a6b7dd7adf67cdf238805501999c19496856d4dbf164ee6bfd06a5b0a169e",
+        "after": "1f0af813c7f73c6e1a354292f05566a168c7f5b1e9637cbb94a3accb6d13aa2b"
+      }
+    },
+    {
+      "backend": "webgpu",
+      "view": "manifold",
+      "triangles": 50448,
+      "meanChangeRGB": 17.312277359825103,
+      "fractionOver32SumRGB": 0.43738136574074077,
+      "topCornerMeanChangeRGB": 17.22721928277484,
+      "capture": {
+        "before": "28a14bed9afedb4d1ac9ff76226b724b1951b0e1cce6aba25b5bd5dc4d360720",
+        "after": "d455502f39dc979bb750fc2abd3b49558ec2ee1e011a5e1f0027fc3189a1ac14"
+      }
+    },
+    {
+      "backend": "webgpu",
+      "view": "baseplate",
+      "triangles": 50448,
+      "meanChangeRGB": 26.171427308384775,
+      "fractionOver32SumRGB": 0.44609037422839504,
+      "topCornerMeanChangeRGB": 6.377551974774197,
+      "capture": {
+        "before": "cb78a2cbf496fb6c3935e7ea2b7d3edf27e211c42d3c4417500f42891c257632",
+        "after": "e7e2a942dce900fbce96153adb4e3c825a5b49985f19461d93d4d9238cd379f3"
+      }
+    },
+    {
+      "backend": "webgl2",
+      "view": "assembly",
+      "triangles": 50448,
+      "meanChangeRGB": 11.047059863683128,
+      "fractionOver32SumRGB": 0.18862123842592593,
+      "topCornerMeanChangeRGB": 0.0
+    },
+    {
+      "backend": "webgl2",
+      "view": "windings",
+      "triangles": 50448,
+      "meanChangeRGB": 36.41030896347737,
+      "fractionOver32SumRGB": 0.6755401234567902,
+      "topCornerMeanChangeRGB": 4.342682140554481
+    },
+    {
+      "backend": "webgl2",
+      "view": "manifold",
+      "triangles": 50448,
+      "meanChangeRGB": 15.911205150462964,
+      "fractionOver32SumRGB": 0.43564332561728397,
+      "topCornerMeanChangeRGB": 16.63056092843327
+    },
+    {
+      "backend": "webgl2",
+      "view": "baseplate",
+      "triangles": 50448,
+      "meanChangeRGB": 26.107353555812757,
+      "fractionOver32SumRGB": 0.4827473958333333,
+      "topCornerMeanChangeRGB": 8.419084461637652
+    }
+  ]
+}

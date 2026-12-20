@@ -29,7 +29,7 @@
     $("cards").style.setProperty("--count",scenes.length);
     const hasFilm=s=>!window.libraryData.films||window.libraryData.films.includes(s.slug);
     const others=extras.map(([slug,name,description,bytes])=>({slug,name,description,bytes,extra:true}));
-    const dualDemo=slug=>["lightwell","sundial","afterimage"].includes(slug);
+    const dualDemo=slug=>["lightwell","sundial","afterimage","dynamo"].includes(slug);
     const canSwitch=item=>item&&(item.mode==="run"||dualDemo(item.scene.slug));
     const two=i=>String(i).padStart(2,"0");
     const mb=bytes=>bytes>=1e6?Math.ceil(bytes/1e6)+" MB":Math.ceil(bytes/1e3)+" KB";
@@ -240,6 +240,9 @@
                 suffix="/"+options.view;
                 if(options.mode)suffix+="/"+options.mode;
             }
+            if(mode==="demo"&&slug==="dynamo"&&options.view){
+                suffix="/"+options.view+(options.finish==="base"?"/base":"");
+            }
             if(mode==="demo"&&slug==="afterimage"&&options.view){
                 suffix="/"+options.view+(options.trace==="standard"?"/standard":"");
             }
@@ -320,7 +323,7 @@
         if(!canSwitch(item))return;
         // A final control change may still be queued across the iframe
         // boundary, especially for file:// players in a separate process.
-        if(item.scene.slug!=="lightwell"||!item.ready)return switchRenderer(item);
+        if(!["lightwell","dynamo"].includes(item.scene.slug)||!item.ready)return switchRenderer(item);
         clearTimeout(item.switchTimer);
         item.switchTimer=setTimeout(()=>switchRenderer(item),500);
         item.el.contentWindow.postMessage({type:"schwartz:controls"},offline?"*":location.origin);
@@ -355,6 +358,15 @@
                 }
                 break;
             }
+            case "schwartz:dynamo":
+                if(item.scene.slug==="dynamo"){
+                    if([1,2,3,4].includes(e.data.view))item.options.view=String(e.data.view);
+                    if(["base","graph"].includes(e.data.finish))item.options.finish=e.data.finish;
+                    if(e.data.paused===true)item.options.paused="1";
+                    else delete item.options.paused;
+                    if(e.data.snapshot===true&&item.switchTimer)switchRenderer(item);
+                }
+                break;
             case "schwartz:station":
                 if(item.scene.slug==="afterimage"){
                     if([1,2,3,4].includes(e.data.view))item.options.view=String(e.data.view);
@@ -594,6 +606,7 @@
                 if(view.bounces!=null)options.bounces=view.bounces;
                 if(view.probes)options.probes=view.probes;
                 if(view.view)options.view=view.view;
+                if(scene.slug==="dynamo")options.paused="1";
                 if(view.mode)options.mode=view.mode;
                 return launch(scene,"demo",options);
             }
@@ -709,6 +722,11 @@
             if(id==="sundial"&&["aerial","pergola"].includes(detail)){
                 options.view=detail;
                 if(["coverage","cascades"].includes(cam))options.mode=cam;
+            }
+            if(id==="dynamo"&&/^[1-4]$/.test(detail)){
+                options.view=detail;
+                options.paused="1";
+                if(cam==="base")options.finish="base";
             }
             if(id==="afterimage"&&/^[1-4]$/.test(detail)){
                 options.view=detail;

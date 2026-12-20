@@ -237,3 +237,9 @@ python3 examples/showcase/physics.py /path/to/players /path/to/DriveLab site/phy
 The builder stages the compiled HTML players, captures six WebP covers with the HUD hidden, and writes `physics/demos.json`. Serve this directory alongside the gallery. The navigation item and the entry in More demos appear when the manifest loads. Test `#physics`, `#demo/physics-course` and `#demo/physics-ragdoll`. Next and Previous stay within the six simulations. The three-map launcher opens the game's default map separately.
 
 Keep the generated `physics/` folder when refreshing the rest of the site. Publish only players you have rights to distribute. The public examples use converted Unreal Engine 5.9 template and tutorial content from Epic Games. The original source projects, editable assets, engine binaries, local paths and conversion diagnostics are excluded. The optional editor readers run at conversion time. See [Epic's Unreal Engine licence](https://www.unrealengine.com/eula/unreal).
+
+## Dynamo and the material comparisons
+
+Use the [Dynamo checks](../../benchmarks/Materials/README.md) to create the standalone player and the 1080p WebGPU captures. Put `Dynamo.html` beside the gallery folder. Copy `after.png` there as `Dynamo.png` for the demo thumbnail. In the gallery's `Upgrades` directory, use names of the form `23-assembly-before.png` and `23-assembly-after.png`. The other camera names are `windings`, `manifold` and `baseplate`. The packer emits the same two states at every stop.
+
+Upgrade 22 shares four material sheets with the quality report. Reproduce the [input diagnostics](../../benchmarks/Import/materials.md) and put the WebPs in the gallery's `media` directory. The assembler exposes a comparison only when both sides exist. The hosted catalogue and offline edition can use the same rendered frames.

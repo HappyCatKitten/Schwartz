@@ -1,6 +1,6 @@
 {
   "lede": "Two cameras, two real-time renderers. Inspect the first 1080p reference frames and track 65 tests for lighting, geometry, materials and frame delivery.",
-  "latest": "Check the recovered decals, paint masks and red hoses under Imports. A camera-only reference isolates the grey player sphere in the Street view.",
+  "latest": "Dynamo adds four matched views of a generator. Compare vertex colours with six procedural finishes, then switch between WebGPU and WebGL 2 in the live demo.",
   "items": {
     "01.1": {
       "state": "Verified",
@@ -32,8 +32,10 @@
       "path": "benchmarks/Import/ocean-geometry.md"
     },
     "03.1": {
-      "state": "Local",
-      "note": "The compiler and Dynamo test scene have local prototypes."
+      "state": "Verified",
+      "note": "One build-time graph generated GLSL and WGSL. The 24-swatch GPU test measured less than 0.001 RMS code difference across backends. All four Dynamo camera poses and both finishes passed on WebGL 2 and WebGPU.",
+      "path": "benchmarks/Materials/README.md",
+      "pair": "dynamo-assembly"
     },
     "04.1": {
       "state": "Local",
@@ -78,6 +80,10 @@
       "state": "Verified",
       "note": "Two independent conversions and a direct Unreal editor probe matched waves, mass, damping, six buoyancy points, two wake anchors, camera and six weather branches. The browser has separate water, physics and weather implementations.",
       "path": "benchmarks/Import/ocean-data.md"
+    },
+    "03.2": {
+      "state": "Testing",
+      "note": "The new editor reader matched 101 texture files. A separate reimport preserved a tint and roughness change. Static bake and conflict handling are being checked on additional inputs."
     }
   },
   "pairs": [
@@ -288,6 +294,78 @@
       "b": "quality-02-palette-after",
       "note": "The Sable hull sheet checks the same diagnostic on a second model. It shows the original Schwartz survey boat used in the public ocean demo. The source fishing boat is checked separately.",
       "help": "Use a full-side button to read the entire contact sheet. Open the method notes for per-channel measurements and unsupported expressions."
+    },
+    {
+      "id": "dynamo-assembly",
+      "group": "Materials",
+      "title": "Assembly",
+      "scene": "Dynamo · assembly",
+      "description": "Compare vertex colours with six finishes compiled from one graph. The camera, lighting and 50,448 triangles stay fixed. Both sides come from the same WebGPU build.",
+      "left": "Vertex colours",
+      "right": "Graph finishes",
+      "a": "upgrade-23-assembly-before",
+      "b": "upgrade-23-assembly-after",
+      "note": "The six finishes change together. Watch the enamel shell, the copper ring and the cyan slots. The 50,448 triangles, camera and light rig stay fixed.",
+      "linkLabel": "Run Dynamo ↗",
+      "run": "../index.html#demo/dynamo/1",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Materials/README.md",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/examples/materials/dynamo.json",
+      "author": "View graph ↗",
+      "help": "Select a finish or move the divider. In the live player, press A or B to pause on a matched pose. Keys 1–4 change the camera."
+    },
+    {
+      "id": "dynamo-windings",
+      "group": "Materials",
+      "title": "Windings",
+      "scene": "Dynamo · windings",
+      "description": "Compare vertex colours with six finishes compiled from one graph. The camera, lighting and 50,448 triangles stay fixed. Both sides come from the same WebGPU build.",
+      "left": "Vertex colours",
+      "right": "Graph finishes",
+      "a": "upgrade-23-windings-before",
+      "b": "upgrade-23-windings-after",
+      "note": "The copper spokes pick up fine ridges. The thin cyan filament between them emits light, while the central nickel surfaces keep their own reflection.",
+      "linkLabel": "Run Dynamo ↗",
+      "run": "../index.html#demo/dynamo/2",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Materials/README.md",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/examples/materials/dynamo.json",
+      "author": "View graph ↗",
+      "help": "Select a finish or move the divider. In the live player, press A or B to pause on a matched pose. Keys 1–4 change the camera."
+    },
+    {
+      "id": "dynamo-manifold",
+      "group": "Materials",
+      "title": "Manifold",
+      "scene": "Dynamo · manifold",
+      "description": "Compare vertex colours with six finishes compiled from one graph. The camera, lighting and 50,448 triangles stay fixed. Both sides come from the same WebGPU build.",
+      "left": "Vertex colours",
+      "right": "Graph finishes",
+      "a": "upgrade-23-manifold-before",
+      "b": "upgrade-23-manifold-after",
+      "note": "The same graph controls surface colour, roughness and height across the four copper cylinders. The collars use a separate nickel finish.",
+      "linkLabel": "Run Dynamo ↗",
+      "run": "../index.html#demo/dynamo/3",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Materials/README.md",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/examples/materials/dynamo.json",
+      "author": "View graph ↗",
+      "help": "Select a finish or move the divider. In the live player, press A or B to pause on a matched pose. Keys 1–4 change the camera."
+    },
+    {
+      "id": "dynamo-baseplate",
+      "group": "Materials",
+      "title": "Baseplate",
+      "scene": "Dynamo · baseplate",
+      "description": "Compare vertex colours with six finishes compiled from one graph. The camera, lighting and 50,448 triangles stay fixed. Both sides come from the same WebGPU build.",
+      "left": "Vertex colours",
+      "right": "Graph finishes",
+      "a": "upgrade-23-baseplate-before",
+      "b": "upgrade-23-baseplate-after",
+      "note": "Look at the top plane and the warning stripe. The graph generates pigment, relief and roughness directly on the surface, without a texture file.",
+      "linkLabel": "Run Dynamo ↗",
+      "run": "../index.html#demo/dynamo/4",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Materials/README.md",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/examples/materials/dynamo.json",
+      "author": "View graph ↗",
+      "help": "Select a finish or move the divider. In the live player, press A or B to pause on a matched pose. Keys 1–4 change the camera."
     }
   ]
 }

@@ -27,8 +27,8 @@ async function launchDynamo(){
     function gallery(type,info={}){
         if(embedded)parent.postMessage({type:"schwartz:"+type,...info},disk?"*":location.origin);
     }
-    function controls(){
-        if(!capture)gallery("dynamo",{view:index()+1,finish,paused});
+    function controls(snapshot=false){
+        if(!capture)gallery("dynamo",{view:index()+1,finish,paused,snapshot});
     }
     function dispose(){
         if(stopped)return;
@@ -50,7 +50,7 @@ async function launchDynamo(){
     if(embedded)window.addEventListener("message",ev=>{
         if(ev.source!==parent||(!disk&&ev.origin!==location.origin))return;
         if(ev.data?.type==="schwartz:dispose")dispose();
-        if(ev.data?.type==="schwartz:controls"&&e&&!stopped)controls();
+        if(ev.data?.type==="schwartz:controls"&&e&&!stopped)controls(true);
     });
 
     function wake(){
