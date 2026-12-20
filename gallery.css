@@ -113,6 +113,14 @@ dialog::backdrop{background:#020408c9;backdrop-filter:blur(15px)}
 .live{display:flex;align-items:center;gap:8px}
 .live:before{content:"";width:6px;height:6px;background:var(--hot);border-radius:50%}
 #player .now{margin-right:auto;border-left:1px solid var(--edge);padding-left:22px}
+#renderer{font:650 12px Manrope,Arial,sans-serif;cursor:pointer;background:#161a20;color:#e3e7ed;border:1px solid var(--edge);border-radius:7px;min-height:36px;padding:0 6px}
+#renderer:hover{border-color:#ffffff64}
+#renderer:focus-visible{outline:2px solid var(--hot);outline-offset:3px}
+@media(max-width:600px){
+  #playerBar:has(#renderer:not([hidden])) .now{display:none}
+  #playerBar:has(#renderer:not([hidden])) .navPlayer button span,#playerBar:has(#renderer:not([hidden])) #return span{display:none}
+  #renderer{font-size:11px;max-width:39vw}
+}
 .navPlayer{gap:4px}
 #playerPrev{margin-right:4px}
 #fullscreen{margin-left:14px}
