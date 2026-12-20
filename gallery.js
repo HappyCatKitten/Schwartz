@@ -241,7 +241,7 @@
                 if(options.mode)suffix+="/"+options.mode;
             }
             if(mode==="demo"&&slug==="dynamo"&&options.view){
-                suffix="/"+options.view+(options.finish==="base"?"/base":"");
+                suffix="/"+options.view+(["base","layers"].includes(options.finish)?"/"+options.finish:"");
             }
             if(mode==="demo"&&slug==="afterimage"&&options.view){
                 suffix="/"+options.view+(options.trace==="standard"?"/standard":"");
@@ -363,7 +363,7 @@
             case "schwartz:dynamo":
                 if(item.scene.slug==="dynamo"){
                     if([1,2,3,4].includes(e.data.view))item.options.view=String(e.data.view);
-                    if(["base","graph"].includes(e.data.finish))item.options.finish=e.data.finish;
+                    if(["base","graph","layers"].includes(e.data.finish))item.options.finish=e.data.finish;
                     if(e.data.paused===true)item.options.paused="1";
                     else delete item.options.paused;
                     if(e.data.snapshot===true&&item.switchTimer)switchRenderer(item);
@@ -608,7 +608,10 @@
                 if(view.bounces!=null)options.bounces=view.bounces;
                 if(view.probes)options.probes=view.probes;
                 if(view.view)options.view=view.view;
-                if(scene.slug==="dynamo")options.paused="1";
+                if(scene.slug==="dynamo"){
+                    options.paused="1";
+                    if(view.finish)options.finish=view.finish;
+                }
                 if(view.mode)options.mode=view.mode;
                 return launch(scene,"demo",options);
             }
@@ -728,7 +731,7 @@
             if(id==="dynamo"&&/^[1-4]$/.test(detail)){
                 options.view=detail;
                 options.paused="1";
-                if(cam==="base")options.finish="base";
+                if(["base","layers"].includes(cam))options.finish=cam;
             }
             if(id==="afterimage"&&/^[1-4]$/.test(detail)){
                 options.view=detail;
