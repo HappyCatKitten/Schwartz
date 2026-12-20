@@ -139,6 +139,34 @@ fn main() {
         println!("cargo:rerun-if-changed={}", path.display());
         fs::read_to_string(path).expect("generated material graph")
     });
+    println!("cargo:rerun-if-env-changed=SCHWARTZ_TEXTURE_LAYERS");
+    let mut remap = String::new();
+    if modules.contains("textures") {
+        let ids = env::var("SCHWARTZ_TEXTURE_LAYERS").unwrap_or_else(|_| "0123456".into());
+        assert!(!ids.is_empty() && ids.bytes().all(|i| (b'0'..=b'6').contains(&i)));
+        assert!(ids.as_bytes().windows(2).all(|p| p[0] < p[1]));
+        if ids.len() < 7 {
+            assert!(
+                !modules.contains("terrain"),
+                "terrain requires all texture layers"
+            );
+            let lut = ('0'..='6')
+                .map(|n| ids.find(n).unwrap_or(0).to_string())
+                .collect::<Vec<_>>()
+                .join(",");
+            remap = format!("    layer = float(int[7]({lut})[int(layer)]);");
+        }
+        if modules.contains("desktop") {
+            let array = |key| {
+                ids.chars()
+                    .map(|id| format!(r#"asset!("{key}{id}")"#))
+                    .collect::<Vec<_>>()
+                    .join(",")
+            };
+            let data = format!("([{}],[{}])", array("a"), array("n"));
+            fs::write(output.join("texture_layers.rs"), data).unwrap();
+        }
+    }
     let mut flags = modules;
     if graph.is_some() {
         flags.insert("material_graph".to_owned());
@@ -151,6 +179,10 @@ fn main() {
         let data = fs::read_to_string(entry.path()).unwrap();
         let mut shader = specialize(&data, &flags);
         if entry.file_name() == "geometry.frag" {
+            if flags.contains("textures") {
+                assert_eq!(shader.matches("    // @texture_layers").count(), 1);
+                shader = shader.replace("    // @texture_layers", &remap);
+            }
             if let Some(graph) = &graph {
                 let (derivatives, cases) = graph.split_once('\n').expect("material shaders");
                 for (marker, code) in [

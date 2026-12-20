@@ -413,7 +413,7 @@ def compile_graph(doc):
     return MaterialGraph(glsl, wgsl, flags, report)
 
 
-def load(path):
+def load(path, *, select=None):
     def unique(pairs):
         result = {}
         for key, value in pairs:
@@ -430,6 +430,7 @@ def load(path):
         if len(raw) > MAX_BYTES:
             raise ValueError("material graph exceeds 64 KiB")
         document = json.loads(raw.decode("utf-8"), object_pairs_hook=unique, parse_float=Decimal)
-        return compile_graph(document)
+        full = compile_graph(document)
+        return select(document, full) if select else full
     except (ValueError, RecursionError, InvalidOperation) as exc:
         raise ValueError(f"{path} — {exc}") from None

@@ -44,6 +44,7 @@ class WebGpuDevice {
         this.programs=[];
         this.targets=[];
         this.textures=[];
+        this.library=new PipelineLibrary(gpu);
         this.pipelines=Object.create(null);
         this.bindings=Object.create(null);
         this.error=null;
@@ -74,11 +75,8 @@ class WebGpuDevice {
             if(bytes>gpu.limits.maxStorageBufferBindingSize||bytes>gpu.limits.maxBufferSize)return 0;
             // Keep storage and the specialized pipelines lazy. Compiling a
             // links-capable SDK does not allocate them in an ordinary game.
-            const module=this.linkSource;
-            for(const key of ["recordLinks","replayDirect","replayIndirect"]){
-                this.pipelines[key]??=gpu.createRenderPipeline({label:key,layout:"auto",
-                    vertex:{module,entryPoint:"fullScreen"},
-                    fragment:{module,entryPoint:key,targets:[{format:"rgba8unorm"}]}});
+            for(const descriptor of this.linkDescriptors()){
+                this.pipelines[descriptor.label]??=this.library.request(descriptor,true);
             }
             this.transportLinks=gpu.createBuffer({label:"diffuse links",size:bytes,usage:GPUBufferUsage.STORAGE});
             return 1;
@@ -127,13 +125,31 @@ class WebGpuDevice {
         });
     }
 
+// @if transport_links
+    linkDescriptors(){
+        const module=this.linkSource;
+        return ["recordLinks","replayDirect","replayIndirect"].map(key=>({
+            label:key,layout:"auto",vertex:{module,entryPoint:"fullScreen"},
+            fragment:{module,entryPoint:key,targets:[{format:"rgba8unorm"}]}}));
+    }
+    warmTransportLinks(){
+        return this.warmingLinks??=Promise.all(this.linkDescriptors().map(desc=>this.library.request(desc)))
+            .finally(()=>{this.warmingLinks=null;});
+    }
+// @end
     async shader(name){
+// @if profiling
+        const start=performance.now();
+// @end
         const code=(name==="mipmap"?"":WGSL.frame)+"\n"+WGSL[name];
         const module=this.gpu.createShaderModule({label:name,code});
         if(module.getCompilationInfo){
             const messages=(await module.getCompilationInfo()).messages.filter(m=>m.type==="error");
             if(messages.length)throw new Error(name+" WGSL\n"+messages.map(m=>m.lineNum+":"+m.linePos+" "+m.message).join("\n"));
         }
+// @if profiling
+        this.library.shaders.push({name,ms:performance.now()-start,validated:!!module.getCompilationInfo});
+// @end
         return module;
     }
     async prepare(){
@@ -167,7 +183,7 @@ class WebGpuDevice {
         ];
         const work=[];
         const pipeline=(key,descriptor)=>{
-            work.push(d.createRenderPipelineAsync({label:key,layout:"auto",...descriptor})
+            work.push(this.library.request({label:key,layout:"auto",...descriptor})
                 .then(value=>{this.pipelines[key]=value;}));
         };
         const geometry=(entryPoint,depthOnly)=>{
@@ -260,7 +276,7 @@ class WebGpuDevice {
         screen(src.lighting,"horizonAO","rgba8unorm");
 // @end
 // @if shadow_feedback
-        work.push(d.createComputePipelineAsync({label:"shadow receivers",layout:"auto",
+        work.push(this.library.request({label:"shadow receivers",layout:"auto",
             compute:{module:src.lighting,entryPoint:"shadowReceivers"}})
             .then(pipeline=>{this.pipelines.shadowReceivers=pipeline;}));
 // @end
@@ -312,7 +328,7 @@ class WebGpuDevice {
 // @end
 // @if exposure
         screen(src.meter,"meter");
-        work.push(d.createComputePipelineAsync({label:"adapt",layout:"auto",
+        work.push(this.library.request({label:"adapt",layout:"auto",
             compute:{module:src.meter,entryPoint:"adapt"}})
             .then(pipeline=>{this.pipelines.adapt=pipeline;}));
 // @end
@@ -1222,6 +1238,7 @@ class WebGpuDevice {
         this.context?.unconfigure();
         this.gpu.destroy();
         this.instances=this.globals=this.context=this.open=this.encoder=null;
+        this.library.entries.clear();
         this.pipelines=this.bindings=null;
         this.meshes.length=this.textures.length=this.programs.length=this.targets.length=0;
     }

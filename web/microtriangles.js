@@ -24,7 +24,7 @@ class MicroTriangles {
         pipeline("microPixels",{depthStencil,fragment,primitive:{topology:"point-list"},
             vertex:{module,entryPoint:"exportMicroPixel",buffers:[{arrayStride:16,
                 attributes:[{shaderLocation:0,format:"uint32x4",offset:0}]}]}});
-        const compute=entryPoint=>d.createComputePipelineAsync({
+        const compute=entryPoint=>this.host.library.request({
             label:entryPoint,layout:"auto",compute:{module,entryPoint}});
         [this.plan,this.raster,this.choose,this.prefix,this.scatter]=await Promise.all(
             ["plan","raster","resolve","prefix","scatter"].map(name=>compute(name+"MicroTriangles")));

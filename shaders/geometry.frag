@@ -56,6 +56,7 @@ vec2 planeCoord(vec3 p,int axis) {
     return p.xy;
 }
 Sample surfaceSample(vec3 p,vec3 dpdx,vec3 dpdy,vec3 n,float layer,float scale,float bump) {
+    // @texture_layers
     vec3 w=abs(n);
     w*=w; w*=w;
     w=max(w-vec3(0.026),vec3(0));

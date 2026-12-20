@@ -1,0 +1,1849 @@
+{
+  "schema": 1,
+  "rendererBudget": {
+    "requested": [
+      "renderer"
+    ],
+    "required": [
+      "renderer"
+    ],
+    "modules": [
+      "culling",
+      "geometry",
+      "renderer",
+      "scene"
+    ],
+    "webp_layers": 0,
+    "webp_bytes": 0,
+    "catalog": false,
+    "dependency_paths": {
+      "culling": [
+        "selected",
+        "renderer",
+        "culling"
+      ],
+      "geometry": [
+        "selected",
+        "renderer",
+        "geometry"
+      ],
+      "renderer": [
+        "selected",
+        "renderer"
+      ],
+      "scene": [
+        "selected",
+        "renderer",
+        "scene"
+      ]
+    },
+    "wasm_bytes": 93692,
+    "compact": true,
+    "embedded_wasm_bytes": 39634,
+    "host_js_bytes": 19109,
+    "sdk_host_js_bytes": 19109,
+    "sdk_bytes": 72389
+  },
+  "dynamo": {
+    "schema": 1,
+    "hardware": true,
+    "scope": "Fresh headless processes. Host elapsed compilation promises overlap. Two repeated tours with queue drain per eight frames. Pipeline identities are per device. No GPU-only or display latency claim.",
+    "webgpu": {
+      "before": {
+        "backend": "webgpu",
+        "adapter": "WebGPU amd rdna-2",
+        "size": [
+          960,
+          540
+        ],
+        "startupMs": 254.045,
+        "pipelines": [
+          {
+            "id": 1,
+            "phase": "startup",
+            "label": "mesh",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "geometry",
+                "mesh"
+              ],
+              [
+                "geometry",
+                "material"
+              ]
+            ],
+            "formats": [
+              "rgba8unorm",
+              "rgba8unorm",
+              "rgba8unorm"
+            ],
+            "ms": 71.725
+          },
+          {
+            "id": 2,
+            "phase": "startup",
+            "label": "nearDepth",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "geometry",
+                "nearDepth"
+              ]
+            ],
+            "formats": [],
+            "ms": 14.22
+          },
+          {
+            "id": 3,
+            "phase": "startup",
+            "label": "farDepth",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "geometry",
+                "farDepth"
+              ]
+            ],
+            "formats": [],
+            "ms": 14.685
+          },
+          {
+            "id": 4,
+            "phase": "startup",
+            "label": "lighting",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "lighting",
+                "fullScreen"
+              ],
+              [
+                "lighting",
+                "lighting"
+              ]
+            ],
+            "formats": [
+              "rgba16float"
+            ],
+            "ms": 49.3
+          },
+          {
+            "id": 5,
+            "phase": "startup",
+            "label": "resolve",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "compose",
+                "fullScreen"
+              ],
+              [
+                "compose",
+                "resolve"
+              ]
+            ],
+            "formats": [
+              "rgba16float"
+            ],
+            "ms": 16.415
+          },
+          {
+            "id": 6,
+            "phase": "startup",
+            "label": "temporal",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "temporal",
+                "fullScreen"
+              ],
+              [
+                "temporal",
+                "temporal"
+              ]
+            ],
+            "formats": [
+              "rgba16float"
+            ],
+            "ms": 18.14
+          },
+          {
+            "id": 7,
+            "phase": "startup",
+            "label": "brightPass",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "compose",
+                "fullScreen"
+              ],
+              [
+                "compose",
+                "brightPass"
+              ]
+            ],
+            "formats": [
+              "rgba16float"
+            ],
+            "ms": 11.935
+          },
+          {
+            "id": 8,
+            "phase": "startup",
+            "label": "blurX",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "compose",
+                "fullScreen"
+              ],
+              [
+                "compose",
+                "blurX"
+              ]
+            ],
+            "formats": [
+              "rgba16float"
+            ],
+            "ms": 11.975
+          },
+          {
+            "id": 9,
+            "phase": "startup",
+            "label": "blurY",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "compose",
+                "fullScreen"
+              ],
+              [
+                "compose",
+                "blurY"
+              ]
+            ],
+            "formats": [
+              "rgba16float"
+            ],
+            "ms": 11.89
+          },
+          {
+            "id": 10,
+            "phase": "startup",
+            "label": "downsample",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "mipmap",
+                "fullScreen"
+              ],
+              [
+                "mipmap",
+                "downsample"
+              ]
+            ],
+            "formats": [
+              "rgba8unorm"
+            ],
+            "ms": 4.18
+          },
+          {
+            "id": 11,
+            "phase": "startup",
+            "label": "present",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "present",
+                "fullScreen"
+              ],
+              [
+                "present",
+                "present"
+              ]
+            ],
+            "formats": [
+              "rgba8unorm"
+            ],
+            "ms": 16.6
+          }
+        ],
+        "first": {
+          "frames": 120,
+          "elapsedMs": 211.315,
+          "newPipelines": 0,
+          "ids": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            11
+          ],
+          "submitP95Ms": 0.21,
+          "submitMaxMs": 1.95
+        },
+        "warm": {
+          "frames": 120,
+          "elapsedMs": 170.075,
+          "newPipelines": 0,
+          "ids": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            11
+          ],
+          "submitP95Ms": 0.19,
+          "submitMaxMs": 0.455
+        },
+        "hashes": [
+          "590b48a52495afbb9561c04770789b32a385b94f7146b6c29e655d59b86f7a3c",
+          "39d9368e2e33dfddba77676d2fd8ae29777f9391b3a6a4de66418cfb0eaa9793"
+        ],
+        "hashOrder": [
+          "finalColour",
+          "materialAndId"
+        ],
+        "textureArrays": 2,
+        "profile": null,
+        "browser": "155.0.8059.40",
+        "sdkBytes": 5831305,
+        "sdkSHA256": "03820a4d667686f20b240160d383160db06a72700d4ce1cdf1e9d55db34b8ecf"
+      },
+      "after": {
+        "backend": "webgpu",
+        "adapter": "WebGPU amd rdna-2",
+        "size": [
+          960,
+          540
+        ],
+        "startupMs": 134.16,
+        "pipelines": [
+          {
+            "id": 1,
+            "phase": "startup",
+            "label": "mesh",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "geometry",
+                "mesh"
+              ],
+              [
+                "geometry",
+                "material"
+              ]
+            ],
+            "formats": [
+              "rgba8unorm",
+              "rgba8unorm",
+              "rgba8unorm"
+            ],
+            "ms": 26.745
+          },
+          {
+            "id": 2,
+            "phase": "startup",
+            "label": "nearDepth",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "geometry",
+                "nearDepth"
+              ]
+            ],
+            "formats": [],
+            "ms": 11.15
+          },
+          {
+            "id": 3,
+            "phase": "startup",
+            "label": "farDepth",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "geometry",
+                "farDepth"
+              ]
+            ],
+            "formats": [],
+            "ms": 11.315
+          },
+          {
+            "id": 4,
+            "phase": "startup",
+            "label": "lighting",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "lighting",
+                "fullScreen"
+              ],
+              [
+                "lighting",
+                "lighting"
+              ]
+            ],
+            "formats": [
+              "rgba16float"
+            ],
+            "ms": 47.475
+          },
+          {
+            "id": 5,
+            "phase": "startup",
+            "label": "resolve",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "compose",
+                "fullScreen"
+              ],
+              [
+                "compose",
+                "resolve"
+              ]
+            ],
+            "formats": [
+              "rgba16float"
+            ],
+            "ms": 10.14
+          },
+          {
+            "id": 6,
+            "phase": "startup",
+            "label": "temporal",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "temporal",
+                "fullScreen"
+              ],
+              [
+                "temporal",
+                "temporal"
+              ]
+            ],
+            "formats": [
+              "rgba16float"
+            ],
+            "ms": 20.15
+          },
+          {
+            "id": 7,
+            "phase": "startup",
+            "label": "brightPass",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "compose",
+                "fullScreen"
+              ],
+              [
+                "compose",
+                "brightPass"
+              ]
+            ],
+            "formats": [
+              "rgba16float"
+            ],
+            "ms": 9.215
+          },
+          {
+            "id": 8,
+            "phase": "startup",
+            "label": "blurX",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "compose",
+                "fullScreen"
+              ],
+              [
+                "compose",
+                "blurX"
+              ]
+            ],
+            "formats": [
+              "rgba16float"
+            ],
+            "ms": 6.745
+          },
+          {
+            "id": 9,
+            "phase": "startup",
+            "label": "blurY",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "compose",
+                "fullScreen"
+              ],
+              [
+                "compose",
+                "blurY"
+              ]
+            ],
+            "formats": [
+              "rgba16float"
+            ],
+            "ms": 8.845
+          },
+          {
+            "id": 10,
+            "phase": "startup",
+            "label": "present",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "present",
+                "fullScreen"
+              ],
+              [
+                "present",
+                "present"
+              ]
+            ],
+            "formats": [
+              "rgba8unorm"
+            ],
+            "ms": 16.7
+          }
+        ],
+        "first": {
+          "frames": 120,
+          "elapsedMs": 231.48,
+          "newPipelines": 0,
+          "ids": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "submitP95Ms": 0.225,
+          "submitMaxMs": 1.67
+        },
+        "warm": {
+          "frames": 120,
+          "elapsedMs": 189.34,
+          "newPipelines": 0,
+          "ids": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "submitP95Ms": 0.295,
+          "submitMaxMs": 0.375
+        },
+        "hashes": [
+          "590b48a52495afbb9561c04770789b32a385b94f7146b6c29e655d59b86f7a3c",
+          "39d9368e2e33dfddba77676d2fd8ae29777f9391b3a6a4de66418cfb0eaa9793"
+        ],
+        "hashOrder": [
+          "finalColour",
+          "materialAndId"
+        ],
+        "textureArrays": 0,
+        "profile": {
+          "cached": 10,
+          "hits": 0,
+          "shaders": [
+            {
+              "name": "geometry",
+              "ms": 8.900000095367432,
+              "validated": true
+            },
+            {
+              "name": "lighting",
+              "ms": 15.4399995803833,
+              "validated": true
+            },
+            {
+              "name": "compose",
+              "ms": 17.75,
+              "validated": true
+            },
+            {
+              "name": "present",
+              "ms": 20.539999961853027,
+              "validated": true
+            },
+            {
+              "name": "temporal",
+              "ms": 24.380000114440918,
+              "validated": true
+            }
+          ],
+          "pipelines": [
+            {
+              "id": 1,
+              "label": "mesh",
+              "kind": "Render",
+              "sync": false,
+              "ms": 26.860000133514404
+            },
+            {
+              "id": 2,
+              "label": "nearDepth",
+              "kind": "Render",
+              "sync": false,
+              "ms": 11.15999984741211
+            },
+            {
+              "id": 3,
+              "label": "farDepth",
+              "kind": "Render",
+              "sync": false,
+              "ms": 11.320000171661377
+            },
+            {
+              "id": 4,
+              "label": "lighting",
+              "kind": "Render",
+              "sync": false,
+              "ms": 47.5
+            },
+            {
+              "id": 5,
+              "label": "resolve",
+              "kind": "Render",
+              "sync": false,
+              "ms": 10.144999980926514
+            },
+            {
+              "id": 6,
+              "label": "temporal",
+              "kind": "Render",
+              "sync": false,
+              "ms": 20.15999984741211
+            },
+            {
+              "id": 7,
+              "label": "brightPass",
+              "kind": "Render",
+              "sync": false,
+              "ms": 9.25
+            },
+            {
+              "id": 8,
+              "label": "blurX",
+              "kind": "Render",
+              "sync": false,
+              "ms": 6.799999713897705
+            },
+            {
+              "id": 9,
+              "label": "blurY",
+              "kind": "Render",
+              "sync": false,
+              "ms": 8.860000133514404
+            },
+            {
+              "id": 10,
+              "label": "present",
+              "kind": "Render",
+              "sync": false,
+              "ms": 16.730000019073486
+            }
+          ]
+        },
+        "browser": "155.0.8059.40",
+        "sdkBytes": 1261843,
+        "sdkSHA256": "57d208ccdcb89f521504d0157dbb65320f18c88a494f7474f15df68130de5be7"
+      }
+    },
+    "webgl2": {
+      "before": {
+        "backend": "webgl2",
+        "adapter": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+        "size": [
+          960,
+          540
+        ],
+        "startupMs": 209.83,
+        "pipelines": [],
+        "first": {
+          "frames": 120,
+          "elapsedMs": 35.13,
+          "newPipelines": 0,
+          "ids": [],
+          "submitP95Ms": 0.125,
+          "submitMaxMs": 4.895
+        },
+        "warm": {
+          "frames": 120,
+          "elapsedMs": 18.515,
+          "newPipelines": 0,
+          "ids": [],
+          "submitP95Ms": 0.05,
+          "submitMaxMs": 1.005
+        },
+        "hashes": [
+          "c92c17112a833d5591b5e37398cefb5050025516bfbd226353c362d6112ed4e0",
+          "3566aa8795eecb6d7c7fe8b739b0408a8597db4d3809417d4dd96303fcf575ca"
+        ],
+        "hashOrder": [
+          "finalColour",
+          "materialAndId"
+        ],
+        "textureArrays": 2,
+        "profile": null,
+        "browser": "155.0.8059.40",
+        "sdkBytes": 5831305,
+        "sdkSHA256": "03820a4d667686f20b240160d383160db06a72700d4ce1cdf1e9d55db34b8ecf"
+      },
+      "after": {
+        "backend": "webgl2",
+        "adapter": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+        "size": [
+          960,
+          540
+        ],
+        "startupMs": 77.95,
+        "pipelines": [],
+        "first": {
+          "frames": 120,
+          "elapsedMs": 27.325,
+          "newPipelines": 0,
+          "ids": [],
+          "submitP95Ms": 0.08,
+          "submitMaxMs": 2.89
+        },
+        "warm": {
+          "frames": 120,
+          "elapsedMs": 17.82,
+          "newPipelines": 0,
+          "ids": [],
+          "submitP95Ms": 0.05,
+          "submitMaxMs": 2.59
+        },
+        "hashes": [
+          "c92c17112a833d5591b5e37398cefb5050025516bfbd226353c362d6112ed4e0",
+          "3566aa8795eecb6d7c7fe8b739b0408a8597db4d3809417d4dd96303fcf575ca"
+        ],
+        "hashOrder": [
+          "finalColour",
+          "materialAndId"
+        ],
+        "textureArrays": 0,
+        "profile": null,
+        "browser": "155.0.8059.40",
+        "sdkBytes": 1261843,
+        "sdkSHA256": "57d208ccdcb89f521504d0157dbb65320f18c88a494f7474f15df68130de5be7"
+      }
+    },
+    "sourceSHA256": "19c5b2bd5593a3cec380fe44a0269a37427f4e35f93f1cbf7ecc25e0cc635611",
+    "graphSHA256": "e65af114d04060760b408c737f1ee6c6f963903f93d076c0896c04516da03ff2",
+    "build": {
+      "before": {
+        "modules": [
+          "bloom",
+          "culling",
+          "geometry",
+          "levels",
+          "profiling",
+          "renderer",
+          "scene",
+          "shadows",
+          "taa",
+          "textures",
+          "webgpu"
+        ],
+        "wasm_bytes": 130517,
+        "webp_layers": 14,
+        "webp_bytes": 3419994,
+        "sdk_bytes": 5831305,
+        "host_js_bytes": 101401,
+        "embedded_wasm_bytes": 51400,
+        "materials": {
+          "styles": [
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            31
+          ],
+          "nodes": 21,
+          "used": 21,
+          "sha256": "15ead82a8e1116fa9e40c903fb22bc67e91ba9bdccc01fd5df4cf4423cf68a0a",
+          "glsl_bytes": 9614,
+          "wgsl_bytes": 10667
+        }
+      },
+      "after": {
+        "modules": [
+          "bloom",
+          "culling",
+          "geometry",
+          "levels",
+          "profiling",
+          "renderer",
+          "scene",
+          "shadows",
+          "taa",
+          "webgpu"
+        ],
+        "wasm_bytes": 125421,
+        "webp_layers": 0,
+        "webp_bytes": 0,
+        "sdk_bytes": 1261843,
+        "host_js_bytes": 93653,
+        "embedded_wasm_bytes": 50215,
+        "materials": {
+          "styles": [
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "nodes": 21,
+          "used": 21,
+          "sha256": "a19a786365c51e7df9321356de7cae8269bd9d410ee4f502a9e0815e39a2087c",
+          "glsl_bytes": 7970,
+          "wgsl_bytes": 8831
+        },
+        "fixed_level": {
+          "styles": [
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "stripped_styles": [
+            31
+          ],
+          "texture_layers": [],
+          "stripped_modules": [
+            "textures"
+          ]
+        }
+      }
+    }
+  },
+  "backdrop": {
+    "schema": 1,
+    "hardware": true,
+    "scope": "Fresh headless processes. Host elapsed compilation promises overlap. Two repeated tours with queue drain per eight frames. Pipeline identities are per device. No GPU-only or display latency claim.",
+    "webgpu": {
+      "before": {
+        "backend": "webgpu",
+        "adapter": "WebGPU amd rdna-2",
+        "size": [
+          960,
+          540
+        ],
+        "startupMs": 240.005,
+        "pipelines": [
+          {
+            "id": 1,
+            "phase": "startup",
+            "label": "mesh",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "geometry",
+                "mesh"
+              ],
+              [
+                "geometry",
+                "material"
+              ]
+            ],
+            "formats": [
+              "rgba8unorm",
+              "rgba8unorm",
+              "rgba8unorm"
+            ],
+            "ms": 31.225
+          },
+          {
+            "id": 2,
+            "phase": "startup",
+            "label": "nearDepth",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "geometry",
+                "nearDepth"
+              ]
+            ],
+            "formats": [],
+            "ms": 15.815
+          },
+          {
+            "id": 3,
+            "phase": "startup",
+            "label": "farDepth",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "geometry",
+                "farDepth"
+              ]
+            ],
+            "formats": [],
+            "ms": 12.82
+          },
+          {
+            "id": 4,
+            "phase": "startup",
+            "label": "lighting",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "lighting",
+                "fullScreen"
+              ],
+              [
+                "lighting",
+                "lighting"
+              ]
+            ],
+            "formats": [
+              "rgba16float"
+            ],
+            "ms": 30.18
+          },
+          {
+            "id": 5,
+            "phase": "startup",
+            "label": "resolve",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "compose",
+                "fullScreen"
+              ],
+              [
+                "compose",
+                "resolve"
+              ]
+            ],
+            "formats": [
+              "rgba16float"
+            ],
+            "ms": 14.955
+          },
+          {
+            "id": 6,
+            "phase": "startup",
+            "label": "temporal",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "temporal",
+                "fullScreen"
+              ],
+              [
+                "temporal",
+                "temporal"
+              ]
+            ],
+            "formats": [
+              "rgba16float"
+            ],
+            "ms": 18.92
+          },
+          {
+            "id": 7,
+            "phase": "startup",
+            "label": "brightPass",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "compose",
+                "fullScreen"
+              ],
+              [
+                "compose",
+                "brightPass"
+              ]
+            ],
+            "formats": [
+              "rgba16float"
+            ],
+            "ms": 10.215
+          },
+          {
+            "id": 8,
+            "phase": "startup",
+            "label": "blurX",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "compose",
+                "fullScreen"
+              ],
+              [
+                "compose",
+                "blurX"
+              ]
+            ],
+            "formats": [
+              "rgba16float"
+            ],
+            "ms": 10.34
+          },
+          {
+            "id": 9,
+            "phase": "startup",
+            "label": "blurY",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "compose",
+                "fullScreen"
+              ],
+              [
+                "compose",
+                "blurY"
+              ]
+            ],
+            "formats": [
+              "rgba16float"
+            ],
+            "ms": 7.44
+          },
+          {
+            "id": 10,
+            "phase": "startup",
+            "label": "downsample",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "mipmap",
+                "fullScreen"
+              ],
+              [
+                "mipmap",
+                "downsample"
+              ]
+            ],
+            "formats": [
+              "rgba8unorm"
+            ],
+            "ms": 5.06
+          },
+          {
+            "id": 11,
+            "phase": "startup",
+            "label": "present",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "present",
+                "fullScreen"
+              ],
+              [
+                "present",
+                "present"
+              ]
+            ],
+            "formats": [
+              "rgba8unorm"
+            ],
+            "ms": 18.74
+          }
+        ],
+        "first": {
+          "frames": 24,
+          "elapsedMs": 68.97,
+          "newPipelines": 0,
+          "ids": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            11
+          ],
+          "submitP95Ms": 0.325,
+          "submitMaxMs": 1.615
+        },
+        "warm": {
+          "frames": 24,
+          "elapsedMs": 58.13,
+          "newPipelines": 0,
+          "ids": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            11
+          ],
+          "submitP95Ms": 0.25,
+          "submitMaxMs": 0.45
+        },
+        "hashes": [
+          "c62eb36d617e8631018de3e43f30ed96351102b57301f473ba18a635fefe7ea6",
+          "39d9368e2e33dfddba77676d2fd8ae29777f9391b3a6a4de66418cfb0eaa9793"
+        ],
+        "hashOrder": [
+          "finalColour",
+          "materialAndId"
+        ],
+        "textureArrays": 2,
+        "profile": {
+          "cached": 11,
+          "hits": 0,
+          "shaders": [
+            {
+              "name": "geometry",
+              "ms": 11.259999752044678,
+              "validated": true
+            },
+            {
+              "name": "lighting",
+              "ms": 17.264999866485596,
+              "validated": true
+            },
+            {
+              "name": "compose",
+              "ms": 19.550000190734863,
+              "validated": true
+            },
+            {
+              "name": "present",
+              "ms": 22.519999980926514,
+              "validated": true
+            },
+            {
+              "name": "temporal",
+              "ms": 26.955000400543213,
+              "validated": true
+            },
+            {
+              "name": "mipmap",
+              "ms": 27.179999828338623,
+              "validated": true
+            }
+          ],
+          "pipelines": [
+            {
+              "id": 1,
+              "label": "mesh",
+              "kind": "Render",
+              "sync": false,
+              "ms": 31.300000190734863
+            },
+            {
+              "id": 2,
+              "label": "nearDepth",
+              "kind": "Render",
+              "sync": false,
+              "ms": 15.820000171661377
+            },
+            {
+              "id": 3,
+              "label": "farDepth",
+              "kind": "Render",
+              "sync": false,
+              "ms": 12.829999923706055
+            },
+            {
+              "id": 4,
+              "label": "lighting",
+              "kind": "Render",
+              "sync": false,
+              "ms": 30.199999809265137
+            },
+            {
+              "id": 5,
+              "label": "resolve",
+              "kind": "Render",
+              "sync": false,
+              "ms": 14.960000038146973
+            },
+            {
+              "id": 6,
+              "label": "temporal",
+              "kind": "Render",
+              "sync": false,
+              "ms": 18.945000171661377
+            },
+            {
+              "id": 7,
+              "label": "brightPass",
+              "kind": "Render",
+              "sync": false,
+              "ms": 10.230000019073486
+            },
+            {
+              "id": 8,
+              "label": "blurX",
+              "kind": "Render",
+              "sync": false,
+              "ms": 10.349999904632568
+            },
+            {
+              "id": 9,
+              "label": "blurY",
+              "kind": "Render",
+              "sync": false,
+              "ms": 7.449999809265137
+            },
+            {
+              "id": 10,
+              "label": "downsample",
+              "kind": "Render",
+              "sync": false,
+              "ms": 5.090000152587891
+            },
+            {
+              "id": 11,
+              "label": "present",
+              "kind": "Render",
+              "sync": false,
+              "ms": 18.75
+            }
+          ]
+        },
+        "browser": "155.0.8059.40",
+        "sdkBytes": 5834083,
+        "sdkSHA256": "8201e80703718d25e1bdcace8e672aa23db54896f7460b38700ace4c2136f268"
+      },
+      "after": {
+        "backend": "webgpu",
+        "adapter": "WebGPU amd rdna-2",
+        "size": [
+          960,
+          540
+        ],
+        "startupMs": 167.71,
+        "pipelines": [
+          {
+            "id": 1,
+            "phase": "startup",
+            "label": "mesh",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "geometry",
+                "mesh"
+              ],
+              [
+                "geometry",
+                "material"
+              ]
+            ],
+            "formats": [
+              "rgba8unorm",
+              "rgba8unorm",
+              "rgba8unorm"
+            ],
+            "ms": 69.905
+          },
+          {
+            "id": 2,
+            "phase": "startup",
+            "label": "nearDepth",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "geometry",
+                "nearDepth"
+              ]
+            ],
+            "formats": [],
+            "ms": 12.025
+          },
+          {
+            "id": 3,
+            "phase": "startup",
+            "label": "farDepth",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "geometry",
+                "farDepth"
+              ]
+            ],
+            "formats": [],
+            "ms": 11.46
+          },
+          {
+            "id": 4,
+            "phase": "startup",
+            "label": "lighting",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "lighting",
+                "fullScreen"
+              ],
+              [
+                "lighting",
+                "lighting"
+              ]
+            ],
+            "formats": [
+              "rgba16float"
+            ],
+            "ms": 22.27
+          },
+          {
+            "id": 5,
+            "phase": "startup",
+            "label": "resolve",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "compose",
+                "fullScreen"
+              ],
+              [
+                "compose",
+                "resolve"
+              ]
+            ],
+            "formats": [
+              "rgba16float"
+            ],
+            "ms": 10.105
+          },
+          {
+            "id": 6,
+            "phase": "startup",
+            "label": "temporal",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "temporal",
+                "fullScreen"
+              ],
+              [
+                "temporal",
+                "temporal"
+              ]
+            ],
+            "formats": [
+              "rgba16float"
+            ],
+            "ms": 19.21
+          },
+          {
+            "id": 7,
+            "phase": "startup",
+            "label": "brightPass",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "compose",
+                "fullScreen"
+              ],
+              [
+                "compose",
+                "brightPass"
+              ]
+            ],
+            "formats": [
+              "rgba16float"
+            ],
+            "ms": 8.555
+          },
+          {
+            "id": 8,
+            "phase": "startup",
+            "label": "blurX",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "compose",
+                "fullScreen"
+              ],
+              [
+                "compose",
+                "blurX"
+              ]
+            ],
+            "formats": [
+              "rgba16float"
+            ],
+            "ms": 8.57
+          },
+          {
+            "id": 9,
+            "phase": "startup",
+            "label": "blurY",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "compose",
+                "fullScreen"
+              ],
+              [
+                "compose",
+                "blurY"
+              ]
+            ],
+            "formats": [
+              "rgba16float"
+            ],
+            "ms": 8.535
+          },
+          {
+            "id": 10,
+            "phase": "startup",
+            "label": "downsample",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "mipmap",
+                "fullScreen"
+              ],
+              [
+                "mipmap",
+                "downsample"
+              ]
+            ],
+            "formats": [
+              "rgba8unorm"
+            ],
+            "ms": 4.685
+          },
+          {
+            "id": 11,
+            "phase": "startup",
+            "label": "present",
+            "kind": "Render",
+            "sync": false,
+            "stages": [
+              [
+                "present",
+                "fullScreen"
+              ],
+              [
+                "present",
+                "present"
+              ]
+            ],
+            "formats": [
+              "rgba8unorm"
+            ],
+            "ms": 16.535
+          }
+        ],
+        "first": {
+          "frames": 24,
+          "elapsedMs": 54.445,
+          "newPipelines": 0,
+          "ids": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            11
+          ],
+          "submitP95Ms": 0.245,
+          "submitMaxMs": 1.71
+        },
+        "warm": {
+          "frames": 24,
+          "elapsedMs": 42.765,
+          "newPipelines": 0,
+          "ids": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            11
+          ],
+          "submitP95Ms": 0.275,
+          "submitMaxMs": 0.34
+        },
+        "hashes": [
+          "c62eb36d617e8631018de3e43f30ed96351102b57301f473ba18a635fefe7ea6",
+          "39d9368e2e33dfddba77676d2fd8ae29777f9391b3a6a4de66418cfb0eaa9793"
+        ],
+        "hashOrder": [
+          "finalColour",
+          "materialAndId"
+        ],
+        "textureArrays": 2,
+        "profile": {
+          "cached": 11,
+          "hits": 0,
+          "shaders": [
+            {
+              "name": "geometry",
+              "ms": 9.265000343322754,
+              "validated": true
+            },
+            {
+              "name": "lighting",
+              "ms": 15.095000267028809,
+              "validated": true
+            },
+            {
+              "name": "compose",
+              "ms": 17.31999969482422,
+              "validated": true
+            },
+            {
+              "name": "present",
+              "ms": 20.035000324249268,
+              "validated": true
+            },
+            {
+              "name": "temporal",
+              "ms": 23.75499963760376,
+              "validated": true
+            },
+            {
+              "name": "mipmap",
+              "ms": 23.914999961853027,
+              "validated": true
+            }
+          ],
+          "pipelines": [
+            {
+              "id": 1,
+              "label": "mesh",
+              "kind": "Render",
+              "sync": false,
+              "ms": 70.0149998664856
+            },
+            {
+              "id": 2,
+              "label": "nearDepth",
+              "kind": "Render",
+              "sync": false,
+              "ms": 12.045000076293945
+            },
+            {
+              "id": 3,
+              "label": "farDepth",
+              "kind": "Render",
+              "sync": false,
+              "ms": 11.474999904632568
+            },
+            {
+              "id": 4,
+              "label": "lighting",
+              "kind": "Render",
+              "sync": false,
+              "ms": 22.289999961853027
+            },
+            {
+              "id": 5,
+              "label": "resolve",
+              "kind": "Render",
+              "sync": false,
+              "ms": 10.110000133514404
+            },
+            {
+              "id": 6,
+              "label": "temporal",
+              "kind": "Render",
+              "sync": false,
+              "ms": 19.230000019073486
+            },
+            {
+              "id": 7,
+              "label": "brightPass",
+              "kind": "Render",
+              "sync": false,
+              "ms": 8.579999923706055
+            },
+            {
+              "id": 8,
+              "label": "blurX",
+              "kind": "Render",
+              "sync": false,
+              "ms": 8.585000038146973
+            },
+            {
+              "id": 9,
+              "label": "blurY",
+              "kind": "Render",
+              "sync": false,
+              "ms": 8.554999828338623
+            },
+            {
+              "id": 10,
+              "label": "downsample",
+              "kind": "Render",
+              "sync": false,
+              "ms": 4.724999904632568
+            },
+            {
+              "id": 11,
+              "label": "present",
+              "kind": "Render",
+              "sync": false,
+              "ms": 16.550000190734863
+            }
+          ]
+        },
+        "browser": "155.0.8059.40",
+        "sdkBytes": 2148419,
+        "sdkSHA256": "6c4c0a932263623083fe23b1c6de9b84088197a4ccbba6c6057d38f4b1b96c1e"
+      }
+    },
+    "webgl2": {
+      "before": {
+        "backend": "webgl2",
+        "adapter": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+        "size": [
+          960,
+          540
+        ],
+        "startupMs": 198.33,
+        "pipelines": [],
+        "first": {
+          "frames": 24,
+          "elapsedMs": 16.685,
+          "newPipelines": 0,
+          "ids": [],
+          "submitP95Ms": 4.945,
+          "submitMaxMs": 7.59
+        },
+        "warm": {
+          "frames": 24,
+          "elapsedMs": 4.45,
+          "newPipelines": 0,
+          "ids": [],
+          "submitP95Ms": 0.78,
+          "submitMaxMs": 0.88
+        },
+        "hashes": [
+          "308420c80fbb8681f7d1d18f8acc63d6a4ceecbe56d2ca399fe508904e206c7e",
+          "3566aa8795eecb6d7c7fe8b739b0408a8597db4d3809417d4dd96303fcf575ca"
+        ],
+        "hashOrder": [
+          "finalColour",
+          "materialAndId"
+        ],
+        "textureArrays": 2,
+        "profile": null,
+        "browser": "155.0.8059.40",
+        "sdkBytes": 5834083,
+        "sdkSHA256": "8201e80703718d25e1bdcace8e672aa23db54896f7460b38700ace4c2136f268"
+      },
+      "after": {
+        "backend": "webgl2",
+        "adapter": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+        "size": [
+          960,
+          540
+        ],
+        "startupMs": 122.475,
+        "pipelines": [],
+        "first": {
+          "frames": 24,
+          "elapsedMs": 16.715,
+          "newPipelines": 0,
+          "ids": [],
+          "submitP95Ms": 4.79,
+          "submitMaxMs": 7.735
+        },
+        "warm": {
+          "frames": 24,
+          "elapsedMs": 5.22,
+          "newPipelines": 0,
+          "ids": [],
+          "submitP95Ms": 1,
+          "submitMaxMs": 1.055
+        },
+        "hashes": [
+          "308420c80fbb8681f7d1d18f8acc63d6a4ceecbe56d2ca399fe508904e206c7e",
+          "3566aa8795eecb6d7c7fe8b739b0408a8597db4d3809417d4dd96303fcf575ca"
+        ],
+        "hashOrder": [
+          "finalColour",
+          "materialAndId"
+        ],
+        "textureArrays": 2,
+        "profile": null,
+        "browser": "155.0.8059.40",
+        "sdkBytes": 2148419,
+        "sdkSHA256": "6c4c0a932263623083fe23b1c6de9b84088197a4ccbba6c6057d38f4b1b96c1e"
+      }
+    },
+    "sourceSHA256": "fce13c1f68c2ad77cf9b68956dea824768e051ca1614ea3d9fef3e47fdb5245b",
+    "graphSHA256": "e65af114d04060760b408c737f1ee6c6f963903f93d076c0896c04516da03ff2",
+    "build": {
+      "before": {
+        "modules": [
+          "bloom",
+          "culling",
+          "geometry",
+          "levels",
+          "profiling",
+          "renderer",
+          "scene",
+          "shadows",
+          "taa",
+          "textures",
+          "webgpu"
+        ],
+        "wasm_bytes": 130517,
+        "webp_layers": 14,
+        "webp_bytes": 3419994,
+        "sdk_bytes": 5834083,
+        "host_js_bytes": 104183,
+        "embedded_wasm_bytes": 51401,
+        "materials": {
+          "styles": [
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            31
+          ],
+          "nodes": 21,
+          "used": 21,
+          "sha256": "15ead82a8e1116fa9e40c903fb22bc67e91ba9bdccc01fd5df4cf4423cf68a0a",
+          "glsl_bytes": 9614,
+          "wgsl_bytes": 10667
+        }
+      },
+      "after": {
+        "modules": [
+          "bloom",
+          "culling",
+          "geometry",
+          "levels",
+          "profiling",
+          "renderer",
+          "scene",
+          "shadows",
+          "taa",
+          "textures",
+          "webgpu"
+        ],
+        "wasm_bytes": 128933,
+        "webp_layers": 2,
+        "webp_bytes": 657218,
+        "sdk_bytes": 2148419,
+        "host_js_bytes": 102351,
+        "embedded_wasm_bytes": 51386,
+        "materials": {
+          "styles": [
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "nodes": 21,
+          "used": 21,
+          "sha256": "a19a786365c51e7df9321356de7cae8269bd9d410ee4f502a9e0815e39a2087c",
+          "glsl_bytes": 7970,
+          "wgsl_bytes": 8831
+        },
+        "fixed_level": {
+          "styles": [
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "stripped_styles": [
+            31
+          ],
+          "texture_layers": [
+            6
+          ],
+          "stripped_modules": []
+        }
+      }
+    }
+  }
+}

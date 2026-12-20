@@ -11,7 +11,7 @@ class ReflectionDepth {
             usage:GPUBufferUsage.STORAGE});
     }
     async prepare(module){
-        const prepare=entryPoint=>this.host.gpu.createComputePipelineAsync({
+        const prepare=entryPoint=>this.host.library.request({
             label:entryPoint,layout:"auto",compute:{module,entryPoint}
         });
         [this.fine,this.coarse]=await Promise.all([prepare("reflectionFine"),prepare("reflectionCoarse")]);

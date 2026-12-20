@@ -63,6 +63,13 @@ def validate(plan, progress):
         if "pair" in record and record["pair"] not in pair_ids:
             raise ValueError("Missing linked comparison")
     for pair in progress["pairs"]:
+        for metric in pair.get("stats", []):
+            values = metric.get("values", [])
+            digits = metric.get("digits", 0)
+            if (not metric.get("name") or type(digits) is not int or not 0 <= digits <= 6 or
+                    not isinstance(values, list) or len(values) != 2 or
+                    not all(type(v) in (int, float) and math.isfinite(v) and v >= 0 for v in values)):
+                raise ValueError(f"Invalid measurement in {pair['id']}")
         if "film" in pair:
             if not re.fullmatch(r"[a-z0-9-]+", pair["film"]) or not all(
                     type(pair.get(k)) is int and 0 <= pair[k] < 1200 for k in ("lamp", "cut")):

@@ -11,7 +11,7 @@ class VisibilityBatching {
     }
     async prepare(module){
         [this.plan,this.emit]=await Promise.all(["packVisibility","emitVisibility"].map(entryPoint=>
-            this.host.gpu.createComputePipelineAsync({label:entryPoint,layout:"auto",compute:{module,entryPoint}})));
+            this.host.library.request({label:entryPoint,layout:"auto",compute:{module,entryPoint}})));
     }
     reset(){
         this.active=this.reused=false;

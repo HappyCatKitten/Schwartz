@@ -469,10 +469,19 @@ class Schwartz {
     }
 // @end
 // @if transport_links
+    async warmTransportLinks(){
+        this.assertActive();
+        if(this.backend!=="webgpu")return false;
+        await this.device.warmTransportLinks();
+        this.assertActive();
+        return true;
+    }
     setTransportLinks(enabled,{maxBytes=33554432,maxLookups=4194304}={}){
         this.assertActive();
         if(typeof enabled!=="boolean")throw new TypeError("Expected a boolean.");
         const on=enabled&&this.backend==="webgpu";
+        if(on&&this.device.warmingLinks)
+            throw new Error("Await warmTransportLinks() before enabling transport links.");
         if(!Number.isInteger(maxBytes)||maxBytes<1||maxBytes>134217728||
            !Number.isInteger(maxLookups)||maxLookups<1||maxLookups>41943040||
            !this.api.set_transport_links(on?maxBytes:0,on?maxLookups:0))
@@ -717,6 +726,12 @@ class Schwartz {
     jobStats(){this.assertActive();return this.jobs.stats();}
 // @end
 // @if profiling
+// @if wgsl
+    pipelineStats(){
+        this.assertActive();
+        return this.device.library?.report()??null;
+    }
+// @end
     startProfile(options) {
         this.assertActive();
         if(this.profiler)throw new Error("Already profiling.");

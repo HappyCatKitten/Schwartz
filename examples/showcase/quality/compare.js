@@ -107,9 +107,35 @@ function divide(pos){
   all('#splits button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.split===pos)));
   split.setAttribute('aria-valuetext',pos+' percent '+pair.left);
 }
+function showMeasurements(row){
+  const box=one('#pair-stats');
+  box.replaceChildren();
+  box.hidden=!row.stats?.length;
+  for(const metric of row.stats||[]){
+    const block=document.createElement('section');
+    const title=document.createElement('h3');
+    title.textContent=metric.name;
+    block.append(title);
+    const max=Math.max(...metric.values);
+    const fmt=new Intl.NumberFormat('en-GB',{minimumFractionDigits:metric.digits||0,maximumFractionDigits:metric.digits||0});
+    for(const [k,value] of metric.values.entries()){
+      const line=document.createElement('div'), label=document.createElement('span');
+      const reading=document.createElement('b'), bar=document.createElement('i');
+      line.className='pair-reading';
+      label.textContent=k?row.right:row.left;
+      reading.textContent=fmt.format(value)+(metric.unit?' '+metric.unit:'');
+      bar.setAttribute('aria-hidden','true');
+      bar.style.setProperty('--n',(max?100*value/max:0)+'%');
+      line.append(label,reading,bar);
+      block.append(line);
+    }
+    box.append(block);
+  }
+}
 async function selectPair(id){
   const turn=++request, row=pairs[id];
   selected=id;
+  showMeasurements(row);
   methods.href=row.methods||defaultLinks.methods;
   credit.href=row.credit||defaultLinks.credit;
   credit.textContent=row.author||defaultLinks.author;

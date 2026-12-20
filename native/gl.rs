@@ -378,40 +378,24 @@ pub fn init(width: i32, height: i32) {
     #[cfg(any(feature = "textures", feature = "skies"))]
     macro_rules! asset {
         ($file:literal) => {
-            include_bytes!(concat!("../assets/", $file, ".webp")).as_slice()
+            include_bytes!(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/assets/",
+                $file,
+                ".webp"
+            ))
+            .as_slice()
         };
     }
     init_device(width, height);
     #[cfg(any(feature = "textures", feature = "skies", feature = "flora"))]
     with(|d| unsafe {
         #[cfg(feature = "textures")]
-        webp(
-            d,
-            0,
-            &[
-                asset!("a0"),
-                asset!("a1"),
-                asset!("a2"),
-                asset!("a3"),
-                asset!("a4"),
-                asset!("a5"),
-                asset!("a6"),
-            ],
-        );
-        #[cfg(feature = "textures")]
-        webp(
-            d,
-            1,
-            &[
-                asset!("n0"),
-                asset!("n1"),
-                asset!("n2"),
-                asset!("n3"),
-                asset!("n4"),
-                asset!("n5"),
-                asset!("n6"),
-            ],
-        );
+        {
+            let (diffuse, normals) = include!(concat!(env!("OUT_DIR"), "/texture_layers.rs"));
+            webp(d, 0, &diffuse);
+            webp(d, 1, &normals);
+        }
         #[cfg(feature = "skies")]
         webp(d, 2, &[asset!("sky0"), asset!("sky1")]);
         #[cfg(feature = "flora")]

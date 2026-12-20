@@ -637,5 +637,37 @@
         "note": "Compare the pale ceramic case and the dark footing. A thin clear coat and a patchy wet film catch the light while the rotor and the studio stay fixed."
       }
     ]
+  },
+  {
+    "id": 27,
+    "title": "Strip unused textures",
+    "caption": "The wipe should be invisible. Both builds render the same pixels. Compare the SDK file sizes below, before HTTP compression.",
+    "scene": "Fixed levels",
+    "views": [
+      {
+        "key": "highline",
+        "title": "Highline",
+        "captureWidth": 960,
+        "note": "4,782,839 → 580,809 bytes. This test adds a full palette to Highline, which normally ships without it. Only one texture pair is reachable."
+      },
+      {
+        "key": "pier",
+        "title": "Beacon Pier",
+        "captureWidth": 960,
+        "note": "5,701,458 → 5,701,458 bytes. Terrain can use every slot. The two built SDKs are byte for byte identical."
+      },
+      {
+        "key": "dynamo",
+        "title": "Dynamo",
+        "captureWidth": 960,
+        "note": "5,831,305 → 1,261,843 bytes. With no palette references, the fixed build drops fourteen texture files, the unused graph style and one mip-generation pipeline."
+      },
+      {
+        "key": "sparse",
+        "title": "Two slots",
+        "captureWidth": 960,
+        "note": "5,834,031 → 3,287,631 bytes. The dark gasket uses slot 2 and the studio uses slot 6. Both pairs still sample the correct images after the arrays shrink."
+      }
+    ]
   }
 ]

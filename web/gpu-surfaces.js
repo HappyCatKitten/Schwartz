@@ -30,7 +30,7 @@ class GpuSurfaces {
 // @end
         const module=src.surface_mips;
         const filter=async(name,entryPoint,format="rgba8unorm")=>{
-            this.filters[name]=await d.createRenderPipelineAsync({
+            this.filters[name]=await this.host.library.request({
                 label:"surface "+name,layout:"auto",vertex:{module,entryPoint:"fullScreen"},
                 fragment:{module,entryPoint,targets:[{format}]}
             });

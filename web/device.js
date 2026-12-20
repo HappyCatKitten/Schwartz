@@ -194,7 +194,14 @@ class WebDevice {
                 layers.forEach(layer=>layer.close());
             }
         };
-        const arrays=[[0,"a",7],[1,"n",7],[2,"sky",2]];
+        const arrays=[];
+// @if textures
+        const layers=Object.keys(pack).filter(k=>/^a[0-6]$/.test(k)).length;
+        arrays.push([0,"a",layers],[1,"n",layers]);
+// @end
+// @if skies
+        arrays.push([2,"sky",2]);
+// @end
         if (typeof navigator!=="undefined" && (navigator.deviceMemory??4)<=4) {
             for(const a of arrays)await upload(a);
         } else {

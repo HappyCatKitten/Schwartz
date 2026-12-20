@@ -1,6 +1,6 @@
 {
   "lede": "Two cameras, two real-time renderers. Inspect the first 1080p reference frames and track 65 tests for lighting, geometry, materials and frame delivery.",
-  "latest": "Dynamo now has three finishes. Select Layers for two moving comparisons of the same machinery, then switch finishes in the live demo.",
+  "latest": "Check how much a fixed build saves on three games and a two-slot material test. The Packaging tab compares identical images and measured file sizes.",
   "items": {
     "01.1": {
       "state": "Verified",
@@ -98,6 +98,12 @@
       "note": "Three views on both browser renderers and two 240-frame moving comparisons. Separate imported panels retained all 13,432 lightmapped pixels. Coatings share a reflection ray. Baked and emissive materials keep their existing storage priority.",
       "path": "benchmarks/Surface/layers.md",
       "pair": "layer-windings"
+    },
+    "03.5": {
+      "state": "Verified",
+      "note": "Fixed-level builds matched the full builds on both APIs in four tests. The browser SDK shrank by 88% on Highline with the test palette, 44% on the sparse pair and 0% on Beacon Pier. No new WebGPU pipelines appeared on the second tour. GPU frame cost still varies.",
+      "path": "benchmarks/Surface/variants.md",
+      "pair": "fixed-highline"
     }
   },
   "pairs": [
@@ -504,6 +510,178 @@
       "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/docs/material_layers.md",
       "author": "Layer inputs ↗",
       "help": "These previews come from WebGPU at 1920 × 1080. The gallery scales them to 1280 × 720. The video pairs use a fixed simulation step of 1/60 s."
+    },
+    {
+      "id": "fixed-highline",
+      "group": "Packaging",
+      "title": "Highline",
+      "scene": "Highline",
+      "description": "Drag the divider to check that the image stays still. These captures compare the same level built for arbitrary content and for a fixed set of assets.",
+      "a": "upgrade-27-highline-before",
+      "b": "upgrade-27-highline-after",
+      "left": "Full palette",
+      "right": "Fixed level",
+      "stats": [
+        {
+          "name": "SDK file",
+          "values": [
+            4782839,
+            580809
+          ],
+          "unit": "B"
+        },
+        {
+          "name": "SDK with gzip",
+          "values": [
+            3583464,
+            400358
+          ],
+          "unit": "B"
+        },
+        {
+          "name": "WebP files",
+          "values": [
+            14,
+            2
+          ]
+        }
+      ],
+      "note": "This test adds a full palette to Highline, which normally ships without it. Only one texture pair is reachable.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Surface/variants.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Surface/variant-scenes.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Surface/variant_games.py",
+      "author": "Build scripts ↗",
+      "help": "Sizes include Wasm, code, the level and embedded assets. Gzip uses level 6. WebP counts include sky images. WebGPU and WebGL 2 each produced identical before and after colour and material hashes at the test pose."
+    },
+    {
+      "id": "fixed-pier",
+      "group": "Packaging",
+      "title": "Beacon Pier",
+      "scene": "Beacon Pier",
+      "description": "Drag the divider to check that the image stays still. These captures compare the same level built for arbitrary content and for a fixed set of assets.",
+      "a": "upgrade-27-pier-before",
+      "b": "upgrade-27-pier-after",
+      "left": "Full palette",
+      "right": "Fixed level",
+      "stats": [
+        {
+          "name": "SDK file",
+          "values": [
+            5701458,
+            5701458
+          ],
+          "unit": "B"
+        },
+        {
+          "name": "SDK with gzip",
+          "values": [
+            4252486,
+            4252486
+          ],
+          "unit": "B"
+        },
+        {
+          "name": "WebP files",
+          "values": [
+            16,
+            16
+          ]
+        }
+      ],
+      "note": "Terrain can use every slot. The two built SDKs are byte for byte identical.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Surface/variants.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Surface/variant-scenes.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Surface/variant_games.py",
+      "author": "Build scripts ↗",
+      "help": "Sizes include Wasm, code, the level and embedded assets. Gzip uses level 6. WebP counts include sky images. WebGPU and WebGL 2 each produced identical before and after colour and material hashes at the test pose."
+    },
+    {
+      "id": "fixed-dynamo",
+      "group": "Packaging",
+      "title": "Dynamo",
+      "scene": "Dynamo",
+      "description": "Drag the divider to check that the image stays still. These captures compare the same level built for arbitrary content and for a fixed set of assets.",
+      "a": "upgrade-27-dynamo-before",
+      "b": "upgrade-27-dynamo-after",
+      "left": "Full palette",
+      "right": "Fixed level",
+      "stats": [
+        {
+          "name": "SDK file",
+          "values": [
+            5831305,
+            1261843
+          ],
+          "unit": "B"
+        },
+        {
+          "name": "SDK with gzip",
+          "values": [
+            4077830,
+            620197
+          ],
+          "unit": "B"
+        },
+        {
+          "name": "WebP files",
+          "values": [
+            14,
+            0
+          ]
+        }
+      ],
+      "note": "With no palette references, the fixed build drops fourteen texture files, the unused graph style and one mip-generation pipeline.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Surface/variants.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Surface/variant-scenes.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Surface/variant_build.py",
+      "author": "Build scripts ↗",
+      "help": "Sizes include Wasm, code, the level and embedded assets. Gzip uses level 6. WebP counts include sky images. WebGPU and WebGL 2 each produced identical before and after colour and material hashes at the test pose."
+    },
+    {
+      "id": "fixed-sparse",
+      "group": "Packaging",
+      "title": "Two slots",
+      "scene": "Dynamo · two slots",
+      "description": "Drag the divider to check that the image stays still. These captures compare the same level built for arbitrary content and for a fixed set of assets.",
+      "a": "upgrade-27-sparse-before",
+      "b": "upgrade-27-sparse-after",
+      "left": "Full palette",
+      "right": "Fixed level",
+      "stats": [
+        {
+          "name": "SDK file",
+          "values": [
+            5834031,
+            3287631
+          ],
+          "unit": "B"
+        },
+        {
+          "name": "SDK with gzip",
+          "values": [
+            4082824,
+            2155245
+          ],
+          "unit": "B"
+        },
+        {
+          "name": "WebP files",
+          "values": [
+            14,
+            4
+          ]
+        }
+      ],
+      "note": "The dark gasket uses slot 2 and the studio uses slot 6. Both pairs still sample the correct images after the arrays shrink.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Surface/variants.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Surface/variant-scenes.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Surface/variant_build.py",
+      "author": "Build scripts ↗",
+      "help": "Sizes include Wasm, code, the level and embedded assets. Gzip uses level 6. WebP counts include sky images. WebGPU and WebGL 2 each produced identical before and after colour and material hashes at the test pose."
     }
   ]
 }

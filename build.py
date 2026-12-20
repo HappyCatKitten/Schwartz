@@ -79,7 +79,7 @@ def load_manifest(file, virtual):
     return project, engine.get("modules"), engine.get("exclude", []), meshes
 
 
-def level_requires(path, attachments=(), partition_meshes=()):
+def level_requires(path, attachments=(), partition_meshes=(), usage=None):
     """Validate SCWORLD v1 and select the modules required to load the level."""
     data = path.read_bytes()
     if len(data) < 204 or data[:8] != b"SCWORLD\x01":
@@ -109,6 +109,8 @@ def level_requires(path, attachments=(), partition_meshes=()):
             raise ValueError(f"{path} contains invalid actor {i + 1}")
         ids.add(number)
         kinds.add(kind)
+        if usage:
+            usage.actor(row)
     for slot in attachments:
         if 100 + slot not in kinds:
             raise ValueError(f"No actor in {path} references geometry slot {slot}")
@@ -129,6 +131,8 @@ def level_requires(path, attachments=(), partition_meshes=()):
         for vertex in struct.iter_unpack("<12f", buf[first:split]):
             if not all(map(math.isfinite, vertex)) or vertex[11] < 0 or max(map(abs, vertex[:3])) > 1e6:
                 raise ValueError(f"{path} contains an invalid vertex in mesh {i + 1}")
+            if usage:
+                usage.vertex(i, vertex[11])
         if any(index >= n for index, in struct.iter_unpack("<I", buf[split:end])):
             raise ValueError(f"{path} contains an invalid index in mesh {i + 1}")
         if i in partition_meshes:
@@ -188,7 +192,7 @@ def validate_destinations(args, project):
             outputs.append(args.out)
     inputs = [p for p in (args.game, args.partition, args.texture, args.materials, project.get("level"), project.get("model")) if p]
     inputs += list(args.geometry.values())
-    inputs += [ROOT / f for f in ("Cargo.toml", "Cargo.lock", "build.py", "build.rs", "tools/materials.py")]
+    inputs += [ROOT / f for f in ("Cargo.toml", "Cargo.lock", "build.py", "build.rs", "tools/materials.py", "tools/variants.py")]
     for folder in ("src", "native", "web", "shaders", "assets"):
         inputs.extend((ROOT / folder).rglob("*"))
     outputs = [o for o in outputs if o is not None]
@@ -207,11 +211,12 @@ def configuration(args):
     args.partition = args.partition or inherited
     inherited = project.pop("materials", None)
     args.materials = args.materials or inherited
-    if args.materials:
-        from tools.materials import load
-        args.graph = load(args.materials)
-    else:
-        args.graph = None
+    args.graph = None
+    args.variants = None
+    usage = None
+    if getattr(args, "fixed_level", False):
+        from tools.variants import MaterialUse
+        usage = MaterialUse()
     inherited = project.pop("texture", None)
     args.texture = args.texture or inherited
     if args.modules is not None:
@@ -222,6 +227,8 @@ def configuration(args):
         project["level" if args.level else "model"] = args.level or args.model
     if "level" in project and "model" in project:
         raise ValueError("Specify one game.level or game.model")
+    if usage and ("level" not in project or args.geometry or args.partition):
+        raise ValueError("--fixed-level needs one SCWORLD level without external geometry or a partition")
     if args.geometry and "level" not in project:
         raise ValueError("Virtual geometry needs a .scw level with corresponding custom slots")
     if args.partition and "level" not in project:
@@ -243,7 +250,7 @@ def configuration(args):
     path = project.get("level") or project.get("model")
     headless = (args.sdk_only and not path and not args.texture and bool(requested)
                 and requested <= {"physics", "physics_api", "scene", "audio", "constraints", "navigation", "multiplayer", "jobs"} and requested != {"scene"})
-    if headless and args.graph:
+    if headless and args.materials:
         raise ValueError("Materials need a graphical build")
     if headless and args.native:
         raise ValueError("This SDK is headless. Build the graphical --native player in a separate invocation.")
@@ -267,17 +274,29 @@ def configuration(args):
                     from_partition.add("scans")
                 if mask & ((1 << 8) | (1 << 18) | (1 << 19)):
                     from_partition.add("flora")
-            required |= level_requires(path, args.geometry, shared)
+            required |= level_requires(path, args.geometry, shared, usage)
             from_partition -= required
             required |= from_partition
             if args.geometry:
                 required.add("virtual_geometry")
         else:
             required.add("models")
+    if args.materials:
+        from tools.materials import load
+        args.graph = load(args.materials, select=usage.select if usage else None)
     if args.graph and "material_layers" in args.graph.flags:
         required.add("material_layers")
     enabled = resolve(requested | required)
-    reasons = explain(requested, required, project, enabled, from_partition)
+    if usage:
+        args.variants = usage.finish(enabled)
+        # Keep a feature required transitively by another module.
+        if "textures" in enabled and not args.variants["texture_layers"]:
+            if "textures" in resolve((requested - {"textures"}) | required):
+                args.variants["texture_layers"] = list(range(7))
+            else:
+                enabled.remove("textures")
+        args.variants["stripped_modules"] = sorted(requested - enabled)
+    reasons = explain(requested & enabled, required, project, enabled, from_partition)
     forbidden = set(excluded) & enabled
     if forbidden:
         detail = ", ".join(" -> ".join(reasons[name]) for name in sorted(forbidden))
@@ -330,12 +349,12 @@ def expand(text, values):
     return re.sub(r"@@([A-Za-z_]+)@@", lambda m: values[m[1]], text)
 
 
-def asset_files(enabled):
+def asset_files(enabled, layers=range(7)):
     assets = {}
     if "textures" in enabled:
-        for i in range(7):
+        for slot, i in enumerate(layers):
             for prefix in ("a", "n"):
-                assets[prefix + str(i)] = ROOT / f"assets/{prefix}{i}.webp"
+                assets[prefix + str(slot)] = ROOT / f"assets/{prefix}{i}.webp"
     if "skies" in enabled:
         for i in range(2):
             assets[f"sky{i}"] = ROOT / f"assets/sky{i}.webp"
@@ -352,6 +371,13 @@ def build(args, modules, project, native=False):
     graph = getattr(args, "graph", None)
     graph_key = [graph.report["sha256"]] if graph else []
     env.pop("SCHWARTZ_MATERIAL_GRAPH", None)
+    env.pop("SCHWARTZ_TEXTURE_LAYERS", None)
+    if getattr(args, "variants", None):
+        layers = args.variants["texture_layers"]
+        if 0 < len(layers) < 7:
+            layout = "".join(map(str, layers))
+            env["SCHWARTZ_TEXTURE_LAYERS"] = layout
+            graph_key.append("layers=" + layout)
     for key in ("LEVEL", "MODEL", "OBJECTIVE", "TITLE", "GEOMETRY", "PARTITION", "TEXTURE"):
         env.pop("SCHWARTZ_" + key, None)
     if native:
@@ -533,7 +559,7 @@ def package(args, project, enabled, catalog, assets, wasm, report):
             scripts.append("reflection-depth.js")
         if "render_graph" in flags:
             scripts.append("render-graph.js")
-        scripts.append("webgpu.js")
+        scripts.extend(["pipelines.js", "webgpu.js"])
     if {"virtual_geometry", "partition", "texture_stream", "jobs"} & enabled:
         scripts.append("pages.js")
     if "jobs" in enabled:
@@ -582,6 +608,9 @@ def package(args, project, enabled, catalog, assets, wasm, report):
             if "surfaces" in flags:
                 names.append("surface_mips")
             code = {name: specialize(WEB / "gpu" / (name + ".wgsl"), flags) for name in names}
+            if getattr(args, "variants", None):
+                from tools.variants import specialize_layers
+                code["geometry"] = specialize_layers(code["geometry"], args.variants["texture_layers"])
             if graph:
                 marker = "    // @material_styles"
                 if code["geometry"].count(marker) != 1:
@@ -768,6 +797,8 @@ def main():
     custom = parser.add_mutually_exclusive_group()
     custom.add_argument("--model", type=Path, help="Bundle a static .glb or .obj model")
     custom.add_argument("--level", type=Path, help="Bundle a .scw level")
+    parser.add_argument("--fixed-level", action="store_true",
+                        help="Strip unused graph styles and texture layers for one fixed SCWORLD scene")
     parser.add_argument("--materials", type=Path, action="append", metavar="FILE",
                         help="Compile a JSON material graph for mesh styles 16 through 31")
     parser.add_argument("--virtual", action="append", default=[], metavar="N=FILE", help="Attach a .scmesh to custom mesh slot N")
@@ -797,12 +828,14 @@ def main():
         project, requested, required, enabled, catalog, reasons = configuration(args)
         args.budget = project.pop("_budget", {})
         validate_destinations(args, project)
-        roots = requested | required
-        assets = asset_files(enabled)
+        roots = (requested | required) & enabled
+        assets = asset_files(enabled, args.variants["texture_layers"] if args.variants else range(7))
         report = {"requested": sorted(requested), "required": sorted(required),
                   "modules": sorted(enabled), "webp_layers": len(assets),
                   "webp_bytes": sum(p.stat().st_size for p in assets.values()), "catalog": catalog}
         report["dependency_paths"] = reasons
+        if args.variants:
+            report["fixed_level"] = args.variants
         if args.graph:
             report["materials"] = args.graph.report
         if "webgpu" in enabled:

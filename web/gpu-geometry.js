@@ -22,7 +22,7 @@ class GpuGeometryJobs {
 // @end
     }
     async prepare(module){
-        const pipeline=entryPoint=>this.host.gpu.createComputePipelineAsync({
+        const pipeline=entryPoint=>this.host.library.request({
             label:entryPoint,layout:"auto",compute:{module,entryPoint}
         });
         [this.classify,this.assemble,this.tiles,this.sectors,this.filter]=await Promise.all([

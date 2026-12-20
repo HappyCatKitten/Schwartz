@@ -60,10 +60,19 @@ try {
                             left.naturalHeight===right.naturalHeight&&
                             left.parentNode.getAttribute('aria-busy')==='false';
                     },title);
+                    if(hash==='#pair/fixed-highline'){
+                        const values=await p.locator('#pair-stats b').allTextContents();
+                        assert.deepEqual(values,[
+                            '4,782,839 B','580,809 B','3,583,464 B','400,358 B','14','2'
+                        ]);
+                        await p.getByRole('button',{name:'Fixed level',exact:true}).click();
+                        assert.equal(await p.locator('.compare-frame input').inputValue(),'0');
+                        await p.getByRole('button',{name:'Split',exact:true}).click();
+                    }
                     await fit();
                 }
             }
-            for(const name of ['region','material-id','palette','player'])assert.ok(seen.has('#pair/'+name),name);
+            for(const name of ['region','material-id','palette','player','fixed-highline'])assert.ok(seen.has('#pair/'+name),name);
         }
         await p.click('nav [href="#plan"]');
         await p.click('#open');

@@ -169,7 +169,8 @@ fn planar(p: vec3f, axis: i32) -> vec2f {
     if axis == 1 {return p.xz;}
     return p.xy;
 }
-fn triplanar(p:vec3f,dx:vec3f,dy:vec3f,n:vec3f,layer:i32,scale:f32,bump:f32) -> Material {
+fn triplanar(p:vec3f,dx:vec3f,dy:vec3f,n:vec3f,sourceLayer:i32,scale:f32,bump:f32) -> Material {
+    let layer = sourceLayer;
     var w = n*n;
     w = max(w*w-0.026,vec3f(0));
     w /= max(0.001, dot(w,vec3f(1)));
