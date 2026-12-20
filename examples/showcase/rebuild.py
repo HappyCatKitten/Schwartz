@@ -298,7 +298,8 @@ def rebuild(args):
         if scene == "lower":
             run(python, HERE / "bake/cards.py", cooked)
         if args.geometry:
-            run(python, HERE / "geometry.py", work, *(["--graph"] if args.graph else []))
+            run(python, HERE / "geometry.py", work, *(["--graph"] if args.graph else []),
+                *(["--page-codec"] if args.page_codec else []))
             modules += ",virtual_geometry"
         if args.webgpu:
             modules += ",visibility_buffer" if args.geometry else ",webgpu"
@@ -331,6 +332,7 @@ def main():
     cli.add_argument("--compact", action="store_true", help="Package smaller textures and one detail tier")
     cli.add_argument("--geometry", action="store_true", help="Cook and package streamed near geometry for Cove")
     cli.add_argument("--graph", action="store_true", help="Use the graph cooker for Cove, implies --geometry")
+    cli.add_argument("--page-codec", action="store_true", help="Repack lossless pages for Cove, implies --geometry")
     cli.add_argument("--webgpu", action="store_true", help="Include WebGPU, WebGL 2 and optional GPU page drawing")
     cli.add_argument("--output", type=Path, help="Destination HTML file")
     cli.add_argument("--check", action="store_true", help="Check inputs and print commands without building")
@@ -360,9 +362,10 @@ def main():
         cli.error("Expected one or more stages from " + ",".join(STAGES))
     if "near" in args.stages and args.scene != "cove":
         cli.error("The near stage is specific to cove")
-    if args.graph:
+    if args.graph or args.page_codec:
         if "sdk" not in args.stages:
-            cli.error("--graph cooks near geometry in the SDK stage. Use --geometry to package existing archives.")
+            mode = "--page-codec" if args.page_codec else "--graph"
+            cli.error(f"{mode} cooks near geometry in the SDK stage. Use --geometry to package existing archives.")
         args.geometry = True
     if args.webgpu and "sdk" not in args.stages:
         cli.error("--webgpu selects the renderer when building the SDK. Include the sdk stage.")

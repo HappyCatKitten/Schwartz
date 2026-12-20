@@ -110,6 +110,14 @@ The [simplifier](../src/cluster/seams.rs) keeps distinct vertex records at a sha
 
 With `--graph --audit`, every replacement must preserve its directed exterior edge multiset including all attributes and its connected attribute chart count. An internal seam may lose segments on both sides. The audit also reports the original chart count, paired seams and unmatched half edges. The [comparison](../benchmarks/Hierarchy/README.md) includes complete surface samples, the cost of retaining dense UV islands and measured page transfer in Smuggler’s Cove. The graph takes extra CPU time and memory to construct. It can trade a rougher first page for a smaller download.
 
+## Lossless page compression
+
+Pass a complete archive through `cluster::repack_pages(&bytes)?` before splitting it into compressed responses. This optional offline pass validates every page. It keeps existing compact pages intact and uses the new encoding only where the raw page shrinks. The [Cove measurements](../benchmarks/Hierarchy/README.md#lossless-page-compression) include transfer sizes after gzip. Actual savings depend on the input and compressor.
+
+The [byte-plane codec](../src/cluster/planes.rs) preserves node IDs, bounds, errors, triangle order and every attribute bit. It shares exact positions across seams without merging their UVs, tangents, materials or normals. Integer deltas between successive float words are split into byte planes. A separate normal predictor stores a signed byte triple plus the exact correction to each predicted float. It falls back to the original 12 bytes if any component needs a larger correction. Indices use a zero to introduce the next vertex and a backward distance for references.
+
+The directory stays at SCMESH v1. The new page begins with `0x7fc1c002`, a reserved NaN in the old first-coordinate field. A current reader accepts legacy, compact and byte-plane pages in one file. Older readers cannot decode the new marker, so deploy the updated SDK with any repacked data. Rebuild ranges and transfer hashes from the repacked file. Each page still decodes independently with only the usual vertex and index storage. No new shader, GPU buffer or transport protocol is required.
+
 ## Measurements from the sample builds
 
 These are byte counts for the supplied cooker with its default leaf limit. The two scans used `--weld --compact`. The 512 by 512 procedural grid used `--compact`. See the [source credits](assets.md) for the original Poly Haven scans. Raw size here means the prepared mesh with 48-byte vertices and 32-bit indices. The archive includes every level and the directory. Startup includes the directory and root page, excluding the application and any independently packaged proxy.

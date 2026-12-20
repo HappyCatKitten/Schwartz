@@ -2,7 +2,7 @@
 //! remain ordinary SCWORLD levels. Selected slots also get a lossless SCMESH.
 //! See examples/showcase/geometry.py for the packager.
 use schwartz::{
-    cluster::{build_graph, build_with, BuildOptions, Catalog},
+    cluster::{build_graph, build_with, repack_pages, BuildOptions, Catalog},
     level::Level,
     mesh::{Mesh, Vertex},
 };
@@ -32,7 +32,7 @@ fn triangles(m: &Mesh, set: &mut HashMap<[Attributes; 3], i32>, sign: i32) {
     }
 }
 
-fn archive(mesh: &Mesh, slot: usize, dir: &Path, graph: bool) -> Result<()> {
+fn archive(mesh: &Mesh, slot: usize, dir: &Path, graph: bool, page_codec: bool) -> Result<()> {
     // Instanced landscapes reserve the second UV for wind and cable width.
     // Culling a deformed mesh would require correspondingly enlarged bounds.
     if mesh
@@ -52,6 +52,11 @@ fn archive(mesh: &Mesh, slot: usize, dir: &Path, graph: bool) -> Result<()> {
             weld: true,
         },
     )?;
+    let bytes = if page_codec {
+        repack_pages(&bytes)?
+    } else {
+        bytes
+    };
     let catalog = Catalog::parse(&bytes)?;
     let mut faces = HashMap::new();
     triangles(mesh, &mut faces, 1);
@@ -77,10 +82,19 @@ fn archive(mesh: &Mesh, slot: usize, dir: &Path, graph: bool) -> Result<()> {
 
 fn main() -> Result<()> {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
-    let graph = args.first().is_some_and(|x| x == "--graph");
-    let [input, output, first, slots @ ..] = &args[usize::from(graph)..] else {
+    let mut args = args.as_slice();
+    let (mut graph, mut page_codec) = (false, false);
+    while let Some((flag, rest)) = args.split_first() {
+        match flag.as_str() {
+            "--graph" => graph = true,
+            "--page-codec" => page_codec = true,
+            _ => break,
+        }
+        args = rest;
+    }
+    let [input, output, first, slots @ ..] = args else {
         return Err(
-            "Usage: instance_geometry [--graph] near.scw output_dir first_slot virtual_slot ..."
+            "Usage: instance_geometry [--graph] [--page-codec] near.scw output_dir first_slot virtual_slot ..."
                 .into(),
         );
     };
@@ -109,7 +123,7 @@ fn main() -> Result<()> {
         let slot = i + first;
         let streamed = selected.contains(&slot);
         if streamed {
-            archive(&mesh, slot, dir, graph)?;
+            archive(&mesh, slot, dir, graph, page_codec)?;
         }
         level.meshes.push(mesh);
         let next = slot + 1;

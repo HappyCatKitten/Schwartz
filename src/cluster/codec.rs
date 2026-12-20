@@ -5,8 +5,8 @@ use super::*;
 use crate::{math::v, mesh::Vertex};
 use std::mem::size_of;
 
-const FIELDS: usize = 12;
-const FIELD_HEADER: usize = FIELDS * 8;
+pub(super) const FIELDS: usize = 12;
+pub(super) const FIELD_HEADER: usize = FIELDS * 8;
 const CRC_TABLE: [u32; 256] = {
     let mut table = [0; 256];
     let mut i = 0;
@@ -369,6 +369,40 @@ pub(super) fn encode(mesh: &Mesh, grid: Option<super::compact::Grid>) -> Vec<u8>
     pack(&mut page, bits, mesh.indices.iter().copied());
     page
 }
+
+/// Repack an existing SCMESH for per-page compression without changing the
+/// hierarchy, vertex order, float bits or index order. This offline operation
+/// validates every page. Compact pages are copied without re-quantization.
+/// A page retains its original encoding if the alternative would grow it.
+pub fn repack_pages(bytes: &[u8]) -> Result<Vec<u8>, Error> {
+    let catalog = Catalog::parse(bytes)?;
+    if bytes.len() != catalog.file_len {
+        return Err(Error("incomplete SCMESH archive"));
+    }
+    let mut pages = Vec::with_capacity(catalog.nodes.len());
+    for node in &catalog.nodes {
+        let page = &bytes[node.range()];
+        let mesh = decode(node, page)?;
+        let candidate = match read(page, 0) {
+            super::compact::MARKER | super::planes::MARKER => None,
+            _ => super::planes::encode(&mesh),
+        };
+        pages.push(
+            candidate
+                .filter(|encoded| {
+                    encoded.len() < page.len()
+                        && page_limits(&Node {
+                            length: encoded.len() as u32,
+                            ..*node
+                        })
+                        .is_ok()
+                })
+                .unwrap_or_else(|| page.to_vec()),
+        );
+    }
+    finish(catalog.nodes, pages)
+}
+
 pub(super) fn decode(n: &Node, bytes: &[u8]) -> Result<Mesh, Error> {
     page_limits(n)?;
     if bytes.len() != n.length as usize || checksum(bytes) != n.checksum {
@@ -377,6 +411,10 @@ pub(super) fn decode(n: &Node, bytes: &[u8]) -> Result<Mesh, Error> {
     let vc = n.vertices as usize;
     let mut stream = &bytes[FIELD_HEADER..];
     let mut values = vec![[0u32; FIELDS]; vc];
+    if read(bytes, 0) == super::planes::MARKER {
+        let indices = super::planes::decode(bytes, &mut values, n.triangles)?;
+        return checked_mesh(n, values, indices);
+    }
     let first_channel = if read(bytes, 0) == super::compact::MARKER {
         super::compact::decode(bytes, &mut stream, &mut values)?;
         6
@@ -418,6 +456,10 @@ pub(super) fn decode(n: &Node, bytes: &[u8]) -> Result<Mesh, Error> {
         }
         indices
     };
+    checked_mesh(n, values, indices)
+}
+
+fn checked_mesh(n: &Node, values: Vec<[u32; FIELDS]>, indices: Vec<u32>) -> Result<Mesh, Error> {
     let verts = values.into_iter().map(vertex).collect::<Vec<_>>();
     let lo = n.center - n.extent;
     let hi = n.center + n.extent;

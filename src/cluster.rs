@@ -17,6 +17,7 @@ mod builder;
 mod codec;
 mod compact;
 mod graph;
+mod planes;
 mod seams;
 mod simplify;
 mod strips;
@@ -24,6 +25,7 @@ mod traversal;
 pub use builder::{
     build, build_compact, build_graph, build_graph_compact, build_with, triplanar, BuildOptions,
 };
+pub use codec::repack_pages;
 pub use traversal::{Cut, View};
 
 /// Bytes needed to discover the size of the directory.

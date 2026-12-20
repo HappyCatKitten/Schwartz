@@ -1,0 +1,185 @@
+{
+  "machine": "x86_64",
+  "python": "3.12.16",
+  "zlib": "1.4",
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "node": "v24.24.0",
+  "native_us": {
+    "legacy": [
+      50991,
+      55605,
+      40314,
+      36548,
+      36507,
+      36180,
+      36167,
+      36335,
+      36378,
+      36375,
+      36167
+    ],
+    "codec": [
+      45910,
+      50669,
+      45372,
+      32805,
+      31862,
+      32564,
+      31631,
+      31683,
+      32931,
+      31976,
+      31746
+    ],
+    "medians": [
+      36378,
+      32564
+    ]
+  },
+  "wasm_us": {
+    "legacy": [
+      48367,
+      47634,
+      47344,
+      47775,
+      47540,
+      47404,
+      47468,
+      47454,
+      47388,
+      48118,
+      50324
+    ],
+    "codec": [
+      37229,
+      37242,
+      37996,
+      37447,
+      37080,
+      37122,
+      36964,
+      37085,
+      37041,
+      36935,
+      37026
+    ],
+    "medians": [
+      47540,
+      37085
+    ]
+  },
+  "archives": {
+    "9": {
+      "legacy": {
+        "sha256": "b047ad1153a8e265050bfc50ec04bd31227636f5dbcd5151f953faf81561c45c",
+        "archive": 2958433,
+        "pages": 45,
+        "coded": 0,
+        "root_gzip": 83258,
+        "all_gzip": 2752240,
+        "decoded": 5430588,
+        "max_decoded": 167844
+      },
+      "codec": {
+        "sha256": "c57d9aab9a99f7b119be9212fd0d17185a592d17acc55221b2447d8b1105147d",
+        "archive": 2328031,
+        "pages": 45,
+        "coded": 45,
+        "root_gzip": 53518,
+        "all_gzip": 1854462,
+        "decoded": 5430588,
+        "max_decoded": 167844
+      }
+    },
+    "12": {
+      "legacy": {
+        "sha256": "537a6fa79b9497d85858e39e580850700aaadfeb58ed31e824d65eefa39ba5dc",
+        "archive": 2738264,
+        "pages": 31,
+        "coded": 0,
+        "root_gzip": 96791,
+        "all_gzip": 2514658,
+        "decoded": 4902156,
+        "max_decoded": 184140
+      },
+      "codec": {
+        "sha256": "155a838595adb12b0f02d5572a7a561fda27fdd7a25f335d2f0cb5700ed946cb",
+        "archive": 2136519,
+        "pages": 31,
+        "coded": 31,
+        "root_gzip": 61817,
+        "all_gzip": 1659209,
+        "decoded": 4902156,
+        "max_decoded": 184140
+      }
+    },
+    "15": {
+      "legacy": {
+        "sha256": "6823e479fc5aba4c4a033d7541020063ac87b9a6c17d070d74043cfcde2cb9b7",
+        "archive": 2696462,
+        "pages": 31,
+        "coded": 0,
+        "root_gzip": 101953,
+        "all_gzip": 2471019,
+        "decoded": 4804500,
+        "max_decoded": 191892
+      },
+      "codec": {
+        "sha256": "c38db14be0f6d52e4cb53e09d77f870246fd79ef633bccaa4deccd2636c5cc84",
+        "archive": 2057989,
+        "pages": 31,
+        "coded": 31,
+        "root_gzip": 65014,
+        "all_gzip": 1636563,
+        "decoded": 4804500,
+        "max_decoded": 191892
+      }
+    },
+    "24": {
+      "legacy": {
+        "sha256": "81cf12974eddd93ed97075589deceb14762cee621ebc7750b2329541f39a8fd2",
+        "archive": 4629840,
+        "pages": 63,
+        "coded": 0,
+        "root_gzip": 108474,
+        "all_gzip": 4275154,
+        "decoded": 8424384,
+        "max_decoded": 209340
+      },
+      "codec": {
+        "sha256": "cc043a35ad074109dbf7a53abe5c80dfd4bd3276bc197e2f31d3ae7d2757a0e9",
+        "archive": 3567238,
+        "pages": 63,
+        "coded": 63,
+        "root_gzip": 67837,
+        "all_gzip": 2848695,
+        "decoded": 8424384,
+        "max_decoded": 209340
+      }
+    }
+  },
+  "archive": [
+    13022999,
+    10089777
+  ],
+  "pages": [
+    170,
+    170
+  ],
+  "coded": [
+    0,
+    170
+  ],
+  "root_gzip": [
+    390476,
+    248186
+  ],
+  "all_gzip": [
+    12013071,
+    7998929
+  ],
+  "decoded": [
+    23561628,
+    23561628
+  ]
+}

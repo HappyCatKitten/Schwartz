@@ -31,7 +31,7 @@ def local(root, name):
     return path
 
 
-def cook(work, graph=False):
+def cook(work, graph=False, page_codec=False):
     lab, cooked = work / "lab", work / "cooked"
     near = read(lab / "near.json")
     # Match the custom model ordering from smugglers-cove/cook.py. The sand
@@ -59,7 +59,7 @@ def cook(work, graph=False):
                 continue
             subprocess.run(["cargo", "run", "--quiet", "--release", "--features", "levels,clusters",
                             "--example", "instance_geometry", "--", *(["--graph"] if graph else []),
-                            source, tmp, str(first),
+                            *(["--page-codec"] if page_codec else []), source, tmp, str(first),
                             *map(str, sorted(selected))], cwd=ROOT, check=True)
             parts = []
             for slot in range(first, first + count):
@@ -75,6 +75,8 @@ def cook(work, graph=False):
             files[path.name] = digest(path)
             path.replace(folder / path.name)
         manifest = dict(slots=sorted(slots), records=records, files=files, graph=graph)
+        if page_codec:
+            manifest["pageCodec"] = "planes"
         index = Path(tmp) / "index.json"
         index.write_text(json.dumps(manifest, separators=(",", ":")), encoding="utf-8")
         index.replace(folder / "index.json")
@@ -126,5 +128,6 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("work", type=Path)
     cli.add_argument("--graph", action="store_true", help="Partition by face adjacency and simplify paired seams")
+    cli.add_argument("--page-codec", action="store_true", help="Repack pages for smaller lossless transfers")
     args = cli.parse_args()
-    cook(args.work.resolve(), args.graph)
+    cook(args.work.resolve(), args.graph, args.page_codec)

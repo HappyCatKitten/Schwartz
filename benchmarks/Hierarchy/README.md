@@ -69,6 +69,28 @@ The [spatial run](../Geometry/cove.json) uses 2.5 px Compact and 1.25 px Full. T
 
 The four compressed startup chunks fell from 1,199,027 to 390,476 bytes. All optional page bodies fell from 14,743,367 to 12,013,071 bytes. There were no repeated GETs on either eight-shot route. Full streaming opened with fewer bytes than conventional delivery, then exceeded it after the tour visited the whole island. Ordinary Compact omits the high-detail meshes altogether, so the two Compact comparisons measure a change in content as well as a change in delivery. The runs also test page pressure and damaged root and refinement responses. They do not establish a frame-time advantage.
 
+## Lossless page compression
+
+Start with the unmodified graph archives in a Cove workspace. The [benchmark](page_codec/run.py) writes candidates in a temporary directory, verifies every decoded page in native Rust and WebAssembly, and records the [results](page_codec/results.json). It requires Python 3.11+, Cargo with the `wasm32-unknown-unknown` target, and Node.js. The four input hashes are in the results file.
+
+```sh
+python benchmarks/Hierarchy/page_codec/run.py "$cove/cooked/geometry" --out dist/codec.json
+```
+
+For a release, add `--page-codec` alongside `--graph` when running the [Cove SDK stage](../../examples/showcase/REBUILD.md#streamed-cliffs-in-smugglers-cove). This changes the archives in that workspace. Keep `--geometry` for packaging as usual. The [page decoder](../../docs/clusters.md#lossless-page-compression) supports both encodings.
+
+| Scan | Pages | Legacy root | New root | Legacy all | New all |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Cliff 05 | 45 | 83,258 | 53,518 | 2,752,240 | 1,854,462 |
+| Cliff 02 d | 31 | 96,791 | 61,817 | 2,514,658 | 1,659,209 |
+| Cliff 04 | 31 | 101,953 | 65,014 | 2,471,019 | 1,636,563 |
+| Rocks 03 | 63 | 108,474 | 67,837 | 4,275,154 | 2,848,695 |
+| Total | 170 | 390,476 | 248,186 | 12,013,071 | 7,998,929 |
+
+These are response body bytes using the site's gzip level 7. The first request includes the header, directory and root page. Each refinement is compressed separately. The four opening requests shrink by 36.4% and all 170 requests together shrink by 33.4%. This measures the geometry alone. Actual tours load a subset of pages and also fetch the SDK, scene, textures and lighting. Uncompressed archive size falls from 13,022,999 to 10,089,777 bytes. Both decode to 23,561,628 bytes of vertex and index data across all levels.
+
+The [probe](page_codec/probe.rs) compares each node's bounds, links, error and counts as well as every index and all 12 float fields, including signed zeros. It then decodes all 170 pages on one thread. The median of 11 passes after three warmups was 36.38 ms with legacy pages and 32.56 ms with byte planes on x86-64. [Node WebAssembly](page_codec/wasm.mjs) took 47.54 and 37.09 ms respectively. The two formats alternate running first. Timings include page checksums, validation, allocation and disposal. They exclude directory parsing, gzip, I/O, GPU uploads and drawing.
+
 ## GPU page requests
 
 Cook Cove with `--graph --webgpu` and package with `--geometry`. The [browser test](../../tests/showcase/cove_demand.mjs) compares the standard CPU planner, GPU feedback and [GPU traversal](../../docs/gpu_geometry.md#gpu-traversal-of-the-full-hierarchy). All three keep the same WebGPU renderer, current-frame depth, mesh archives and profile budgets.
