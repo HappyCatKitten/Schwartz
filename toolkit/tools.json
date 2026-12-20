@@ -1,0 +1,1018 @@
+{
+  "tools": [
+    {
+      "name": "schwartz_new",
+      "description": "Create a project with an interactive pickup and goal.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "default": ".",
+            "description": "Project folder relative to the configured workspace."
+          },
+          "path": {
+            "type": "string",
+            "description": "empty or new folder"
+          },
+          "title": {
+            "type": "string"
+          },
+          "empty": {
+            "type": "boolean",
+            "description": "start with just the floor and spawn",
+            "default": false
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "schwartz_import",
+      "description": "Import a static GLB, glTF, OBJ, FBX or Blender asset.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "default": ".",
+            "description": "Project folder relative to the configured workspace."
+          },
+          "source": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "unique project identifier"
+          },
+          "size": {
+            "type": "integer",
+            "description": "texture edge in pixels",
+            "default": 512
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "schwartz_optimise",
+      "description": "Make a separate reduced geometry and texture LOD.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "default": ".",
+            "description": "Project folder relative to the configured workspace."
+          },
+          "asset": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "unique project identifier"
+          },
+          "size": {
+            "type": "integer",
+            "description": "texture edge in pixels",
+            "default": 256
+          },
+          "ratio": {
+            "type": "number",
+            "description": "fraction of triangles to keep",
+            "default": 0.5
+          }
+        },
+        "required": [
+          "asset"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "schwartz_material",
+      "description": "Generate a PBR material from a tileable image.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "default": ".",
+            "description": "Project folder relative to the configured workspace."
+          },
+          "source": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "unique project identifier"
+          },
+          "size": {
+            "type": "integer",
+            "description": "texture edge in pixels",
+            "default": 512
+          },
+          "roughness": {
+            "type": "number",
+            "default": 0.55
+          },
+          "metallic": {
+            "type": "number",
+            "default": 0.0
+          },
+          "strength": {
+            "type": "number",
+            "default": 1.0
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "schwartz_library_use",
+      "description": "Import a cached model into the project.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "default": ".",
+            "description": "Project folder relative to the configured workspace."
+          },
+          "item": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "unique project identifier"
+          },
+          "size": {
+            "type": "integer",
+            "description": "texture edge in pixels",
+            "default": 512
+          }
+        },
+        "required": [
+          "item"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "schwartz_library_search",
+      "description": "Search local GLBs and the pinned CC0 catalog.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "default": ".",
+            "description": "Project folder relative to the configured workspace."
+          },
+          "query": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "schwartz_library_fetch",
+      "description": "Fetch and verify a catalog GLB.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "default": ".",
+            "description": "Project folder relative to the configured workspace."
+          },
+          "item": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "item"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "schwartz_library_add",
+      "description": "Register your own GLB with its provenance.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "default": ".",
+            "description": "Project folder relative to the configured workspace."
+          },
+          "item": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "license": {
+            "type": "string",
+            "enum": [
+              "CC0-1.0",
+              "LicenseRef-Owned"
+            ]
+          },
+          "credit": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "item",
+          "source",
+          "license",
+          "credit"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "schwartz_place",
+      "description": "Place a model, box, sphere, cylinder, spawn or light.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "default": ".",
+            "description": "Project folder relative to the configured workspace."
+          },
+          "asset": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "at": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "rotation": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3,
+            "description": "degrees"
+          },
+          "scale": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "color": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3,
+            "description": "sRGB tint from 0 to 1"
+          },
+          "roughness": {
+            "type": "number"
+          },
+          "metallic": {
+            "type": "number"
+          },
+          "glow": {
+            "type": "number"
+          },
+          "speed": {
+            "type": "number"
+          },
+          "amplitude": {
+            "type": "number"
+          },
+          "range": {
+            "type": "number"
+          },
+          "material": {
+            "type": "string",
+            "description": "generated material name or - to restore the original"
+          },
+          "body": {
+            "type": "string",
+            "enum": [
+              "ghost",
+              "fixed",
+              "dynamic"
+            ]
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "still",
+              "spin",
+              "hover",
+              "patrol",
+              "pickup",
+              "pulse",
+              "lift",
+              "switch",
+              "goal",
+              "target"
+            ]
+          },
+          "background": {
+            "type": "boolean",
+            "description": "exclude the actor from automatic camera framing"
+          }
+        },
+        "required": [
+          "asset"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "schwartz_move",
+      "description": "Edit a named actor, including its transform, material or behaviour.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "default": ".",
+            "description": "Project folder relative to the configured workspace."
+          },
+          "name": {
+            "type": "string"
+          },
+          "asset": {
+            "type": "string",
+            "description": "replace the current mesh or primitive"
+          },
+          "at": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "rotation": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3,
+            "description": "degrees"
+          },
+          "scale": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "color": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3,
+            "description": "sRGB tint from 0 to 1"
+          },
+          "roughness": {
+            "type": "number"
+          },
+          "metallic": {
+            "type": "number"
+          },
+          "glow": {
+            "type": "number"
+          },
+          "speed": {
+            "type": "number"
+          },
+          "amplitude": {
+            "type": "number"
+          },
+          "range": {
+            "type": "number"
+          },
+          "material": {
+            "type": "string",
+            "description": "generated material name or - to restore the original"
+          },
+          "body": {
+            "type": "string",
+            "enum": [
+              "ghost",
+              "fixed",
+              "dynamic"
+            ]
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "still",
+              "spin",
+              "hover",
+              "patrol",
+              "pickup",
+              "pulse",
+              "lift",
+              "switch",
+              "goal",
+              "target"
+            ]
+          },
+          "background": {
+            "type": "boolean",
+            "description": "exclude the actor from automatic camera framing"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "schwartz_remove",
+      "description": "Remove one named placement, preserving the original asset.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "default": ".",
+            "description": "Project folder relative to the configured workspace."
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "schwartz_list",
+      "description": "List all named assets, materials and scene actors.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "default": ".",
+            "description": "Project folder relative to the configured workspace."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "schwartz_camera",
+      "description": "Set the startup camera and orbit target.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "default": ".",
+            "description": "Project folder relative to the configured workspace."
+          },
+          "position": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "target": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "fov": {
+            "type": "number",
+            "description": "vertical degrees",
+            "default": 44
+          }
+        },
+        "required": [
+          "position",
+          "target"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "schwartz_lighting_bake",
+      "description": "Bake static lightmaps with optional HDR reflection capture.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "default": ".",
+            "description": "Project folder relative to the configured workspace."
+          },
+          "resolution": {
+            "type": "integer",
+            "default": 128
+          },
+          "samples": {
+            "type": "integer",
+            "default": 16
+          },
+          "reflections": {
+            "type": "boolean",
+            "default": false
+          },
+          "position": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3,
+            "description": "reflection probe position"
+          },
+          "edge": {
+            "type": "integer",
+            "enum": [
+              128,
+              192,
+              256
+            ],
+            "default": 128
+          },
+          "reflection_samples": {
+            "type": "integer",
+            "default": 64
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "schwartz_inspect",
+      "description": "Render orbit views and inspection passes.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "default": ".",
+            "description": "Project folder relative to the configured workspace."
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "out": {
+            "type": "string",
+            "description": "project-relative results directory"
+          },
+          "focus": {
+            "type": "string",
+            "description": "named subject for the camera"
+          },
+          "light": {
+            "type": "string",
+            "enum": [
+              "day",
+              "night",
+              "scene"
+            ]
+          },
+          "elevation": {
+            "type": "number",
+            "description": "orbit elevation in degrees"
+          },
+          "view": {
+            "type": "string",
+            "enum": [
+              "beauty",
+              "wireframe",
+              "albedo",
+              "normals",
+              "depth",
+              "material",
+              "ao",
+              "sun",
+              "indirect"
+            ]
+          },
+          "angles": {
+            "type": "integer"
+          },
+          "camera": {
+            "type": "string",
+            "enum": [
+              "orbit",
+              "scene"
+            ]
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "schwartz_test",
+      "description": "Check an approved visual baseline or run the default playtest.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "default": ".",
+            "description": "Project folder relative to the configured workspace."
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "out": {
+            "type": "string",
+            "description": "project-relative results directory"
+          },
+          "focus": {
+            "type": "string",
+            "description": "named subject for the camera"
+          },
+          "light": {
+            "type": "string",
+            "enum": [
+              "day",
+              "night",
+              "scene"
+            ]
+          },
+          "elevation": {
+            "type": "number",
+            "description": "orbit elevation in degrees"
+          },
+          "view": {
+            "type": "string",
+            "enum": [
+              "beauty",
+              "wireframe",
+              "albedo",
+              "normals",
+              "depth",
+              "material",
+              "ao",
+              "sun",
+              "indirect"
+            ]
+          },
+          "angles": {
+            "type": "integer"
+          },
+          "camera": {
+            "type": "string",
+            "enum": [
+              "orbit",
+              "scene"
+            ]
+          },
+          "visual": {
+            "type": "boolean",
+            "default": false
+          },
+          "baseline": {
+            "type": "string",
+            "default": "default"
+          },
+          "update": {
+            "type": "boolean",
+            "description": "explicitly approve a new baseline",
+            "default": false
+          },
+          "tolerance": {
+            "type": "integer",
+            "description": "max channel delta ignored, 0 to 255",
+            "default": 10
+          },
+          "max_change": {
+            "type": "number",
+            "description": "fraction of changed pixels allowed per view",
+            "default": 0.01
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "schwartz_benchmark",
+      "description": "Measure actual frame throughput and rendering costs.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "default": ".",
+            "description": "Project folder relative to the configured workspace."
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "out": {
+            "type": "string",
+            "description": "project-relative results directory"
+          },
+          "focus": {
+            "type": "string",
+            "description": "named subject for the camera"
+          },
+          "light": {
+            "type": "string",
+            "enum": [
+              "day",
+              "night",
+              "scene"
+            ]
+          },
+          "elevation": {
+            "type": "number",
+            "description": "orbit elevation in degrees"
+          },
+          "target_fps": {
+            "type": "number"
+          },
+          "frames": {
+            "type": "integer",
+            "default": 120
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "schwartz_record",
+      "description": "Record an orbit or a JSON camera path as MP4.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "default": ".",
+            "description": "Project folder relative to the configured workspace."
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "out": {
+            "type": "string",
+            "description": "project-relative results directory"
+          },
+          "focus": {
+            "type": "string",
+            "description": "named subject for the camera"
+          },
+          "light": {
+            "type": "string",
+            "enum": [
+              "day",
+              "night",
+              "scene"
+            ]
+          },
+          "elevation": {
+            "type": "number",
+            "description": "orbit elevation in degrees"
+          },
+          "path": {
+            "type": "string",
+            "description": "JSON keyframe file"
+          },
+          "fps": {
+            "type": "integer",
+            "default": 24
+          },
+          "seconds": {
+            "type": "number",
+            "default": 6
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "schwartz_playtest",
+      "description": "Run fixed-step player inputs and assertions.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "default": ".",
+            "description": "Project folder relative to the configured workspace."
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "out": {
+            "type": "string",
+            "description": "project-relative results directory"
+          },
+          "steps": {
+            "type": "string",
+            "description": "JSON array of inputs and assertions"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "schwartz_unreal_scan",
+      "description": "List maps, modules and plugins without launching Unreal Editor.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "default": ".",
+            "description": "Project folder relative to the configured workspace."
+          },
+          "source": {
+            "type": "string",
+            "description": "Unreal .uproject file"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "schwartz_unreal_export",
+      "description": "Export a map from a trusted .uproject with the local Unreal Editor.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "default": ".",
+            "description": "Project folder relative to the configured workspace."
+          },
+          "source": {
+            "type": "string",
+            "description": "Path to .uproject"
+          },
+          "out": {
+            "type": "string",
+            "description": "New output directory"
+          },
+          "map": {
+            "type": "string",
+            "description": "Unreal package path, for example /Game/Maps/City"
+          }
+        },
+        "required": [
+          "source",
+          "out"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "schwartz_unreal_convert",
+      "description": "Convert a trusted .uproject or exported scene.json into a new Schwartz web project.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "default": ".",
+            "description": "Project folder relative to the configured workspace."
+          },
+          "source": {
+            "type": "string",
+            "description": "Path to .uproject or an exported scene.json"
+          },
+          "out": {
+            "type": "string",
+            "description": "New output directory"
+          },
+          "map": {
+            "type": "string",
+            "description": "Unreal package path, for example /Game/Maps/City"
+          },
+          "camera": {
+            "type": "string",
+            "description": "Camera label or name from the source map"
+          },
+          "size": {
+            "type": "integer",
+            "description": "Square texture edge in pixels",
+            "default": 256
+          },
+          "build": {
+            "type": "boolean",
+            "description": "Compile dist/index.html",
+            "default": true
+          },
+          "preview": {
+            "type": "boolean",
+            "description": "Render a screenshot for the migration report",
+            "default": false
+          }
+        },
+        "required": [
+          "source",
+          "out"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "schwartz_doctor",
+      "description": "Check tools, assets, actor references and lighting freshness.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "default": ".",
+            "description": "Project folder relative to the configured workspace."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "schwartz_build",
+      "description": "Produce a self-contained dist/index.html.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "default": ".",
+            "description": "Project folder relative to the configured workspace."
+          },
+          "web": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

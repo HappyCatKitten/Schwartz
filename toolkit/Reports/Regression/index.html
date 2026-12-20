@@ -1,0 +1,228 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dock · Schwartz Visual Regression</title><style>
+:root { color-scheme:dark; --orange:#ff713d; --dim:#a5a9b0; --edge:#303237; --blue:#79c8fc; }
+* { box-sizing:border-box }
+body { margin:0; color:#eceef1; background:#101113; font:14px/1.45 system-ui,sans-serif; }
+header,.row,.summary { display:flex; align-items:center; gap:12px }
+header { height:66px; padding:0 clamp(16px,3vw,60px); background:#17181b; border-bottom:1px solid var(--edge) }
+header svg,.brand,header a { flex:none }
+.brand { font-size:15px; font-weight:790; letter-spacing:.14em }
+header span:not(.brand) { padding-left:19px; margin-left:6px; border-left:1px solid #47494c; font-size:16px;
+                         overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+header a { margin-left:auto; padding:7px 12px; color:#e4e6ea; text-decoration:none; font-size:13px;
+           border:1px solid #383b41; border-radius:7px }
+header a:hover { background:#2b2e33; border-color:#616468 }
+main { width:min(1220px,92%); margin:20px auto }
+h1,h2,p { margin:0 }
+h1 { font-size:29px; letter-spacing:-.03em; font-weight:620 }
+h2 { font-size:16px; font-weight:580 }
+.row { justify-content:space-between; flex-wrap:wrap }
+.row span,small,p { color:var(--dim); font-size:13px }
+.summary { margin-top:19px; background:#1b1d21; padding:19px 0; border-radius:9px; gap:0 }
+.summary div { flex:1; padding:0 24px; border-right:1px solid #36383d }
+.summary div:last-child { border:none }
+.summary strong { font-size:28px; font-weight:540; display:block; font-variant-numeric:tabular-nums; letter-spacing:-.03em }
+.summary div:first-child strong,.orange { color:var(--orange) }
+.summary i { font-size:15px; font-style:normal; font-weight:400; color:var(--dim) }
+.pass { color:#80dcb0!important }
+.fail { color:#ff9677!important }
+.blue { color:var(--blue) }
+article { margin:16px auto 0; border:1px solid var(--edge); border-radius:9px; padding:16px 22px;
+          width:100%; overflow:auto; background:#141518 }
+.split { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; align-items:start }
+.split td { padding-block:6px }
+table { border-collapse:collapse; width:100%; margin-top:13px }
+td,th { text-align:right; white-space:nowrap; padding:8px; border-top:1px solid var(--edge); font-size:13px }
+td { font:13px/1.4 ui-monospace,Menlo,Consolas,monospace }
+th { font-weight:460; color:var(--dim) }
+td:first-child,th:first-child { text-align:left; padding-left:0 }
+td:last-child,th:last-child { padding-right:0 }
+td:first-child { font:14px/1.2 system-ui,sans-serif }
+tr:hover td { background:#1e2024 }
+.bar { height:7px; width:clamp(54px,8vw,130px); background:#292d33; border-radius:2px }
+.bar div { height:100%; background:var(--orange); border-radius:2px }
+.split article:last-child .bar div { background:#78bde8 }
+.plot { display:block; width:100%; height:104px; margin:9px auto 5px }
+p { margin-top:10px; overflow-wrap:anywhere }
+.timeline { display:flex; gap:3px; margin:18px auto 8px; min-width:400px }
+.timeline a { color:#d5d9de; background:#262931; text-align:center; font:14px/3 ui-monospace,monospace;
+              border-radius:4px; border-bottom:3px solid #687080; min-width:32px; text-decoration:none }
+.timeline a.pass { background:#192c28; border-color:#69cda2 }
+.timeline a.fail { background:#39221c; border-color:#ff8259 }
+.timeline a:hover,tr:target { background:#383d45 }
+.assertions { white-space:normal; text-align:left; min-width:210px }
+@media(max-width:850px) {
+ .split { display:block }
+ .summary { flex-wrap:wrap; padding:8px }
+ .summary div { flex:1 1 43%; border:0; padding:8px }
+ .summary strong { font-size:22px }
+ .brand { display:none }
+ article { padding:14px }
+}
+
+main { width:min(1580px,93%); margin-top:23px }
+button { font:inherit; border:1px solid #383b41; background:#1b1d21; border-radius:6px; cursor:pointer; color:inherit }
+button:hover { background:#2b2e33; border-color:#616468 }
+button:focus-visible,a:focus-visible { outline:2px solid white; outline-offset:3px }
+.toolbar { margin:22px 0 16px }
+.toolbar button { height:32px; min-width:32px; padding:0; font-size:21px; line-height:1 }
+#file { font:15px ui-monospace,Menlo,Consolas,monospace }
+#verdict { font-weight:550; margin-left:3px }
+.switch { display:flex; background:#191a1d; padding:3px; border:1px solid var(--edge); border-radius:8px }
+.switch button { font:13px system-ui,sans-serif; border:none; padding:0 15px; color:var(--dim); background:none; height:28px }
+.switch button:hover { color:white }
+.switch button[aria-pressed=true] { color:white; background:#34373d }
+#panels { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px }
+#panels a { display:block; border:1px solid var(--edge); border-radius:8px; overflow:hidden; background:#191a1d;
+            color:#e7e9ef; text-decoration:none }
+#panels a:hover { border-color:#888; color:white }
+#panels img { display:block; width:100%; max-height:47vh; object-fit:contain; background:#090a0d }
+#panels span { display:block; padding:10px 14px; font-size:13px; font-weight:540 }
+#panels span:after { float:right; content:'↗'; color:var(--dim) }
+#heat span:before { content:''; margin-right:8px; display:inline-block; width:8px; height:8px;
+                    border-radius:2px; background:#ff5c2a }
+#angles { display:flex; overflow:auto; gap:12px; margin:22px -4px 0; padding:5px 4px 10px;
+          scrollbar-width:thin; scrollbar-color:#494c52 transparent }
+#angles button { border:0; padding:0; flex:1 0 113px; max-width:192px; position:relative; border-radius:5px;
+                 overflow:hidden; background:#15171a }
+#angles img { display:block; width:100%; height:clamp(54px,9vh,94px); object-fit:cover; opacity:.72 }
+#angles button:hover img,#angles button[aria-current] img { opacity:1 }
+#angles button[aria-current] { outline:2px solid var(--orange); outline-offset:2px }
+#angles button[aria-current]:focus-visible { outline-color:white }
+#angles span { display:flex; justify-content:space-between; padding:7px 9px; font:12px ui-monospace,monospace;
+               color:#aaaeb5; background:#1e2025 }
+#angles b { font-weight:500 }
+#wipe { position:relative; width:fit-content; margin:0 auto; border-radius:8px; overflow:hidden; --split:50% }
+#wipe img { display:block; max-width:100%; max-height:52vh }
+#left { position:absolute; inset:0; clip-path:inset(0 calc(100% - var(--split)) 0 0) }
+#wipe span { position:absolute; top:12px; left:12px; background:#0f1013de; padding:5px 10px; border-radius:4px;
+             font-size:13px }
+#wipe span+span { left:auto; right:12px }
+#handle { position:absolute; background:white; width:2px; inset:0 auto 0 var(--split); box-shadow:0 0 4px #0005 }
+#handle:before { content:'↔'; display:grid; place-items:center; position:absolute; top:50%; transform:translate(-50%,-50%);
+                 width:35px; height:35px; font-size:19px; font-weight:600; background:white; border-radius:50%; color:#202228 }
+#slider { position:absolute; inset:0; width:100%; height:100%; opacity:0; margin:0; cursor:ew-resize; touch-action:pan-y }
+#wipe:focus-within { outline:2px solid var(--orange); outline-offset:2px }
+[hidden] { display:none!important }
+@media(min-width:1000px) {
+ main:has(#wipe:not([hidden])) { margin-block:12px }
+ main:has(#wipe:not([hidden])) .summary { margin-top:10px; padding:9px 0 }
+ main:has(#wipe:not([hidden])) .summary strong { font-size:19px }
+ main:has(#wipe:not([hidden])) .toolbar { margin:12px 0 }
+ main:has(#wipe:not([hidden])) #angles { margin-top:8px }
+ #wipe img { max-height:max(300px,100dvh - 442px) }
+}
+@media(max-width:740px) { #panels { grid-template-columns:1fr } #angles { margin-top:13px } }
+</style></head>
+<body><header> <svg width="30" height="28" viewBox="0 0 42 39" role="img" aria-label="Schwartz">
+  <path fill="#fff" d="M12 1H42L34 10H15L11 14H30L22 23H0V15Z"/>
+  <path fill="#ff713d" d="M30 38H0L8 29H27L31 25H24L32 16H42V24Z"/>
+ </svg>
+ <span class="brand">SCHWARTZ</span>
+<span>Baseline · dock</span><a href="report.json" download>Save JSON</a></header>
+<main><div class="row"><h1>Visual regression</h1>
+<span><b class="fail">Fail</b> &nbsp; · &nbsp; 0 of 1 views passed</span></div>
+<div class="summary">
+<div><small>Changed area</small><strong id="fraction"></strong></div>
+<div><small>Allowed per view</small><strong>1.00%</strong></div>
+<div><small>Changed pixels</small><strong id="pixels"></strong></div>
+<div><small>Mean absolute error</small><strong id="mean"></strong></div>
+<div><small>Peak channel change</small><strong id="peak"></strong></div>
+</div>
+<section class="row toolbar">
+<div class="row">
+<button id="prev" title="Previous view (←)" aria-label="Previous view">‹</button>
+<h2 id="file" aria-live="polite"></h2>
+<button id="next" title="Next view (→)" aria-label="Next view">›</button>
+<span id="verdict"></span></div>
+<div class="switch" aria-label="Comparison mode" role="group">
+<button id="three" aria-pressed="true">Side by side</button>
+<button id="two" aria-pressed="false">Wipe</button></div></section>
+<div id="panels">
+<a id="before" target="_blank" rel="noopener"><img alt="Approved render"><span>Approved</span></a>
+<a id="after" target="_blank" rel="noopener"><img alt="Current render"><span>Current</span></a>
+<a id="heat" target="_blank" rel="noopener"><img alt="Changed pixels in orange"><span>Changed pixels</span></a>
+</div>
+<div id="wipe" hidden>
+<img alt="Current" id="right">
+<img alt="Approved" id="left">
+<span>Approved</span><span>Current</span>
+<div id="handle"></div>
+<input type="range" min="0" max="100" value="50" id="slider" aria-label="Approved image width in percent">
+</div>
+<p class="row"><span id="guide">Select an image to open it at full resolution.</span>
+<span><b class="orange">●</b> Orange marks pixels where any RGB channel changed by more than 10.</span></p>
+<nav id="angles" aria-label="Camera views"></nav>
+</main><script>const rows=[{"file": "angle-01.png", "changed_pixels": 362299, "fraction": 0.31061299725651575, "mean_absolute_error": 18.74904435299497, "max_delta": 255, "passed": false}];
+
+'use strict';
+const $=id=>document.getElementById(id);
+const text=(id,value)=>$(id).textContent=value;
+const status=r=>r.passed?'pass':'fail';
+const percent=(r,precision=2)=>{
+    const value=100*r.fraction;
+    return value>0&&value<10**-precision?'<'+(10**-precision).toFixed(precision)+'%':value.toFixed(precision)+'%';
+};
+let current=0;
+const buttons=rows.map((r,i)=>{
+    const button=document.createElement('button');
+    const img=new Image();
+    img.alt='';
+    img.src=r.file;
+    const label=document.createElement('span');
+    const value=document.createElement('b');
+    value.className=status(r);
+    value.textContent=percent(r);
+    label.append(String(i+1).padStart(2,'0'),value);
+    button.append(img,label);
+    button.setAttribute('aria-label',r.file+' '+status(r)+' '+percent(r)+' changed');
+    button.onclick=()=>show(i);
+    $('angles').append(button);
+    return button;
+});
+function show(i){
+    buttons[current].removeAttribute('aria-current');
+    current=(i+rows.length)%rows.length;
+    const r=rows[current];
+    buttons[current].setAttribute('aria-current','true');
+    const strip=$('angles'),button=buttons[current];
+    const rect=button.getBoundingClientRect(),area=strip.getBoundingClientRect();
+    if(rect.x<area.x||rect.right>area.right)strip.scrollLeft+=rect.x-area.x-4;
+    text('file',r.file);
+    text('verdict',r.passed?'Pass':'Fail');
+    $('verdict').className=status(r);
+    text('fraction',percent(r,3));
+    text('pixels',r.changed_pixels.toLocaleString('en-US'));
+    text('mean',r.mean_absolute_error.toFixed(3));
+    text('peak',r.max_delta+' / 255');
+    for(const [id,prefix] of [['before','before-'],['after',''],['heat','diff-']]){
+        const a=$(id);
+        a.href=prefix+r.file;
+        a.querySelector('img').src=a.href;
+    }
+    $('left').src=$('before').href;
+    $('right').src=$('after').href;
+}
+function toggle(wipe){
+    $('panels').hidden=wipe;
+    $('wipe').hidden=!wipe;
+    $('two').setAttribute('aria-pressed',String(wipe));
+    $('three').setAttribute('aria-pressed',String(!wipe));
+    text('guide',wipe?'Drag the divider between the approved and current images.':'Select an image to open it at full resolution.');
+}
+$('two').onclick=()=>toggle(true);
+$('three').onclick=()=>toggle(false);
+$('slider').oninput=e=>$('wipe').style.setProperty('--split',e.target.value+'%');
+$('next').onclick=()=>show(current+1);
+$('prev').onclick=()=>show(current-1);
+$('prev').hidden=$('next').hidden=$('angles').hidden=rows.length===1;
+document.onkeydown=e=>{
+    if(e.ctrlKey||e.altKey||e.metaKey||e.target===$('slider'))return;
+    if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+    e.preventDefault();
+    show(current+(e.key==='ArrowRight'?1:-1));
+    if($('angles').contains(document.activeElement))buttons[current].focus();
+};
+show(0);
+</script></body></html>

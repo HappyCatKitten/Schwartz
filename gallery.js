@@ -194,7 +194,7 @@
                     });
                 }catch{}
             };
-            el.src=extra?(offline?"../"+name+".html":"extras/"+slug+".html"):livePath(scene,quality,options);
+            el.src=scene.url||(extra?(offline?"../"+name+".html":"extras/"+slug+".html"):livePath(scene,quality,options));
             item.startup=setTimeout(()=>{if(active===item)problem("The scene took too long to start. Try compact mode or watch the film.")},160000);
         }
         $("screen").replaceChildren(el);
@@ -452,13 +452,30 @@
     }
     $("step-prev").onclick=()=>changeStep(-1);
     $("step-next").onclick=()=>changeStep(1);
-    for(const g of others){
+    function demoCard(g,host){
         const b=document.createElement("button");
-        b.innerHTML='<img loading="lazy" src="media/'+g.slug+'-thumb.webp" alt=""><span><b>'+g.name+'</b><small>'+g.description+' · '+mb(g.bytes)+'</small></span>'+icon("play");
+        b.innerHTML='<img loading="lazy" alt=""><span><b></b><small></small></span>'+icon("play");
+        b.firstElementChild.src=g.thumb||"media/"+g.slug+"-thumb.webp";
+        b.querySelector("b").textContent=g.name;
+        b.querySelector("small").textContent=g.description+" · "+mb(g.bytes);
         b.onclick=()=>{returnTo="demos";launch(g,"demo")};
-        $("games").append(b);
+        host.append(b);
     }
-    if(!others.length)document.querySelector('[href="#demos"]').hidden=true;
+    for(const g of others)demoCard(g,$("games"));
+    const moreLink=document.querySelector('[href="#demos"]');
+    moreLink.hidden=!others.length;
+    // The toolkit is an independent bundle. Older and offline galleries can run without it.
+    if(!offline)fetch("toolkit/demos.json").then(response=>response.ok?response.json():[]).then(entries=>{
+        if(!entries.length)return;
+        const demos=entries.map(g=>({...g,extra:true,thumb:"toolkit/"+g.thumb,url:"toolkit/"+g.url}));
+        others.unshift(...demos);
+        for(const g of demos)demoCard(g,$("agent-cards"));
+        $("agent-games").hidden=false;
+        $("toolkit-link").href="toolkit/";
+        moreLink.hidden=false;
+        const [view,id]=hash();
+        if(view==="demo"&&demos.some(g=>g.slug===id)||view==="demos"&&!$("library").open)route();
+    }).catch(()=>{});
     function route(){
         const [view,id,detail,cam,lighting]=hash();
         returnTo="";

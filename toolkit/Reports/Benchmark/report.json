@@ -1,0 +1,797 @@
+{
+  "mode": "benchmark",
+  "width": 960,
+  "height": 540,
+  "files": [],
+  "device": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+  "hdr": true,
+  "frames": 120,
+  "fps": 199.2032,
+  "targetFps": null,
+  "passed": true,
+  "wallMs": 602.4,
+  "timing": "Unpaced throughput, 8 warmup draws, readback every 8 frames and at end",
+  "frameTimes": [
+    {
+      "cpuMs": 0.19999980926513672,
+      "gpuMs": 14.0995
+    },
+    {
+      "cpuMs": 0.19999980926513672,
+      "gpuMs": 16.41065
+    },
+    {
+      "cpuMs": 0.20000028610229492,
+      "gpuMs": 9.03025
+    },
+    {
+      "cpuMs": 0.3000001907348633,
+      "gpuMs": 5.55444
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 4.08488
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 3.75124
+    },
+    {
+      "cpuMs": 0.20000028610229492,
+      "gpuMs": 5.24596
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 5.08352
+    },
+    {
+      "cpuMs": 0.19999980926513672,
+      "gpuMs": 5.79032
+    },
+    {
+      "cpuMs": 0.10000038146972656,
+      "gpuMs": 4.81672
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 4.51684
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 4.29984
+    },
+    {
+      "cpuMs": 0,
+      "gpuMs": 5.89324
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 3.62504
+    },
+    {
+      "cpuMs": 0.10000038146972656,
+      "gpuMs": 3.529
+    },
+    {
+      "cpuMs": 0.19999980926513672,
+      "gpuMs": 3.46348
+    },
+    {
+      "cpuMs": 0.10000038146972656,
+      "gpuMs": 4.93292
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 6.8522
+    },
+    {
+      "cpuMs": 0.19999980926513672,
+      "gpuMs": 3.43988
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 3.2664
+    },
+    {
+      "cpuMs": 0,
+      "gpuMs": 3.2552
+    },
+    {
+      "cpuMs": 0.10000038146972656,
+      "gpuMs": 3.16836
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 4.473
+    },
+    {
+      "cpuMs": 0,
+      "gpuMs": 3.00836
+    },
+    {
+      "cpuMs": 0.2999997138977051,
+      "gpuMs": 4.30553
+    },
+    {
+      "cpuMs": 0.10000038146972656,
+      "gpuMs": 3.61368
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 3.45988
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 4.92728
+    },
+    {
+      "cpuMs": 0.20000028610229492,
+      "gpuMs": 5.83264
+    },
+    {
+      "cpuMs": 0,
+      "gpuMs": 3.12892
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 2.56368
+    },
+    {
+      "cpuMs": 0,
+      "gpuMs": 1.74104
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 4.80345
+    },
+    {
+      "cpuMs": 0.19999980926513672,
+      "gpuMs": 5.08428
+    },
+    {
+      "cpuMs": 0,
+      "gpuMs": 4.74636
+    },
+    {
+      "cpuMs": 0.10000038146972656,
+      "gpuMs": 3.29144
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 3.23456
+    },
+    {
+      "cpuMs": 0,
+      "gpuMs": 3.20304
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 2.95672
+    },
+    {
+      "cpuMs": 0,
+      "gpuMs": 1.75708
+    },
+    {
+      "cpuMs": 0.20000028610229492,
+      "gpuMs": 4.61544
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 3.44004
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 4.71972
+    },
+    {
+      "cpuMs": 0.10000038146972656,
+      "gpuMs": 3.1334
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 4.4462
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 1.9676
+    },
+    {
+      "cpuMs": 0.19999980926513672,
+      "gpuMs": 1.89864
+    },
+    {
+      "cpuMs": 0,
+      "gpuMs": 2.57256
+    },
+    {
+      "cpuMs": 0.2999997138977051,
+      "gpuMs": 4.59916
+    },
+    {
+      "cpuMs": 0.20000028610229492,
+      "gpuMs": 3.45004
+    },
+    {
+      "cpuMs": 0,
+      "gpuMs": 3.34772
+    },
+    {
+      "cpuMs": 0,
+      "gpuMs": 3.30924
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 4.6928
+    },
+    {
+      "cpuMs": 0.20000028610229492,
+      "gpuMs": 4.18404
+    },
+    {
+      "cpuMs": 0,
+      "gpuMs": 2.39728
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 2.52336
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 4.60444
+    },
+    {
+      "cpuMs": 0.20000028610229492,
+      "gpuMs": 3.4212
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 3.33852
+    },
+    {
+      "cpuMs": 0,
+      "gpuMs": 3.2744
+    },
+    {
+      "cpuMs": 0.19999980926513672,
+      "gpuMs": 4.81281
+    },
+    {
+      "cpuMs": 0.10000038146972656,
+      "gpuMs": 3.07268
+    },
+    {
+      "cpuMs": 0,
+      "gpuMs": 2.79532
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 1.72236
+    },
+    {
+      "cpuMs": 0.20000028610229492,
+      "gpuMs": 4.82084
+    },
+    {
+      "cpuMs": 0.19999980926513672,
+      "gpuMs": 5.3806
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 3.90824
+    },
+    {
+      "cpuMs": 0.10000038146972656,
+      "gpuMs": 3.42704
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 3.34716
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 5.32224
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 1.76196
+    },
+    {
+      "cpuMs": 0,
+      "gpuMs": 1.74768
+    },
+    {
+      "cpuMs": 0.19999980926513672,
+      "gpuMs": 4.52304
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 3.9512
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 5.53392
+    },
+    {
+      "cpuMs": 0.10000038146972656,
+      "gpuMs": 3.65072
+    },
+    {
+      "cpuMs": 0.19999980926513672,
+      "gpuMs": 3.68092
+    },
+    {
+      "cpuMs": 0,
+      "gpuMs": 3.46132
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 3.36404
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 4.71104
+    },
+    {
+      "cpuMs": 0.20000028610229492,
+      "gpuMs": 7.27628
+    },
+    {
+      "cpuMs": 0,
+      "gpuMs": 4.3146
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 4.09844
+    },
+    {
+      "cpuMs": 0,
+      "gpuMs": 3.89796
+    },
+    {
+      "cpuMs": 0.20000028610229492,
+      "gpuMs": 5.33496
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 5.12132
+    },
+    {
+      "cpuMs": 0,
+      "gpuMs": 3.45988
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 3.27492
+    },
+    {
+      "cpuMs": 0.19999980926513672,
+      "gpuMs": 5.12864
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 4.4122
+    },
+    {
+      "cpuMs": 0.19999980926513672,
+      "gpuMs": 5.87164
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 5.26248
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 3.6606
+    },
+    {
+      "cpuMs": 0,
+      "gpuMs": 3.53244
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 3.42848
+    },
+    {
+      "cpuMs": 0,
+      "gpuMs": 6.0776
+    },
+    {
+      "cpuMs": 0.3000001907348633,
+      "gpuMs": 5.17924
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 4.4362
+    },
+    {
+      "cpuMs": 0.10000038146972656,
+      "gpuMs": 4.2082
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 3.98236
+    },
+    {
+      "cpuMs": 0.19999980926513672,
+      "gpuMs": 5.49468
+    },
+    {
+      "cpuMs": 0,
+      "gpuMs": 3.66124
+    },
+    {
+      "cpuMs": 0,
+      "gpuMs": 5.22976
+    },
+    {
+      "cpuMs": 0.10000038146972656,
+      "gpuMs": 3.44988
+    },
+    {
+      "cpuMs": 0.19999980926513672,
+      "gpuMs": 7.07544
+    },
+    {
+      "cpuMs": 0.20000028610229492,
+      "gpuMs": 4.43104
+    },
+    {
+      "cpuMs": 0,
+      "gpuMs": 4.2132
+    },
+    {
+      "cpuMs": 0.19999980926513672,
+      "gpuMs": 5.81724
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 3.85564
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 3.72164
+    },
+    {
+      "cpuMs": 0.10000038146972656,
+      "gpuMs": 3.59488
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 3.53068
+    },
+    {
+      "cpuMs": 0.39999961853027344,
+      "gpuMs": 7.73648
+    },
+    {
+      "cpuMs": 0.10000038146972656,
+      "gpuMs": 5.99524
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 4.2118
+    },
+    {
+      "cpuMs": 0,
+      "gpuMs": 5.90976
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 3.82872
+    },
+    {
+      "cpuMs": 0.10000038146972656,
+      "gpuMs": 3.60092
+    },
+    {
+      "cpuMs": 0.09999990463256836,
+      "gpuMs": 3.5446
+    },
+    {
+      "cpuMs": 0.19999980926513672,
+      "gpuMs": 3.55044
+    }
+  ],
+  "resources": {
+    "modules": [
+      "bloom",
+      "cinematic",
+      "culling",
+      "gameplay",
+      "geometry",
+      "indirect",
+      "levels",
+      "physics",
+      "profiling",
+      "reflections",
+      "renderer",
+      "scene",
+      "shadows",
+      "surfaces",
+      "taa",
+      "upscale"
+    ],
+    "programs": 8,
+    "targets": 12,
+    "textureArrays": 0,
+    "meshes": 22,
+    "wasmMemoryBytes": 8847360
+  },
+  "metrics": {
+    "cpu_ms": {
+      "count": 120,
+      "min": 0,
+      "max": 0.39999961853027344,
+      "mean": 0.11166667143503825,
+      "p50": 0.09999990463256836,
+      "p95": 0.20000028610229492
+    },
+    "gpu_ms": {
+      "count": 120,
+      "min": 1.72236,
+      "max": 16.41065,
+      "mean": 4.3298622500000015,
+      "p50": 3.90824,
+      "p95": 6.8522
+    },
+    "wasm_memory_bytes": {
+      "count": 120,
+      "min": 8847360,
+      "max": 8847360,
+      "mean": 8847360,
+      "p50": 8847360,
+      "p95": 8847360
+    },
+    "draw_calls": {
+      "count": 120,
+      "min": 30,
+      "max": 74,
+      "mean": 37.516666666666666,
+      "p50": 30,
+      "p95": 52
+    },
+    "triangles": {
+      "count": 120,
+      "min": 63188,
+      "max": 191640,
+      "mean": 85151.53333333334,
+      "p50": 63224,
+      "p95": 127456
+    },
+    "main_triangles": {
+      "count": 120,
+      "min": 63176,
+      "max": 63284,
+      "mean": 63222,
+      "p50": 63224,
+      "p95": 63272
+    },
+    "passes": {
+      "count": 120,
+      "min": 9,
+      "max": 11,
+      "mean": 9.341666666666667,
+      "p50": 9,
+      "p95": 10
+    },
+    "visible": {
+      "count": 120,
+      "min": 191,
+      "max": 200,
+      "mean": 194.83333333333334,
+      "p50": 195,
+      "p95": 199
+    },
+    "objects": {
+      "count": 120,
+      "min": 275,
+      "max": 275,
+      "mean": 275,
+      "p50": 275,
+      "p95": 275
+    }
+  },
+  "gpu": {
+    "supported": true,
+    "enabled": true,
+    "pending": 0,
+    "disjointEvents": 0
+  },
+  "attribution": "Separate draw at starting pose. Primary opaque triangles and referenced mesh storage per actor. Shared meshes count once in buffers. Shader GPU timings include pass setup when available.",
+  "buffers": {
+    "vertexBytes": 3089664,
+    "indexBytes": 725136,
+    "instanceBytes": 65536,
+    "globalBytes": 11984
+  },
+  "objects": [
+    {
+      "name": "orbiter",
+      "triangles": 59744,
+      "instances": 10,
+      "meshBytes": 3768000
+    },
+    {
+      "name": "pad-0",
+      "triangles": 192,
+      "instances": 1,
+      "meshBytes": 11712
+    },
+    {
+      "name": "pad-2",
+      "triangles": 192,
+      "instances": 1,
+      "meshBytes": 11712
+    },
+    {
+      "name": "pad-3",
+      "triangles": 192,
+      "instances": 1,
+      "meshBytes": 11712
+    },
+    {
+      "name": "pad-4",
+      "triangles": 192,
+      "instances": 1,
+      "meshBytes": 11712
+    },
+    {
+      "name": "pad-6",
+      "triangles": 192,
+      "instances": 1,
+      "meshBytes": 11712
+    },
+    {
+      "name": "pad-1",
+      "triangles": 192,
+      "instances": 1,
+      "meshBytes": 11712
+    },
+    {
+      "name": "pad-5",
+      "triangles": 192,
+      "instances": 1,
+      "meshBytes": 11712
+    },
+    {
+      "name": "Engine ground",
+      "triangles": 12,
+      "instances": 1,
+      "meshBytes": 1296
+    },
+    {
+      "name": "floor",
+      "triangles": 12,
+      "instances": 1,
+      "meshBytes": 1296
+    },
+    {
+      "name": "bay-0",
+      "triangles": 12,
+      "instances": 1,
+      "meshBytes": 1296
+    },
+    {
+      "name": "panel-0",
+      "triangles": 12,
+      "instances": 1,
+      "meshBytes": 1296
+    },
+    {
+      "name": "door-0",
+      "triangles": 12,
+      "instances": 1,
+      "meshBytes": 1296
+    },
+    {
+      "name": "rib-0",
+      "triangles": 12,
+      "instances": 1,
+      "meshBytes": 1296
+    },
+    {
+      "name": "floor-0",
+      "triangles": 12,
+      "instances": 1,
+      "meshBytes": 1296
+    },
+    {
+      "name": "bay-1",
+      "triangles": 12,
+      "instances": 1,
+      "meshBytes": 1296
+    },
+    {
+      "name": "floor-1",
+      "triangles": 12,
+      "instances": 1,
+      "meshBytes": 1296
+    },
+    {
+      "name": "floor-2",
+      "triangles": 12,
+      "instances": 1,
+      "meshBytes": 1296
+    },
+    {
+      "name": "floor-3",
+      "triangles": 12,
+      "instances": 1,
+      "meshBytes": 1296
+    },
+    {
+      "name": "bay-4",
+      "triangles": 12,
+      "instances": 1,
+      "meshBytes": 1296
+    }
+  ],
+  "shaders": [
+    {
+      "id": 2,
+      "name": "shadow",
+      "draws": 22,
+      "triangles": 64184,
+      "gpuMs": 7.55996
+    },
+    {
+      "id": 11,
+      "name": "solid",
+      "draws": 22,
+      "triangles": 63224,
+      "gpuMs": 2.45288
+    },
+    {
+      "id": 6,
+      "name": "composition",
+      "draws": 1,
+      "triangles": 0,
+      "gpuMs": 1.79848
+    },
+    {
+      "id": 3,
+      "name": "lighting",
+      "draws": 1,
+      "triangles": 0,
+      "gpuMs": 0.84712
+    },
+    {
+      "id": 9,
+      "name": "presentation",
+      "draws": 1,
+      "triangles": 0,
+      "gpuMs": 0.81568
+    },
+    {
+      "id": 4,
+      "name": "indirect",
+      "draws": 1,
+      "triangles": 0,
+      "gpuMs": 0.65816
+    },
+    {
+      "id": 8,
+      "name": "blur",
+      "draws": 3,
+      "triangles": 0,
+      "gpuMs": 0.13324000000000003
+    },
+    {
+      "id": 7,
+      "name": "temporal",
+      "draws": 1,
+      "triangles": 0,
+      "gpuMs": 0.09724
+    }
+  ],
+  "directory": ".",
+  "warnings": [],
+  "gallery": "index.html",
+  "report": "report.json",
+  "generator": "schwartz-agent/1",
+  "generated_files": [
+    "index.html",
+    "report.json"
+  ]
+}

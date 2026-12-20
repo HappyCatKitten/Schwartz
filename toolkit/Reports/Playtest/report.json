@@ -1,0 +1,281 @@
+{
+  "mode": "playtest",
+  "width": 960,
+  "height": 540,
+  "files": [],
+  "device": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+  "hdr": true,
+  "passed": true,
+  "frames": 180,
+  "start": {
+    "x": 0,
+    "y": 1.6799999475479126,
+    "z": 6,
+    "yaw": 0,
+    "pitch": 0,
+    "playing": true,
+    "collected": 0,
+    "total": 1,
+    "won": false,
+    "nearSwitch": 0,
+    "events": 0,
+    "elapsed": 0,
+    "thrown": 0,
+    "flying": false,
+    "grounded": false,
+    "swimming": false,
+    "speed": 0,
+    "contacts": 0,
+    "movingBodies": 0,
+    "goal": true,
+    "feet": 0.06999993324279785
+  },
+  "steps": [
+    {
+      "step": 0,
+      "frame": 20,
+      "duration": 20,
+      "inputs": {},
+      "expect": {
+        "grounded": true
+      },
+      "state": {
+        "x": 0,
+        "y": 1.610041856765747,
+        "z": 6,
+        "yaw": 0,
+        "pitch": 0,
+        "playing": true,
+        "collected": 0,
+        "total": 1,
+        "won": false,
+        "nearSwitch": 0,
+        "events": 0,
+        "elapsed": 0.3333333432674408,
+        "thrown": 0,
+        "flying": false,
+        "grounded": true,
+        "swimming": false,
+        "speed": 0,
+        "contacts": 0,
+        "movingBodies": 0,
+        "goal": true,
+        "feet": 0,
+        "distance": 0,
+        "peakContacts": 0,
+        "peakFeet": 0.06802462786436081,
+        "eventMask": 0
+      },
+      "failed": []
+    },
+    {
+      "step": 1,
+      "frame": 40,
+      "duration": 20,
+      "inputs": {
+        "forward": 1
+      },
+      "expect": {
+        "distance": {
+          "min": 1
+        }
+      },
+      "state": {
+        "x": 0,
+        "y": 1.6101353168487549,
+        "z": 4.627451419830322,
+        "yaw": 0,
+        "pitch": 0,
+        "playing": true,
+        "collected": 0,
+        "total": 1,
+        "won": false,
+        "nearSwitch": 0,
+        "events": 0,
+        "elapsed": 0.666667103767395,
+        "thrown": 0,
+        "flying": false,
+        "grounded": true,
+        "swimming": false,
+        "speed": 4.699610710144043,
+        "contacts": 0,
+        "movingBodies": 0,
+        "goal": true,
+        "feet": 0,
+        "distance": 1.3725485801696777,
+        "peakContacts": 0,
+        "peakFeet": 0,
+        "eventMask": 0
+      },
+      "failed": []
+    },
+    {
+      "step": 2,
+      "frame": 75,
+      "duration": 35,
+      "inputs": {
+        "forward": 1
+      },
+      "expect": {
+        "distance": {
+          "min": 1
+        }
+      },
+      "state": {
+        "x": 0,
+        "y": 1.6159065961837769,
+        "z": 1.8857996463775635,
+        "yaw": 0,
+        "pitch": 0,
+        "playing": true,
+        "collected": 0,
+        "total": 1,
+        "won": false,
+        "nearSwitch": 0,
+        "events": 0,
+        "elapsed": 1.2444463968276978,
+        "thrown": 0,
+        "flying": false,
+        "grounded": true,
+        "swimming": false,
+        "speed": 4.6999993324279785,
+        "contacts": 0,
+        "movingBodies": 0,
+        "goal": true,
+        "feet": 0,
+        "distance": 2.741651773452759,
+        "peakContacts": 0,
+        "peakFeet": 0,
+        "eventMask": 0
+      },
+      "failed": []
+    },
+    {
+      "step": 3,
+      "frame": 125,
+      "duration": 50,
+      "inputs": {
+        "forward": 1
+      },
+      "expect": {
+        "collected": 1
+      },
+      "state": {
+        "x": 0,
+        "y": 1.5928637981414795,
+        "z": -2.030867338180542,
+        "yaw": 0,
+        "pitch": 0,
+        "playing": true,
+        "collected": 1,
+        "total": 1,
+        "won": false,
+        "nearSwitch": 0,
+        "events": 0,
+        "elapsed": 2.0777809619903564,
+        "thrown": 0,
+        "flying": false,
+        "grounded": true,
+        "swimming": false,
+        "speed": 4.6999993324279785,
+        "contacts": 0,
+        "movingBodies": 0,
+        "goal": true,
+        "feet": 0,
+        "distance": 3.9166669845581055,
+        "peakContacts": 0,
+        "peakFeet": 0,
+        "eventMask": 1
+      },
+      "failed": []
+    },
+    {
+      "step": 4,
+      "frame": 160,
+      "duration": 35,
+      "inputs": {
+        "forward": 1
+      },
+      "expect": {
+        "won": true
+      },
+      "state": {
+        "x": 0,
+        "y": 1.5916029214859009,
+        "z": -4.77253532409668,
+        "yaw": 0,
+        "pitch": 0,
+        "playing": true,
+        "collected": 1,
+        "total": 1,
+        "won": true,
+        "nearSwitch": 0,
+        "events": 0,
+        "elapsed": 2.211113214492798,
+        "thrown": 0,
+        "flying": false,
+        "grounded": true,
+        "swimming": false,
+        "speed": 4.6999993324279785,
+        "contacts": 0,
+        "movingBodies": 0,
+        "goal": true,
+        "feet": 0,
+        "distance": 2.7416679859161377,
+        "peakContacts": 0,
+        "peakFeet": 0,
+        "eventMask": 2
+      },
+      "failed": []
+    },
+    {
+      "step": 5,
+      "frame": 180,
+      "duration": 20,
+      "inputs": {},
+      "expect": {
+        "speed": {
+          "max": 1
+        }
+      },
+      "state": {
+        "x": 0,
+        "y": 1.6099987030029297,
+        "z": -4.966653347015381,
+        "yaw": 0,
+        "pitch": 0,
+        "playing": true,
+        "collected": 1,
+        "total": 1,
+        "won": true,
+        "nearSwitch": 0,
+        "events": 0,
+        "elapsed": 2.211113214492798,
+        "thrown": 0,
+        "flying": false,
+        "grounded": true,
+        "swimming": false,
+        "speed": 0.00038870424032211304,
+        "contacts": 0,
+        "movingBodies": 0,
+        "goal": true,
+        "feet": 0,
+        "distance": 0.19411802291870117,
+        "peakContacts": 0,
+        "peakFeet": 0,
+        "eventMask": 0
+      },
+      "failed": []
+    }
+  ],
+  "assertions": 6,
+  "directory": ".",
+  "warnings": [],
+  "gallery": "index.html",
+  "report": "report.json",
+  "generator": "schwartz-agent/1",
+  "generated_files": [
+    "index.html",
+    "report.json"
+  ]
+}

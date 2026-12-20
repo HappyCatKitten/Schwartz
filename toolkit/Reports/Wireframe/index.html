@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schwartz · Inspector</title>
+<style>
+:root { color-scheme:dark; --orange:#ff713d; --sub:#a4a8ae; --line:#2b2e33; --radius:7px; }
+* { box-sizing:border-box }
+body { margin:0; color:#f7f7f8; background:#101113; font:14px/1.3 system-ui,sans-serif; }
+header,section,.row,.tools,footer,button,a { display:flex; align-items:center }
+header { height:66px; padding:0 clamp(16px,3vw,60px); background:#17181b; border-bottom:1px solid var(--line); gap:12px }
+header svg { flex:none }
+.brand { font-size:15px; font-weight:790; letter-spacing:.14em }
+h1 { margin:0 6px; border-left:1px solid #47494c; padding-left:19px; font-size:16px; font-weight:520;
+     overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.tools { margin-left:auto; gap:9px }
+button,a { flex:none; justify-content:center; padding:0; color:inherit; background:none; cursor:pointer;
+           text-decoration:none; border:1px solid #383b41; border-radius:var(--radius); line-height:1 }
+button:focus-visible,a:focus-visible { outline:2px solid white; outline-offset:3px }
+button:hover,a:hover { color:white; background:#2b2e33; border-color:#616468 }
+.tools a,.tools button { height:34px; min-width:34px; gap:8px; color:#d5d8db }
+.tools a { padding:0 12px; font-size:13px; font-weight:550 }
+.icon { fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round;
+        width:18px; height:18px }
+main { width:min(calc(100% - 166px),calc(max(360px,100dvh - 284px) * var(--aspect,1.7778)),1610px);
+       margin:0 auto }
+section,footer { height:54px; justify-content:space-between; gap:13px; font-size:13px; color:var(--sub) }
+.row { gap:12px; min-width:0 }
+.row > b { color:#efefef; font-weight:560; text-overflow:ellipsis; white-space:nowrap; overflow:hidden }
+#light,#view { text-transform:capitalize }
+#view { color:var(--orange); font-weight:600 }
+.divider { width:3px; height:3px; background:#65696f; border-radius:50%; flex:none }
+.readout,#count { font:13px/1.2 ui-monospace,Menlo,Consolas,monospace; white-space:nowrap; color:#dde0e3 }
+#count { font-size:15px; color:#95999f; letter-spacing:.03em }
+#count b { color:white }
+figure { margin:0; position:relative }
+#hero { display:block; object-fit:contain; width:100%; aspect-ratio:var(--aspect); max-height:max(360px,100dvh - 284px);
+        border-radius:var(--radius); background:#08090b; box-shadow:0 3px 20px #0002 }
+.nav { position:absolute; width:42px; height:42px; top:50%; margin-top:-21px; border-radius:50%;
+       background:#1c1e22; color:var(--sub) }
+.nav .icon { width:23px; height:23px }
+#next { right:-65px }
+#prev { left:-65px }
+#strip { display:flex; gap:10px; padding:5px 4px 9px; margin:0 -4px; overflow-x:auto;
+         scrollbar-width:thin; scrollbar-color:#494c52 transparent; overscroll-behavior-x:contain; }
+.thumb { position:relative; flex:1 0 94px; max-width:192px; height:clamp(54px,8.2dvh,96px);
+         border:0; border-radius:5px; background:#090a0b }
+.thumb img { border-radius:inherit; width:100%; height:100%; opacity:.64; object-fit:cover; pointer-events:none }
+.thumb span { position:absolute; bottom:5px; left:6px; border-radius:3px; padding:3px 5px;
+              font:11px/1 ui-monospace,monospace; background:#111318cd; color:#efefef }
+.thumb:hover img,.thumb[aria-current] img { opacity:1 }
+.thumb[aria-current] { outline:2px solid var(--orange); outline-offset:2px }
+.thumb[aria-current]:focus-visible { outline-color:white }
+.thumb[aria-current] span { color:white; background:#b13f17 }
+[hidden] { display:none!important }
+@media(max-width:980px) {
+ main { width:calc(100% - 48px) }
+ #prev { left:12px } #next { right:12px }
+ .nav { width:36px; height:36px; margin-top:-18px; background:#101114b0; color:white }
+ .optional { display:none }
+}
+@media(max-width:650px) {
+ main { width:calc(100% - 28px) }
+ header { height:54px; gap:6px }
+ h1 { font-size:14px; padding:0 0 0 12px }
+ section,footer,.readout { font-size:12px }
+ footer { min-height:42px; height:auto; flex-wrap:wrap; padding:12px 0; gap:8px }
+ .row { gap:7px }
+ .brand,.tools a span { display:none }
+ .tools a { padding:0 }
+}
+</style></head>
+<body>
+<header>
+ <svg width="30" height="28" viewBox="0 0 42 39" role="img" aria-label="Schwartz">
+  <path fill="#fff" d="M12 1H42L34 10H15L11 14H30L22 23H0V15Z"/>
+  <path fill="#ff713d" d="M30 38H0L8 29H27L31 25H24L32 16H42V24Z"/>
+ </svg>
+ <span class="brand">SCHWARTZ</span>
+
+ <h1 id="title"></h1>
+ <div class="tools">
+  <a id="download" download title="Save current PNG" aria-label="Save current PNG">
+   <svg class="icon" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+   <span>Save PNG</span>
+  </a>
+  <button id="full" title="Full screen" aria-label="Full screen">
+   <svg class="icon" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg>
+  </button>
+ </div>
+</header>
+<main>
+ <section aria-label="Capture settings">
+  <div class="row"><b id="subject"></b><span class="divider"></span><span id="view"></span>
+   <span class="divider optional"></span><span id="light" class="optional"></span>
+   <span class="divider optional"></span><span id="size" class="optional"></span></div>
+  <div class="row"><span id="mode"></span><span id="count" aria-live="polite"><b id="index"></b> / <span id="total"></span></span></div>
+ </section>
+ <figure>
+  <img id="hero" alt="">
+  <button class="nav" id="prev" title="Previous view (←)" aria-label="Previous view">
+   <svg class="icon" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg>
+  </button>
+  <button class="nav" id="next" title="Next view (→)" aria-label="Next view">
+   <svg class="icon" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+  </button>
+ </figure>
+ <footer>
+  <div class="row">
+   <svg class="icon" viewBox="0 0 24 24"><path d="M3 6h12v12H3zM15 10l6-3v10l-6-3"/></svg>
+   <span class="optional">Camera</span><span class="readout" id="position"></span>
+   <span class="divider"></span><span class="readout" id="fov"></span> FOV
+  </div>
+  <div class="row"><span class="readout" id="triangles"></span> triangles
+   <span class="divider"></span><span class="readout" id="draws"></span> draws
+   <span class="divider optional"></span><span class="readout optional" id="visible"></span><span class="optional">visible</span>
+  </div>
+ </footer>
+ <nav id="strip" aria-label="Camera views"></nav>
+</main>
+<script>
+'use strict';
+const data={"width": 1440, "height": 810, "camera": "scene", "light": "scene", "view": "wireframe", "focus": null, "shots": [{"file": "angle-01.png", "camera": [2.45, 2.52, 5.25, -0.4366, -0.2042, 31], "triangles": 62672, "visible": 149, "draws": 74}], "title": "Orbiter"};
+const shots=data.shots, n=shots.length, $=id=>document.getElementById(id);
+const label=x=>String(x).padStart(2,'0');
+const text=(id,value)=>$(id).textContent=value;
+document.title=data.title+' · Schwartz Inspector';
+text('title',data.title);
+text('subject',data.focus||'Whole scene');
+text('view',data.view);
+text('light',data.light+' light');
+text('size',data.width+' × '+data.height);
+text('mode',data.camera==='orbit'?'Orbit':'Scene camera');
+text('total',label(n));
+document.documentElement.style.setProperty('--aspect',data.width/data.height);
+let current=0;
+const buttons=shots.map(({file},i)=>{
+    const b=document.createElement('button');
+    b.className='thumb';
+    b.setAttribute('aria-label','View '+(i+1));
+    const img=new Image();
+    img.alt='';
+    img.src=file;
+    const tag=document.createElement('span');
+    tag.textContent=label(i+1);
+    b.append(img,tag);
+    b.onclick=()=>show(i);
+    $('strip').append(b);
+    return b;
+});
+function show(i){
+    buttons[current].removeAttribute('aria-current');
+    current=(i+n)%n;
+    const shot=shots[current], b=buttons[current];
+    b.setAttribute('aria-current','true');
+    b.scrollIntoView({block:'nearest',inline:'nearest'});
+    $('hero').src=$('download').href=shot.file;
+    $('hero').alt=data.title+', view '+(current+1);
+    text('index',label(current+1));
+    text('position',shot.camera.slice(0,3).map(v=>v.toFixed(2)).join(', ')+' m');
+    text('fov',shot.camera[5]+'°');
+    for(const k of ['triangles','draws','visible'])text(k,shot[k].toLocaleString('en-US'));
+}
+$('prev').onclick=()=>show(current-1);
+$('next').onclick=()=>show(current+1);
+$('full').hidden=!document.fullscreenEnabled;
+$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+document.onfullscreenchange=()=>{
+    $('full').title=document.fullscreenElement?'Exit full screen':'Full screen';
+    $('full').setAttribute('aria-label',$('full').title);
+};
+document.onkeydown=e=>{
+    if(e.ctrlKey||e.altKey||e.metaKey)return;
+    const index={ArrowLeft:current-1,ArrowRight:current+1,Home:0,End:n-1}[e.key];
+    if(typeof index!=='number')return;
+    e.preventDefault();
+    show(index);
+    if(document.activeElement.classList.contains('thumb'))buttons[current].focus();
+};
+$('strip').hidden=$('prev').hidden=$('next').hidden=n<2;
+window.onresize=()=>buttons[current].scrollIntoView({block:'nearest',inline:'nearest'});
+show(0);
+</script>
+</body></html>

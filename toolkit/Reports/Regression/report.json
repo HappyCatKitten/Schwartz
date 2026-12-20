@@ -1,0 +1,54 @@
+{
+  "mode": "inspect",
+  "width": 1440,
+  "height": 810,
+  "files": [
+    "angle-01.png"
+  ],
+  "device": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+  "hdr": true,
+  "shots": [
+    {
+      "file": "angle-01.png",
+      "camera": [
+        2.45,
+        2.52,
+        5.25,
+        -0.4366,
+        -0.2042,
+        31
+      ],
+      "triangles": 62672,
+      "visible": 149,
+      "draws": 30
+    }
+  ],
+  "view": "beauty",
+  "light": "scene",
+  "camera": "scene",
+  "focus": null,
+  "directory": ".",
+  "warnings": [],
+  "baseline": "dock",
+  "comparisons": [
+    {
+      "file": "angle-01.png",
+      "changed_pixels": 362299,
+      "fraction": 0.31061299725651575,
+      "mean_absolute_error": 18.74904435299497,
+      "max_delta": 255,
+      "passed": false
+    }
+  ],
+  "passed": false,
+  "gallery": "index.html",
+  "report": "report.json",
+  "generator": "schwartz-agent/1",
+  "generated_files": [
+    "angle-01.png",
+    "before-angle-01.png",
+    "diff-angle-01.png",
+    "index.html",
+    "report.json"
+  ]
+}

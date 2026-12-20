@@ -1,0 +1,82 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orbiter · Schwartz Benchmark</title><style>
+:root { color-scheme:dark; --orange:#ff713d; --dim:#a5a9b0; --edge:#303237; --blue:#79c8fc; }
+* { box-sizing:border-box }
+body { margin:0; color:#eceef1; background:#101113; font:14px/1.45 system-ui,sans-serif; }
+header,.row,.summary { display:flex; align-items:center; gap:12px }
+header { height:66px; padding:0 clamp(16px,3vw,60px); background:#17181b; border-bottom:1px solid var(--edge) }
+header svg,.brand,header a { flex:none }
+.brand { font-size:15px; font-weight:790; letter-spacing:.14em }
+header span:not(.brand) { padding-left:19px; margin-left:6px; border-left:1px solid #47494c; font-size:16px;
+                         overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+header a { margin-left:auto; padding:7px 12px; color:#e4e6ea; text-decoration:none; font-size:13px;
+           border:1px solid #383b41; border-radius:7px }
+header a:hover { background:#2b2e33; border-color:#616468 }
+main { width:min(1220px,92%); margin:20px auto }
+h1,h2,p { margin:0 }
+h1 { font-size:29px; letter-spacing:-.03em; font-weight:620 }
+h2 { font-size:16px; font-weight:580 }
+.row { justify-content:space-between; flex-wrap:wrap }
+.row span,small,p { color:var(--dim); font-size:13px }
+.summary { margin-top:19px; background:#1b1d21; padding:19px 0; border-radius:9px; gap:0 }
+.summary div { flex:1; padding:0 24px; border-right:1px solid #36383d }
+.summary div:last-child { border:none }
+.summary strong { font-size:28px; font-weight:540; display:block; font-variant-numeric:tabular-nums; letter-spacing:-.03em }
+.summary div:first-child strong,.orange { color:var(--orange) }
+.summary i { font-size:15px; font-style:normal; font-weight:400; color:var(--dim) }
+.pass { color:#80dcb0!important }
+.fail { color:#ff9677!important }
+.blue { color:var(--blue) }
+article { margin:16px auto 0; border:1px solid var(--edge); border-radius:9px; padding:16px 22px;
+          width:100%; overflow:auto; background:#141518 }
+.split { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; align-items:start }
+.split td { padding-block:6px }
+table { border-collapse:collapse; width:100%; margin-top:13px }
+td,th { text-align:right; white-space:nowrap; padding:8px; border-top:1px solid var(--edge); font-size:13px }
+td { font:13px/1.4 ui-monospace,Menlo,Consolas,monospace }
+th { font-weight:460; color:var(--dim) }
+td:first-child,th:first-child { text-align:left; padding-left:0 }
+td:last-child,th:last-child { padding-right:0 }
+td:first-child { font:14px/1.2 system-ui,sans-serif }
+tr:hover td { background:#1e2024 }
+.bar { height:7px; width:clamp(54px,8vw,130px); background:#292d33; border-radius:2px }
+.bar div { height:100%; background:var(--orange); border-radius:2px }
+.split article:last-child .bar div { background:#78bde8 }
+.plot { display:block; width:100%; height:104px; margin:9px auto 5px }
+p { margin-top:10px; overflow-wrap:anywhere }
+.timeline { display:flex; gap:3px; margin:18px auto 8px; min-width:400px }
+.timeline a { color:#d5d9de; background:#262931; text-align:center; font:14px/3 ui-monospace,monospace;
+              border-radius:4px; border-bottom:3px solid #687080; min-width:32px; text-decoration:none }
+.timeline a.pass { background:#192c28; border-color:#69cda2 }
+.timeline a.fail { background:#39221c; border-color:#ff8259 }
+.timeline a:hover,tr:target { background:#383d45 }
+.assertions { white-space:normal; text-align:left; min-width:210px }
+@media(max-width:850px) {
+ .split { display:block }
+ .summary { flex-wrap:wrap; padding:8px }
+ .summary div { flex:1 1 43%; border:0; padding:8px }
+ .summary strong { font-size:22px }
+ .brand { display:none }
+ article { padding:14px }
+}
+</style></head>
+<body><header> <svg width="30" height="28" viewBox="0 0 42 39" role="img" aria-label="Schwartz">
+  <path fill="#fff" d="M12 1H42L34 10H15L11 14H30L22 23H0V15Z"/>
+  <path fill="#ff713d" d="M30 38H0L8 29H27L31 25H24L32 16H42V24Z"/>
+ </svg>
+ <span class="brand">SCHWARTZ</span>
+<span>Orbiter</span><a href="report.json" download>Save JSON</a></header>
+<main><div class="row"><h1>Benchmark</h1>
+<span>960 × 540 &nbsp; · &nbsp; 120 frames &nbsp; · &nbsp;
+<b class="measured">Measured</b></span></div>
+<div class="summary"><div><small>Throughput</small><strong>199.2 <i>fps</i></strong></div><div><small>CPU · p95</small><strong>0.20 <i>ms</i></strong></div><div><small>GPU · p95</small><strong>6.85 <i>ms</i></strong></div><div><small>Draws · mean</small><strong>37.5</strong></div><div><small>Wasm memory</small><strong>8.44 <i>MiB</i></strong></div></div><p>Unpaced orbit after 8 warm-up frames. GPU timers depend on the device.</p>
+<article><div class="row"><h2>Frame time</h2>
+<span><b class="orange">●</b> CPU &nbsp; <b class="blue">●</b> GPU</span></div>
+<svg class="plot" viewBox="0 0 120 100" preserveAspectRatio="none" aria-label="CPU and GPU times per frame">
+<path stroke="#303237" d="M0 1H120M0 50H120M0 99H120"/><path d="M0.59 100V14.08M1.59 100V0.00M2.59 100V44.97M3.59 100V66.15M4.59 100V75.11M5.59 100V77.14M6.59 100V68.03M7.59 100V69.02M8.59 100V64.72M9.59 100V70.65M10.59 100V72.48M11.59 100V73.80M12.59 100V64.09M13.59 100V77.91M14.59 100V78.50M15.59 100V78.89M16.59 100V69.94M17.59 100V58.25M18.59 100V79.04M19.59 100V80.10M20.59 100V80.16M21.59 100V80.69M22.59 100V72.74M23.59 100V81.67M24.59 100V73.76M25.59 100V77.98M26.59 100V78.92M27.59 100V69.98M28.59 100V64.46M29.59 100V80.93M30.59 100V84.38M31.59 100V89.39M32.59 100V70.73M33.59 100V69.02M34.59 100V71.08M35.59 100V79.94M36.59 100V80.29M37.59 100V80.48M38.59 100V81.98M39.59 100V89.29M40.59 100V71.88M41.59 100V79.04M42.59 100V71.24M43.59 100V80.91M44.59 100V72.91M45.59 100V88.01M46.59 100V88.43M47.59 100V84.32M48.59 100V71.97M49.59 100V78.98M50.59 100V79.60M51.59 100V79.83M52.59 100V71.40M53.59 100V74.50M54.59 100V85.39M55.59 100V84.62M56.59 100V71.94M57.59 100V79.15M58.59 100V79.66M59.59 100V80.05M60.59 100V70.67M61.59 100V81.28M62.59 100V82.97M63.59 100V89.50M64.59 100V70.62M65.59 100V67.21M66.59 100V76.18M67.59 100V79.12M68.59 100V79.60M69.59 100V67.57M70.59 100V89.26M71.59 100V89.35M72.59 100V72.44M73.59 100V75.92M74.59 100V66.28M75.59 100V77.75M76.59 100V77.57M77.59 100V78.91M78.59 100V79.50M79.59 100V71.29M80.59 100V55.66M81.59 100V73.71M82.59 100V75.03M83.59 100V76.25M84.59 100V67.49M85.59 100V68.79M86.59 100V78.92M87.59 100V80.04M88.59 100V68.75M89.59 100V73.11M90.59 100V64.22M91.59 100V67.93M92.59 100V77.69M93.59 100V78.47M94.59 100V79.11M95.59 100V62.97M96.59 100V68.44M97.59 100V72.97M98.59 100V74.36M99.59 100V75.73M100.59 100V66.52M101.59 100V77.69M102.59 100V68.13M103.59 100V78.98M104.59 100V56.89M105.59 100V73.00M106.59 100V74.33M107.59 100V64.55M108.59 100V76.51M109.59 100V77.32M110.59 100V78.09M111.59 100V78.49M112.59 100V52.86M113.59 100V63.47M114.59 100V74.33M115.59 100V63.99M116.59 100V76.67M117.59 100V78.06M118.59 100V78.40M119.59 100V78.37" stroke="#79c8fc" stroke-width="0.54"/><path d="M0.15 100V98.78M1.15 100V98.78M2.15 100V98.78M3.15 100V98.17M4.15 100V99.39M5.15 100V99.39M6.15 100V98.78M7.15 100V99.39M8.15 100V98.78M9.15 100V99.39M10.15 100V99.39M11.15 100V99.39M12.15 100V100.00M13.15 100V99.39M14.15 100V99.39M15.15 100V98.78M16.15 100V99.39M17.15 100V99.39M18.15 100V98.78M19.15 100V99.39M20.15 100V100.00M21.15 100V99.39M22.15 100V99.39M23.15 100V100.00M24.15 100V98.17M25.15 100V99.39M26.15 100V99.39M27.15 100V99.39M28.15 100V98.78M29.15 100V100.00M30.15 100V99.39M31.15 100V100.00M32.15 100V99.39M33.15 100V98.78M34.15 100V100.00M35.15 100V99.39M36.15 100V99.39M37.15 100V100.00M38.15 100V99.39M39.15 100V100.00M40.15 100V98.78M41.15 100V99.39M42.15 100V99.39M43.15 100V99.39M44.15 100V99.39M45.15 100V99.39M46.15 100V98.78M47.15 100V100.00M48.15 100V98.17M49.15 100V98.78M50.15 100V100.00M51.15 100V100.00M52.15 100V99.39M53.15 100V98.78M54.15 100V100.00M55.15 100V99.39M56.15 100V99.39M57.15 100V98.78M58.15 100V99.39M59.15 100V100.00M60.15 100V98.78M61.15 100V99.39M62.15 100V100.00M63.15 100V99.39M64.15 100V98.78M65.15 100V98.78M66.15 100V99.39M67.15 100V99.39M68.15 100V99.39M69.15 100V99.39M70.15 100V99.39M71.15 100V100.00M72.15 100V98.78M73.15 100V99.39M74.15 100V99.39M75.15 100V99.39M76.15 100V98.78M77.15 100V100.00M78.15 100V99.39M79.15 100V99.39M80.15 100V98.78M81.15 100V100.00M82.15 100V99.39M83.15 100V100.00M84.15 100V98.78M85.15 100V99.39M86.15 100V100.00M87.15 100V99.39M88.15 100V98.78M89.15 100V99.39M90.15 100V98.78M91.15 100V99.39M92.15 100V99.39M93.15 100V100.00M94.15 100V99.39M95.15 100V100.00M96.15 100V98.17M97.15 100V99.39M98.15 100V99.39M99.15 100V99.39M100.15 100V98.78M101.15 100V100.00M102.15 100V100.00M103.15 100V99.39M104.15 100V98.78M105.15 100V98.78M106.15 100V100.00M107.15 100V98.78M108.15 100V99.39M109.15 100V99.39M110.15 100V99.39M111.15 100V99.39M112.15 100V97.56M113.15 100V99.39M114.15 100V99.39M115.15 100V100.00M116.15 100V99.39M117.15 100V99.39M118.15 100V99.39M119.15 100V98.78" stroke="#ff713d" stroke-width="0.26"/></svg>
+<div class="row"><small>Frame 1</small><small>Peak 16.41 ms</small><small>Frame 120</small></div></article><div class="split"><article><div class="row"><h2>Opaque geometry</h2><span>By actor</span></div>
+<table><thead><tr><th>Actor</th><th></th><th>Triangles</th><th>Instances</th><th>Mesh KiB</th></tr></thead><tbody><tr><td>orbiter</td><td><div class="bar"><div style="width:100.00%"></div></div></td><td>59,744</td><td>10</td><td>3,679.7</td></tr><tr><td>pad-0</td><td><div class="bar"><div style="width:0.32%"></div></div></td><td>192</td><td>1</td><td>11.4</td></tr><tr><td>pad-2</td><td><div class="bar"><div style="width:0.32%"></div></div></td><td>192</td><td>1</td><td>11.4</td></tr><tr><td>pad-3</td><td><div class="bar"><div style="width:0.32%"></div></div></td><td>192</td><td>1</td><td>11.4</td></tr><tr><td>pad-4</td><td><div class="bar"><div style="width:0.32%"></div></div></td><td>192</td><td>1</td><td>11.4</td></tr><tr><td>pad-6</td><td><div class="bar"><div style="width:0.32%"></div></div></td><td>192</td><td>1</td><td>11.4</td></tr><tr><td>pad-1</td><td><div class="bar"><div style="width:0.32%"></div></div></td><td>192</td><td>1</td><td>11.4</td></tr><tr><td>pad-5</td><td><div class="bar"><div style="width:0.32%"></div></div></td><td>192</td><td>1</td><td>11.4</td></tr><tr><td>Engine ground</td><td><div class="bar"><div style="width:0.02%"></div></div></td><td>12</td><td>1</td><td>1.3</td></tr><tr><td>floor</td><td><div class="bar"><div style="width:0.02%"></div></div></td><td>12</td><td>1</td><td>1.3</td></tr><tr><td>bay-0</td><td><div class="bar"><div style="width:0.02%"></div></div></td><td>12</td><td>1</td><td>1.3</td></tr><tr><td>panel-0</td><td><div class="bar"><div style="width:0.02%"></div></div></td><td>12</td><td>1</td><td>1.3</td></tr><tr><td>door-0</td><td><div class="bar"><div style="width:0.02%"></div></div></td><td>12</td><td>1</td><td>1.3</td></tr><tr><td>rib-0</td><td><div class="bar"><div style="width:0.02%"></div></div></td><td>12</td><td>1</td><td>1.3</td></tr><tr><td>floor-0</td><td><div class="bar"><div style="width:0.02%"></div></div></td><td>12</td><td>1</td><td>1.3</td></tr><tr><td>bay-1</td><td><div class="bar"><div style="width:0.02%"></div></div></td><td>12</td><td>1</td><td>1.3</td></tr><tr><td>floor-1</td><td><div class="bar"><div style="width:0.02%"></div></div></td><td>12</td><td>1</td><td>1.3</td></tr><tr><td>floor-2</td><td><div class="bar"><div style="width:0.02%"></div></div></td><td>12</td><td>1</td><td>1.3</td></tr><tr><td>floor-3</td><td><div class="bar"><div style="width:0.02%"></div></div></td><td>12</td><td>1</td><td>1.3</td></tr><tr><td>bay-4</td><td><div class="bar"><div style="width:0.02%"></div></div></td><td>12</td><td>1</td><td>1.3</td></tr></tbody></table></article><article><div class="row"><h2>Shader passes</h2><span>By GPU time</span></div>
+<table><thead><tr><th>Shader</th><th></th><th>Triangles</th><th>Draws</th><th>GPU ms</th></tr></thead><tbody><tr><td>shadow</td><td><div class="bar"><div style="width:100.00%"></div></div></td><td>64,184</td><td>22</td><td>7.560</td></tr><tr><td>solid</td><td><div class="bar"><div style="width:32.45%"></div></div></td><td>63,224</td><td>22</td><td>2.453</td></tr><tr><td>composition</td><td><div class="bar"><div style="width:23.79%"></div></div></td><td>0</td><td>1</td><td>1.798</td></tr><tr><td>lighting</td><td><div class="bar"><div style="width:11.21%"></div></div></td><td>0</td><td>1</td><td>0.847</td></tr><tr><td>presentation</td><td><div class="bar"><div style="width:10.79%"></div></div></td><td>0</td><td>1</td><td>0.816</td></tr><tr><td>indirect</td><td><div class="bar"><div style="width:8.71%"></div></div></td><td>0</td><td>1</td><td>0.658</td></tr><tr><td>blur</td><td><div class="bar"><div style="width:1.76%"></div></div></td><td>0</td><td>3</td><td>0.133</td></tr><tr><td>temporal</td><td><div class="bar"><div style="width:1.29%"></div></div></td><td>0</td><td>1</td><td>0.097</td></tr></tbody></table></article></div>
+<p>Object and shader costs use a separate draw at the starting camera. Shared mesh storage appears under each actor.</p>
+<p>ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)</p></main></body></html>

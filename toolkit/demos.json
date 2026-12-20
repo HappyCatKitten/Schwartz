@@ -1,0 +1,34 @@
+[
+  {
+    "slug": "orbiter",
+    "name": "Orbiter",
+    "description": "Orbit the inspection drone in its illuminated hangar.",
+    "bytes": 1881557,
+    "thumb": "media/drone.webp",
+    "url": "orbiter.html"
+  },
+  {
+    "slug": "relay-arena",
+    "name": "Relay Arena",
+    "description": "Collect the core and reach the arena exit.",
+    "bytes": 251613,
+    "thumb": "media/arena.webp",
+    "url": "arena.html"
+  },
+  {
+    "slug": "sector-conversion",
+    "name": "Lower Sector · Import",
+    "description": "Fly through Michael Altuna’s converted Unreal map.",
+    "bytes": 6832596,
+    "thumb": "media/city.webp",
+    "url": "city/dist/index.html"
+  },
+  {
+    "slug": "relay",
+    "name": "Relay",
+    "description": "Play the starter project and deliver its pickup to the goal.",
+    "bytes": 1310887,
+    "thumb": "media/relay.webp",
+    "url": "relay.html"
+  }
+]

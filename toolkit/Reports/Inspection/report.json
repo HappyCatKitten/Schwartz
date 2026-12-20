@@ -1,0 +1,152 @@
+{
+  "mode": "inspect",
+  "width": 1440,
+  "height": 810,
+  "files": [
+    "angle-01.png",
+    "angle-02.png",
+    "angle-03.png",
+    "angle-04.png",
+    "angle-05.png",
+    "angle-06.png",
+    "angle-07.png",
+    "angle-08.png"
+  ],
+  "device": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+  "hdr": true,
+  "shots": [
+    {
+      "file": "angle-01.png",
+      "camera": [
+        0,
+        2.5758,
+        5.9403,
+        0,
+        -0.1745,
+        44
+      ],
+      "triangles": 63176,
+      "visible": 191,
+      "draws": 30
+    },
+    {
+      "file": "angle-02.png",
+      "camera": [
+        4.1347,
+        2.5758,
+        4.2277,
+        -0.7854,
+        -0.1745,
+        44
+      ],
+      "triangles": 63176,
+      "visible": 191,
+      "draws": 30
+    },
+    {
+      "file": "angle-03.png",
+      "camera": [
+        5.8473,
+        2.5758,
+        0.093,
+        -1.5708,
+        -0.1745,
+        44
+      ],
+      "triangles": 63152,
+      "visible": 189,
+      "draws": 30
+    },
+    {
+      "file": "angle-04.png",
+      "camera": [
+        4.1347,
+        2.5758,
+        -4.0417,
+        -2.3562,
+        -0.1745,
+        44
+      ],
+      "triangles": 63128,
+      "visible": 187,
+      "draws": 30
+    },
+    {
+      "file": "angle-05.png",
+      "camera": [
+        0,
+        2.5758,
+        -5.7543,
+        -3.1416,
+        -0.1745,
+        44
+      ],
+      "triangles": 63128,
+      "visible": 187,
+      "draws": 30
+    },
+    {
+      "file": "angle-06.png",
+      "camera": [
+        -4.1347,
+        2.5758,
+        -4.0417,
+        2.3562,
+        -0.1745,
+        44
+      ],
+      "triangles": 63128,
+      "visible": 187,
+      "draws": 30
+    },
+    {
+      "file": "angle-07.png",
+      "camera": [
+        -5.8473,
+        2.5758,
+        0.093,
+        1.5708,
+        -0.1745,
+        44
+      ],
+      "triangles": 63152,
+      "visible": 189,
+      "draws": 30
+    },
+    {
+      "file": "angle-08.png",
+      "camera": [
+        -4.1347,
+        2.5758,
+        4.2277,
+        0.7854,
+        -0.1745,
+        44
+      ],
+      "triangles": 63176,
+      "visible": 191,
+      "draws": 30
+    }
+  ],
+  "view": "beauty",
+  "light": "scene",
+  "camera": "orbit",
+  "focus": "orbiter",
+  "directory": ".",
+  "warnings": [],
+  "gallery": "index.html",
+  "report": "report.json",
+  "generator": "schwartz-agent/1",
+  "generated_files": [
+    "angle-01.png",
+    "angle-02.png",
+    "angle-03.png",
+    "angle-04.png",
+    "angle-05.png",
+    "angle-06.png",
+    "angle-07.png",
+    "angle-08.png",
+    "index.html",
+    "report.json"
+  ]
+}
