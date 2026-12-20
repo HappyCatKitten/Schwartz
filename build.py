@@ -27,7 +27,7 @@ MODULES = set(FEATURES) - {"default", "desktop", "mesh_replay", "lifecycle"}
 WEBGPU_MODULES = set(("webgpu gpu_geometry geometry_feedback visibility_buffer microtriangles renderer culling geometry scene levels models gameplay physics "
                       "audio navigation multiplayer checkpoint constraints physics_api jobs "
                       "profiling partition clusters virtual_geometry occlusion spotlights "
-                      "shadows bloom terrain skies textures scans animation radiance shadow_pages shadow_feedback indirect reflections "
+                      "shadows bloom terrain skies textures scans animation radiance shadow_pages shadow_feedback indirect reflections hierarchical_reflections "
                       "taa upscale texture_stream surface_cache card_occluders cinematic exposure rect_lights reflection_maps probes "
                       "transmission particles weather surfaces instancing landscapes canopy water ocean stellar volumetrics aerial "
                       "contact_shadows finishes coatings flora worlds wildlife showcase").split())
@@ -501,6 +501,8 @@ def package(args, project, enabled, catalog, assets, wasm, report):
             scripts.append("microtriangles.js")
         if "shadow_feedback" in flags:
             scripts.append("shadow-feedback.js")
+        if "hierarchical_reflections" in flags:
+            scripts.append("reflection-depth.js")
         scripts.append("webgpu.js")
     if {"virtual_geometry", "partition", "texture_stream", "jobs"} & enabled:
         scripts.append("pages.js")
@@ -531,6 +533,8 @@ def package(args, project, enabled, catalog, assets, wasm, report):
             names = ["frame", "geometry", "lighting", "compose", "present"]
             if "gpu_geometry" in flags:
                 names.append("geometry-jobs")
+            if "hierarchical_reflections" in flags:
+                names.append("reflection_depth")
             if "taa" in flags:
                 names.append("temporal")
             if "exposure" in flags:
@@ -596,6 +600,8 @@ def package(args, project, enabled, catalog, assets, wasm, report):
                 code["lighting"] += specialize(WEB / "gpu" / "shadow_feedback.wgsl", flags)
             if "water" in flags:
                 code["geometry"] += specialize(WEB / "gpu" / "water_mesh.wgsl", flags)
+            if "hierarchical_reflections" in flags:
+                code["lighting"] += specialize(WEB / "gpu" / "reflection_trace.wgsl", flags)
             if "screen_effects" in flags:
                 for effect in ("indirect", "reflections", "water", "ocean", "volumetrics", "screen_light"):
                     if effect == "screen_light" or effect in flags:

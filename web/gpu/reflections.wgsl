@@ -34,6 +34,19 @@ fn traceReflection(s: Screen, depth: f32, ray: vec3f, rough: f32) -> ScreenHit {
     var hit = 0.0;
     var gap = 0.0;
     var error = 0.0;
+// @if hierarchical_reflections
+    // Thin distant targets benefit most on sharp, receding rays.
+    // Wide footprints, short segments and rays towards the camera
+    // retain the original tracer and its perspective step predictor.
+    if arrayLength(&reflectionMin)>1u && clip.w>0.0 && rough<0.30 && span*end>24.0 {
+        let found = walkReflection(start,delta,span,end,ultra);
+        if found.x<0.0 {return ScreenHit();}
+        last = found.x;
+        hit = found.x;
+        error = found.y;
+    }
+    if hit==0.0 {
+// @end
     var predict = end;
     let steps = select(12, 20, ultra);
     for (var i = 0; i <= steps; i++) {
@@ -50,6 +63,9 @@ fn traceReflection(s: Screen, depth: f32, ray: vec3f, rough: f32) -> ScreenHit {
         predict = select(end, a + bias - d * invZ, d < 0.0);
     }
     if hit == 0.0 { return ScreenHit(); }
+// @if hierarchical_reflections
+    }
+// @end
 
     // Refine to a subpixel bracket and use the projected texel size on
     // the hit plane to reject disjoint foreground geometry in metres.

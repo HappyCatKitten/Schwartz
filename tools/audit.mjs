@@ -580,9 +580,17 @@ async function checkRenderer() {
         contact_shadows:"fn contactVisibility(",
         particles:"@vertex fn particleVertex(", weather:"fn weatherSky(",
         flora:"fn shadePlant(", worlds:"fn polarSky(",
+        hierarchical_reflections:"fn walkReflection(",
         shadow_feedback:"fn shadowReceivers(",
         shadow_pages:"@vertex fn pageDepth", texture_stream:"fn streamedColor(", indirect:"@fragment fn indirect",
     })) assert.equal(sdk.includes(marker), wgsl && has(module), "WebGPU module " + module);
+    assert.equal(sdk.includes("class ReflectionDepth"), wgsl && has("hierarchical_reflections"));
+    assert.equal(sdk.includes("fn reflectionFine("), wgsl && has("hierarchical_reflections"));
+    if(has("hierarchical_reflections")){
+        assert.throws(()=>engine.setHierarchicalReflections(1),TypeError);
+        engine.setHierarchicalReflections(true);
+        assert.equal(engine.hierarchicalReflectionStats().allocatedBytes,0);
+    }
     assert.equal(sdk.includes("class ShadowFeedback"), wgsl && has("shadow_feedback"));
     assert.equal(sdk.includes("@fragment fn visibilityMaterial"), wgsl && has("visibility_buffer"));
     assert.equal(sdk.includes("class GeometryFeedback"), wgsl && has("geometry_feedback"));
@@ -671,6 +679,7 @@ async function checkRenderer() {
         setRectLights: "rect_lights", setReflectionMaps: "reflection_maps",
         setSurfaceCache: "surface_cache", configureSurfaceCache: "surface_cache",
         setSurfaceOccluders: "card_occluders",
+        setHierarchicalReflections: "hierarchical_reflections", hierarchicalReflectionStats: "hierarchical_reflections",
         setExposure: "exposure", setCanopy: "canopy", setAerial: "aerial",
         setStellar: "stellar",
     })) assert.equal(typeof engine[name] === "function", has(module), "SDK " + name);

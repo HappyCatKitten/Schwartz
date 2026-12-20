@@ -36,6 +36,8 @@ The [GLSL](../shaders/composite.frag) and [WGSL](../web/gpu/reflections.wgsl) sh
 
 Only the frontmost visible surfaces are available. Thin geometry can be missed, and hidden or off-screen objects can disappear from a reflection. Hits fade toward the screen edge and at long distances. A miss leaves the environment lighting intact, including a world-space reflection if `radiance` is active. The pass reads the original lighting buffer, so it cannot trace a mirror inside a mirror. With temporal history the filter orientation follows an eight-frame sequence. The first frame after a cut uses a fixed orientation.
 
+For narrow distant objects, [hierarchical reflection tracing](hierarchical_reflections.md) adds an optional WebGPU search on sharp surfaces. It uses the current opaque depth and keeps the same material response and off-camera reflection inputs.
+
 ## Local HDR reflection maps
 
 The optional `reflection_maps` module adds a scene-specific environment to desktop OpenGL, WebGL 2 and WebGPU. A polished surface can show a row of buildings behind the camera. Where the screen trace finds a valid hit, current lighting replaces the matching part of the stored environment. The shader rejects samples across depth and normal breaks before widening the filter for rough materials.

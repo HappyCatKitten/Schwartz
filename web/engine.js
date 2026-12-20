@@ -386,6 +386,18 @@ class Schwartz {
             throw new Error("Invalid SCRE reflection atlas or unsupported texture dimensions.");
     }
 // @end
+// @if hierarchical_reflections
+    setHierarchicalReflections(on){
+        this.assertActive();
+        if(typeof on!=="boolean")throw new TypeError("Expected a boolean.");
+        this.device.reflectionDepth?.setEnabled(on);
+    }
+    hierarchicalReflectionStats(){
+        this.assertActive();
+        return this.device.reflectionDepth?.stats()??{supported:false,enabled:false,active:false,
+            reason:"WebGPU required",width:0,height:0,levels:0,frames:0,workspaceBytes:0,allocatedBytes:0};
+    }
+// @end
 // @if shadow_pages
     setShadowPages(on){
         this.assertActive();
@@ -784,6 +796,9 @@ class Schwartz {
 // @end
 // @if shadow_feedback
         this.device.shadowFeedback?.apply(this);
+// @end
+// @if hierarchical_reflections
+        this.device.reflectionDepth?.mode(this.quality,this.debug);
 // @end
         const b=this.buffer();
         b.set([this.canvas.width*this.resolution,this.canvas.height*this.resolution,this.quality,

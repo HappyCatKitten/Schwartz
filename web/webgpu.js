@@ -49,6 +49,9 @@ class WebGpuDevice {
         this.error=null;
         this.disposed=false;
         this.frames=0;
+// @if hierarchical_reflections
+        this.reflectionDepth=new ReflectionDepth(this);
+// @end
 // @if shadow_feedback
         this.shadowFeedback=new ShadowFeedback(this);
 // @end
@@ -249,6 +252,9 @@ class WebGpuDevice {
         screen(src.lighting,"indirect");
 // @end
         screen(src.compose,"resolve");
+// @if hierarchical_reflections
+        work.push(this.reflectionDepth.prepare(src.reflection_depth));
+// @end
 // @if taa
         screen(src.temporal,"temporal");
 // @end
@@ -648,6 +654,9 @@ class WebGpuDevice {
 // @end
             case "resolve":
                 frame();bind(13,view(11));
+// @if hierarchical_reflections
+                this.reflectionDepth.bind(bind);
+// @end
 // @if resolve_filter
                 bind(14,this.linear);
 // @end
@@ -772,6 +781,9 @@ class WebGpuDevice {
     }
     pass(id,out,flags,x,y,z,w){
         this.open?.end();
+// @if hierarchical_reflections
+        if(id===6)this.reflectionDepth.encode();
+// @end
 // @if shadow_feedback
         if(id===3&&out===11)this.shadowFeedback.encode();
 // @end
@@ -1014,6 +1026,9 @@ class WebGpuDevice {
     dispose(){
         if(this.disposed)return;
         this.disposed=true;
+// @if hierarchical_reflections
+        this.reflectionDepth.dispose();
+// @end
 // @if shadow_feedback
         this.shadowFeedback.setEnabled(false);
 // @end
