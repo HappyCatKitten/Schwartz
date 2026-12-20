@@ -209,6 +209,13 @@ void main() {
 // @if shadow_pages
     if(uPass.x>=2.) {
         gl_Position=uPageClip*vec4(wp,1.);
+// @if stable_sun
+        if(uPass.y>=16.) {
+            uvec4 header=uPageTable[63];
+            vec2 q=(gl_Position.xy+uintBitsToFloat(header.xy))/uintBitsToFloat(header.z);
+            gl_Position.xy=(q-(uPass.yz-vec2(16.,0.))-.5)*(2.*uPageParams.x);
+        } else
+// @end
         gl_Position.xy=(gl_Position.xy-uPass.yz-vec2(.5))*(2.*uPageParams.x);
     }
 // @end

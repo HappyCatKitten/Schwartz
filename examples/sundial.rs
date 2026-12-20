@@ -299,11 +299,18 @@ fn build() -> Result<Level, String> {
     l.scene.camera = Camera::new(v(-0.88, 1.79, 5.6), v(0., 2.17, -2.5), 54.);
     Ok(l)
 }
+#[path = "sundial/arcade.rs"]
+mod arcade;
+
 fn main() -> Result<(), String> {
     let dest = std::env::args_os()
         .nth(1)
         .unwrap_or_else(|| "sundial.scw".into());
-    let level = build()?;
+    let level = match std::env::args().nth(2).as_deref() {
+        Some("--arcade") => arcade::build()?,
+        Some(_) => return Err("Expected a .scw path and optional --arcade".into()),
+        None => build()?,
+    };
     std::fs::write(dest, level.encode()?).map_err(|e| e.to_string())?;
     Ok(())
 }

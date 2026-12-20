@@ -225,6 +225,9 @@ float shadow(vec3 p,vec3 n) {
         float edge=borderFade(farPos);
         float other=1.;
         if(edge<1.) other=mix(compareShadow(t5,farPos,texel*0.94),1.,edge);
+// @if stable_sun
+        if(uPageTable[63].w==1u)other=pageShadow(p,n,other);
+// @end
         vis=mix(vis,other,fade);
     }
     return vis;

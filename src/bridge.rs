@@ -619,6 +619,36 @@ pub extern "C" fn set_shadow_pages(enabled: u32) {
         }
     })
 }
+#[cfg(feature = "stable_sun")]
+#[no_mangle]
+pub extern "C" fn stable_sun(enabled: u32) {
+    with(|ctx| {
+        ctx.renderer.pages.set_stable_sun(enabled != 0);
+        ctx.renderer.reset = true;
+    })
+}
+#[cfg(feature = "stable_sun")]
+#[no_mangle]
+pub extern "C" fn sun_page_stats() {
+    with(|ctx| {
+        buffer(|b| {
+            let s = ctx.renderer.pages.stability_stats();
+            if b.len() < 8 {
+                b.resize(8, 0.);
+            }
+            b[..8].copy_from_slice(&[
+                s.enabled as u32 as f32,
+                s.near as f32,
+                s.far as f32,
+                s.missing as f32,
+                s.retained as f32,
+                s.invalidated as f32,
+                s.held_sun as u32 as f32,
+                s.sun_error_radians,
+            ]);
+        })
+    })
+}
 #[cfg(feature = "shadow_feedback")]
 #[no_mangle]
 pub extern "C" fn set_shadow_feedback(enabled: u32) {

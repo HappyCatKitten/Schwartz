@@ -16,6 +16,13 @@ mod feedback;
 #[cfg(feature = "shadow_feedback")]
 pub use feedback::{FeedbackStats, FEEDBACK_WORDS};
 
+#[cfg(feature = "stable_sun")]
+mod stable;
+#[cfg(feature = "stable_sun")]
+pub(crate) use stable::CasterBounds;
+#[cfg(feature = "stable_sun")]
+pub use stable::StabilityStats;
+
 const WINDOW: usize = 16;
 const SLOTS: usize = 64;
 const GRID: usize = WINDOW * WINDOW;
@@ -84,6 +91,8 @@ struct Key {
 #[derive(Clone, Copy)]
 struct Page {
     cell: [i32; 2],
+    #[cfg(feature = "stable_sun")]
+    outer: bool,
     last_used: u64,
     rendered_at: f32,
     fade: u8,
@@ -91,6 +100,8 @@ struct Page {
 }
 
 pub struct ShadowPages {
+    #[cfg(feature = "stable_sun")]
+    stability: stable::State,
     #[cfg(feature = "stream_budget")]
     pub(crate) stream: Option<(u32, u32)>,
     slots: [Option<Page>; SLOTS],
@@ -105,6 +116,8 @@ impl Default for ShadowPages {
         Self {
             #[cfg(feature = "stream_budget")]
             stream: None,
+            #[cfg(feature = "stable_sun")]
+            stability: stable::State::default(),
             slots: [None; SLOTS],
             key: None,
             tick: 0,
@@ -119,6 +132,8 @@ impl Default for ShadowPages {
 // Snapping the depth anchor separately prevents a camera translation parallel
 // to the light from invalidating cached z values on every frame.
 struct Grid {
+    #[cfg(feature = "stable_sun")]
+    outer: Option<[i32; 2]>,
     origin: [i32; 2],
     clip: M4,
     side: u32,
@@ -141,6 +156,8 @@ impl Grid {
         clip.0[13] = -origin[1] as f32;
         clip.0[14] = key.layer / DEPTH_M;
         Self {
+            #[cfg(feature = "stable_sun")]
+            outer: None,
             origin,
             clip,
             side: key.side,
@@ -152,15 +169,30 @@ impl Grid {
             .then(|| x as usize + y as usize * WINDOW)
     }
     fn world_cell(&self, idx: usize) -> [i32; 2] {
+        #[cfg(feature = "stable_sun")]
+        if let Some(region) = self.region(idx) {
+            return region.world(idx);
+        }
         [
             self.origin[0] + (idx % WINDOW) as i32,
             self.origin[1] + (idx / WINDOW) as i32,
         ]
     }
+    fn locate(&self, page: Page) -> Option<usize> {
+        #[cfg(feature = "stable_sun")]
+        if let Some(region) = self.region(if page.outer { stable::FAR } else { 0 }) {
+            return region.relative(page.cell);
+        }
+        self.relative(page.cell)
+    }
     fn interior(&self) -> f32 {
         (self.side - 2 * BORDER) as f32 / self.side as f32
     }
     fn job(&self, idx: usize, slot: usize) -> PageJob {
+        #[cfg(feature = "stable_sun")]
+        if let Some(region) = self.region(idx) {
+            return self.level_job(region, idx, slot);
+        }
         let x = (idx % WINDOW) as f32;
         let y = (idx / WINDOW) as f32;
         let mut clip = self.clip;
@@ -183,6 +215,10 @@ impl Grid {
     /// The sampling lattice is unjittered so a still TAA camera has stable
     /// requests. Perspective naturally concentrates weight near the eye.
     fn demand(&self, camera: &Camera, aspect: f32) -> [f32; GRID] {
+        #[cfg(feature = "stable_sun")]
+        if self.outer.is_some() {
+            return self.level_demand(camera, aspect);
+        }
         let mut scores = [0.; GRID];
         let [right, up, back] = camera.axes();
         let spread = (camera.fov.to_radians() * 0.5).tan();
@@ -229,6 +265,11 @@ impl Grid {
             ],
             ..PageTable::default()
         };
+        #[cfg(feature = "stable_sun")]
+        if let Some(outer) = self.outer {
+            self.publish_levels(slots, &mut table, outer);
+            return table;
+        }
         // At each corner choose the lowest weight of the four adjoining
         // tiles, counting missing pages as zero. Adjacent receivers thus
         // evaluate exactly the same blend everywhere along their shared edge.
@@ -271,6 +312,8 @@ impl ShadowPages {
     pub fn invalidate(&mut self) {
         #[cfg(feature = "shadow_feedback")]
         self.feedback.discard();
+        #[cfg(feature = "stable_sun")]
+        self.stability.clear();
         self.slots.fill(None);
         self.key = None;
         self.stats = Stats::default();
@@ -321,6 +364,10 @@ impl ShadowPages {
             .stream
             .map_or(quality, |(cap, _)| quality.min(cap as usize));
         let sun = sun.norm();
+        #[cfg(feature = "stable_sun")]
+        let sun = self
+            .stability
+            .direction(self.key.filter(|_| !invalidate), sun);
         let layer = (sun.dot(camera.pos) / 192.).round() * 192.;
         let key = Key {
             sun,
@@ -333,6 +380,12 @@ impl ShadowPages {
         }
         self.tick += 1;
         let grid = Grid::new(camera, key);
+        #[cfg(feature = "stable_sun")]
+        let grid = if self.stability.stats.enabled {
+            grid.split(camera)
+        } else {
+            grid
+        };
         let mut lookup = [None; GRID];
         let aspect = (frame.size[0] / frame.size[1].max(1.)).clamp(0.1, 10.);
         let mut scores = grid.demand(camera, aspect);
@@ -341,10 +394,14 @@ impl ShadowPages {
             .rank(self.tick, &grid, camera, frame, &mut scores);
         for (i, slot) in self.slots.iter().enumerate() {
             if let Some(page) = slot {
-                if let Some(id) = grid.relative(page.cell) {
+                if let Some(id) = grid.locate(*page) {
                     lookup[id] = Some(i);
                     if page.fade > 0 {
                         scores[id] *= 1.12;
+                        #[cfg(feature = "stable_sun")]
+                        if self.stability.stats.enabled && self.tick - page.last_used <= 2 {
+                            scores[id] *= 1.10;
+                        }
                     }
                 }
             }
@@ -382,6 +439,10 @@ impl ShadowPages {
         }
         for page in self.slots.iter_mut().flatten() {
             if page.last_used != self.tick {
+                #[cfg(feature = "stable_sun")]
+                if self.stability.stats.enabled && self.tick - page.last_used <= 5 {
+                    continue;
+                }
                 page.fade = page.fade.saturating_sub(FADE_STEP);
             }
         }
@@ -408,6 +469,8 @@ impl ShadowPages {
             self.stats.evicted += entry.is_some() as u32;
             *entry = Some(Page {
                 cell: grid.world_cell(idx),
+                #[cfg(feature = "stable_sun")]
+                outer: grid.outer.is_some() && idx >= stable::FAR,
                 last_used: self.tick,
                 rendered_at: time,
                 fade: FADE_STEP,
@@ -427,6 +490,8 @@ impl ShadowPages {
         self.stats.resident = self.slots.iter().flatten().count() as u32;
         self.stats.drawn = jobs.len() as u32;
         frame.shadow_pages = grid.table(&self.slots);
+        #[cfg(feature = "stable_sun")]
+        self.stability.record(&self.stats, requested);
         jobs
     }
 }
@@ -546,6 +611,8 @@ mod tests {
         {
             pages[i] = Some(Page {
                 cell: grid.world_cell(n),
+                #[cfg(feature = "stable_sun")]
+                outer: false,
                 last_used: 0,
                 rendered_at: 0.,
                 fade: if i == 2 { 5 } else { 15 },

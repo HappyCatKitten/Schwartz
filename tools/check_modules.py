@@ -104,6 +104,7 @@ def check_plans(path):
                                   "buoyancy": {"swell", "ocean", "water"},
                                   "shadow_pages": {"shadows"}, "upscale": {"taa"},
                                   "shadow_feedback": {"webgpu", "shadows", "shadow_pages"},
+                                  "stable_sun": {"shadows", "shadow_pages"},
                                   "hierarchical_reflections": {"webgpu", "reflections"},
                                   "render_graph": {"webgpu"},
                                   "tiled_lights": {"webgpu", "spotlights"},

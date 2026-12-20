@@ -106,8 +106,12 @@ impl List {
         self.visible += count;
     }
 }
+#[cfg(feature = "stable_sun")]
+mod sun;
 #[derive(Default)]
 pub struct Visibility {
+    #[cfg(feature = "stable_sun")]
+    sun_changes: sun::Changes,
     #[cfg(feature = "occlusion")]
     occlusion: occlusion::State,
     geometry: Vec<Geometry>,
@@ -508,6 +512,8 @@ impl Visibility {
     #[cfg(feature = "shadows")]
     pub(crate) fn casters_changed(&mut self) -> bool {
         let mut changed = std::mem::take(&mut self.custom_changed);
+        #[cfg(feature = "stable_sun")]
+        self.sun_changes.begin(changed);
         let mut index = 0;
         for item in &self.dynamic_items {
             if item.no_shadow || item.moving {
@@ -516,16 +522,27 @@ impl Visibility {
             let key = (item.kind, item.data.rows);
             if let Some(old) = self.previous_casters.get_mut(index) {
                 if *old != key {
+                    #[cfg(feature = "stable_sun")]
+                    {
+                        self.sun_changes.add(&self.geometry, *old);
+                        self.sun_changes.add(&self.geometry, key);
+                    }
                     changed = true;
                     *old = key;
                 }
             } else {
+                #[cfg(feature = "stable_sun")]
+                self.sun_changes.add(&self.geometry, key);
                 self.previous_casters.push(key);
                 changed = true;
             }
             index += 1;
         }
         changed |= self.previous_casters.len() != index;
+        #[cfg(feature = "stable_sun")]
+        for &old in &self.previous_casters[index..] {
+            self.sun_changes.add(&self.geometry, old);
+        }
         self.previous_casters.truncate(index);
         changed
     }

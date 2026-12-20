@@ -1,6 +1,6 @@
 {
   "lede": "Two cameras, two real-time renderers. Inspect the first 1080p reference frames and track 65 tests for lighting, geometry, materials and frame delivery.",
-  "latest": "Drive through a corridor of 249 lights. The cyan lamp used to vanish from four of nine views as brighter fixtures moved past.",
+  "latest": "See the balcony rails and branches return to the far wall in South Arcade. The 60 m shot covers a larger area and takes five more ticks to fill the visible pages.",
   "items": {
     "01.1": {
       "state": "Verified",
@@ -192,6 +192,12 @@
       "note": "With 249 lights, a nearby lamp dropped out of four ranked views and zero tiled views. A separate 69-source HDR check differed from the sum of four smaller passes by 0.00243% after excluding nine clipped components. WebGL 2 retains ranked lights.",
       "path": "docs/tiled_lights.md",
       "pair": "close"
+    },
+    "07.2": {
+      "state": "Verified",
+      "note": "In 1,064 frames on two APIs, the 60 m WebGPU shot recovered the wall at the same 44 page draws. At 720p it took ten ticks instead of five to fill visible pages. Moving one medallion redrew one page instead of 44. See the measured motion and low-sun results.",
+      "path": "docs/stable_sun.md",
+      "pair": "far"
     }
   },
   "pairs": [
@@ -1913,6 +1919,176 @@
       "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/tests/showcase/tunnel_reel.mjs",
       "author": "Capture script ↗",
       "note": "Each side has its own temporal history. The film pairs 240 rendered frames at 60 ticks per second. Playback speed is independent of real-time performance."
+    },
+    {
+      "id": "far",
+      "title": "From 60 metres",
+      "group": "Direct light",
+      "scene": "South Arcade · WebGPU",
+      "description": "A telephoto cut pulls the camera back to 60 metres. The new sun shadow cache keeps a second level of detail for distant surfaces and redraws only the pages affected by a moving object.",
+      "left": "One level",
+      "right": "Two levels",
+      "a": "upgrade-44-far-before",
+      "b": "upgrade-44-far-after",
+      "note": "The one-level cache missed the measured wall. The new outer level resolves the railing and tree. The visible area takes longer to fill, then both paths finish the full request list at tick 15.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/docs/stable_sun.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Shadows/stable-sun.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/tests/stable_sun.mjs",
+      "author": "Test harness ↗",
+      "help": "Compare the balcony bars and the branches on the wall. The charts count draws and frames to settle, independent of display speed. The screenshots are from the same camera after demand has settled.",
+      "stats": [
+        {
+          "name": "Wall covered",
+          "values": [
+            0,
+            100
+          ],
+          "digits": 0,
+          "unit": "%"
+        },
+        {
+          "name": "Page draws",
+          "values": [
+            44,
+            44
+          ],
+          "digits": 0,
+          "unit": ""
+        },
+        {
+          "name": "Visible fill (ticks)",
+          "values": [
+            5,
+            10
+          ],
+          "digits": 0,
+          "unit": ""
+        }
+      ]
+    },
+    {
+      "id": "near",
+      "title": "From 8 metres",
+      "group": "Direct light",
+      "scene": "South Arcade · WebGPU",
+      "description": "A telephoto cut pulls the camera back to 60 metres. The new sun shadow cache keeps a second level of detail for distant surfaces and redraws only the pages affected by a moving object.",
+      "left": "One level",
+      "right": "Two levels",
+      "a": "upgrade-44-near-before",
+      "b": "upgrade-44-near-after",
+      "note": "Moving in close brings the fine pages into play. Contrast measures how much more sun reaches the gaps than the centres of the bars.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/docs/stable_sun.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Shadows/stable-sun.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/tests/stable_sun.mjs",
+      "author": "Test harness ↗",
+      "help": "Compare the balcony bars and the branches on the wall. The charts count draws and frames to settle, independent of display speed. The screenshots are from the same camera after demand has settled.",
+      "stats": [
+        {
+          "name": "Rail contrast",
+          "values": [
+            0.18,
+            0.594
+          ],
+          "digits": 3,
+          "unit": ""
+        },
+        {
+          "name": "Page draws",
+          "values": [
+            44,
+            29
+          ],
+          "digits": 0,
+          "unit": ""
+        },
+        {
+          "name": "Ticks to settle",
+          "values": [
+            15,
+            10
+          ],
+          "digits": 0,
+          "unit": ""
+        }
+      ]
+    },
+    {
+      "id": "low",
+      "title": "Seven-degree sun",
+      "group": "Direct light",
+      "scene": "South Arcade · WebGPU",
+      "description": "A telephoto cut pulls the camera back to 60 metres. The new sun shadow cache keeps a second level of detail for distant surfaces and redraws only the pages affected by a moving object.",
+      "left": "One level",
+      "right": "Two levels",
+      "a": "upgrade-44-low-before",
+      "b": "upgrade-44-low-after",
+      "note": "At a shallow angle, narrow bars cast a long shadow. The second pass corrects for the slope of the wall across the filter footprint.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/docs/stable_sun.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Shadows/stable-sun.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/tests/stable_sun.mjs",
+      "author": "Test harness ↗",
+      "help": "Compare the balcony bars and the branches on the wall. The charts count draws and frames to settle, independent of display speed. The screenshots are from the same camera after demand has settled.",
+      "stats": [
+        {
+          "name": "Rail contrast",
+          "values": [
+            0.24,
+            0.738
+          ],
+          "digits": 3,
+          "unit": ""
+        },
+        {
+          "name": "Page draws",
+          "values": [
+            44,
+            29
+          ],
+          "digits": 0,
+          "unit": ""
+        }
+      ]
+    },
+    {
+      "id": "edit",
+      "title": "Move one caster",
+      "group": "Direct light",
+      "scene": "South Arcade · WebGPU",
+      "description": "A telephoto cut pulls the camera back to 60 metres. The new sun shadow cache keeps a second level of detail for distant surfaces and redraws only the pages affected by a moving object.",
+      "left": "One level",
+      "right": "Two levels",
+      "a": "upgrade-44-edit-before",
+      "b": "upgrade-44-edit-after",
+      "note": "The blue medallion moved 1.53 metres. Tracking its previous and new bounds lets one page refresh the shadow. Both captures show the settled pose.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/docs/stable_sun.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Shadows/stable-sun.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/tests/stable_sun.mjs",
+      "author": "Test harness ↗",
+      "help": "Compare the balcony bars and the branches on the wall. The charts count draws and frames to settle, independent of display speed. The screenshots are from the same camera after demand has settled.",
+      "stats": [
+        {
+          "name": "Page draws",
+          "values": [
+            44,
+            1
+          ],
+          "digits": 0,
+          "unit": ""
+        },
+        {
+          "name": "Ticks to settle",
+          "values": [
+            15,
+            1
+          ],
+          "digits": 0,
+          "unit": ""
+        }
+      ]
     }
   ]
 }

@@ -29,6 +29,20 @@ fn observeReceiver(p: vec2u, size: vec2u) {
 // @end
 // @end
     let slope = 1.0-saturate(dot(n,g.sun.xyz));
+// @if stable_sun
+    let address=levelAddress(point,n,slope);
+    let index=levelIndex(address);
+    if index>=256u { return; }
+    let entry=g.pageTable[index>>2u][index&3u];
+    var opacity=1.0;
+    if g.pageTable[63].w!=1u {
+        let texel=1.0/max(1.0,g.debug.w);
+        let offset=0.004+(0.36+slope)*texel*78.0;
+        let near=shadowCoord(g.shadow0,point+n*offset,(0.007+0.014*slope+texel*5.0)/320.0);
+        opacity=1.0-edgeFade(near);
+        if opacity<=0.0 {return;}
+    }
+// @else
     // The far cascade never reads fine pages. Apply the near-cascade
     // envelope to the diagnostic weight and skip fully faded receivers.
     let texel = 1.0/max(1.0,g.debug.w);
@@ -42,6 +56,7 @@ fn observeReceiver(p: vec2u, size: vec2u) {
     let tile = vec2u(address.xy);
     let index = 16u*tile.y+tile.x;
     let entry = pageEntry(address.xy);
+// @end
     var encoded = 0u;
     if entry!=0u {encoded = 1u+u32(round(255.0*opacity*pageWeight(entry,fract(address.xy))));}
     atomicAdd(&tileCounts[index],(encoded<<16u)|1u);

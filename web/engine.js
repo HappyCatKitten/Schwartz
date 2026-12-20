@@ -607,6 +607,19 @@ class Schwartz {
             reason:"WebGPU required",width:0,height:0,levels:0,frames:0,workspaceBytes:0,allocatedBytes:0};
     }
 // @end
+// @if stable_sun
+    setStableSun(on){
+        this.assertActive();
+        if(typeof on!=="boolean")throw new TypeError("Expected a boolean.");
+        this.api.stable_sun(+on);
+    }
+    sunPageStats(){
+        this.assertActive();
+        this.api.sun_page_stats();
+        const [enabled,near,far,missing,retained,invalidated,heldSun,sunErrorRadians]=this.buffer();
+        return {enabled:!!enabled,near,far,missing,retained,invalidated,heldSun:!!heldSun,sunErrorRadians};
+    }
+// @end
 // @if shadow_pages
     setShadowPages(on){
         this.assertActive();

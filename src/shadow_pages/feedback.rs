@@ -29,6 +29,8 @@ pub struct FeedbackStats {
 struct Stamp {
     tick: u64,
     origin: [i32; 2],
+    #[cfg(feature = "stable_sun")]
+    outer: Option<[i32; 2]>,
     eye: V3,
     direction: V3,
     fov: f32,
@@ -120,6 +122,10 @@ impl ShadowPages {
                 total += weight - count;
             }
         }
+        #[cfg(feature = "stable_sun")]
+        if stamp.outer.is_some() && counts[super::stable::END..].iter().any(|&v| v != 0) {
+            return false;
+        }
         stats.coverage = total as f32 / (255. * stats.samples.max(1) as f32);
         state.sample = Some(Sample {
             stamp,
@@ -151,6 +157,8 @@ impl Feedback {
         let now = Stamp {
             tick,
             origin: grid.origin,
+            #[cfg(feature = "stable_sun")]
+            outer: grid.outer,
             eye: camera.pos,
             direction: camera.axes()[2],
             fov: camera.fov,
@@ -182,8 +190,28 @@ impl Feedback {
             if count == 0 {
                 continue;
             }
-            let [x, y] = sample.stamp.origin;
-            if let Some(idx) = grid.relative([x + (i % WINDOW) as i32, y + (i / WINDOW) as i32]) {
+            let legacy = || {
+                let [x, y] = sample.stamp.origin;
+                grid.relative([x + (i % WINDOW) as i32, y + (i / WINDOW) as i32])
+            };
+            #[cfg(not(feature = "stable_sun"))]
+            let target = legacy();
+            #[cfg(feature = "stable_sun")]
+            let target = if let Some(r) = grid.region(i) {
+                let origin = if r.first == 0 {
+                    sample.stamp.origin
+                } else {
+                    sample.stamp.outer.unwrap()
+                };
+                let k = i - r.first;
+                r.relative([
+                    origin[0] + (k % r.width) as i32,
+                    origin[1] + (k / r.width) as i32,
+                ])
+            } else {
+                legacy()
+            };
+            if let Some(idx) = target {
                 let area = (count as f32).sqrt();
                 visible[idx] = area;
                 peak = area.max(peak);
@@ -198,17 +226,35 @@ impl Feedback {
         // can reach full strength. All demand still fits the normal budget.
         let prediction = scores.iter().copied().fold(0., f32::max).max(1.);
         let trust = (1. - 0.65 * drift) * (1. - 0.13 * (age - 1) as f32);
+        // Once actual receivers are known, reduce the competing demand
+        // from empty space. Confidence decays with pose drift and latency.
+        #[cfg(feature = "stable_sun")]
+        if grid.outer.is_some() {
+            // A dense, fresh observation can retire pure empty-space
+            // guesses. Leave those slots free for the previous view after
+            // a cut. Sparse feedback and large motions still predict.
+            let fraction = self.stats.samples as f32 / now.max_samples().max(1) as f32;
+            let evidence = (fraction / 0.42).min(1.) * trust;
+            for value in scores.iter_mut() {
+                *value *= (1. - 1.03 * evidence).max(0.);
+            }
+        }
         for (idx, value) in visible.into_iter().enumerate() {
             if value == 0. {
                 continue;
             }
             let gain = 3.5 * trust * prediction * value / peak;
-            let x = idx % WINDOW;
-            let y = idx / WINDOW;
-            for j in y.saturating_sub(1)..=(y + 1).min(WINDOW - 1) {
-                for i in x.saturating_sub(1)..=(x + 1).min(WINDOW - 1) {
+            let (base, width) = (0, WINDOW);
+            #[cfg(feature = "stable_sun")]
+            let (base, width) = grid
+                .region(idx)
+                .map_or((base, width), |r| (r.first, r.width));
+            let x = (idx - base) % width;
+            let y = (idx - base) / width;
+            for j in y.saturating_sub(1)..=(y + 1).min(width - 1) {
+                for i in x.saturating_sub(1)..=(x + 1).min(width - 1) {
                     let distance = x.abs_diff(i) + y.abs_diff(j);
-                    scores[j * WINDOW + i] += gain * [1., 0.12, 0.045][distance];
+                    scores[base + j * width + i] += gain * [1., 0.12, 0.045][distance];
                 }
             }
         }

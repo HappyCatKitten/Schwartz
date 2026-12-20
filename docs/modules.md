@@ -82,6 +82,7 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `radiosity` | surface_cache | [One to four extra diffuse transfers between captured surfaces](radiosity.md) |
 | `transport_links` | radiosity, webgpu | [Reuse ray hits to update diffuse lighting as lamps move](transport_links.md) |
 | `shadow_pages` | shadows | [Cached fine shadows in tiles](shadow_pages.md) |
+| `stable_sun` | shadow_pages | [Two sun shadow levels and local caster edits](stable_sun.md) |
 | `shadow_feedback` | webgpu, shadow_pages | [Use visible surfaces to choose shadow tiles](shadow_pages.md) |
 | `upscale` | taa | [Display-resolution temporal history and reprojection](upscale.md) |
 | `cinematic` | upscale, bloom | [Combined shutter, lens blur and glare](../examples/neon/README.md) |

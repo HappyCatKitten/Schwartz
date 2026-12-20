@@ -584,8 +584,14 @@ impl Renderer {
             illumination: None,
             #[cfg(feature = "radiance")]
             radiance,
-            #[cfg(feature = "shadow_pages")]
+            #[cfg(all(feature = "shadow_pages", not(feature = "stable_sun")))]
             pages: Default::default(),
+            #[cfg(feature = "stable_sun")]
+            pages: {
+                let mut pages = crate::shadow_pages::ShadowPages::default();
+                pages.set_stable_sun(true);
+                pages
+            },
             #[cfg(feature = "shadow_pages")]
             pages_enabled: true,
             #[cfg(feature = "upscale")]
@@ -1036,9 +1042,15 @@ impl Renderer {
             }
         }
         prepare(&mut self.visibility);
+        #[cfg(feature = "stable_sun")]
+        let mut flush_pages = self.invalidate_sun;
         #[cfg(feature = "shadows")]
-        {
-            self.invalidate_sun |= self.visibility.casters_changed();
+        if self.visibility.casters_changed() {
+            self.invalidate_sun = true;
+            #[cfg(feature = "stable_sun")]
+            {
+                flush_pages = flush_pages || self.visibility.update_sun_pages(&mut self.pages);
+            }
         }
         #[cfg(feature = "virtual_geometry")]
         {
@@ -1070,6 +1082,10 @@ impl Renderer {
             #[cfg(all(feature = "geometry_views", feature = "probes"))]
             self.probe.invalidate();
             self.invalidate_sun = true;
+            #[cfg(feature = "stable_sun")]
+            {
+                flush_pages = true;
+            }
             self.mirror_valid = false;
         }
         #[cfg(feature = "transmission")]
@@ -1088,7 +1104,9 @@ impl Renderer {
         let mut page_jobs = Vec::new();
         #[cfg(feature = "shadow_pages")]
         if self.pages_enabled {
-            for job in self.pages.plan(camera, &mut frame, self.invalidate_sun) {
+            #[cfg(not(feature = "stable_sun"))]
+            let flush_pages = self.invalidate_sun;
+            for job in self.pages.plan(camera, &mut frame, flush_pages) {
                 let list = self.visibility.collect(job.clip, View::SunNear, eye, q);
                 self.pages.track_wind(&job, &list);
                 page_jobs.push((job, list));

@@ -1,0 +1,588 @@
+[
+  {
+    "api": "WebGPU",
+    "width": 1280,
+    "height": 720,
+    "browser": "155.0.8059.40",
+    "sdk": "ac3c1fc4c77572ca2ed4ca01f6f473ed12741496ed915f537d2682e476cabae9",
+    "reportSHA256": "739ac28586c4b41786be854287be654f79496bc9a135e90f9bdbe1c8086d39a4",
+    "before": {
+      "device": "WebGPU amd rdna-2",
+      "frames": 191,
+      "near": {
+        "ready": 15,
+        "draws": 44,
+        "initialMissing": 41,
+        "initialInvalidated": 0,
+        "near": 44,
+        "far": 0,
+        "retained": 0,
+        "receiverReady": 4,
+        "initialMisses": 72052,
+        "samples": 102480,
+        "misses": 0,
+        "outer": 0,
+        "blend": 0.9999272167883547,
+        "uncovered": 0,
+        "contrast": 0.1803762067549555,
+        "branchEdges": 0.03981924354498824
+      },
+      "far": {
+        "ready": 15,
+        "draws": 44,
+        "initialMissing": 38,
+        "initialInvalidated": 0,
+        "near": 44,
+        "far": 0,
+        "retained": 20,
+        "receiverReady": 5,
+        "initialMisses": 15687,
+        "samples": 15687,
+        "misses": 0,
+        "outer": 0,
+        "blend": 0.9718473020622796,
+        "uncovered": 1,
+        "contrast": -0.018192556044634652,
+        "branchEdges": 0.02209181494674885
+      },
+      "return": {
+        "ready": 9,
+        "draws": 27,
+        "initialMissing": 24,
+        "initialInvalidated": 0,
+        "near": 44,
+        "far": 0,
+        "retained": 20,
+        "receiverReady": 4,
+        "initialMisses": 72052,
+        "samples": 102480,
+        "misses": 0,
+        "outer": 0,
+        "blend": 0.9999272167883547,
+        "uncovered": 0,
+        "contrast": 0.1803645144397551,
+        "branchEdges": 0.03981742605107839
+      },
+      "low": {
+        "ready": 15,
+        "draws": 44,
+        "initialMissing": 41,
+        "initialInvalidated": 0,
+        "near": 44,
+        "far": 0,
+        "retained": 0,
+        "receiverReady": 4,
+        "initialMisses": 70946,
+        "samples": 102480,
+        "misses": 0,
+        "outer": 0,
+        "blend": 0.9999475746582787,
+        "uncovered": 0,
+        "contrast": 0.23954154177918402,
+        "branchEdges": 0.048143834718044155
+      },
+      "edit": {
+        "ready": 15,
+        "draws": 44,
+        "initialMissing": 41,
+        "initialInvalidated": 0,
+        "near": 44,
+        "far": 0,
+        "retained": 0,
+        "receiverReady": 4,
+        "initialMisses": 70946,
+        "samples": 102480,
+        "misses": 0,
+        "outer": 0,
+        "blend": 0.9999475746582787,
+        "uncovered": 0,
+        "contrast": 0.23954154177918402,
+        "branchEdges": 0.048143834718044155
+      },
+      "hubs": {
+        "original": {
+          "old": 0,
+          "moved": 0.9961139746671598
+        },
+        "initial": {
+          "old": 0.9618013822115384,
+          "moved": 0.010617024799775795
+        },
+        "settled": {
+          "old": 0.9964346801035503,
+          "moved": 0
+        }
+      },
+      "motion": {
+        "travelMAE": 0.00042344705391848044,
+        "sunMAE": 0.006372261610127884,
+        "sunLoss": 0.12112167478224753,
+        "held": 0,
+        "draws": 60,
+        "maxSunErrorRad": 0
+      }
+    },
+    "after": {
+      "device": "WebGPU amd rdna-2",
+      "frames": 191,
+      "near": {
+        "ready": 10,
+        "draws": 29,
+        "initialMissing": 41,
+        "initialInvalidated": 0,
+        "near": 29,
+        "far": 0,
+        "retained": 0,
+        "receiverReady": 4,
+        "initialMisses": 72504,
+        "samples": 102480,
+        "misses": 0,
+        "outer": 0,
+        "blend": 1,
+        "uncovered": 0,
+        "contrast": 0.5940037419062489,
+        "branchEdges": 0.03876720240986132
+      },
+      "far": {
+        "ready": 15,
+        "draws": 44,
+        "initialMissing": 41,
+        "initialInvalidated": 0,
+        "near": 10,
+        "far": 34,
+        "retained": 20,
+        "receiverReady": 10,
+        "initialMisses": 93278,
+        "samples": 100570,
+        "misses": 0,
+        "outer": 96286,
+        "blend": 0.9540611845812204,
+        "uncovered": 0,
+        "contrast": 0.33894745770622703,
+        "branchEdges": 0.05958223034595621
+      },
+      "return": {
+        "ready": 4,
+        "draws": 12,
+        "initialMissing": 32,
+        "initialInvalidated": 0,
+        "near": 29,
+        "far": 0,
+        "retained": 35,
+        "receiverReady": 4,
+        "initialMisses": 72110,
+        "samples": 102480,
+        "misses": 0,
+        "outer": 0,
+        "blend": 1,
+        "uncovered": 0,
+        "contrast": 0.5939505545811253,
+        "branchEdges": 0.0387673690053747
+      },
+      "low": {
+        "ready": 10,
+        "draws": 29,
+        "initialMissing": 41,
+        "initialInvalidated": 0,
+        "near": 29,
+        "far": 0,
+        "retained": 0,
+        "receiverReady": 4,
+        "initialMisses": 71391,
+        "samples": 102480,
+        "misses": 0,
+        "outer": 0,
+        "blend": 1,
+        "uncovered": 0,
+        "contrast": 0.7382693035040343,
+        "branchEdges": 0.049663151376023375
+      },
+      "edit": {
+        "ready": 1,
+        "draws": 1,
+        "initialMissing": 0,
+        "initialInvalidated": 1,
+        "near": 29,
+        "far": 0,
+        "retained": 0,
+        "receiverReady": 1,
+        "initialMisses": 0,
+        "samples": 102480,
+        "misses": 0,
+        "outer": 0,
+        "blend": 1,
+        "uncovered": 0,
+        "contrast": 0.7382693035040343,
+        "branchEdges": 0.049663151376023375
+      },
+      "hubs": {
+        "original": {
+          "old": 0,
+          "moved": 1
+        },
+        "initial": {
+          "old": 0.9744360207100592,
+          "moved": 0.007076936007956782
+        },
+        "settled": {
+          "old": 1,
+          "moved": 0
+        }
+      },
+      "motion": {
+        "travelMAE": 0.0002737155018532645,
+        "sunMAE": 0,
+        "sunLoss": 0,
+        "held": 20,
+        "draws": 0,
+        "maxSunErrorRad": 1.6638479792163707e-05
+      }
+    }
+  },
+  {
+    "api": "WebGPU",
+    "width": 960,
+    "height": 540,
+    "browser": "155.0.8059.40",
+    "sdk": "ac3c1fc4c77572ca2ed4ca01f6f473ed12741496ed915f537d2682e476cabae9",
+    "reportSHA256": "ea8744b8b2e2f456b1cde57d70e87ae611f31e337188b1d046d437d71e1b569e",
+    "before": {
+      "device": "WebGPU amd rdna-2",
+      "frames": 191,
+      "near": {
+        "ready": 15,
+        "draws": 44,
+        "initialMissing": 41,
+        "initialInvalidated": 0,
+        "near": 44,
+        "far": 0,
+        "retained": 0,
+        "receiverReady": 4,
+        "initialMisses": 91338,
+        "samples": 129600,
+        "misses": 0,
+        "outer": 0,
+        "blend": 0.9999280440571291,
+        "uncovered": 0,
+        "contrast": 0.17462858840256001,
+        "branchEdges": 0.05048175545938033
+      },
+      "far": {
+        "ready": 15,
+        "draws": 44,
+        "initialMissing": 38,
+        "initialInvalidated": 0,
+        "near": 44,
+        "far": 0,
+        "retained": 20,
+        "receiverReady": 5,
+        "initialMisses": 19958,
+        "samples": 19958,
+        "misses": 0,
+        "outer": 0,
+        "blend": 0.9720074902393065,
+        "uncovered": 1,
+        "contrast": -0.015643084939977892,
+        "branchEdges": 0.0283007207185232
+      },
+      "return": {
+        "ready": 9,
+        "draws": 27,
+        "initialMissing": 24,
+        "initialInvalidated": 0,
+        "near": 44,
+        "far": 0,
+        "retained": 20,
+        "receiverReady": 4,
+        "initialMisses": 91338,
+        "samples": 129600,
+        "misses": 0,
+        "outer": 0,
+        "blend": 0.9999280440571291,
+        "uncovered": 0,
+        "contrast": 0.17462504033811366,
+        "branchEdges": 0.05048007908804762
+      },
+      "low": {
+        "ready": 15,
+        "draws": 44,
+        "initialMissing": 41,
+        "initialInvalidated": 0,
+        "near": 44,
+        "far": 0,
+        "retained": 0,
+        "receiverReady": 4,
+        "initialMisses": 89884,
+        "samples": 129600,
+        "misses": 0,
+        "outer": 0,
+        "blend": 0.9999488017429194,
+        "uncovered": 0,
+        "contrast": 0.23410315068122836,
+        "branchEdges": 0.0614849358353979
+      },
+      "edit": {
+        "ready": 15,
+        "draws": 44,
+        "initialMissing": 41,
+        "initialInvalidated": 0,
+        "near": 44,
+        "far": 0,
+        "retained": 0,
+        "receiverReady": 4,
+        "initialMisses": 89884,
+        "samples": 129600,
+        "misses": 0,
+        "outer": 0,
+        "blend": 0.9999488017429194,
+        "uncovered": 0,
+        "contrast": 0.23410315068122836,
+        "branchEdges": 0.0614849358353979
+      },
+      "hubs": {
+        "original": {
+          "old": 0,
+          "moved": 0.9938330078125
+        },
+        "initial": {
+          "old": 0.960703125,
+          "moved": 0.010360260009765625
+        },
+        "settled": {
+          "old": 1,
+          "moved": 0
+        }
+      },
+      "motion": {
+        "travelMAE": 0.0005494609989122399,
+        "sunMAE": 0.006371338338848012,
+        "sunLoss": 0.12111316437599705,
+        "held": 0,
+        "draws": 60,
+        "maxSunErrorRad": 0
+      }
+    },
+    "after": {
+      "device": "WebGPU amd rdna-2",
+      "frames": 191,
+      "near": {
+        "ready": 10,
+        "draws": 29,
+        "initialMissing": 41,
+        "initialInvalidated": 0,
+        "near": 29,
+        "far": 0,
+        "retained": 0,
+        "receiverReady": 4,
+        "initialMisses": 91865,
+        "samples": 129600,
+        "misses": 0,
+        "outer": 0,
+        "blend": 1,
+        "uncovered": 0,
+        "contrast": 0.5947678615477671,
+        "branchEdges": 0.04982815215271294
+      },
+      "far": {
+        "ready": 15,
+        "draws": 44,
+        "initialMissing": 41,
+        "initialInvalidated": 0,
+        "near": 10,
+        "far": 34,
+        "retained": 20,
+        "receiverReady": 10,
+        "initialMisses": 117992,
+        "samples": 127192,
+        "misses": 0,
+        "outer": 121656,
+        "blend": 0.9542029095429606,
+        "uncovered": 0,
+        "contrast": 0.32953914284516594,
+        "branchEdges": 0.07661146141595275
+      },
+      "return": {
+        "ready": 6,
+        "draws": 17,
+        "initialMissing": 30,
+        "initialInvalidated": 0,
+        "near": 29,
+        "far": 0,
+        "retained": 35,
+        "receiverReady": 4,
+        "initialMisses": 91865,
+        "samples": 129600,
+        "misses": 0,
+        "outer": 0,
+        "blend": 1,
+        "uncovered": 0,
+        "contrast": 0.5947119372938744,
+        "branchEdges": 0.04982807140807101
+      },
+      "low": {
+        "ready": 10,
+        "draws": 29,
+        "initialMissing": 41,
+        "initialInvalidated": 0,
+        "near": 29,
+        "far": 0,
+        "retained": 0,
+        "receiverReady": 4,
+        "initialMisses": 90417,
+        "samples": 129600,
+        "misses": 0,
+        "outer": 0,
+        "blend": 1,
+        "uncovered": 0,
+        "contrast": 0.7400620404411765,
+        "branchEdges": 0.06469316063667585
+      },
+      "edit": {
+        "ready": 1,
+        "draws": 1,
+        "initialMissing": 0,
+        "initialInvalidated": 1,
+        "near": 29,
+        "far": 0,
+        "retained": 0,
+        "receiverReady": 1,
+        "initialMisses": 0,
+        "samples": 129600,
+        "misses": 0,
+        "outer": 0,
+        "blend": 1,
+        "uncovered": 0,
+        "contrast": 0.7400620404411765,
+        "branchEdges": 0.06469316063667585
+      },
+      "hubs": {
+        "original": {
+          "old": 0,
+          "moved": 1
+        },
+        "initial": {
+          "old": 0.9737060546875,
+          "moved": 0.006906421780586243
+        },
+        "settled": {
+          "old": 1,
+          "moved": 0
+        }
+      },
+      "motion": {
+        "travelMAE": 0.00036084409564886294,
+        "sunMAE": 0,
+        "sunLoss": 0,
+        "held": 20,
+        "draws": 0,
+        "maxSunErrorRad": 1.6638479792163707e-05
+      }
+    }
+  },
+  {
+    "api": "WebGL 2",
+    "width": 640,
+    "height": 360,
+    "browser": "155.0.8059.40",
+    "sdk": "ac3c1fc4c77572ca2ed4ca01f6f473ed12741496ed915f537d2682e476cabae9",
+    "reportSHA256": "aa396673c806099161b02a785b2110b3fcdd3eeef0f6e63c081614b0228be17a",
+    "before": {
+      "device": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+      "frames": 150,
+      "near": {
+        "ready": 15,
+        "draws": 44,
+        "initialMissing": 41,
+        "initialInvalidated": 0,
+        "near": 44,
+        "far": 0,
+        "retained": 0
+      },
+      "far": {
+        "ready": 14,
+        "draws": 41,
+        "initialMissing": 38,
+        "initialInvalidated": 0,
+        "near": 41,
+        "far": 0,
+        "retained": 23
+      },
+      "return": {
+        "ready": 7,
+        "draws": 21,
+        "initialMissing": 18,
+        "initialInvalidated": 0,
+        "near": 44,
+        "far": 0,
+        "retained": 20
+      },
+      "low": {
+        "ready": 15,
+        "draws": 44,
+        "initialMissing": 41,
+        "initialInvalidated": 0,
+        "near": 44,
+        "far": 0,
+        "retained": 0
+      },
+      "edit": {
+        "ready": 15,
+        "draws": 44,
+        "initialMissing": 41,
+        "initialInvalidated": 0,
+        "near": 44,
+        "far": 0,
+        "retained": 0
+      }
+    },
+    "after": {
+      "device": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+      "frames": 150,
+      "near": {
+        "ready": 15,
+        "draws": 44,
+        "initialMissing": 41,
+        "initialInvalidated": 0,
+        "near": 35,
+        "far": 9,
+        "retained": 0
+      },
+      "far": {
+        "ready": 15,
+        "draws": 44,
+        "initialMissing": 41,
+        "initialInvalidated": 0,
+        "near": 18,
+        "far": 26,
+        "retained": 20
+      },
+      "return": {
+        "ready": 8,
+        "draws": 24,
+        "initialMissing": 21,
+        "initialInvalidated": 0,
+        "near": 35,
+        "far": 9,
+        "retained": 20
+      },
+      "low": {
+        "ready": 15,
+        "draws": 44,
+        "initialMissing": 41,
+        "initialInvalidated": 0,
+        "near": 35,
+        "far": 9,
+        "retained": 0
+      },
+      "edit": {
+        "ready": 1,
+        "draws": 1,
+        "initialMissing": 0,
+        "initialInvalidated": 1,
+        "near": 35,
+        "far": 9,
+        "retained": 0
+      }
+    }
+  }
+]

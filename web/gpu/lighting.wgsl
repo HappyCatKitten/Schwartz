@@ -166,6 +166,9 @@ fn shadowVisibility(point: vec3f, n: vec3f) -> f32 {
         if (edge < 1.0) {
             outer = mix(filteredShadow(farShadow, far, 0.94 * texel), 1.0, edge);
         }
+// @if stable_sun
+        if g.pageTable[63].w==1u {outer=pageShadow(point,n,outer);}
+// @end
         visibility = mix(visibility, outer, fade);
     }
     return visibility;

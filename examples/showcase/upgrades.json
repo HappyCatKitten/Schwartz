@@ -995,5 +995,37 @@
         "note": "The lit area shrinks to about a fifth of its original size. Removing the profile restores the original pixel count."
       }
     ]
+  },
+  {
+    "id": 44,
+    "title": "Carry the shadows across a cut",
+    "scene": "South Arcade",
+    "caption": "A telephoto cut pulls the camera back to 60 metres. The new sun shadow cache keeps a second level of detail for distant surfaces and redraws only the pages affected by a moving object.",
+    "views": [
+      {
+        "key": "far",
+        "title": "From 60 metres",
+        "captureWidth": 1280,
+        "note": "The one-level cache missed the measured wall. The new outer level resolves the railing and tree. The visible area takes longer to fill, then both paths finish the full request list at tick 15."
+      },
+      {
+        "key": "near",
+        "title": "From 8 metres",
+        "captureWidth": 1280,
+        "note": "Moving in close brings the fine pages into play. Contrast measures how much more sun reaches the gaps than the centres of the bars."
+      },
+      {
+        "key": "low",
+        "title": "Seven-degree sun",
+        "captureWidth": 1280,
+        "note": "At a shallow angle, narrow bars cast a long shadow. The second pass corrects for the slope of the wall across the filter footprint."
+      },
+      {
+        "key": "edit",
+        "title": "Move one caster",
+        "captureWidth": 1280,
+        "note": "The blue medallion moved 1.53 metres. Tracking its previous and new bounds lets one page refresh the shadow. Both captures show the settled pose."
+      }
+    ]
   }
 ]

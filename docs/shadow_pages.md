@@ -2,6 +2,8 @@
 
 Add `shadow_pages` to a game to keep fine shadows near the viewer. Thin railing bars, roof slats and small branches are good test cases. The feature pulls in `shadows` and its renderer prerequisites. A game built with just `shadows` uses the two static cascades and moving shadow map alone.
 
+For fine detail across both cascades and selective invalidation when a fixed object moves, add [`stable_sun`](stable_sun.md). Its South Arcade test compares the two planners on identical cameras and geometry.
+
 ## Try it
 
 Open [Sundial](https://happycatkitten.github.io/Schwartz/#demo/sundial) or [download the standalone HTML](https://happycatkitten.github.io/Schwartz/extras/sundial.html). The same courtyard illustrates two different decisions about shadows.

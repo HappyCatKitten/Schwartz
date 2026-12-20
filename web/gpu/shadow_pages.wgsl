@@ -30,14 +30,51 @@ fn pageWeight(entry: u32, cell: vec2f) -> f32 {
     return mix(mix(row.x, row.y, cell.y), interior, smoothstep(0.0, 0.16, min(edge.x, edge.y)));
 }
 
+// @if stable_sun
+// Store scale in W. The same address function feeds lighting, diagnostics
+// and the receiver histogram, including the coarse normal bias.
+fn levelAddress(point:vec3f,n:vec3f,slope:f32)->vec4f {
+    let header=g.pageTable[63];
+    let bias=(0.50+slope*1.15)*g.pageParams.y;
+    if header.w==1u {
+        // Compare on the real receiver plane. Moving the sample along its
+        // normal would translate narrow shadows sideways at low sun.
+        let raw=(g.pageClip*vec4f(point,1)).xyz;
+        let delta=point-g.eye.xyz;
+        if dot(delta,delta)<784.0 && all(raw.xy>=vec2f(0)) && all(raw.xy<vec2f(12)) {
+            return vec4f(raw,1);
+        }
+        let scale=bitcast<f32>(header.z);
+        return vec4f((raw.xy+bitcast<vec2f>(header.xy))/scale,raw.z,scale);
+    }
+    let q=(g.pageClip*vec4f(point+n*(0.002+bias),1)).xyz;
+    return vec4f(q,1);
+}
+fn levelIndex(q:vec4f)->u32 {
+    let wide=g.pageTable[63].w==1u;
+    let width=select(16u,select(12u,10u,q.w>1.0),wide);
+    if any(q.xy<vec2f(0)) || any(q.xy>=vec2f(f32(width))) || abs(q.z)>0.985 {return 256u;}
+    let cell=vec2u(q.xy);
+    return select(0u,144u,q.w>1.0)+width*cell.y+cell.x;
+}
+// @end
 fn pageShadow(point: vec3f, n: vec3f, fallback: f32) -> f32 {
     let params = g.pageParams;
     if (params.x <= 0.0) { return fallback; }
     let slope = 1.0 - saturate(dot(n, g.sun.xyz));
+// @if stable_sun
+    let address=levelAddress(point,n,slope);
+    let index=levelIndex(address);
+    if index>=256u {return fallback;}
+    let entry=g.pageTable[index>>2u][index&3u];
+    let pitch=address.w*params.y;
+// @else
+    let pitch=params.y;
     let normalBias = 0.002 + (0.50 + slope * 1.15) * params.y;
     let address = (g.pageClip * vec4f(point + n * normalBias, 1.0)).xyz;
     if (!insidePages(address)) { return fallback; }
     let entry = pageEntry(address.xy);
+// @end
     if (entry == 0u) { return fallback; }
 
     let slot = (entry & 255u) - 1u;
@@ -45,26 +82,50 @@ fn pageShadow(point: vec3f, n: vec3f, fallback: f32) -> f32 {
     let center = vec2f(f32(slot & 7u), f32(slot >> 3u)) + vec2f(0.5);
     let atlas = (center + (cell - vec2f(0.5)) * params.x) * 0.125;
     let uv = vec2f(atlas.x, 1.0 - atlas.y);
-    let depth = address.z * 0.5 + 0.5 - (0.002 + (0.21 + 0.60 * slope) * params.y) * params.w;
+    var depth = address.z * 0.5 + 0.5 - (0.002 + (0.21 + 0.60 * slope) * pitch) * params.w;
+    var correction=vec2f(0);
+    var radius=1.0;
+// @if stable_sun
+    if g.pageTable[63].w==1u {
+        // Derive dz/du and dz/dv on the receiver plane in texel units.
+        // The extra margin covers one bilinear footprint. WebGPU stores
+        // the light-plane Y axis upside down.
+        let gradient=(g.pageClip*vec4f(n,0)).xy*3.0/max(0.075,dot(n,g.sun.xyz));
+        let footprint=abs(gradient.x)+abs(gradient.y);
+        depth=address.z*0.5+0.5-(0.002+(0.21+1.02*footprint)*pitch)*params.w;
+        correction=gradient*vec2f(1,-1)*pitch*params.w;
+        radius=select(0.80,0.62,address.w>1.0);
+    }
+// @end
 
     // Four rotated bilinear depth comparisons. A four-pixel overlap keeps
     // every tap, including the hardware footprint, within the slot.
-    let a = vec2f(0.93, -0.39) * params.z;
+    let ax=vec2f(0.93,-0.39)*radius;
+    let az=dot(ax,correction);
+    let bz=dot(vec2f(ax.y,-ax.x),correction);
+    let a=ax*params.z;
     let b = vec2f(a.y, -a.x);
     let visibility = 0.25 * (
-        textureSampleCompareLevel(shadowAtlas, compareSampler, uv + a, depth) +
-        textureSampleCompareLevel(shadowAtlas, compareSampler, uv - a, depth) +
-        textureSampleCompareLevel(shadowAtlas, compareSampler, uv + b, depth) +
-        textureSampleCompareLevel(shadowAtlas, compareSampler, uv - b, depth));
+        textureSampleCompareLevel(shadowAtlas, compareSampler, uv + a, depth + az) +
+        textureSampleCompareLevel(shadowAtlas, compareSampler, uv - a, depth - az) +
+        textureSampleCompareLevel(shadowAtlas, compareSampler, uv + b, depth + bz) +
+        textureSampleCompareLevel(shadowAtlas, compareSampler, uv - b, depth - bz));
     return mix(fallback, visibility, pageWeight(entry, cell));
 }
 
 fn pageDebug(point: vec3f, shade: f32) -> vec3f {
     let fallback = vec3f(0.82, 0.31, 0.056);
     let value = 0.16 + shade * 0.84;
+// @if stable_sun
+    let address=levelAddress(point,vec3f(0),0.0);
+    let index=levelIndex(address);
+    if g.pageParams.x<=0.0 || index>=256u {return fallback*value;}
+    let entry=g.pageTable[index>>2u][index&3u];
+// @else
     let address = (g.pageClip * vec4f(point, 1.0)).xyz;
     if (g.pageParams.x <= 0.0 || !insidePages(address)) { return fallback * value; }
     let entry = pageEntry(address.xy);
+// @end
     let cell = fract(address.xy);
     let edge = min(cell, vec2f(1.0) - cell);
     let grid = smoothstep(0.001, 0.009, min(edge.x, edge.y));

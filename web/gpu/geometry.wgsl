@@ -140,16 +140,26 @@ fn meshOutput(v: Vertex) -> Varyings {
 
 // @if shadow_pages
 @group(0) @binding(4) var<uniform> pageXY: vec4f;
+fn tilePosition(p:vec2f)->vec2f {
+// @if stable_sun
+    if pageXY.x>=16.0 {
+        let header=g.pageTable[63];
+        let q=(p+bitcast<vec2f>(header.xy))/bitcast<f32>(header.z);
+        return (q-(pageXY.xy-vec2f(16,0))-0.5)*(2.0*g.pageParams.x);
+    }
+// @end
+    return (p-pageXY.xy-0.5)*(2.0*g.pageParams.x);
+}
 // @if cutout
 @vertex fn pageDepth(v: Vertex) -> SurfaceDepth {
     let p = g.pageClip * vec4f(casterPosition(v),1);
-    let xy = (p.xy-pageXY.xy-0.5)*(2.0*g.pageParams.x);
+    let xy = tilePosition(p.xy);
     return SurfaceDepth(vec4f(xy,(p.z+p.w)*0.5,p.w),v.uv,v.tint.w,1.0/g.pageParams.z);
 }
 // @else
 @vertex fn pageDepth(v: Vertex) -> @builtin(position) vec4f {
     let p = g.pageClip * vec4f(worldPosition(v),1);
-    let xy = (p.xy-pageXY.xy-0.5)*(2.0*g.pageParams.x);
+    let xy = tilePosition(p.xy);
     return vec4f(xy,(p.z+p.w)*0.5,p.w);
 }
 // @end
