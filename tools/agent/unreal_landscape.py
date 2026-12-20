@@ -143,7 +143,8 @@ def write_landscape(path, width, height, samples, step_cm):
         stream.write(struct.pack("<II", offset, 0x004E4942))
         for values in buffers:
             values.tofile(stream)
-    bounds = [[(b + s * a) * 50 for a, b in zip(lo, hi)] for s in (1, -1)]
+    # Scene bounds follow UE centimetres (XYZ), while the GLB is Y-up in metres.
+    bounds = [[(hi[i] + s * lo[i]) * 50 for i in (0, 2, 1)] for s in (1, -1)]
     return dict(triangles=len(index) // 3, bounds=bounds)
 
 

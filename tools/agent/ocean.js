@@ -18,10 +18,12 @@ function createOcean(e, scene) {
         const [x,y,z] = sub(to,from);
         return [...from,Math.atan2(x,-z),Math.atan2(y,Math.hypot(x,z)),fov];
     };
+    const endX=bed.x+(bed.width-1)*bed.dx, endZ=bed.z+(bed.depth-1)*bed.dz;
     function ground(x,z) {
-        const ix = (x-bed.x)/bed.dx, iz = (z-bed.z)/bed.dz;
-        const i = Math.floor(ix), j = Math.floor(iz);
-        if(i<0||j<0||i>=bed.width-1||j>=bed.depth-1) return bed.heights[0];
+        if(x<bed.x||z<bed.z||x>endX||z>endZ) return bed.heights[0];
+        // Test in world space before rounding. The far edges belong to the preceding cell.
+        const ix=x===endX?bed.width-1:(x-bed.x)/bed.dx, iz=z===endZ?bed.depth-1:(z-bed.z)/bed.dz;
+        const i=Math.min(Math.floor(ix),bed.width-2), j=Math.min(Math.floor(iz),bed.depth-2);
         const h = bed.heights, a = j*bed.width+i, c = a+bed.width+1;
         const u=ix-i, v=iz-j;
         // Match the Landscape exporter's diagonal exactly.
