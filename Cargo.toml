@@ -138,6 +138,10 @@ required-features = ["lifecycle", "physics"]
 name = "cluster_bench"
 required-features = ["clusters"]
 [[example]]
+name = "instance_geometry"
+path = "tools/instance_geometry.rs"
+required-features = ["clusters", "levels"]
+[[example]]
 name="radiance_gallery"
 required-features=["levels","radiance"]
 [[example]]

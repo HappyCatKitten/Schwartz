@@ -23,7 +23,7 @@ class GeometryPages {
         const b=this.engine.buffer(Math.max(256,Math.ceil(data.length/4)));
         new Uint8Array(b.buffer,b.byteOffset,data.length).set(data);
     }
-    async mount(slot,input){
+    async mount(slot,input,install=this.engine.api.vg_mount){
         if(!Number.isInteger(slot)||slot<0||slot>=256)throw new RangeError("Invalid custom mesh slot.");
         const e=this.engine;
         e.assertActive();
@@ -54,7 +54,7 @@ class GeometryPages {
             const t=e.buffer(Math.max(256,Math.ceil((prefix+length)/4)));
             const bytes=new Uint8Array(t.buffer,t.byteOffset,prefix+length);
             bytes.set(header);bytes.set(directory,64);bytes.set(root,prefix);
-            const generation=e.api.vg_mount(slot,prefix,length)>>>0;
+            const generation=install(slot,prefix,length)>>>0;
             if(!generation)throw new Error("Invalid mesh directory, coarse page or insufficient geometry budget.");
             this.sources.get(slot)?.source.close();
             this.sources.set(slot,{source,generation});

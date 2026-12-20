@@ -71,6 +71,125 @@ pub(super) fn reply(c: &mut Cache, req: Request, data: &[u8]) -> Result<bool, St
     let r = req.offset as usize;
     c.finish_request(req, &data[r..r + req.length as usize])
 }
+#[cfg(feature = "instancing")]
+#[test]
+fn mirrored_placements_share_page_reads_and_keep_separate_lod_histories() {
+    use crate::visibility::{View as Pass, Visibility, OWNER_INSTANCES};
+    let data = model();
+    let mut scene = Visibility::new();
+    let a = external(&data);
+    let budget = Budget {
+        pages: a.catalog.nodes.len() as u32,
+        bytes: a.catalog.nodes.iter().map(size_of_page).sum(),
+        error_px: 0.,
+        ..Default::default()
+    };
+    let root = a.root;
+    let meshes = std::slice::from_ref(&root);
+    assert!(scene.mount_detail_geometry(0, external(&data)).is_err());
+    scene.custom(CUSTOM, &root);
+    scene.add_detail(0, 1, meshes).unwrap();
+    scene.mount_detail_geometry(0, external(&data)).unwrap();
+    assert!(scene.mount(0, external(&data)).is_err());
+    assert!(scene.add_detail(0, 2, meshes).is_err());
+    scene.virtual_geometry.set_budget(budget).unwrap();
+    scene.virtual_geometry.height = 720;
+    let row = |x| {
+        [
+            0., 8., 16., 40., 0., 0., 0., 0., 0., 0., 1., x, 1.2, 1., 0.9, 0.73,
+        ]
+    };
+    let field = [row(-1.), row(1.)].concat();
+    scene.set_instances(&field).unwrap();
+    assert!(scene.mount_detail_geometry(0, external(&data)).is_err());
+    let draw = |scene: &mut Visibility, pass, eye| {
+        scene.begin(&[], &[], &[]);
+        let clip = Camera::new(eye, ZERO, 70.).matrices(1., [0., 0.]).0;
+        scene.collect(clip, pass, eye, 2)
+    };
+    let eye = v(0., 3.1, 2.4);
+    let id = (CUSTOM * 3) + 1;
+    assert_eq!(
+        draw(&mut scene, Pass::Primary, Z * 20.).calls[0].geometry,
+        id
+    );
+    assert_eq!(
+        draw(&mut scene, Pass::Reflection, eye).calls[0].geometry,
+        id + 1
+    );
+    assert!(scene.virtual_geometry.take_requests().is_empty());
+    let coarse = draw(&mut scene, Pass::Primary, eye);
+    assert_eq!(coarse.calls.len(), 1);
+    assert_eq!(coarse.calls[0].geometry, id + 2);
+    assert_eq!(coarse.calls[0].count, 2);
+    assert_eq!(scene.virtual_geometry.models[&0].histories.len(), 2);
+    let requests = scene.virtual_geometry.take_requests();
+    assert_eq!(requests.len(), 2);
+    assert_ne!(requests[0].page, requests[1].page);
+    reply(&mut scene.virtual_geometry, requests[0], &data).unwrap();
+    let partial = draw(&mut scene, Pass::Primary, eye);
+    assert_eq!(partial.calls.len(), 1);
+    assert_eq!(partial.calls[0].geometry, id + 2);
+    let sun = v(0., 2.8, 1.9);
+    let shadow = draw(&mut scene, Pass::SunNear, sun);
+    assert_eq!(shadow.calls.len(), 1);
+    assert_eq!(shadow.calls[0].geometry, id + 2);
+    assert!(!scene.virtual_geometry.secondary_changed());
+    reply(&mut scene.virtual_geometry, requests[1], &data).unwrap();
+    assert!(scene.virtual_geometry.secondary_changed());
+    assert!(!scene.virtual_geometry.secondary_changed());
+    let detailed = draw(&mut scene, Pass::Primary, eye);
+    assert_eq!(detailed.calls.len(), 2);
+    for batch in detailed.calls {
+        assert_eq!(batch.count, 2);
+        let pair = &scene.instances[batch.first as usize..][..2];
+        assert_eq!(pair[0].rows[0][0] * pair[1].rows[0][0], -1.);
+        for item in pair {
+            assert_eq!(item.color_id, [0.9, 0.9, 0.9, OWNER_INSTANCES as f32]);
+            assert_eq!(item.material[1], 0.73);
+        }
+    }
+    let pending = scene.virtual_geometry.stats().pending;
+    let shadow = draw(&mut scene, Pass::SunNear, sun);
+    assert_eq!(shadow.calls.len(), 4);
+    assert!(shadow.calls.iter().all(|d| d.geometry >= BASE));
+    assert_eq!(shadow.triangles, detailed.triangles);
+    assert_eq!(scene.virtual_geometry.stats().pending, pending);
+    assert!(!scene.virtual_geometry.secondary_changed());
+    scene.virtual_geometry.set_enabled(false);
+    assert!(scene.virtual_geometry.secondary_changed());
+    assert_eq!(
+        draw(&mut scene, Pass::Primary, eye).calls[0].geometry,
+        id + 2
+    );
+    assert_eq!(scene.virtual_geometry.stats().resident, 1);
+    scene.virtual_geometry.set_enabled(true);
+    draw(&mut scene, Pass::Primary, eye);
+    assert!(scene.set_instances(&[0.]).is_err());
+    assert_eq!(scene.virtual_geometry.models[&0].histories.len(), 2);
+    scene.set_instances(&field).unwrap();
+    assert!(scene.virtual_geometry.models[&0].histories.is_empty());
+}
+
+#[cfg(feature = "instancing")]
+#[test]
+fn virtual_base_accepts_placements_without_a_near_tier() {
+    use crate::visibility::{View as Pass, Visibility};
+    let data = model();
+    let mut scene = Visibility::new();
+    scene.mount(0, external(&data)).unwrap();
+    scene
+        .set_instances(&[
+            0., 0., 0., 40., 0., 0., 0., 0., 0., 0., 1., 1., 1., 1., 1., 1.,
+        ])
+        .unwrap();
+    scene.virtual_geometry.height = 720;
+    let eye = v(0., 3.1, 2.4);
+    let clip = Camera::new(eye, ZERO, 70.).matrices(1., [0., 0.]).0;
+    scene.collect(clip, Pass::Primary, eye, 2);
+    assert_eq!(scene.virtual_geometry.stats().instances, 1);
+    assert_eq!(scene.virtual_geometry.take_requests().len(), 2);
+}
 #[test]
 fn fallback_until_both_children_arrive_and_ignore_old_or_corrupt_pages() {
     let data = model();

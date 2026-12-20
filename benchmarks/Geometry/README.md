@@ -79,3 +79,20 @@ For each row, `wall_ns` starts just before `Engine::draw` and ends after `gl::sy
 A foreground pixel has depth less than 1. Silhouette IoU divides the intersection of foreground masks by their union. `mae` averages absolute RGB channel differences over that union, excluding common sky. `matched_mae` uses only common foreground. `p95_rgb` takes the 95th percentile of each pixel's largest channel difference. `exact` counts equal RGB values in the union. `miss_interior` and `extra_interior` count mask mismatches surrounded by a fully occupied 5 × 5 neighbourhood on the owning side.
 
 For common foreground, `d50`, `d95`, `d99` and `dmax` describe relative camera-depth differences scaled by the focal length in pixels. They measure depth change along each ray and can be large where an edge reveals another surface. They do not measure lateral silhouette displacement. The quantile histogram rounds to tenths and caps at 199.9. The maximum is uncapped.
+
+## Smuggler’s Cove
+
+The [Cove browser check](../../tests/showcase/README.md#cove-geometry) compares the original tiers against four streamed rock and cliff scans in the textured scene. The scans contain 291,996 unique source triangles across 30 placements. The [recorded run](cove.json) used WebGL 2 on AMD Radeon integrated graphics via ANGLE Vulkan at 960 × 450. Each profile stopped once in each camera shot. Transfer counts include all binary response bodies, without the HTML, HTTP headers or retries from a browser cache.
+
+| Delivery profile | Opening bytes | Bytes after eight settled views | Median frame at the fort | Scene draws | Primary triangles |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Compact, ordinary tiers | 60,849,470 | 60,849,470 | 8.23 ms | 61 | 1,905,773 |
+| Compact, adaptive pages | 62,048,497 | 70,126,657 | 8.20 ms | 85 | 1,922,372 |
+| Full, ordinary tiers | 146,144,675 | 146,144,675 | 12.88 ms | 108 | 2,361,017 |
+| Full, adaptive pages | 141,082,568 | 153,684,736 | 12.78 ms | 172 | 2,114,212 |
+
+The four startup chunks totalled 1,199,027 bytes. Full streaming skipped 6,261,134 bytes of static high detail at startup. Visiting eight different views eventually transferred more data because the hierarchy stores intermediate meshes too. There were no repeated GETs on either eight-shot route. Compact streaming adds a near tier that ordinary compact delivery omits.
+
+At the fort, six visible placements represented 460,994 full-detail triangles. Full adaptive mode submitted 214,189 of them in 68 page draws for 76 page instances. The corresponding whole-frame RGB mean absolute error was 0.309 on a 0–255 scale, with a PSNR of 40.80 dB. At zero error target and enlarged budgets it fell to 0.013, with 55.31 dB PSNR. Secondary views can reuse already resident geometry. In 24 frames at the fixed camera both full routes refreshed the near shadow five times and the far shadow zero times.
+
+Frame time is the median of three eight-frame batches with GPU readback, once loading finished. The small timing differences in this single run do not establish a speed advantage. See the JSON for device, camera pose, per-shot page counts, memory, fallbacks and pressure tests.

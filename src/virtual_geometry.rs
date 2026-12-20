@@ -22,6 +22,10 @@ const BASE: u32 = 2048; // Above custom meshes, skinned characters and terrain p
 const MAX_SLOTS: u32 = 4096;
 const MAX_IN_FLIGHT: usize = 32;
 const MAX_MODEL_SLOTS: u32 = 256;
+// Actor IDs fit in the low 16 bits. Painted rows all carry the same shader
+// owner, so keep their temporal keys in a separate namespace.
+#[cfg(feature = "instancing")]
+const PAINTED: u32 = 1 << 31;
 
 // A slot number addresses an actor's custom mesh, not a graphics API handle.
 type Key = (u32, u32);
@@ -191,6 +195,8 @@ struct Model {
     source: Source,
     generation: u32,
     handles: Vec<u32>,
+    #[cfg(feature = "instancing")]
+    detail_only: bool,
     // One temporal cut per actively viewed instance. Limited to a small
     // number of histories on instanced scenery, unlike per-node geometry.
     histories: BTreeMap<u32, (u64, Cut)>,
@@ -268,6 +274,8 @@ pub struct Cache {
     stats: Stats,
     serial: u32,
     stamp: u64,
+    #[cfg(feature = "instancing")]
+    secondary_dirty: Option<u64>,
     models: BTreeMap<u32, Model>,
     slots: Vec<Option<Resident>>,
     root_bytes: u32,
@@ -318,6 +326,43 @@ impl Cache {
     }
     pub fn has(&self, slot: u32) -> bool {
         self.models.contains_key(&slot)
+    }
+    #[cfg(feature = "instancing")]
+    pub(crate) fn detail_only(&self, slot: u32) -> bool {
+        self.models
+            .get(&slot)
+            .is_some_and(|model| model.detail_only)
+    }
+    // Coalesce a wave of refinement into a single shadow refresh. During
+    // continuous motion, refresh at least once per eight dirty frames.
+    #[cfg(feature = "instancing")]
+    pub(crate) fn secondary_changed(&mut self) -> bool {
+        if self.secondary_dirty.is_some_and(|stamp| {
+            self.stamp - stamp >= 8 || self.pending.is_empty() && self.todo.is_empty()
+        }) {
+            self.secondary_dirty = None;
+            return true;
+        }
+        false
+    }
+    #[cfg(feature = "instancing")]
+    pub(crate) fn clear_field_history(&mut self) {
+        for model in self.models.values_mut() {
+            model.histories.retain(|key, _| key & PAINTED == 0);
+        }
+    }
+    #[cfg(feature = "instancing")]
+    pub(crate) fn install_detail(
+        &mut self,
+        slot: u32,
+        asset: Asset,
+        handle: u32,
+    ) -> Result<(u32, Mesh), String> {
+        let mounted = self.install(slot, asset)?;
+        let model = self.models.get_mut(&slot).unwrap();
+        model.detail_only = true;
+        model.handles[0] = handle;
+        Ok(mounted)
     }
     pub fn enabled(&self) -> bool {
         self.active
@@ -416,6 +461,8 @@ impl Cache {
                 generation: self.serial,
                 source,
                 handles,
+                #[cfg(feature = "instancing")]
+                detail_only: false,
                 histories: BTreeMap::new(),
                 failures: BTreeMap::new(),
             },
@@ -427,6 +474,10 @@ impl Cache {
             self.extra_bytes -= item.bytes;
             self.occupied -= 1;
             let (slot, page) = item.key;
+            #[cfg(feature = "instancing")]
+            if self.detail_only(slot) {
+                self.secondary_dirty.get_or_insert(self.stamp);
+            }
             self.models.get_mut(&slot).unwrap().handles[page as usize] = 0;
             gpu::release(BASE + i as u32);
             self.total_evictions += 1;
@@ -465,6 +516,10 @@ impl Cache {
         self.trim(1, bytes, true)
     }
     fn upload(&mut self, key: Key, mesh: &Mesh) {
+        #[cfg(feature = "instancing")]
+        if self.detail_only(key.0) {
+            self.secondary_dirty.get_or_insert(self.stamp);
+        }
         let page = self.models[&key.0].catalog.nodes[key.1 as usize];
         let i = self
             .slots

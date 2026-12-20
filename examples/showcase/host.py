@@ -30,6 +30,14 @@ async function loadHostedStage(node) {
     const compact = new URLSearchParams(location.search).get("quality") !== "full";
     const version = network[compact ? "compact" : "full"];
     const jobs = [...network.shared, ...version.chunks];
+    const geometry = network.geometry;
+    if (geometry) {
+        const mode = new URLSearchParams(location.search).get("geometry");
+        geometry.mode = ["stream", "pages", "roots"].includes(mode) ? mode : "resident";
+        if (geometry.mode !== "resident") {
+            meta.detail = meta.detail.filter(row => !row.residentOnly);
+        } else if (!compact) jobs.push(...geometry.resident);
+    }
     const lighting = new URLSearchParams(location.search).get("light")==="day" ? "day" : "night";
     const capture = network.reflections?.[lighting];
     if (capture) jobs.push(...capture.chunks);
@@ -124,7 +132,7 @@ async function loadHostedStage(node) {
         payload.textures = resolve(network.sdk.textures);
         const blobs = resolve(version.files);
         if (capture) blobs[lighting + ".scre"] = buffers[capture.id];
-        return {meta, pack, compact, blobs};
+        return {meta, pack, compact, blobs, geometry};
     } catch (error) {
         controller.abort();
         if (closing) throw new DOMException("Film closed", "AbortError");
@@ -247,7 +255,7 @@ def asset(root, key, compact=False):
     return path
 
 
-def package(source, cooked, player, destination):
+def package(source, cooked, player, destination, geometry=False):
     """Create index.html, sizes.json and content-addressed binary chunks."""
     source = source.resolve()
     cooked = cooked.resolve()
@@ -263,6 +271,12 @@ def package(source, cooked, player, destination):
         raise ValueError("Choose an output path distinct from the sources")
     pool = Pool()
     module, sdk = unpack_sdk(cooked / "sdk.mjs", pool)
+    if geometry:
+        from geometry import split, pages
+        if "mountDetailGeometry(" not in module:
+            raise ValueError("Rebuild the Cove SDK with --geometry first")
+        archives = split(cooked, meta)
+        entry.insert(-1, HERE / "mesh_pages.js")
     resources = [layer[key] for key in "abc" for layer in pack["layers"]]
     resources += pack["images"] + pack["lightmaps"] + pack.get("auxiliary", [])
     path_ids = {}
@@ -308,11 +322,36 @@ def package(source, cooked, player, destination):
         active.update(name for name, _, _ in chunks)
         largest_capture = max(largest_capture, len(data))
     network["lengths"] = list(map(len, pool.items))
+    resident = set()
+    extra = 0
+    if geometry:
+        # Isolate just the conventional high-detail runs. Both routes reuse
+        # every other chunk, including all the non-streamed near geometry.
+        resident = {files["full"][r["file"]] for r in meta["detail"] if r.get("residentOnly")}
+        resident -= shared | {files["full"][r["file"]] for r in meta["detail"] if not r.get("residentOnly")}
+        classic = pool.chunks(resident, folder)
+        active.update(name for name, _, _ in classic)
+        models = []
+        for slot, path in archives.items():
+            parts = []
+            for block in pages(path):
+                compressed = gzip.compress(block, compresslevel=7, mtime=0)
+                name = sha256(compressed).hexdigest()
+                write(folder / (name + ".bin"), compressed)
+                parts.append([name, len(compressed), len(block)])
+                if name not in active:
+                    extra += len(compressed)
+                active.add(name)
+            models.append(dict(slot=slot, parts=parts))
+        network["geometry"] = dict(resident=classic, models=models)
+        print(f"Virtual geometry · {len(models)} scans, {extra:,} B in optional pages")
     sizes = {}
     for quality in PROFILES:
-        chunks = pool.chunks(set(files[quality].values()) - shared, folder)
+        chunks = pool.chunks(set(files[quality].values()) - shared - resident, folder)
         network[quality] = dict(files=files[quality], chunks=chunks)
         sizes[quality] = largest_capture + sum(size for _, size, _ in jobs + chunks)
+        if geometry and quality == "full":
+            sizes[quality] += sum(size for _, size, _ in classic)
         active.update(name for name, _, _ in chunks)
 
     sources = [p.read_text(encoding="utf-8") for p in entry]
@@ -345,5 +384,6 @@ if __name__ == "__main__":
     cli.add_argument("cooked", type=Path)
     cli.add_argument("player", type=Path)
     cli.add_argument("output", type=Path, help="Dedicated hosted scene directory")
+    cli.add_argument("--geometry", action="store_true", help="Offer optional streamed Cove scans")
     args = cli.parse_args()
-    package(args.source, args.cooked, args.player, args.output)
+    package(args.source, args.cooked, args.player, args.output, args.geometry)

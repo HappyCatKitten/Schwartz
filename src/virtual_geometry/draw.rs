@@ -1,12 +1,16 @@
 use super::*;
 
+fn transform(data: Instance) -> M4 {
+    let [a, b, c] = data.rows;
+    M4([
+        a[0], b[0], c[0], 0., a[1], b[1], c[1], 0., a[2], b[2], c[2], 0., a[3], b[3], c[3], 1.,
+    ])
+}
+
 // A nonuniform transform can make a given object-space decimation error
 // project larger along one axis. Bias the screen threshold conservatively.
 fn view_of(data: Instance, clip: M4, eye: V3, height: u32) -> Option<(M4, V3, f32, M4)> {
-    let [a, b, c] = data.rows;
-    let m = M4([
-        a[0], b[0], c[0], 0., a[1], b[1], c[1], 0., a[2], b[2], c[2], 0., a[3], b[3], c[3], 1.,
-    ]);
+    let m = transform(data);
     let offset = eye - m.column(3);
     let [x, y, z] = [m.column(0), m.column(1), m.column(2)];
     let scale = crate::math::v(x.len(), y.len(), z.len());
@@ -22,16 +26,90 @@ fn view_of(data: Instance, clip: M4, eye: V3, height: u32) -> Option<(M4, V3, f3
         / scale.min_component();
     Some((clip * m, local, focal, m))
 }
+
+// A secondary frustum can see children the main camera never requested.
+// Descend only when *all* needed children are resident, without issuing
+// reads, claiming slots, affecting histories or changing the primary cut.
+#[cfg(feature = "instancing")]
+fn cached_cover(model: &Model, f: &Frustum, id: u32, out: &mut [u32]) -> usize {
+    let node = &model.catalog.nodes[id as usize];
+    if out.len() > 1 && !node.is_leaf() {
+        let visible = node.children.map(|i| {
+            let child = &model.catalog.nodes[i as usize];
+            f.box_visible(child.center, child.extent)
+        });
+        if (0..2).all(|i| !visible[i] || model.handles[node.children[i] as usize] != 0) {
+            let mut used = 0;
+            if visible[0] {
+                let cap = if visible[1] { out.len() / 2 } else { out.len() };
+                used = cached_cover(model, f, node.children[0], &mut out[..cap]);
+            }
+            if visible[1] {
+                used += cached_cover(model, f, node.children[1], &mut out[used..]);
+            }
+            return used;
+        }
+    }
+    out[0] = id;
+    1
+}
 fn debug(instance: &mut Instance, page: u32, depth: u32) {
     let h = page.wrapping_mul(0x9E3779B9).wrapping_add(0x7F4A7C15);
     let light = 0.74 + 0.021 * (depth.min(12) as f32);
     for a in 0..3 {
         instance.color_id[a] = (0.24 + ((h >> (a * 8)) & 255) as f32 * 0.00296) * light;
     }
+    #[cfg(feature = "instancing")]
+    if instance.color_id[3] == crate::visibility::OWNER_INSTANCES as f32 {
+        // Painted surfaces read ambient visibility from material.y.
+        return;
+    }
     instance.material = [0.6, 0., 0.12, -1.];
 }
 
 impl Cache {
+    #[cfg(feature = "instancing")]
+    pub(crate) fn draw_cached(
+        &self,
+        slot: u32,
+        data: Instance,
+        clip: M4,
+        list: &mut List,
+        instances: &mut Vec<Instance>,
+    ) -> bool {
+        // Keep a hard per-pass cap. Remaining placements go through the
+        // ordinary batched root path, including every unrefined placement.
+        const LIMIT: usize = 64;
+        let remaining = LIMIT.saturating_sub(list.calls.len() - list.terrain_end);
+        if !self.active || remaining < 2 || !self.detail_only(slot) {
+            return false;
+        }
+        let model = &self.models[&slot];
+        let f = Frustum::new(clip * transform(data));
+        let mut pages = [0; LIMIT];
+        let n = cached_cover(model, &f, 0, &mut pages[..remaining]);
+        if n == 1 && pages[0] == 0 {
+            return false;
+        }
+        if n == 0 {
+            return true;
+        }
+        let first = instances.len() as u32;
+        instances.push(data);
+        list.visible += 1;
+        for &id in &pages[..n] {
+            let triangles = model.catalog.nodes[id as usize].triangles;
+            list.calls.push(Draw {
+                geometry: model.handles[id as usize],
+                indices: triangles * 3,
+                first,
+                count: 1,
+                offset: 0,
+            });
+            list.triangles += triangles;
+        }
+        true
+    }
     pub(crate) fn begin(&mut self) {
         self.stamp += 1;
         self.stats = Stats::default();
@@ -41,12 +119,39 @@ impl Cache {
         self.draws.clear();
     }
     pub(crate) fn place(&mut self, slot: u32, data: Instance, clip: M4, eye: V3) -> bool {
+        self.place_key(slot, data.color_id[3] as u32, data, clip, eye, false)
+    }
+    #[cfg(feature = "instancing")]
+    pub(crate) fn place_row(
+        &mut self,
+        slot: u32,
+        row: usize,
+        data: Instance,
+        clip: M4,
+        eye: V3,
+        near: bool,
+    ) -> bool {
+        self.place_key(slot, PAINTED | row as u32, data, clip, eye, near)
+    }
+    fn place_key(
+        &mut self,
+        slot: u32,
+        object: u32,
+        data: Instance,
+        clip: M4,
+        eye: V3,
+        _near: bool,
+    ) -> bool {
         if !self.active {
             return false;
         }
         let Some(model) = self.models.get(&slot) else {
             return false;
         };
+        #[cfg(feature = "instancing")]
+        if model.detail_only && !_near {
+            return false;
+        }
         let Some((clip, eye, focal, _)) = view_of(data, clip, eye, self.height) else {
             return false;
         };
@@ -57,7 +162,7 @@ impl Cache {
         let weight = area * (model.catalog.source_triangles as f32).sqrt();
         self.work.push(Placement {
             slot,
-            object: data.color_id[3] as u32,
+            object,
             data,
             clip,
             eye,
@@ -79,16 +184,26 @@ impl Cache {
         let mut history_words = 0usize;
         // A wheel may occupy only a tiny fraction of the body's projected
         // area. Do not ration a resource by screen area when every instance
-        // can use its entire hierarchy. Counting *all* intermediate nodes
-        // per copy also bounds shared-page requests and the GPU work list.
+        // can use its entire hierarchy. A near-detail page serves every
+        // painted copy. The actor path and GPU planner reserve per instance.
+        #[cfg(feature = "instancing")]
+        let mut counted = [false; MAX_MODEL_SLOTS as usize];
         let mut detail_pages = 0u64;
         let mut detail_bytes = 0u64;
         let mut detail_triangles = 0u64;
         for t in &self.work {
             let model = &self.models[&t.slot];
             coarse += model.catalog.nodes[0].triangles as u64;
-            detail_pages += (model.catalog.nodes.len() - 1) as u64;
-            detail_bytes += model.detail_bytes;
+            #[cfg(feature = "instancing")]
+            let shared = !reserve
+                && model.detail_only
+                && std::mem::replace(&mut counted[t.slot as usize], true);
+            #[cfg(not(feature = "instancing"))]
+            let shared = false;
+            if !shared {
+                detail_pages += (model.catalog.nodes.len() - 1) as u64;
+                detail_bytes += model.detail_bytes;
+            }
             detail_triangles += model.detail_triangles;
             weights += t.weight;
         }

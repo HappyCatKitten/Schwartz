@@ -75,6 +75,21 @@ impl Engine {
         self.renderer.invalidate();
         Ok(generation)
     }
+    /// Install a virtual near tier for a painted mesh without replacing
+    /// the conventional base, medium detail or actor geometry.
+    #[cfg(all(feature = "virtual_geometry", feature = "instancing"))]
+    pub fn mount_detail_geometry(
+        &mut self,
+        slot: u32,
+        asset: crate::virtual_geometry::Asset,
+    ) -> Result<u32, String> {
+        let generation = self
+            .renderer
+            .visibility
+            .mount_detail_geometry(slot, asset)?;
+        self.renderer.invalidate();
+        Ok(generation)
+    }
     pub fn load(&mut self, scene: Scene) {
         self.stop();
         #[cfg(feature = "partition")]

@@ -25,13 +25,25 @@ pub extern "C" fn vg_directory() -> u32 {
 }
 #[no_mangle]
 pub extern "C" fn vg_mount(slot: u32, prefix: usize, page: usize) -> u32 {
+    mount(prefix, page, |asset| {
+        with(|ctx| ctx.mount_geometry(slot, asset).unwrap_or(0))
+    })
+}
+#[cfg(feature = "instancing")]
+#[no_mangle]
+pub extern "C" fn vg_mount_detail(slot: u32, prefix: usize, page: usize) -> u32 {
+    mount(prefix, page, |asset| {
+        with(|ctx| ctx.mount_detail_geometry(slot, asset).unwrap_or(0))
+    })
+}
+fn mount(prefix: usize, page: usize, install: impl FnOnce(Asset) -> u32) -> u32 {
     let Some(n) = prefix.checked_add(page) else {
         return 0;
     };
     let Some(Ok(asset)) = bytes(n, |s| Asset::external(&s[..prefix], &s[prefix..])) else {
         return 0;
     };
-    let generation = with(|ctx| ctx.mount_geometry(slot, asset).unwrap_or(0));
+    let generation = install(asset);
     // A many-megabyte directory should not pin a separate transfer allocation.
     buffer(|b| {
         if b.len() > 65536 {

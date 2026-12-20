@@ -118,6 +118,24 @@ python "$driver" cove --stages near,cook,sdk,pack --near SM_sand_rocks_small_01 
 
 Selecting `--stages near` with no mesh list processes all 13 entries in [near-targets.json](export/cove/near-targets.json). The exporter validates existing variants and launches one editor process per missing scan. A scan can take several minutes. The scene cooker retains the ordinary fallback for medium range and assigns each detailed scan to tier two. The compact player uses tier one. The terrain lightmap uses the base meshes and dense shrub exports for shadow casting.
 
+## Streamed cliffs in Smuggler’s Cove
+
+The optional `--geometry` switch uses the **existing exported near scans** from the previous section. Include the near stage if they have not been exported yet. After `cook`, run the following from the repository root.
+
+```bash
+driver=examples/showcase/rebuild.py
+cove=dist/showcase/cove
+python "$driver" cove --work "$cove" --geometry --stages sdk,pack
+python examples/showcase/host.py "$cove" "$cove/cooked" examples/smugglers-cove/film.js \
+    dist/site/scenes/smugglers-cove --geometry
+```
+
+The [geometry recipe](geometry.py) calls [instance_geometry](../../tools/instance_geometry.rs) on the tier-two bundles. It separates the rock and cliff slots from the other models, checks every oriented triangle and all twelve vertex attributes at leaf resolution, and writes SHA-256 digests in `cooked/geometry/index.json`. Rebuild the SDK with `--geometry` whenever the input tier changes. The two sand assemblies use their existing mesh tiers.
+
+The hosted player defaults to conventional rendering. Add `?geometry=stream&shot=3&quality=full` for the fort, `?geometry=pages&shot=3` for a coloured compact view or `?geometry=roots&shot=3` to see only the coarse meshes at close range. Press **R** for page detail, cache occupancy, draw calls and loaded page bytes. Changing to or from Resident reloads the scene. The streamed route omits the corresponding static tier-two assets. Shared materials, medium meshes and the remaining tiers load normally.
+
+The offline `--geometry` edition embeds all four archives once and loads detail into graphics memory as needed. Its disk size includes the whole hierarchy. Omit the switch for the original offline layout. See [the runtime API and limits](../../docs/virtual_geometry.md#streamed-detail-for-painted-instances) and [the page delivery check](../../tests/showcase/README.md#cove-geometry).
+
 ## Optional static lighting
 
 Keep the full material profile for tracing. Use `--stages bake,cook,sdk,pack` to refresh lighting after geometry, material or light changes. The driver copies `examples/lower-sector/lights.json` into the scratch baker to keep the runtime lamps and the static local lighting in sync. The Lower Sector pass produces both the sky and sun atlas and a colored local-light atlas. The two landscapes produce ground visibility and placement coefficients. Cove also traces a separate receiver at the original waterline.
@@ -153,9 +171,10 @@ Each scene has its own `cook.py` and `film.js`. The driver selects only the foll
 | Lower Sector | `surfaces,shadows,cinematic,reflections,indirect,spotlights,weather,volumetrics,skies,radiance,rect_lights,reflection_maps,transmission,exposure,surface_cache` |
 | Namaqualand | `landscapes,instancing,shadows,cinematic,indirect,volumetrics,exposure,canopy,aerial` |
 | Smugglers Cove | `landscapes,instancing,shadows,cinematic,indirect,volumetrics,exposure,canopy,aerial,ocean` |
+| Smugglers Cove with `--geometry` | Same roots plus `virtual_geometry` |
 
 The Lower Sector `sdk` stage uses the level and material table to produce `cards.bin` and registers it in `meta.json`. Both delivery profiles use the same capture. Rebuild `sdk` after a change to the imported geometry or surface table. See [the capture format](../../docs/card_cook.md) and [lighting controls](../../docs/surface_cache.md).
 
 The Lower Sector cook also writes `bounce.bin` from the full-resolution material layers. Both tiers share this small table. Re-run the cook and package after changing a surface, even if the mesh files are unchanged. Press **R** in the running scene to isolate [dynamic indirect light](../../docs/radiance.md#lower-sector).
 
-The browser uses conventional mesh tiers, Schwartz lighting and its own water and atmosphere. Unreal Nanite and Lumen are absent from this runtime. The original artwork is CC0. Source and dependency notices are included with the [material](materials/README.md), [Lower Sector lighting](bake/lower/LICENSES.md) and [landscape lighting](bake/landscapes/LICENSES.md) recipes.
+The browser uses conventional mesh tiers or Schwartz mesh pages, Schwartz lighting and its own water and atmosphere. Unreal Nanite and Lumen are absent from this runtime. The original artwork is CC0. Source and dependency notices are included with the [material](materials/README.md), [Lower Sector lighting](bake/lower/LICENSES.md) and [landscape lighting](bake/landscapes/LICENSES.md) recipes.

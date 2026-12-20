@@ -229,6 +229,10 @@ impl Visibility {
         model: u32,
         asset: crate::virtual_geometry::Asset,
     ) -> Result<(u32, Mesh), String> {
+        #[cfg(feature = "instancing")]
+        if model < 256 && (self.painted.uses(model) || self.virtual_geometry.detail_only(model)) {
+            return Err("Cannot replace a mesh used by the instance field or its near tier".into());
+        }
         let bounds = asset.catalog().nodes[0];
         let (generation, root) = self.virtual_geometry.install(model, asset)?;
         let id = slot(CUSTOM + model, 0);
@@ -647,11 +651,6 @@ impl Visibility {
                 });
             }
         }
-        #[cfg(feature = "instancing")]
-        if view != View::MovingShadow {
-            self.painted
-                .collect(&f, eye, view, quality, &self.geometry, &mut self.batches);
-        }
         list.terrain_end = list.calls.len();
         if (view == View::Primary || view == View::Reflection) && clip.row(3)[2] < 0. {
             list.calls.reverse();
@@ -659,6 +658,32 @@ impl Visibility {
         #[cfg(feature = "virtual_geometry")]
         if view == View::Primary {
             self.virtual_geometry.begin();
+        }
+        #[cfg(feature = "instancing")]
+        if view != View::MovingShadow {
+            self.painted.collect(
+                &f,
+                eye,
+                view,
+                quality,
+                &self.geometry,
+                &mut self.batches,
+                #[cfg(feature = "virtual_geometry")]
+                |slot, row, data, near| {
+                    if view == View::Primary {
+                        self.virtual_geometry
+                            .place_row(slot, row, data, clip, eye, near)
+                    } else {
+                        near && self.virtual_geometry.draw_cached(
+                            slot,
+                            data,
+                            clip,
+                            &mut list,
+                            &mut self.instances,
+                        )
+                    }
+                },
+            );
         }
         for item in &self.dynamic_items {
             if !f.visible(item.center, item.radius) {

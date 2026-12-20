@@ -55,6 +55,22 @@ console.table(engine.geometryStats())
 
 `setGeometryMode(enabled, colours, flush)` chooses the virtual renderer, diagnostic paint and optional eviction. A disabled cache draws ordinary coarse meshes. The budget counts pinned roots. A single indivisible I/O request can exceed the per-frame byte target. Up to 32 page tickets can be in flight, so responses issued over several frames can arrive together. The GPU limits apply at installation time. A triangle target below the cost of the visible roots still draws those roots. Missing detail retains the complete parent until all required children are present.
 
+## Streamed detail for painted instances
+
+Enable `instancing` with `virtual_geometry` to refine repeated meshes in an imported field. The [Smuggler’s Cove recipe](../examples/showcase/REBUILD.md#streamed-cliffs-in-smugglers-cove) preserves the authored base and medium tiers. A single pinned root replaces the high tier of each selected mesh. Load the base level first, then mount the tiers before the field.
+
+```js
+engine.mountDetail(0, 1, mediumLevelBytes)
+await engine.mountDetailGeometry(9, cliffArchive)
+engine.mountInstances(placements)
+```
+
+`cliffArchive` accepts the same inputs as `mountGeometry`. In Rust use `engine.mount_detail_geometry(slot, asset)?`. A slot already occupied by a virtual base, an ordinary high tier or existing placements cannot receive a new near archive. A failed mount leaves the base and medium meshes available. Alternatively, `mountGeometry` alone supplies a virtual base for all visible distances of the same model.
+
+Each row retains its own signed transform, tint, ambient visibility and refinement history. Identical page requests share one resident mesh and one instanced draw per visible logical page. Only the main camera requests detail. A close shadow or reflection can reuse resident pages with a cap of 64 extra draws per pass. Missing siblings retain their common parent. After a burst of uploads or evictions the renderer refreshes cached lighting, coalescing changes while new pages arrive.
+
+The static-site [reader](../examples/showcase/mesh_pages.js) maps archive byte offsets onto immutable gzip files. It fetches the directory and root together and checks each file against the expected size and, in secure contexts, SHA-256. Rust verifies the page again after inflation. This layout works on servers without HTTP Range support. `film.geometry.stats()` counts compressed bytes consumed by the page reader, including cache hits. `film.e.geometryStats()` describes decoded bytes, resident buffers, visibility, fallbacks and faults. The [Cove comparison](../benchmarks/Geometry/README.md#smugglers-cove) measures both delivery profiles.
+
 ## What was measured
 
 At 1440 × 900 the starting camera in the [browser check](../benchmarks/Geometry/browser.json) showed 60 rock instances. The two archive files totalled 16,247,720 bytes. Both root requests including directories totalled 314,022 bytes. The settled frame had read 1,629,460 bytes, including those initial requests. The two files contain **1,009,406 unique full-detail triangles**. Repeated placements account for the higher source count in the inspector.
@@ -85,4 +101,4 @@ The [test](../tests/geometry_web.mjs) waits for both caches to settle, resets th
 
 By default, the CPU chooses visible detail. Enable [`gpu_geometry`](gpu_geometry.md) for a WebGPU compute pass that selects resident pages and writes indexed indirect draw arguments. The CPU still controls streaming and budgets. It checks page slots, bytes and triangles separately. When all copies of every hierarchy fit, even the smallest part can use its finest pages. For a resource under pressure it divides the available capacity according to apparent area and source triangle count. This is conservative when repeated instances share pages.
 
-The default path uses ordinary indexed GPU draws and can cost more than an unsplit mesh when every leaf is needed. It handles static surfaces and rigid placements, without deforming skin or displacement. Secondary views use coarse geometry, so a shadow or reflection can miss a fine edge. The projected error is an estimate and can exceed the target under pressure. The results describe this implementation and do not establish parity with Nanite.
+The default path uses ordinary indexed GPU draws and can cost more than an unsplit mesh when every leaf is needed. It handles static surfaces and rigid placements, without deforming skin or displacement. Secondary views use coarse geometry except for the bounded near-tier reuse described above. A shadow or reflection can miss a fine edge. The projected error is an estimate and can exceed the target under pressure. The results describe this implementation and do not establish parity with Nanite.

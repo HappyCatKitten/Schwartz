@@ -24,6 +24,10 @@ impl Field {
     pub(super) fn len(&self) -> usize {
         self.rows.len()
     }
+    pub(super) fn uses(&self, model: u32) -> bool {
+        self.rows.iter().any(|a| a.first == slot(CUSTOM + model, 0))
+    }
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn collect(
         &self,
         f: &Frustum,
@@ -32,6 +36,7 @@ impl Field {
         quality: u32,
         meshes: &[Geometry],
         batches: &mut [Vec<Instance>],
+        #[cfg(feature = "virtual_geometry")] mut place: impl FnMut(u32, usize, Instance, bool) -> bool,
     ) {
         let q: f32 = [0.46, 0.68, 0.91, 1.18][quality.min(3) as usize];
         let detail = q * match view {
@@ -49,7 +54,15 @@ impl Field {
                 return;
             }
             let first = item.first;
-            let lod = if d2 < sq(cut.x * detail) && meshes[first + 2].index_count > 0 {
+            let near = d2 < sq(cut.x * detail);
+            #[cfg(feature = "virtual_geometry")]
+            if view == View::Primary || near {
+                let model = ((first - slot(CUSTOM, 0)) / 3) as u32;
+                if place(model, i, item.draw, near) {
+                    return;
+                }
+            }
+            let lod = if near && meshes[first + 2].index_count > 0 {
                 2
             } else if d2 < sq(cut.y * detail) && meshes[first + 1].index_count > 0 {
                 1
@@ -77,9 +90,40 @@ impl Visibility {
     pub(super) fn invalidate_detail(&mut self, kind: u32) {
         self.clear_detail(kind - CUSTOM, 1);
         // Replacing a referenced base changes both bounds and material IDs.
-        if self.painted.rows.iter().any(|a| a.first == slot(kind, 0)) {
+        if self.painted.uses(kind - CUSTOM) {
             self.painted = Field::default();
+            #[cfg(feature = "virtual_geometry")]
+            self.virtual_geometry.clear_field_history();
         }
+    }
+
+    /// Reserve tier two for the pinned root. The existing base and medium
+    /// meshes remain available outside the near radius and in shadow passes.
+    #[cfg(feature = "virtual_geometry")]
+    pub(crate) fn mount_detail_geometry(
+        &mut self,
+        model: u32,
+        asset: crate::virtual_geometry::Asset,
+    ) -> Result<u32, String> {
+        if model >= 256 || !self.supports(CUSTOM + model) || self.painted.uses(model) {
+            return Err(
+                "Install instance geometry after its base and before its placements".into(),
+            );
+        }
+        let high = slot(CUSTOM + model, 2);
+        if !self.virtual_geometry.detail_only(model)
+            && (self.virtual_geometry.has(model) || self.geometry[high].index_count > 0)
+        {
+            return Err("Mesh slot already has a virtual base or a static near tier".into());
+        }
+        let bounds = asset.catalog().nodes[0];
+        let (generation, root) = self
+            .virtual_geometry
+            .install_detail(model, asset, high as u32)?;
+        self.upload(high, &root);
+        self.geometry[high].center = bounds.center;
+        self.geometry[high].extent = bounds.extent;
+        Ok(generation)
     }
 
     /// The base mesh always exists. Levels 1 and 2 add successively
@@ -101,6 +145,10 @@ impl Visibility {
             return Err("Install detail before instance bounds");
         }
         for (i, mesh) in meshes.iter().enumerate() {
+            #[cfg(feature = "virtual_geometry")]
+            if tier == 2 && self.virtual_geometry.detail_only(first + i as u32) {
+                return Err("Near detail slot holds a virtual root");
+            }
             if !self.supports(CUSTOM + first + i as u32)
                 || mesh.indices.is_empty()
                 || !mesh.indices.len().is_multiple_of(3)
@@ -187,6 +235,8 @@ impl Visibility {
         let mut index = Index::default();
         index.rebuild(&rows, |r| r.bounds);
         self.painted = Field { rows, index };
+        #[cfg(feature = "virtual_geometry")]
+        self.virtual_geometry.clear_field_history();
         #[cfg(feature = "shadows")]
         {
             self.custom_changed = true;

@@ -1,0 +1,124 @@
+"""Cook and verify virtual near tiers for the CC0 coastal rock scans.
+
+Run with an existing Cove workspace after its near and cook stages. This
+only writes under cooked/geometry. No source GLBs or materials are altered.
+"""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import struct
+import subprocess
+import tempfile
+
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def read(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def local(root, name):
+    path = (root / name).resolve()
+    if not path.is_relative_to(root.resolve()):
+        raise ValueError(f"Geometry path outside cooked stage: {name}")
+    return path
+
+
+def cook(work):
+    lab, cooked = work / "lab", work / "cooked"
+    near = read(lab / "near.json")
+    # Match the custom model ordering from smugglers-cove/cook.py. The sand
+    # scatter has many disconnected islands, so it retains its authored LODs.
+    art = [key for key in read(lab / "scene.json")["meshes"] if key.startswith("/Game/")]
+    slots = {i for i, key in enumerate(art) if key in near and
+             key.split("/")[-1].startswith(("SM_coastal_cliff_", "SM_coast_rocks_"))}
+    if not slots:
+        raise ValueError("No matching high-resolution cliff or rock scan. Run the Cove near stage first.")
+    folder = local(cooked, "geometry")
+    folder.mkdir(exist_ok=True)
+    records, used = {}, set()
+    with tempfile.TemporaryDirectory(dir=folder) as tmp:
+        for row in read(cooked / "meta.json")["detail"]:
+            if row["tier"] != 2:
+                continue
+            name, first = row["file"], row["first"]
+            source = local(cooked, name)
+            with source.open("rb") as stream:
+                magic, actors, strokes, count = struct.unpack("<8sIII", stream.read(20))
+            if magic != b"SCWORLD\x01" or actors or strokes or count + first > 256:
+                raise ValueError(f"Invalid near tier: {name}")
+            selected = slots.intersection(range(first, first + count))
+            if not selected:
+                continue
+            subprocess.run(["cargo", "run", "--quiet", "--release", "--features", "levels,clusters",
+                            "--example", "instance_geometry", "--", source, tmp, str(first),
+                            *map(str, sorted(selected))], cwd=ROOT, check=True)
+            parts = []
+            for slot in range(first, first + count):
+                if slot == first or ((slot in selected) != (slot - 1 in selected)):
+                    parts.append(dict(first=slot, file=f"geometry/near_{slot}.scw", tier=2,
+                                      residentOnly=slot in selected))
+            records[name] = dict(source=digest(source), parts=parts)
+            used.update(selected)
+        if used != slots:
+            raise ValueError(f"Missing near tiers for slots {sorted(slots - used)}. Repeat the cook stage.")
+        files = {}
+        for path in sorted(Path(tmp).iterdir()):
+            files[path.name] = digest(path)
+            path.replace(folder / path.name)
+        manifest = dict(slots=sorted(slots), records=records, files=files)
+        index = Path(tmp) / "index.json"
+        index.write_text(json.dumps(manifest, separators=(",", ":")), encoding="utf-8")
+        index.replace(folder / "index.json")
+
+
+def split(cooked, meta):
+    """Substitute only the matching tier bundles. Keep original IDs and order."""
+    plan = read(local(cooked, "geometry/index.json"))
+    for name, expected in plan["files"].items():
+        if digest(local(cooked, "geometry/" + name)) != expected:
+            raise ValueError("Stale geometry bundle. Repeat the geometry stage.")
+    parts = []
+    remaining = plan["records"].copy()
+    for row in meta["detail"]:
+        record = remaining.pop(row["file"], None)
+        if not record:
+            parts.append(row)
+        elif row["first"] != record["parts"][0]["first"] or digest(local(cooked, row["file"])) != record["source"]:
+            raise ValueError("Near tier has changed. Repeat the geometry stage.")
+        else:
+            parts.extend(record["parts"])
+    if remaining:
+        raise ValueError("Missing near tier. Repeat the geometry stage.")
+    meta["detail"] = parts
+    return {i: local(cooked, f"geometry/{i}.scmesh") for i in plan["slots"]}
+
+
+def pages(path):
+    """The first GET covers header, directory and root. Emit each refinement separately."""
+    data = path.read_bytes()
+    magic, count, size = struct.unpack_from("<8sII", data)
+    if magic != b"SCMESH\0\x01" or count < 1 or size != len(data):
+        raise ValueError(f"Invalid mesh archive: {path}")
+    end = 64 + count * 64
+    for i in range(count):
+        offset, length = struct.unpack_from("<II", data, 64 + i * 64 + 48)
+        if end != offset or length == 0 or offset + length > size:
+            raise ValueError(f"Invalid page range in {path}")
+        end += length
+        yield data[offset if i else 0:end]
+    if end != size:
+        raise ValueError(f"Invalid archive length: {path}")
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("work", type=Path)
+    cook(cli.parse_args().work.resolve())

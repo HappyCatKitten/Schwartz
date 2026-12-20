@@ -72,3 +72,17 @@ browser, camera poses, renderer counters, sample timings and failures.
   These measurements omit presentation and user input. Compare repeated runs
   on the same hardware. To change sampling, keep `--warm` plus `--batches`
   times `--checkpoint` a multiple of eight to align temporal jitter.
+
+## Cove geometry
+
+Build the [hosted Cove edition](../../examples/showcase/REBUILD.md#streamed-cliffs-in-smugglers-cove) with `--geometry`. Run against that generated scene directory directly.
+
+```sh
+node tests/showcase/cove_geometry.mjs --hardware --site dist/site/scenes/smugglers-cove --png
+```
+
+The test serves only the generated index and chunk URLs through a private loopback server. It meters binary response bodies with HTTP caching disabled. It starts at the opening sea view, then stops at one second into each of eight shots, waiting for the page queue to settle before the next cut. It checks both delivery profiles, counts shared page draws and verifies that the page route never downloads the conventional high-detail runs. The pressure test pins only the roots. Separate checks corrupt a refinement and a root in transit, leaving the files on disk intact. The browser must continue drawing complete geometry.
+
+The camera at 9 s provides a matched comparison for conventional meshes, adaptive pages, maximum detail, page colours and coarse roots. Images use a fixed clock and 16 warmup frames. Mean absolute RGB error uses the whole 8-bit image. `over12Pct` measures pixels with any channel more than 12 levels apart. The timing check counts actual near and far sun-shadow framebuffer binds over 24 stationary frames and synchronizes drawing with a one-pixel readback after each group of eight frames. `syncMs` is the median of those three per-frame averages.
+
+The default mode requests SwiftShader at 480 pixels wide. Use `--hardware` for ANGLE Vulkan at 960 pixels, `--width` to override, `--profile full` or `--profile compact` to isolate one tier and `--out` to change the results directory from `dist/cove-geometry`. See [the recorded comparison](../../benchmarks/Geometry/README.md#smugglers-cove).

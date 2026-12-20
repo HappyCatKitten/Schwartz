@@ -31,13 +31,23 @@ def reflection_files(cooked, meta):
     return maps
 
 
-def package(source, cooked, player, destination, compact=False):
+def package(source, cooked, player, destination, compact=False, geometry=False):
     meta = json.loads((cooked / "meta.json").read_text())
     pack = json.loads((cooked / "pack.json").read_text())
     title = meta["title"]
     resources = [layer[key] for key in "abc" for layer in pack["layers"]]
     resources += pack["images"] + pack["lightmaps"] + pack.get("auxiliary", [])
     blobs = {}
+    settings = {}
+    if geometry:
+        from geometry import split
+        models = []
+        for slot, path in split(cooked, meta).items():
+            key = f"geometry/{slot}.scmesh"
+            models.append(dict(slot=slot, file=key))
+            blobs[key] = base64.b64encode(gzip.compress(path.read_bytes(), compresslevel=7, mtime=0)).decode()
+        meta["detail"] = [row for row in meta["detail"] if not row.get("residentOnly")]
+        settings["geometry"] = dict(mode="stream", models=models)
     for light, data in reflection_files(cooked, meta).items():
         blobs[light + ".scre"] = base64.b64encode(data).decode()
     for key in resources:
@@ -56,6 +66,10 @@ def package(source, cooked, player, destination, compact=False):
     entry = [cooked / "sdk.mjs", HERE / "score.js", player, HERE / "player.js"]
     if "surfaceCache" in meta and "setSurfaceCache(" not in entry[0].read_text():
         raise ValueError("Rebuild the Lower Sector SDK with surface_cache")
+    if geometry:
+        if "mountDetailGeometry(" not in (cooked / "sdk.mjs").read_text():
+            raise ValueError("Rebuild the Cove SDK with --geometry first")
+        entry.insert(-1, HERE / "mesh_pages.js")
     if destination.resolve() in {file.resolve() for file in entry}:
         raise ValueError("Choose an output path distinct from the sources")
     module = "\n".join(f.read_text() for f in entry)
@@ -63,7 +77,7 @@ def package(source, cooked, player, destination, compact=False):
     page = (HERE / "film.html").read_text()
     page = page.replace("%TITLE%",html.escape(title)).replace("%CODE%",module)
     page = page.replace("%CREDIT%",html.escape(meta["source"]))
-    page = page.replace("%STAGE%",inline({"meta":meta,"pack":pack,"blobs":blobs,"compact":compact}))
+    page = page.replace("%STAGE%",inline({"meta":meta,"pack":pack,"blobs":blobs,"compact":compact,**settings}))
     destination.parent.mkdir(exist_ok=True, parents=True)
     destination.write_text(page, encoding="utf-8")
     print(destination, f"{destination.stat().st_size:,} bytes")
@@ -76,5 +90,6 @@ if __name__ == "__main__":
     cli.add_argument("player", type=Path)
     cli.add_argument("output", type=Path)
     cli.add_argument("--compact", action="store_true", help="Prefer the optional smaller texture variants")
+    cli.add_argument("--geometry", action="store_true", help="Embed near geometry as local mesh pages")
     args = cli.parse_args()
-    package(args.source, args.cooked, args.player, args.output, args.compact)
+    package(args.source, args.cooked, args.player, args.output, args.compact, args.geometry)

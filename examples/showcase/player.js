@@ -29,7 +29,7 @@ function showFailure(error) {
 async function startTour(){
     const node=tourUI("stage");
     const hosted=typeof loadHostedStage==="function";
-    const {meta,pack,blobs,compact}=hosted ? await loadHostedStage(node) : JSON.parse(node.textContent);
+    const {meta,pack,blobs,compact,geometry}=hosted ? await loadHostedStage(node) : JSON.parse(node.textContent);
     node.remove();
     const progress=tourUI("progress"),state=tourUI("state"),screen=document.querySelector("canvas");
     const loadingProgress=x=>{progress.value=hosted ? .8+.2*x : x};
@@ -55,6 +55,10 @@ async function startTour(){
         engine.mountDetail(first,tier,await decodePayload(blobs[file]));
         delete blobs[file];
     }
+    let settle=0;
+    const pages=geometry?await mountTourGeometry(engine,geometry,compact,blobs,()=>{
+        settle=Math.max(5,settle);
+    }):null;
     for(const name of meta.streams??[]){
         const bytes=await decodePayload(blobs[name]);
         if(name===meta.radiance?.file){
@@ -102,10 +106,10 @@ async function startTour(){
     const keys=new Set();
     const panel=tourUI("panel"),effects=tourUI("effects");
     const inputs=new Map();
-    let settle=0;
     function inspect(open){
         if(effects.hidden)return;
         panel.hidden=!open;
+        if(open)pages?.update();
         effects.setAttribute("aria-expanded",String(open));
         if(open)keys.clear();
         previous=0;
@@ -215,6 +219,7 @@ async function startTour(){
         engine.updateSettings();
         if(k!==last){last=k;engine.reset=true}
         engine.draw(delta);
+        pages?.update();
         if(!captureMode)controls();
     }
     function refresh(){
@@ -289,6 +294,7 @@ async function startTour(){
         option("radiance","Dynamic bounce","Light from surfaces beyond the screen.",true,on=>engine.setRadiance(on));
         option("indirect","Indirect view","Isolate bounced light.",false,on=>{engine.debug=on?4:0});
     }
+    pages?.controls(option);
     tour.options?.(option);
     if(tour.exposure && engine.setExposure){
         const preset=tour.exposure;
@@ -425,6 +431,8 @@ async function startTour(){
         });
 
     }
+    const shot=Number(queryParams.get("shot"));
+    if(Number.isInteger(shot)&&shot>0&&shot<=shots.length)at=(shot-1)*step;
     const original=Number(queryParams.get("camera"));
     if(Number.isInteger(original)&&original>=1&&original<=meta.cameras.length){
         mode=1;rig=original-1;document.body.classList.add("original");
@@ -435,7 +443,7 @@ async function startTour(){
     const cover=tourUI("loading");
     cover.style.opacity="0";cover.style.pointerEvents="none";
     setTimeout(()=>cover.hidden=true,600);
-    window.film={e:engine,draw,duration,step,renderAudio:score.render,dispose,
+    window.film={e:engine,draw,duration,step,renderAudio:score.render,dispose,geometry:pages,
         get time(){return at},get mode(){return mode},get paused(){return paused},
         seek(t){at=((t%duration)+duration)%duration;last=-1;draw()},go,change,inputs};
     galleryMessage("ready",{title:meta.title,compact,duration});

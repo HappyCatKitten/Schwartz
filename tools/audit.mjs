@@ -99,6 +99,7 @@ for (const name of ["input", "walls", "music_configure", "music_push", "music_ga
     assert.equal(exported.has("mixer_" + name), has("audio"), "mixer_" + name);
 
 assert.equal(exported.has("lighting_stats"), advanced, "Wasm lighting_stats");
+assert.equal(exported.has("vg_mount_detail"), has("instancing") && has("virtual_geometry"), "Wasm vg_mount_detail");
 const imports = WebAssembly.Module.imports(binary);
 assert.equal(imports.some(i => i.module === "gpu" && i.name === "upload_rgba8"),
     rgbaUpload, "RGBA8 upload import");
@@ -627,6 +628,8 @@ async function checkRenderer() {
     })) assert.equal(typeof engine[name] === "function", has(module), "SDK " + name);
 
     assert.equal(typeof engine.lightingStats === "function", advanced, "SDK lightingStats");
+    assert.equal(typeof engine.mountDetailGeometry === "function", has("instancing") && has("virtual_geometry"),
+        "SDK mountDetailGeometry");
     const { programs, targets } = engine.device;
     const ids = items => items.flatMap((item, id) => item ? [id] : []);
     const expected = groups => Object.entries(groups).flatMap(([name, values]) => has(name) ? values : [])

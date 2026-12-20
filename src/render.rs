@@ -853,6 +853,11 @@ impl Renderer {
             height,
         );
         let primary = self.visibility.collect(visible_clip, View::Primary, eye, q);
+        #[cfg(all(feature = "instancing", feature = "virtual_geometry"))]
+        if self.visibility.virtual_geometry.secondary_changed() {
+            self.invalidate_sun = true;
+            self.mirror_valid = false;
+        }
         #[cfg(feature = "transmission")]
         let glass = self.visibility.glass(visible_clip, eye, q);
         #[cfg(feature = "transmission")]

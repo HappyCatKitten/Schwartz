@@ -200,12 +200,24 @@ def preflight(args):
             if "cook" not in stages:
                 for name in ("meta.json", "pack.json", "bounce.bin"):
                     require_file(work / "cooked" / name)
+        if args.geometry:
+            require_file(HERE / "geometry.py")
+            if "export" not in stages:
+                require_file(work / "lab/scene.json")
+            if "near" not in stages:
+                require_file(work / "lab/near.json")
+            if "cook" not in stages:
+                require_file(work / "cooked/meta.json")
     if "pack" in stages:
+        if args.geometry:
+            require_file(HERE / "mesh_pages.js")
         for path in (HERE / "pack.py", HERE / "film.html", HERE / "score.js",
                      HERE / "player.js", args.example / "film.js"):
             require_file(path)
         if "sdk" not in stages:
             require_file(work / "cooked/sdk.mjs")
+            if args.geometry:
+                require_file(work / "cooked/geometry/index.json")
         if "cook" not in stages:
             check_pack(work, args.compact, stages)
     missing = [exe for exe in sorted(programs) if not shutil.which(exe)]
@@ -282,15 +294,19 @@ def rebuild(args):
     if "cook" in args.stages:
         run(python, args.example / "cook.py", work, cooked)
     if "sdk" in args.stages:
+        modules = SCENES[scene][2]
         if scene == "lower":
             run(python, HERE / "bake/cards.py", cooked)
-        modules = SCENES[scene][2]
+        if args.geometry:
+            run(python, HERE / "geometry.py", work)
+            modules += ",virtual_geometry"
         run(python, ROOT / "build.py", "--level", cooked / "stage.scw", "--compact",
             "--modules", modules, "--sdk-only", "--sdk", cooked / "sdk.mjs",
             "--report", cooked / "build.json")
     if "pack" in args.stages:
         run(python, HERE / "pack.py", work, cooked, args.example / "film.js",
-            args.output, *(["--compact"] if args.compact else []))
+            args.output, *(["--compact"] if args.compact else []),
+            *(["--geometry"] if args.geometry else []))
     if args.check:
         print("Preflight passed. No stages ran.")
 
@@ -307,6 +323,7 @@ def main():
     cli.add_argument("--skip-bake", action="store_true", help="Skip tracing. Existing maps are still used.")
     cli.add_argument("--threads", type=int, default=5, help="CPU threads for offline tracing")
     cli.add_argument("--compact", action="store_true", help="Package smaller textures and one detail tier")
+    cli.add_argument("--geometry", action="store_true", help="Cook and package streamed near geometry for Cove")
     cli.add_argument("--output", type=Path, help="Destination HTML file")
     cli.add_argument("--check", action="store_true", help="Check inputs and print commands without building")
     args = cli.parse_args()
@@ -335,6 +352,8 @@ def main():
         cli.error("Expected one or more stages from " + ",".join(STAGES))
     if "near" in args.stages and args.scene != "cove":
         cli.error("The near stage is specific to cove")
+    if args.geometry and (args.scene != "cove" or not args.stages & {"sdk", "pack"}):
+        cli.error("--geometry needs Cove and an sdk or pack stage")
     if {"cook", "pack"} <= args.stages and "sdk" not in args.stages:
         cli.error("The SDK embeds stage.scw. Include sdk between cook and pack.")
     if not 1 <= args.threads <= 256:

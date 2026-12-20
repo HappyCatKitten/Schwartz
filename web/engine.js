@@ -561,6 +561,14 @@ class Schwartz {
         this.reset=true;
     }
 // @if instancing
+// @if virtual_geometry
+    mountDetailGeometry(slot,input) {
+// @if jobs
+        input=this.jobs.source(input);
+// @end
+        return this.virtual.mount(slot,input,this.api.vg_mount_detail);
+    }
+// @end
     mountDetail(first,tier,bytes) {
         this.assertActive();
         if(!(bytes instanceof Uint8Array)||!Number.isInteger(first)||first<0||first>=256||
