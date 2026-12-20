@@ -78,6 +78,9 @@ class WebGpuTimers {
                 this.disjointEvents++;
             }else if(!finish||finish-start>BigInt(Number.MAX_SAFE_INTEGER)){
                 row.gpu_state="invalid";
+            }else if(finish===start){
+                // A duration below timestamp resolution has no measured value.
+                row.gpu_state="quantized";
             }else{
                 row.gpu_ms=Number(finish-start)/1000000;
                 row.gpu_state="ready";

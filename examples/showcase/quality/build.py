@@ -230,6 +230,17 @@ def build(site, verify_media=True):
 <span><b>{html.escape(row['title'])}</b><small>{html.escape(row['scene'])} · {n} {label}</small></span><i>↗</i></a>""")
     count = sum(x["state"] == "Verified" for x in progress["items"].values())
     for pair_info in progress["pairs"]:
+        if "intervals" in pair_info:
+            src = REPO / "benchmarks/Surface/async-results.json"
+            series = json.loads(src.read_bytes())["runs"][pair_info["intervals"]]
+            gaps = []
+            for key in ("before", "after"):
+                samples = series[key]["intervals_ms"]
+                if not samples or len(samples) != series[key]["frames"] - 1 or any(
+                        not math.isfinite(n) or n < 0 for n in samples):
+                    raise ValueError(f"Bad frame interval data in {src}")
+                gaps.append(samples)
+            pair_info["intervals"] = gaps
         if pair_info.get("trace"):
             path = (REPO / pair_info["trace"]).resolve()
             if not path.is_relative_to(REPO / "benchmarks/Frame"):

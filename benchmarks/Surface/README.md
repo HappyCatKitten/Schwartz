@@ -1,5 +1,7 @@
 # Lower Sector surface lighting
 
+See [asynchronous surface loading](async.md) for controlled stalls, profiling and pixel comparisons during a scene change.
+
 See the [follow-up trial](transfers.md) for additional light bounces, moving lamps, adaptive probes and render-target reuse on WebGPU and WebGL 2.
 
 This run switches [screen probes and off-camera reflection rays](../../docs/surface_cache.md) together in an imported scene. The camera, lights, materials, weather, CPU radiance field and baked maps stay fixed. All numbers below come from [one local run](lower.json) on AMD Radeon integrated graphics, RADV Rembrandt with ANGLE Vulkan, in a headless Chromium browser. Times are milliseconds per frame, excluding display and network time.

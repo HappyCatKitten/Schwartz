@@ -93,6 +93,32 @@ class BudgetTests(unittest.TestCase):
         self.assertEqual(verdict["checks"]["gpu_ms_p95"]["status"], "unavailable")
         self.assertEqual(budgets.evaluate({"texture_pages": 20}, profile=profile)["status"], "unavailable")
 
+
+    def test_frame_spike_and_legacy_profile(self):
+        profile = capture()
+        limits = dict(frame_interval_ms_max=35, frame_interval_ms_p95=18,
+                      gpu_ms_max=9.5, cpu_ms_max=20)
+        legacy = budgets.evaluate(limits, profile=profile)["checks"]
+        self.assertEqual(legacy["frame_interval_ms_max"]["status"], "unavailable")
+        self.assertEqual(legacy["gpu_ms_max"]["status"], "pass")
+        rows = profile["samples"]
+        for row in rows:
+            row["frame_interval_ms"] = 16
+        rows[0]["frame_interval_ms"] = None
+        # A cropped window still includes the interval leading into its first retained draw.
+        profile.update(capacity=19, frames=19, samples=rows[1:])
+        rows[1]["frame_interval_ms"] = 91
+        checks = budgets.evaluate(limits, profile=profile)["checks"]
+        self.assertEqual(checks["frame_interval_ms_max"]["actual"], 91)
+        self.assertEqual(checks["frame_interval_ms_max"]["status"], "fail")
+        for value in (None, -1, True, float("inf")):
+            rows[1]["frame_interval_ms"] = value
+            with self.assertRaises(ValueError):
+                budgets.evaluate(limits, profile=profile)
+        del rows[1]["frame_interval_ms"]
+        with self.assertRaises(ValueError):
+            budgets.evaluate(limits, profile=profile)
+
     def test_incomplete_capture_is_rejected(self):
         def bad(**kwargs):
             with self.assertRaises(ValueError):

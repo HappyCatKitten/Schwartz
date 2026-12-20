@@ -209,6 +209,25 @@ async function testTimers(){
         await tick();
         assert.ok(e.resources.every(r=>r.destroyed));
     }
+
+    {
+        const e=host(),p=new Profiler(e,{budget:{gpu_ms_max:.25}});
+        draw(p);draw(p);draw(p);
+        e.reads[0].ok(10n,10n);
+        e.reads[1].ok(10n,500010n);
+        await tick();
+        const snap=p.report();
+        assert.equal(snap.gpu.availability,"partial");
+        assert.deepEqual(snap.gpu.states,{quantized:1,ready:1,pending:1});
+        assert.equal(snap.metrics.gpu_ms.count,1);
+        assert.equal(snap.samples[0].gpu_ms,null);
+        assert.deepEqual(snap.spikes.gpu_ms,[2]);
+        e.reads[2].ok(10n,20n);
+        await tick();
+        assert.equal(p.stop().gpu.pending,0);
+        assert.equal(snap.samples[2].gpu_ms,null);
+    }
+
     console.log("Passed WebGPU timing, backpressure, ring overwrite, unsupported and device-loss checks.");
 }
 

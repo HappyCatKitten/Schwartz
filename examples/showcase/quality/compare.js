@@ -132,6 +132,65 @@ function showMeasurements(row){
     box.append(block);
   }
 }
+function showGaps(row){
+  const panel=one('#gaps'),bars=one('#bars'),control=one('#moment');
+  panel.hidden=!row.intervals;
+  bars.replaceChildren();
+  if(panel.hidden)return;
+  const timelines=row.intervals.map(gaps=>{
+    let ms=0;
+    return gaps.map((gap,i)=>({gap,i,end:ms+=gap}));
+  });
+  const longest=Math.max(...row.intervals.flat());
+  const span=Math.ceil(Math.max(...timelines.map(t=>t.at(-1).end)));
+  control.max=span;
+  one('#scale span:last-child').textContent=span+' ms';
+  const outputs=[];
+  for(const [k,run] of timelines.entries()){
+    const header=document.createElement('div'),reading=document.createElement('b');
+    outputs.push(reading);
+    header.append(k?row.right:row.left,reading);
+    const chart=document.createElement('div');
+    chart.className='intervals';
+    chart.setAttribute('aria-hidden','true');
+    for(const {gap,end} of run){
+      const bar=document.createElement('i');
+      bar.style.left=(end-gap)/span*100+'%';
+      bar.style.width=gap/span*100+'%';
+      bar.style.height=gap/longest*100+'%';
+      chart.append(bar);
+    }
+    bars.append(header,chart);
+  }
+  const select=()=>{
+    const time=control.valueAsNumber,readings=[];
+    bars.style.setProperty('--time',Math.min(time/span*100,100)+'%');
+    for(const [k,run] of timelines.entries()){
+      const interval=run.find(sample=>sample.end>time);
+      const label=interval?'Draw '+(interval.i+2)+' · '+interval.gap.toFixed(1)+' ms':'Run ended';
+      outputs[k].textContent=label;
+      readings.push((k?row.right:row.left)+' '+label);
+    }
+    one('#scale output').textContent=time+' ms';
+    control.setAttribute('aria-valuetext',time+' ms. '+readings.join('. '));
+  };
+  control.oninput=select;
+  const scrub=event=>{
+    const rect=bars.getBoundingClientRect();
+    control.value=String((event.clientX-rect.left)/rect.width*span);
+    select();
+  };
+  bars.onpointerdown=event=>{
+    if(event.button!==0)return;
+    bars.setPointerCapture(event.pointerId);
+    scrub(event);
+  };
+  bars.onpointermove=event=>{if(bars.hasPointerCapture(event.pointerId))scrub(event)};
+  const peak=timelines[0].reduce((a,b)=>a.gap>=b.gap?a:b);
+  const jump=()=>{control.value=String(peak.end-peak.gap/2);select()};
+  one('#worst-gap').onclick=jump;
+  jump();
+}
 function showTrace(stages){
   const box=one('#trace'),nodes=one('#nodes'),status=one('#node');
   box.hidden=!stages;
@@ -170,6 +229,7 @@ async function selectPair(id){
   const turn=++request, row=pairs[id];
   selected=id;
   showMeasurements(row);
+  showGaps(row);
   showTrace(row.trace);
   methods.href=row.methods||defaultLinks.methods;
   credit.href=row.credit||defaultLinks.credit;

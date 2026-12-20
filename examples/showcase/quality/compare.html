@@ -24,6 +24,13 @@
   <p class="hint" id="reel-status" role="status"></p>
 </div>
 <div id="pair-stats" aria-label="Measured comparison" hidden></div>
+<section id="gaps" aria-label="Frame intervals while loading" hidden>
+  <div class="gap-head"><h3>Time between draws</h3><button type="button" id="worst-gap">Longest original gap</button></div>
+  <p>Each bar spans one interval. Taller bars mean a longer wait. Drag across time or use the arrow keys to inspect both runs.</p>
+  <div id="bars"></div>
+  <input id="moment" type="range" min="0" step="1" value="0" aria-label="Milliseconds from the first draw">
+  <div id="scale"><span>0 ms</span><output for="moment"></output><span></span></div>
+</section>
 <details id="trace" hidden>
   <summary>Trace the frame</summary>
   <div class="trace-body">

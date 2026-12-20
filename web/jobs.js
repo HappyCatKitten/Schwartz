@@ -3,6 +3,13 @@
 async function readJobPage(request,signal,cooperative=false){
     signal.throwIfAborted();
     const {url,start,length,size,tag,blob,encoded,pad}=request;
+// @if surfaces
+    if(request.image){
+        const image=await createImageBitmap(request.image,{premultiplyAlpha:"none",colorSpaceConversion:"none"});
+        if(signal.aborted){image.close();signal.throwIfAborted();}
+        return {image};
+    }
+// @end
     if(url)return fetchPageRange(url,start,length,signal,size,tag);
     if(blob)return {data:new Uint8Array(await blob.arrayBuffer())};
     const chunk=256*1024;
@@ -37,12 +44,22 @@ function pageWorker(){
         try{
             const reply=await readJobPage(request,controller.signal);
             controller.signal.throwIfAborted();
+// @if surfaces
+            if(reply.image){
+                try{self.postMessage({id,reply},[reply.image]);}
+                catch(error){reply.image.close();throw error;}
+            }else
+// @end
             self.postMessage({id,reply},[reply.data.buffer]);
         }catch(error){
             self.postMessage({id,error:{name:error.name,message:error.message}});
         }finally{current=null;}
     };
+// @if surfaces
+    self.postMessage({ready:true,images:typeof createImageBitmap==="function"});
+// @else
     self.postMessage({ready:true});
+// @end
 }
 
 // One active request per worker. Queued work holds only source references and
@@ -62,6 +79,10 @@ class PageJobs {
         this.scheduled=false;
         this.counts={running:0,bytes:0,submitted:0,completed:0,cancelled:0,failed:0,
             rejected:0,workerReads:0,fallbackReads:0,transferred:0};
+// @if surfaces
+        Object.assign(this.counts,{workerImages:0,fallbackImages:0,surfaceCopies:0,surfaceBytes:0,
+            surfaceYields:0,maxSurfaceBurst:0,maxSurfaceCopies:0});
+// @end
     }
     source(input){
         if(input===null)return null;
@@ -78,6 +99,13 @@ class PageJobs {
             this.slots.some(s=>!s.ready)?"starting":"fallback";
         return {mode,workers,queued:this.pending.length,...this.counts};
     }
+// @if surfaces
+    decodeImage(blob,signal){
+        // Count immutable compressed input against pool admission. A single
+        // larger file reserves the full queue until its decode completes.
+        return this.read({image:blob},0,Math.min(this.budget,blob.size),signal,0);
+    }
+// @end
     read(source,start,length,signal,priority){
         if(this.closed)throw new DOMException("Page queue closed.","AbortError");
         signal.throwIfAborted();
@@ -133,8 +161,16 @@ class PageJobs {
                     this.workerFailed(slot,worker);
                 };
                 worker.onmessage=({data})=>{
-                    if(slot.worker!==worker||this.closed)return;
+                    if(slot.worker!==worker||this.closed){
+// @if surfaces
+                        data?.reply?.image?.close();
+// @end
+                        return;
+                    }
                     if(!slot.ready&&data?.ready){
+// @if surfaces
+                        slot.images=!!data.images;
+// @end
                         clearTimeout(slot.timer);
                         URL.revokeObjectURL(slot.url);
                         slot.url=null;
@@ -143,6 +179,10 @@ class PageJobs {
                     }else if(slot.job&&slot.job.id===data?.id){
                         const error=data.error?Object.assign(new Error(data.error.message),{name:data.error.name}):null;
                         this.finish(slot,data.id,data.reply,error);
+// @if surfaces
+                    }else{
+                        data?.reply?.image?.close();
+// @end
                     }
                 };
             }catch{this.retire(slot);}
@@ -173,13 +213,21 @@ class PageJobs {
         c.running++;
         c.bytes+=length;
         const request={id,start,length};
+// @if surfaces
+        if(source.image)request.image=source.image;
+        else
+// @end
         if(source.url)Object.assign(request,{url:source.url.href,size:source.size,tag:source.tag});
         else if(source.blob)request.blob=source.blob.slice(start,start+length);
         else {
             request.pad=start%3;
             request.encoded=source.base64.slice(Math.floor(start/3)*4,Math.ceil((start+length)/3)*4);
         }
-        if(slot.worker){
+        if(slot.worker
+// @if surfaces
+            &&(!request.image||slot.images)
+// @end
+        ){
             const worker=slot.worker;
             try{worker.postMessage(request);}
             catch{
@@ -187,11 +235,19 @@ class PageJobs {
                 this.retire(slot);
             }
             if(slot.worker){
+// @if surfaces
+                if(request.image)c.workerImages++;
+                else
+// @end
                 c.workerReads++;
                 slot.timer=setTimeout(()=>{if(slot.job?.id===id)this.workerFailed(slot,worker);},20000);
                 return;
             }
         }
+// @if surfaces
+        if(request.image)c.fallbackImages++;
+        else
+// @end
         c.fallbackReads++;
         job.local=new AbortController();
         readJobPage(request,job.local.signal,true).then(
@@ -200,6 +256,9 @@ class PageJobs {
     }
     finish(slot,id,reply,error){
         const job=slot.job;
+// @if surfaces
+        if(job?.cancelled||!job||id!==job.id||error)reply?.image?.close();
+// @end
         if(!job||id!==job.id)return;
         clearTimeout(slot.timer);
         slot.job=null;
@@ -210,6 +269,15 @@ class PageJobs {
         if(!job.cancelled){
             try{
                 if(error)throw error;
+// @if surfaces
+                if(job.source.image){
+                    if(!reply?.image)throw new Error("Missing decoded surface image.");
+                    c.completed++;
+                    job.resolve(reply.image);
+                    this.schedule();
+                    return;
+                }
+// @end
                 if(!(reply?.data instanceof Uint8Array)||reply.data.byteLength!==job.length)
                     throw new RangeError("Reader returned the wrong number of bytes.");
                 if(job.source.url)job.source.acceptRange(reply);

@@ -723,5 +723,25 @@
         "note": "The blue wall hides part of a moving grid of rocks. Keeping the geometry tables cut uploads from 1,521,664 to 114,688 bytes over eight checked frames. It won all four timing pairs."
       }
     ]
+  },
+  {
+    "id": 31,
+    "title": "Shorter pauses while loading",
+    "scene": "Lower Sector",
+    "caption": "A delayed texture holds up the first request while a Highline camera moves. Two workers decode other images and stage uploads in small batches. Both final views match exactly.",
+    "views": [
+      {
+        "key": "street",
+        "title": "WebGPU",
+        "captureWidth": 960,
+        "note": "The longest gap between draws fell from 141.4 to 39.5 ms. Fourteen files finished while the first was held. See the quality page for every recorded interval."
+      },
+      {
+        "key": "bridge",
+        "title": "WebGL 2",
+        "captureWidth": 960,
+        "note": "The longest gap fell from 236.6 to 36.5 ms. The run lasted 191 ms longer overall because large textures were uploaded in smaller pieces."
+      }
+    ]
   }
 ]

@@ -170,7 +170,11 @@ class GpuSurfaces {
     async mount(owner,pack,sources,table,read,progress,land){
         const h=this.host, d=h.gpu, temp=[];
         const total=sources.reduce((n,row)=>n+row.length,0);
+// @if jobs
+        const stage=new SurfaceTransfers(owner,read,progress,total);
+// @else
         let loaded=0;
+// @end
         try {
             await this.checked(()=>{
                 const item=temp[38]=this.image(38,256,table.length/1024,1,"rgba32float");
@@ -191,6 +195,16 @@ class GpuSurfaces {
 // @end
                 };
                 if(!files.length)await this.checked(()=>allocate(1,1));
+// @if jobs
+                await stage.upload(files,(source,layer,y,rows)=>this.checked(()=>{
+                    if(!width)allocate(width=source.width,height=source.height);
+                    if(source.width!==width||source.height!==height)
+                        throw new Error("Mismatched texture sizes within an array.");
+                    d.queue.copyExternalImageToTexture({source,origin:[0,y]},{texture:temp[slot].tex,
+                        origin:[0,y,layer],premultipliedAlpha:false},[width,rows]);
+                    if(y+rows===height)this.mips(temp[slot].tex,layer,1,i===1,plants);
+                }));
+// @else
                 for(let start=0;start<files.length;start+=4){
                     const results=await Promise.allSettled(files.slice(start,start+4).map(async file=>{
                         const bytes=await read(file);
@@ -217,6 +231,7 @@ class GpuSurfaces {
                     loaded+=results.length;
                     progress?.(loaded,total);
                 }
+// @end
             }
             await d.queue.onSubmittedWorkDone();
             owner.assertActive();

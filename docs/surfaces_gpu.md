@@ -24,7 +24,7 @@ Here `stage` contains SCWORLD bytes, `readFile` returns the bytes for a relative
 
 ## Rendering and limits
 
-- Surface mounting decodes up to four images at once. A failed upload preserves the current texture set. The host swaps the validated table and all image arrays together after the GPU queue finishes.
+- Surface mounting decodes up to four images at once by default. Adding [jobs](jobs.md#surface-uploads) enables two asynchronous decode slots and a 4 MiB upload burst limit. A failed upload preserves the current texture set. The host swaps the validated table and all image arrays together after the GPU queue finishes.
 - The normal mip chain filters metallic linearly and broadens the GGX lobe from the unresolved normal spread. Foliage transmission is calibrated before mip generation. Each mip then receives its own independent coverage correction.
 - The fourth geometry attachment carries baked light, sky transfer, plant transmission or the [emitted colour of an unbaked surface](surfaces.md). Material flags, lightmap rectangles, decals and mirrored instance transforms are shared by indexed rendering and the WebGPU visibility resolve. Builds without `surfaces` omit this attachment and the surface loaders.
 - The depth prepass and visibility ID shader alpha-test the same mask as the primary material pass. Shadow masks use stable thresholds. A displaced vertex can extend beyond static bounds, so hierarchical depth culling is skipped on page lists with potential wind or cable motion. Imported packs use hardware rasterization even when the optional software microtriangle path is included.

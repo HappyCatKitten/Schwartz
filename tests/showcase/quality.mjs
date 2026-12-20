@@ -60,6 +60,19 @@ try {
                             left.naturalHeight===right.naturalHeight&&
                             left.parentNode.getAttribute('aria-busy')==='false';
                     },title);
+                    if(['#pair/load-gpu','#pair/load-gl'].includes(hash)){
+                        const gpu=hash.endsWith('gpu');
+                        assert.equal(await p.locator('#bars i').count(),gpu?153:183);
+                        const elapsed=p.locator('#moment');
+                        await elapsed.press('Home');
+                        assert.equal(await elapsed.inputValue(),'0');
+                        await elapsed.press('ArrowRight');
+                        assert.equal(await elapsed.inputValue(),'1');
+                        await elapsed.press('End');
+                        assert.deepEqual(await p.locator('#bars b').allTextContents(),['Run ended','Run ended']);
+                        await p.click('#worst-gap');
+                        assert.match(await p.locator('#bars b').first().textContent(),gpu?/141\.4 ms$/:/236\.6 ms$/);
+                    }else assert.equal(await p.locator('#gaps').isVisible(),false);
                     if(hash==='#pair/early'){
                         await p.click('#trace summary');
                         assert.equal(await p.locator('#nodes button').count(),48);

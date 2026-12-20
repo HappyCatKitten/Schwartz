@@ -84,11 +84,20 @@ Cancel one request with `controller.abort()`. `source.close()` stops the entire 
 
 Workers start only when scheduled work arrives. A browser without workers, a restrictive `worker-src` policy, or Node without a global `Worker` uses the same range checks inline. Large inline base64 decodes yield between chunks. The scheduler waits for a worker's ready message before dispatching. If a worker crashes after dispatch, the current read fails and later requests can use the fallback. No automatic retry repeats a possibly completed network request.
 
+## Surface uploads
+
+With both `jobs` and `surfaces`, `mountSurfaces` starts two independent reads. The same bounded pool decodes their WebP blobs in workers and transfers image bitmaps back. Hosts without worker bitmap decoding use a local decode. A completed layer can upload while a slower layer is still loading. Its original array index is preserved. Progress counts finished files. Failed loads keep the previous set mounted.
+
+The loader submits at most two base-level copies and 4 MiB of RGBA8 data per burst. Large images are split into horizontal strips. WebGPU waits for earlier submissions inside the loader, and WebGL 2 gives the browser a frame boundary between large strips in visible tabs. Drawing stays independent. The burst limit excludes mip generation, table writes, driver allocations and the size of decoded bitmaps. The worker byte budget reserves compressed input. A single larger blob uses the full reservation.
+
+`engine.jobStats()` reports cumulative `workerImages`, `fallbackImages`, `surfaceCopies`, `surfaceBytes`, `surfaceYields`, `maxSurfaceBurst` and `maxSurfaceCopies`. With profiling, per-frame samples include `jobs_running`, reserved `job_bytes` and cumulative `surface_copies` and `surface_upload_bytes` when surfaces are enabled. See the [slow-load test and measured intervals](../benchmarks/Surface/async.md).
+
 ## Verification
 
 ```sh
 cargo test --lib --features jobs
 cargo test --doc --features jobs
+node tests/async_jobs.mjs
 node tests/jobs.mjs dist/jobs.mjs
 python3 build.py --sdk-only --modules renderer,jobs --sdk dist/draw-jobs.mjs
 node tests/jobs.mjs dist/draw-jobs.mjs --serve

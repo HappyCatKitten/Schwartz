@@ -183,4 +183,39 @@ print(json.dumps(budgets.evaluate(limits, profile=profile, strict=True)))
     assert.equal(verdict.checks.gpu_ms_p95.status,"fail");
     assert.equal(verdict.checks.geometry_pages.status,"fail");
 }
+
+{
+    // One long gap can vanish from p95, especially when it is a delayed reply
+    // between two cheap frames. Use a deterministic clock, including ring wrap.
+    let now=0;
+    const Timed=Function("SCHWARTZ_BUDGET","performance",code+"\nreturn GameProfiler;")(
+        {},{now:()=>now});
+    const e=engine(),p=new Timed(e,{capacity:24,gpu:false,budget:{
+        frame_interval_ms_max:35,frame_interval_ms_p95:18,cpu_ms_max:20,gpu_ms_max:10}});
+    draw(p);
+    assert.equal(p.report().samples[0].frame_interval_ms,null);
+    assert.equal(p.report().budget.checks.frame_interval_ms_max.status,"unavailable");
+    for(let i=2;i<=30;i++){now+=i===13?91:16;draw(p,i===17?27:4)}
+    const report=p.stop();
+    assert.equal(report.gpu.availability,"unavailable");
+    assert.deepEqual(report.gpu.states,{disabled:24});
+    assert.equal(report.metrics.frame_interval_ms.count,24);
+    assert.equal(report.metrics.frame_interval_ms.max,91);
+    assert.equal(report.budget.checks.frame_interval_ms_p95.status,"pass");
+    assert.equal(report.budget.checks.frame_interval_ms_max.status,"fail");
+    assert.equal(report.budget.checks.gpu_ms_max.status,"unavailable");
+    assert.deepEqual(report.spikes,{frame_interval_ms:[13],cpu_ms:[17],gpu_ms:[]});
+}
+{
+    const e=engine(),gl=e.device.gl,p=new Profiler(e);
+    gl.sequence=-1;
+    draw(p);draw(p);
+    gl.resolve();
+    const report=p.stop();
+    assert.equal(report.gpu.availability,"partial");
+    assert.deepEqual(report.gpu.states,{quantized:1,ready:1});
+    assert.equal(report.samples[0].gpu_ms,null);
+    assert.equal(report.metrics.gpu_ms.count,1);
+}
+
 console.log("Passed timer lifetime, ring overwrite, unavailable GPU and",contract.limits.length,"runtime checks.");

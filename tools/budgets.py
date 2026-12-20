@@ -13,7 +13,8 @@ wasm_bytes embedded_wasm_bytes host_js_bytes sdk_host_js_bytes sdk_bytes
 html_bytes native_bytes webp_layers webp_bytes paged_bytes initial_bytes modules
 """.split())
 MODULE_LISTS = {"require_modules", "forbid_modules"}
-TIMINGS = {"cpu_ms_p95", "gpu_ms_p95"}
+CLOCKS = ("cpu_ms", "gpu_ms", "frame_interval_ms")
+TIMINGS = {f"{key}_{suffix}" for key in CLOCKS for suffix in ("max", "p95")}
 MINIMA = {"min_frames", "min_gpu_samples"}
 BASE = set("wasm_memory_bytes draw_calls triangles main_triangles passes visible objects".split())
 EXTRA = {
@@ -123,7 +124,8 @@ def _profile_values(profile, modules):
         raise ValueError("Incomplete browser profile frame window")
     peaks = BASE.union(*(EXTRA[name] for name in features if name in EXTRA))
     values = {}
-    timings = {"cpu_ms": [], "gpu_ms": []}
+    timings = {key: [] for key in CLOCKS}
+    has_intervals = any("frame_interval_ms" in row for row in rows if isinstance(row, dict))
     for expected, row in enumerate(rows, recorded-frames+1):
         if not isinstance(row, dict):
             raise ValueError("Invalid browser profile sample")
@@ -135,12 +137,20 @@ def _profile_values(profile, modules):
         for key in peaks:
             values[key] = max(values.get(key, 0), _number(key, row.get(key)))
         for key, samples in timings.items():
+            # Older v1 captures have no host cadence. New captures omit only
+            # the interval before the very first recorded draw, never the first retained draw.
+            if key == "frame_interval_ms":
+                if not has_intervals:
+                    continue
+                if frame == 1 and key in row and row[key] is None:
+                    continue
             if key == "gpu_ms" and key in row and row[key] is None:
                 continue
             samples.append(_number(key, row.get(key), fractional=True))
     for key, samples in timings.items():
         if samples:
             values[key+"_p95"] = sorted(samples)[math.ceil(len(samples)*95/100)-1]
+            values[key+"_max"] = max(samples)
     values.update(min_frames=len(rows), min_gpu_samples=len(timings["gpu_ms"]))
     return values
 

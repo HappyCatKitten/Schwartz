@@ -165,6 +165,95 @@ Schwartz.prototype.setIllumination = function(tints=null) {
     this.reset=true;
 };
 
+// @if jobs
+// Two decoded layers can be ready or in use. Copy whichever finishes first
+// into its original slice. Publish only after every layer and mip is valid.
+class SurfaceTransfers {
+    static burst=4*1024*1024;
+    constructor(owner,read,progress,total){
+        this.owner=owner;
+        this.read=read;
+        this.progress=progress;
+        this.total=total;
+        this.bytes=this.copies=this.loaded=0;
+    }
+    async pause(aborted){
+        const h=this.owner.device;
+        // A queue fence paces this loader only. Drawing and the next decode
+        // stay independent, including while GPU feedback is delayed.
+        // A chain of scheduler continuations can starve WebGL presentation
+        // while copying a large atlas. Allow the next visible draw between
+        // large strips. A hidden tab or offscreen player must still progress.
+        const paced=h.gl&&this.bytes>SurfaceTransfers.burst/2&&
+            typeof requestAnimationFrame==="function"&&globalThis.document?.visibilityState==="visible";
+        const turn=paced?new Promise(resolve=>{
+            const frame=requestAnimationFrame(()=>{clearTimeout(timer);resolve()});
+            const timer=setTimeout(()=>{cancelAnimationFrame(frame);resolve()},64);
+        }):globalThis.scheduler?.yield?.()??new Promise(resolve=>setTimeout(resolve,0));
+        await Promise.race([aborted,Promise.all([turn,h.gpu?.queue.onSubmittedWorkDone()])]);
+        this.owner.assertActive();
+        this.bytes=this.copies=0;
+        this.owner.jobs.counts.surfaceYields++;
+    }
+    async upload(files,copy){
+        if(!files.length)return;
+        const {owner}=this, {jobs}=owner, counts=jobs.counts;
+        const cancel=new AbortController(), {signal}=cancel;
+        const stop=()=>cancel.abort();
+        const aborted=new Promise(resolve=>{
+            signal.addEventListener("abort",()=>resolve({error:signal.reason}),{once:true});
+        });
+        jobs.controller.signal.throwIfAborted();
+        jobs.controller.signal.addEventListener("abort",stop,{once:true});
+        const decode=async index=>{
+            const bytes=await this.read(files[index]);
+            signal.throwIfAborted();
+            return jobs.decodeImage(new Blob([bytes],{type:"image/webp"}),signal);
+        };
+        let next=0;
+        const pending=new Map();
+        const launch=()=>{
+            if(next===files.length)return;
+            const index=next++;
+            pending.set(index,decode(index).then(image=>({index,image}),error=>({index,error})));
+        };
+        try{
+            launch();launch();
+            while(pending.size){
+                const result=await Promise.race([aborted,...pending.values()]);
+                pending.delete(result.index);
+                if("error" in result)throw result.error;
+                const {image,index}=result;
+                try{
+                    const stride=4*image.width,rows=Math.floor(SurfaceTransfers.burst/stride);
+                    if(!(rows>0&&stride>0&&image.height>0))throw new Error("Invalid surface dimensions.");
+                    for(let y=0;y<image.height;y+=rows){
+                        const height=Math.min(rows,image.height-y),bytes=height*stride;
+                        if(this.copies>=2||this.bytes+bytes>SurfaceTransfers.burst)await this.pause(aborted);
+                        owner.assertActive();
+                        await copy(image,index,y,height);
+                        counts.surfaceBytes+=bytes;
+                        counts.surfaceCopies++;
+                        this.bytes+=bytes;
+                        this.copies++;
+                        counts.maxSurfaceBurst=Math.max(counts.maxSurfaceBurst,this.bytes);
+                        counts.maxSurfaceCopies=Math.max(counts.maxSurfaceCopies,this.copies);
+                    }
+                }finally{image.close();}
+                owner.assertActive();
+                this.progress?.(++this.loaded,this.total);
+                owner.assertActive();
+                launch();
+            }
+        }finally{
+            jobs.controller.signal.removeEventListener("abort",stop);
+            stop();
+            for(const task of pending.values())task.then(({image})=>image?.close());
+        }
+    }
+}
+// @end
+
 // Surface staging. Validate the entire table in Rust before doing
 // any asynchronous I/O. Swap all arrays together so a failed load remains
 // recoverable, including during an interactive change of scene.
@@ -263,6 +352,9 @@ Schwartz.prototype.mountSurfaces = async function(pack, read, progress) {
     const maxSize=gl.getParameter(gl.MAX_TEXTURE_SIZE);
     let loaded=0;
     const total=sources.reduce((n,row)=>n+row.length,0);
+// @if jobs
+    const stage=new SurfaceTransfers(this,read,progress,total);
+// @end
     this.loadingSurfaces=true;
     try {
         const table=temp[5]=gl.createTexture();
@@ -292,6 +384,20 @@ Schwartz.prototype.mountSurfaces = async function(pack, read, progress) {
             };
             if(!files.length) allocate(1,1);
             let width,height;
+// @if jobs
+            await stage.upload(files,async (bmp,layer,y,rows)=>{
+                if(!width)allocate(width=bmp.width,height=bmp.height);
+                if(bmp.width!==width||bmp.height!==height)
+                    throw new Error("Mismatched texture sizes within an array.");
+                const source=rows===height?bmp:await createImageBitmap(bmp,0,y,width,rows,
+                    {premultiplyAlpha:"none",colorSpaceConversion:"none"});
+                try{
+                    this.assertActive();
+                    gl.bindTexture(target,texture);
+                    gl.texSubImage3D(target,0,0,y,layer,width,rows,1,gl.RGBA,gl.UNSIGNED_BYTE,source);
+                }finally{if(source!==bmp)source.close();}
+            });
+// @else
             // Keep at most four decoded images live, even on mobile.
             for(let start=0;start<files.length;start+=4){
                 const results=await Promise.allSettled(files.slice(start,start+4).map(async file=>{
@@ -315,6 +421,7 @@ Schwartz.prototype.mountSurfaces = async function(pack, read, progress) {
                     for(const r of results) if(r.status==="fulfilled") r.value.close();
                 }
             }
+// @end
             gl.bindTexture(target,texture);
             let plants=null;
 // @if canopy

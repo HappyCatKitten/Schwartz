@@ -13,6 +13,7 @@ class GameProfiler {
         "radiance_bytes","radiance_active","radiance_occupied","radiance_updates"
     ]);
     static maxFrames=2048;
+    static timings=["cpu_ms","gpu_ms","frame_interval_ms"];
     static settings(options){
         const object=value=>value!==null&&typeof value==="object"&&!Array.isArray(value)&&
             [null,Object.prototype].includes(Object.getPrototypeOf(value));
@@ -24,7 +25,7 @@ class GameProfiler {
         if(typeof gpu!=="boolean"||!object(budget))throw new TypeError("Invalid GPU or budget option.");
         const limits={...SCHWARTZ_BUDGET,...budget};
         for(const [name,value] of Object.entries(limits)){
-            const ms=name==="cpu_ms_p95"||name==="gpu_ms_p95";
+            const ms=this.timings.some(key=>name===key+"_p95"||name===key+"_max");
             const min=name==="min_frames"||name==="min_gpu_samples";
             if(!ms&&!min&&!this.counters.has(name))throw new TypeError("Unknown runtime budget "+name);
             if(!Number.isFinite(value)||value<0||value>(min?this.maxFrames:Number.MAX_SAFE_INTEGER)||
@@ -75,7 +76,8 @@ class GameProfiler {
             if(invalid)row.gpu_state="disjoint";
             else{
                 const ns=gl.getQueryParameter(query,gl.QUERY_RESULT);
-                if(Number.isFinite(ns)&&ns>=0){
+                if(ns===0)row.gpu_state="quantized";
+                else if(Number.isFinite(ns)&&ns>0){
                     row.gpu_ms=ns/1000000;
                     row.gpu_state="ready";
                     d.gpuMs=row.gpu_ms;
@@ -86,6 +88,7 @@ class GameProfiler {
         this.pending.splice(0,ready);
     }
     begin(){
+        this.start=performance.now();
         this.poll();
 // @if virtual_geometry
         // The browser commits mesh replies between draws. Cache.begin() clears
@@ -132,6 +135,7 @@ class GameProfiler {
         const e=this.engine,s=e.stats;
         const row={
             frame:this.seen+1,cpu_ms:e.cpuMs,gpu_ms:null,gpu_state:this.state,
+            frame_interval_ms:this.lastStart===undefined?null:this.start-this.lastStart,
             wasm_memory_bytes:e.api.memory.buffer.byteLength,
             draw_calls:s[0],triangles:s[1],visible:s[2],objects:s[3],
             main_triangles:s[4],passes:s[5],width:s[6],height:s[7],quality:e.quality
@@ -167,6 +171,17 @@ class GameProfiler {
             radiance_occupied:r.occupied,radiance_updates:r.updates});
 // @end
 // @end
+        this.lastStart=this.start;
+// @if jobs
+        if(e.jobs){
+            row.jobs_running=e.jobs.counts.running;
+            row.job_bytes=e.jobs.counts.bytes;
+// @if surfaces
+            row.surface_upload_bytes=e.jobs.counts.surfaceBytes;
+            row.surface_copies=e.jobs.counts.surfaceCopies;
+// @end
+        }
+// @end
         if(this.current)this.row=row;
         this.ring[this.seen++%this.capacity]=row;
     }
@@ -179,8 +194,11 @@ class GameProfiler {
     }
     checks(metrics,frames){
         const checks={};
-        const actuals={min_frames:frames,min_gpu_samples:metrics.gpu_ms.count,
-            cpu_ms_p95:metrics.cpu_ms.p95,gpu_ms_p95:metrics.gpu_ms.p95};
+        const actuals={min_frames:frames,min_gpu_samples:metrics.gpu_ms.count};
+        for(const key of GameProfiler.timings){
+            actuals[key+"_p95"]=metrics[key].p95;
+            actuals[key+"_max"]=metrics[key].max;
+        }
         let status="pass";
         for(const [name,limit] of Object.entries(this.limits)){
             const actual=Object.hasOwn(actuals,name)?actuals[name]:metrics[name]?.max??null;
@@ -196,7 +214,7 @@ class GameProfiler {
         const samples=[],metrics={};
         for(let i=Math.max(0,this.seen-this.capacity);i<this.seen;i++)
             samples.push({...this.ring[i%this.capacity]});
-        for(const key of ["cpu_ms","gpu_ms",...GameProfiler.counters])
+        for(const key of [...GameProfiler.timings,...GameProfiler.counters])
             if(!GameProfiler.counters.has(key)||Object.hasOwn(samples[0]??{},key))
                 metrics[key]=GameProfiler.summary(samples,key);
         const e=this.engine;
@@ -206,7 +224,17 @@ class GameProfiler {
 // @end
             {supported:!!this.previousTimer,enabled:!!this.timer,pending:this.pending.length,
                 disjointEvents:this.disjointEvents};
-        return {version:1,modules:[...e.modules],device:e.device.name,
+        gpu.states={};
+        for(const {gpu_state:s} of samples)gpu.states[s]=(gpu.states[s]??0)+1;
+        gpu.availability=!gpu.states.ready?"unavailable":gpu.states.ready<samples.length?"partial":"available";
+        // Keep slow isolated frames visible even when the 95th percentile passes.
+        const spikes={};
+        for(const key of GameProfiler.timings){
+            const limit=this.limits[key+"_max"];
+            if(limit!==undefined)spikes[key]=samples.filter(r=>Number.isFinite(r[key])&&r[key]>limit)
+                .map(r=>r.frame);
+        }
+        return {version:1,modules:[...e.modules],device:e.device.name,spikes,
             capacity:this.capacity,recorded:this.seen,frames:samples.length,gpu,
             metrics,budget:this.checks(metrics,samples.length),samples};
     }
