@@ -50,6 +50,10 @@ macro_rules! shader {
 
 fn setup_programs() {
     let common = shader!("frame.glsl");
+    #[cfg(feature = "canopy")]
+    let common_canopy = [common, "\n", shader!("canopy.glsl"), "\n"].concat();
+    #[cfg(feature = "canopy")]
+    let common = common_canopy.as_str();
     #[cfg(feature = "weather")]
     let common_weather = [common, "\n", shader!("weather.glsl"), "\n"].concat();
     #[cfg(feature = "weather")]
@@ -222,6 +226,10 @@ pub struct Renderer {
     pub exposure: exposure::Config,
     #[cfg(feature = "exposure")]
     metering: exposure::History,
+    #[cfg(feature = "canopy")]
+    pub(crate) canopy: [f32; 4],
+    #[cfg(feature = "aerial")]
+    pub(crate) aerial: [[f32; 4]; 2],
     #[cfg(feature = "rect_lights")]
     pub rect: rect::Atlas,
     #[cfg(feature = "contact_shadows")]
@@ -433,6 +441,10 @@ impl Renderer {
             exposure: Default::default(),
             #[cfg(feature = "exposure")]
             metering: Default::default(),
+            #[cfg(feature = "canopy")]
+            canopy: [0.; 4],
+            #[cfg(feature = "aerial")]
+            aerial: [[0.; 4]; 2],
             #[cfg(feature = "rect_lights")]
             rect: Default::default(),
             #[cfg(feature = "contact_shadows")]
@@ -730,6 +742,10 @@ impl Renderer {
             exposure: self
                 .metering
                 .step(self.exposure, time, self.reset, o.debug != 0),
+            #[cfg(feature = "canopy")]
+            canopy: self.canopy,
+            #[cfg(feature = "aerial")]
+            aerial: self.aerial,
             ..Frame::default()
         };
         #[cfg(feature = "surfaces")]
@@ -919,7 +935,10 @@ impl Renderer {
         if cfg!(feature = "indirect") && (s[AO] > 0. || s[BOUNCE] > 0.) {
             self.screen(INDIRECT, 10, 0., 0.);
         }
-        if cfg!(feature = "volumetrics") && (s[SHAFTS] > 0. || s[MIST] > 0.) {
+        let scatter = s[SHAFTS] > 0. || s[MIST] > 0.;
+        #[cfg(feature = "aerial")]
+        let scatter = scatter || self.aerial[0][0] > 0.;
+        if cfg!(feature = "volumetrics") && scatter {
             self.screen(SCATTER, 13, 0., 0.);
         }
         self.screen(COMPOSE, 19, 0., 0.);

@@ -16,7 +16,18 @@ void main(){
     if(style>=32.) {
         int i=1+3*(int(style)-32);
         vec4 info=recordAt(i+2);
-        if((int(info.x)&1)!=0 && texture(t35,vec3(st*info.zw,recordAt(i).w)).a<info.y)discard;
+        if((int(info.x)&1)!=0) {
+            vec3 coord=vec3(st*info.zw,recordAt(i).w);
+// @if canopy
+#ifdef SC_LANDSCAPES
+            if((int(info.x)&384)!=0 && uCanopy.w>0.) {
+                float a=texture(t35,coord,-.25).a;
+                if(canopyCutout(a,info.y,fwidth(a),gl_FragCoord.xy,0.))discard;
+            } else
+#endif
+// @end
+            if(texture(t35,coord).a<info.y)discard;
+        }
     }
 #endif
 // @end

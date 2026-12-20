@@ -71,7 +71,7 @@ const exportsByModule = {
     occlusion: ["set_occlusion", "occlusion_stats"],
     weather: ["weather_control", "weather_state"], probes: ["set_probe", "probe_stats"],
     rect_lights: ["set_rect_lights"], reflection_maps: ["set_reflection_maps"],
-    exposure: ["set_exposure"],
+    exposure: ["set_exposure"], canopy: ["set_canopy"], aerial: ["set_aerial"],
     contact_shadows:["set_contact_shadows"],
     checkpoint:["cp_buffer", "cp_apply", "cp_clear"],
     partition: ["wp_directory", "wp_mount", "wp_unmount", "wp_config", "wp_requests", "wp_pending",
@@ -511,6 +511,11 @@ async function checkRenderer() {
             const buffer = buffers[type];
             buffer.written = offset + data.byteLength;
             assert(buffer.written <= buffer.size, "Upload exceeds GPU allocation");
+            if (type === gl.UNIFORM_BUFFER) {
+                assert(buffer.written <= 16384 && buffer.written % 16 === 0, "WebGL 2 uniform block size");
+                if (has("canopy") || has("aerial"))
+                    buffer.values = new Float32Array(data.slice().buffer);
+            }
         },
         vertexAttribPointer(loc, size, type, norm, stride, offset) {
             if (loc === 4) {
@@ -555,7 +560,7 @@ async function checkRenderer() {
     assert.equal(sdk.includes("@vertex fn mesh"), wgsl, "Unexpected shader");
     assert.equal(sdk.includes("class WebGpuTimers"), wgsl && has("profiling"));
     for (const [module, marker] of Object.entries({
-        gpu_geometry:"class GpuGeometryJobs", taa:"@fragment fn temporal", upscale:"fn sampleHistory(",
+        gpu_geometry:"class GpuGeometryJobs", taa:"@fragment fn temporal", upscale:"g.motion[",
         shadow_pages:"@vertex fn pageDepth", texture_stream:"fn streamedColor(", indirect:"@fragment fn indirect",
     })) assert.equal(sdk.includes(marker), wgsl && has(module), "WebGPU module " + module);
     if(has("webgpu")){
@@ -614,7 +619,7 @@ async function checkRenderer() {
         setShadowPages: "shadow_pages", setWeather: "weather", weatherState: "weather",
         setProbe: "probes", probeStats: "probes", setContactShadows: "contact_shadows",
         setRectLights: "rect_lights", setReflectionMaps: "reflection_maps",
-        setExposure: "exposure",
+        setExposure: "exposure", setCanopy: "canopy", setAerial: "aerial",
     })) assert.equal(typeof engine[name] === "function", has(module), "SDK " + name);
 
     assert.equal(typeof engine.lightingStats === "function", advanced, "SDK lightingStats");
@@ -640,7 +645,7 @@ async function checkRenderer() {
     const sources = programs.map(p => p.handle.source).join("\n");
     // A disabled effect must be absent even from the Wasm data segments.
     for (const [module, needle] of Object.entries({
-        radiance: "sampler2D t26;", shadow_pages: "sampler2DShadow t27;", upscale: "vec3 compressYCoCg(",
+        radiance: "sampler2D t26;", shadow_pages: "sampler2DShadow t27;", upscale: "vec4 uMotion[576];",
         texture_stream: "sampler2DArray t29;", cinematic: "vec3 shutter(",
         worlds: "vec3 polarSky(", textures: "Sample surfaceSample(", finishes: "void finishSurface(", skies: "sampler2DArray t2;",
         flora: "sampler2DArray t3;", terrain: "#define LAND_ONLY", shadows: "float compareShadow(",
@@ -649,6 +654,7 @@ async function checkRenderer() {
         weather: "float pool=", probes: "sampler2D t31;", contact_shadows: "float contactVisibility(", coatings: "void coatSurface(", spotlights: "float coneGain(",
         rect_lights: "sampler2D t43;", reflection_maps: "sampler2D t44;",
         transmission: "sampler2D t45;", exposure: "sampler2D t46;",
+        canopy: "vec4 uCanopy;", aerial: "vec4 uAerial, uAerialWind;",
     })) {
         assert.equal(sources.includes(needle), has(module), "Submitted GLSL for " + module);
         assert.equal(wasm.includes(needle), has(module), "Embedded GLSL for " + module);
@@ -961,6 +967,59 @@ async function checkRenderer() {
             assert(engine.actors.length, "Empty world " + index);
             frame();
         }
+    }
+    if (has("canopy") || has("aerial")) {
+        const [shafts, mist] = [engine.settings[19], engine.settings[37]];
+        engine.settings[19] = engine.settings[37] = 0;
+        engine.updateSettings();
+        const checkAtmosphere = (canopy = [0,0,0,0], aerial = Array(8).fill(0)) => {
+            frame();
+            const tail = [...(has("canopy") ? canopy : []), ...(has("aerial") ? aerial : [])];
+            assert.deepEqual([...buffers[gl.UNIFORM_BUFFER].values.slice(-tail.length)], tail.map(Math.fround),
+                "Canopy or aerial uniforms differ from the requested settings");
+            if (has("aerial")) assert.equal(submissions.filter(([p]) => p === programs[5].handle).length,
+                Number(aerial[0] > 0), "Expected independent scattering when shafts and mist are off");
+        };
+        checkAtmosphere();
+        if (has("canopy")) {
+            for (const options of [undefined, [], false, {gust:1}])
+                assert.throws(() => engine.setCanopy(options), TypeError);
+            engine.setCanopy({});
+            for (const options of [{speed:3.00000001}, {motion:-1}, {transmission:Infinity}, {edge:null}])
+                assert.throws(() => engine.setCanopy(options), RangeError);
+            engine.buffer().set([1, 0, 0, NaN]);
+            assert.equal(engine.api.set_canopy(1), 0);
+            assert.equal(engine.api.set_canopy(2), 0);
+            checkAtmosphere([1,1,1,1]);
+            engine.setCanopy({motion:0, edge:0, transmission:0});
+            checkAtmosphere();
+            engine.setCanopy({transmission:.25, motion:0, speed:.5, edge:3});
+            checkAtmosphere([.25,0,.5,3]);
+            engine.setCanopy(null);
+        }
+        if (has("aerial")) {
+            for (const options of [undefined, [], false, {haze:1}])
+                assert.throws(() => engine.setAerial(options), TypeError);
+            engine.setAerial({});
+            for (const options of [{strength:3.00000001}, {aerosol:-1}, {anisotropy:.950000001}, {height:0},
+                    {height:5001}, {wind:[1]}, {wind:[0,20.00000001]}, {wind:[NaN,0]}, {wind:Array(2)},
+                    {turbulence:Infinity}, {shadows:null}])
+                assert.throws(() => engine.setAerial(options), RangeError);
+            engine.buffer().set([1, 1, .7, 60, .2, .1, NaN, .8]);
+            assert.equal(engine.api.set_aerial(1), 0);
+            assert.equal(engine.api.set_aerial(2), 0);
+            checkAtmosphere(undefined, [1,1,.7,60,.2,.1,.45,.8]);
+            engine.setAerial({strength:0});
+            checkAtmosphere();
+            engine.setAerial({strength:3, aerosol:0, anisotropy:.95, height:5000, wind:[-20,20],
+                turbulence:3, shadows:0});
+            checkAtmosphere(undefined, [3,0,.95,5000,-20,20,3,0]);
+            engine.setAerial(null);
+        }
+        checkAtmosphere();
+        engine.settings[19] = shafts;
+        engine.settings[37] = mist;
+        engine.updateSettings();
     }
     if (has("exposure")) {
         assert(programs[9].samplers.includes(47) && programs[9].samplers.includes(48));

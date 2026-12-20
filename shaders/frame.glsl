@@ -55,6 +55,12 @@ layout(std140) uniform Globals {
 // @if exposure
     vec4 uMeter, uAdapt, uFilm, uShadows, uMidtones, uHighlights;
 // @end
+// @if canopy
+    vec4 uCanopy;
+// @end
+// @if aerial
+    vec4 uAerial, uAerialWind;
+// @end
 };
 uniform vec4 uPass;
 // @if exposure

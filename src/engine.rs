@@ -170,6 +170,53 @@ impl Engine {
             };
         }
     }
+    /// Leaf transmission, motion, gust speed and alpha edge strength, each
+    /// in 0..=3. `None` restores the original vegetation rendering.
+    #[cfg(feature = "canopy")]
+    pub fn set_canopy(&mut self, settings: Option<[f32; 4]>) -> Result<(), &'static str> {
+        let mut next = settings.unwrap_or_default();
+        if !next.iter().all(|v| (0.0..=3.).contains(v)) {
+            return Err("Invalid canopy settings");
+        }
+        if next[0] == 0. && next[1] == 0. && next[3] == 0. {
+            next = [0.; 4];
+        }
+        if self.renderer.canopy != next {
+            self.renderer.canopy = next;
+            // Leaf position and coverage also affect cached shadows.
+            self.renderer.invalidate();
+        }
+        Ok(())
+    }
+
+    /// Scattering strength, aerosol, anisotropy, layer height in metres,
+    /// XZ wind in m/s, turbulence and shadow density. Zero strength or
+    /// `None` leaves the original shafts and mist unchanged.
+    #[cfg(feature = "aerial")]
+    pub fn set_aerial(&mut self, settings: Option<[f32; 8]>) -> Result<(), &'static str> {
+        let mut next = [[0.; 4]; 2];
+        if let Some([strength, aerosol, g, height, x, z, turbulence, shadows]) = settings {
+            if ![strength, aerosol, turbulence, shadows]
+                .iter()
+                .all(|v| (0.0..=3.).contains(v))
+                || !(0.0..=0.95).contains(&g)
+                || !(1.0..=5000.).contains(&height)
+                || !(-20.0..=20.).contains(&x)
+                || !(-20.0..=20.).contains(&z)
+            {
+                return Err("Invalid aerial settings");
+            }
+            if strength > 0. {
+                next = [[strength, aerosol, g, height], [x, z, turbulence, shadows]];
+            }
+        }
+        if self.renderer.aerial != next {
+            self.renderer.aerial = next;
+            self.renderer.reset = true;
+        }
+        Ok(())
+    }
+
     /// Settings are key, minimum EV, maximum EV, metering strength, brighten
     /// and darken rates, grade, warmth, tint and toe. `None` restores the
     /// classic output. Changes cut temporal history and persist across levels.
@@ -305,6 +352,66 @@ pub fn benchmark_pose(start: Camera, phase: f32) -> Camera {
     let mut pose = Camera::new(cam.pos, focus, start.fov);
     pose.yaw += 0.12 * (a * 2.).sin();
     pose
+}
+
+#[cfg(all(test, feature = "canopy", not(feature = "desktop")))]
+#[test]
+fn canopy_updates_preserve_valid_state_and_refresh_shadows() {
+    let scene = || Scene::blank(crate::terrain::STAGE, 0);
+    let mut e = Engine::new(scene());
+    assert_eq!(e.renderer.canopy, [0.; 4]);
+    e.renderer.reset = false;
+    e.renderer.invalidate_sun = false;
+    let values = [1., 0.5, 0., 3.];
+    e.set_canopy(Some(values)).unwrap();
+    assert!(e.renderer.reset && e.renderer.invalidate_sun);
+    e.renderer.reset = false;
+    e.renderer.invalidate_sun = false;
+    e.set_canopy(Some(values)).unwrap();
+    for bad in [f32::NAN, f32::INFINITY, -0.1, 3.1] {
+        assert!(e.set_canopy(Some([bad; 4])).is_err());
+    }
+    assert!(!e.renderer.reset && !e.renderer.invalidate_sun);
+    e.load(scene());
+    assert_eq!(e.renderer.canopy, values);
+    e.set_canopy(Some([0., 0., 1., 0.])).unwrap();
+    assert_eq!(e.renderer.canopy, [0.; 4]);
+    e.set_canopy(Some(values)).unwrap();
+    e.set_canopy(None).unwrap();
+    assert_eq!(e.renderer.canopy, [0.; 4]);
+}
+
+#[cfg(all(test, feature = "aerial", not(feature = "desktop")))]
+#[test]
+fn aerial_updates_validate_before_cutting_history() {
+    let scene = || Scene::blank(crate::terrain::STAGE, 0);
+    let mut e = Engine::new(scene());
+    assert_eq!(e.renderer.aerial, [[0.; 4]; 2]);
+    let mut values = [3., 0., 0.95, 5000., -20., 20., 1., 0.8];
+    e.renderer.reset = false;
+    e.set_aerial(Some(values)).unwrap();
+    assert!(e.renderer.reset);
+    e.renderer.reset = false;
+    e.set_aerial(Some(values)).unwrap();
+    for (i, bad) in [3.1, -0.1, 0.96, 0., -21., 21., 3.1, -1.]
+        .into_iter()
+        .enumerate()
+    {
+        let mut invalid = values;
+        invalid[i] = bad;
+        assert!(e.set_aerial(Some(invalid)).is_err());
+        invalid[i] = f32::NAN;
+        assert!(e.set_aerial(Some(invalid)).is_err());
+    }
+    assert!(!e.renderer.reset);
+    e.load(scene());
+    assert_eq!(e.renderer.aerial.as_flattened(), &values);
+    e.set_aerial(None).unwrap();
+    assert_eq!(e.renderer.aerial, [[0.; 4]; 2]);
+    e.set_aerial(Some(values)).unwrap();
+    values[0] = 0.;
+    e.set_aerial(Some(values)).unwrap();
+    assert_eq!(e.renderer.aerial, [[0.; 4]; 2]);
 }
 
 #[cfg(all(test, feature = "exposure", not(feature = "desktop")))]

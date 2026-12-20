@@ -7,6 +7,7 @@ captures supplied by the builder.
 from pathlib import Path
 from hashlib import sha256
 import argparse
+from base64 import b64encode
 import json
 import shutil
 import subprocess
@@ -84,7 +85,19 @@ def assemble(captures,dest,media=True,films=True,extras=True):
     offline=dest==captures
     dest.mkdir(parents=True,exist_ok=True)
     shutil.copytree(HERE/"gallery",dest,dirs_exist_ok=True)
-    if not offline:
+    if offline:
+        # file:// pages can have opaque origins. Embed the two licensed local
+        # fonts so opening the offline copy needs no CORS exceptions.
+        css=dest/"gallery.css"
+        sheet=css.read_text()
+        for font in (dest/"fonts").glob("*.woff2"):
+            uri="data:font/woff2;base64,"+b64encode(font.read_bytes()).decode()
+            sheet=sheet.replace(f"url(fonts/{font.name})",f"url({uri})")
+        css.write_text(sheet)
+        index=dest/"index.html"
+        index.write_text("".join(line for line in index.read_text().splitlines(True)
+                                 if 'as="font"' not in line))
+    else:
         (dest/".nojekyll").touch()
     catalog={"offline":offline,"sizes":{},"extras":[],"films":[],"builds":{}}
     gallery=dest/"media"

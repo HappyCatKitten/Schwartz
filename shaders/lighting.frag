@@ -24,6 +24,19 @@ vec3 direct(vec3 n,vec3 view,vec3 l,vec3 diffuse,vec3 f0,vec3 gain,float a2,floa
     vec3 f=mix(f0,vec3(1),pow5(1.-vh));
     return (diffuse/PI+d*g*f*gain)*nl+diffuse*back*vec3(0.84,0.78,0.38);
 }
+// @if canopy
+#ifdef SC_LANDSCAPES
+// A thin leaf receives diffuse back lighting and a broader forward lobe
+// when viewed against the sun. Both lobes depend on projected leaf area.
+float canopySun(vec3 n,vec3 view) {
+    float cosine=dot(n,uSun.xyz);
+    float back=sat(-cosine);
+    float edge=1.-abs(cosine);
+    float forward=sq(sq(sat(dot(-view,uSun.xyz))));
+    return (.17*edge+.78*back+forward*(.37*edge+1.12*back))/PI;
+}
+#endif
+// @end
 void main() {
     float depth=texture(t9,uv).r;
     bool mirror=uPass.x>0.5;
@@ -46,17 +59,26 @@ void main() {
     // Keep diagnostic shadow lookups with the regular sun lighting. The
     // composite pass can now use all reflection sources even on 16 units.
     int diagnostic=int(uDebug.x+.5);
-    if(!mirror && diagnostic==6) {
-        fragColor=vec4(vec3(shadow(shadowPoint,unpackNormal(texture(t7,uv).rg))),waterSun);
-        return;
-    }
+    bool shadowView=diagnostic==6;
 // @if shadow_pages
-    if(!mirror && diagnostic==8) {
-        float shade=shadow(shadowPoint,unpackNormal(texture(t7,uv).rg));
-        fragColor=vec4(pageDebug(shadowPoint,shade),waterSun);
+    shadowView=shadowView||diagnostic==8;
+// @end
+    if(!mirror && shadowView) {
+        vec3 receiver=unpackNormal(texture(t7,uv).rg);
+// @if canopy
+#ifdef SC_LANDSCAPES
+        vec4 transfer=texture(t39,uv);
+        if(transfer.a==0. && any(greaterThan(transfer.rgb*uCanopy.x,vec3(0.))) && dot(receiver,uSun.xyz)<0.)
+            receiver=-receiver;
+#endif
+// @end
+        float shade=shadow(shadowPoint,receiver);
+        fragColor=vec4(vec3(shade),waterSun);
+// @if shadow_pages
+        if(diagnostic==8)fragColor.rgb=pageDebug(shadowPoint,shade);
+// @end
         return;
     }
-// @end
     if(depth>=0.9999999) {
         vec3 ray=viewRay(uv);
         if(mirror)ray.y=-ray.y;
@@ -90,10 +112,27 @@ void main() {
     vec3 diffuse=base*(1.-metal)*(1.-energy.spec);
     float a2=sq(sq(max(0.08,rough)));
     bool foliage=abs(meta.a*255.-1.)<0.5;
-    float vis=shadow(p,n);
+    vec3 receiverNormal=n;
 // @if surfaces
 #ifdef SC_SURFACES
     vec4 baked=texture(t39,uv);
+// @if canopy
+#ifdef SC_LANDSCAPES
+    vec3 through=baked.rgb*uCanopy.x;
+    bool plant=baked.a==0. && any(greaterThan(through,vec3(0.)));
+    if(plant) {
+        // Bias the shadow lookup toward the incident side of a thin
+        // sheet, including when its visible normal faces away from the sun.
+        if(dot(n,uSun.xyz)<0.)receiverNormal=-n;
+        foliage=false;
+    }
+#endif
+// @end
+#endif
+// @end
+    float vis=shadow(p,receiverNormal);
+// @if surfaces
+#ifdef SC_SURFACES
     if(baked.a>0. && baked.a<.5)vis=baked.g;
 #endif
 // @end
@@ -102,6 +141,11 @@ void main() {
 // @end
     vec3 sun=solar();
     vec3 lit=direct(n,view,uSun.xyz,diffuse,f0,energy.gain,a2,nv,foliage)*sun*vis;
+// @if canopy
+#ifdef SC_LANDSCAPES
+    if(plant)lit+=through*sun*(canopySun(n,view)*vis);
+#endif
+// @end
     float up=n.y*0.5+0.5;
     float day=smoothstep(-0.2,0.18,uSun.y);
     vec3 hemisphere=mix(vec3(0.218,0.187,0.15),vec3(0.51,0.65,0.84),up);
@@ -177,6 +221,15 @@ void main() {
 // @if reflection_maps
     // The local capture already contains the room’s sky visibility.
     specEnv=captureReflection(specEnv,p,refl,rough);
+// @end
+// @if canopy
+#ifdef SC_LANDSCAPES
+    if(plant) {
+        // Diffuse sky enters the reverse side even in cast shadow.
+        vec3 opposite=uLand[1].x>0.?skyIrradiance(-n)*skyLight():hemisphere;
+        ambient+=.29*through*opposite;
+    }
+#endif
 // @end
     lit+=ambient*a.a+energy.spec*specEnv*glossyOcclusion(a.a,nv,rough);
     vec3 localDiffuse=diffuse;

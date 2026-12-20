@@ -200,6 +200,48 @@ class Schwartz {
         this.api.set_render_scale(percent);
     }
 // @end
+// @if canopy
+    setCanopy(options){
+        this.assertActive();
+        if(options!==null){
+            const keys=["transmission","motion","speed","edge"];
+            if(Object.prototype.toString.call(options)!=="[object Object]"||
+               Object.keys(options).some(name=>!keys.includes(name)))
+                throw new TypeError("Expected canopy settings or null.");
+            const values=keys.map(name=>Object.hasOwn(options,name)?options[name]:1);
+            if(!values.every(x=>Number.isFinite(x)&&x>=0&&x<=3))
+                throw new RangeError("Canopy settings must be between 0 and 3.");
+            this.buffer().set(values);
+        }
+        if(!this.api.set_canopy(+(options!==null)))throw new RangeError("Invalid canopy settings.");
+    }
+// @end
+// @if aerial
+    setAerial(options){
+        this.assertActive();
+        if(options!==null){
+            const fields=[
+                ["strength",1,0,3],["aerosol",1,0,3],["anisotropy",.7,0,.95],
+                ["height",60,1,5000],["turbulence",.45,0,3],["shadows",.8,0,3]
+            ];
+            if(Object.prototype.toString.call(options)!=="[object Object]"||
+               Object.keys(options).some(name=>name!=="wind"&&!fields.some(([key])=>key===name)))
+                throw new TypeError("Expected aerial settings or null.");
+            const values=fields.map(([name,initial,low,high])=>{
+                const value=Object.hasOwn(options,name)?options[name]:initial;
+                if(!Number.isFinite(value)||value<low||value>high)
+                    throw new RangeError(name+" must be between "+low+" and "+high+".");
+                return value;
+            });
+            const wind=Object.hasOwn(options,"wind")?options.wind:[.2,.1];
+            if(!Array.isArray(wind)||wind.length!==2||!Array.from(wind).every(x=>Number.isFinite(x)&&Math.abs(x)<=20))
+                throw new RangeError("Wind must contain X and Z speeds between -20 and 20 m/s.");
+            values.splice(4,0,...wind);
+            this.buffer().set(values);
+        }
+        if(!this.api.set_aerial(+(options!==null)))throw new RangeError("Invalid aerial settings.");
+    }
+// @end
 // @if exposure
     setExposure(options){
         this.assertActive();

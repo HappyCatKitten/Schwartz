@@ -477,6 +477,33 @@ pub extern "C" fn modules_len() -> usize {
 pub extern "C" fn set_render_scale(percent: u32) {
     with(|ctx| ctx.renderer.set_scale(percent));
 }
+#[cfg(any(feature = "canopy", feature = "aerial"))]
+fn effect<const N: usize>(
+    enabled: u32,
+    set: fn(&mut Engine, Option<[f32; N]>) -> Result<(), &'static str>,
+) -> u32 {
+    let values = match enabled {
+        0 => None,
+        1 => {
+            let Some(values) = buffer(|b| b.get(..N)?.try_into().ok()) else {
+                return 0;
+            };
+            Some(values)
+        }
+        _ => return 0,
+    };
+    with(|ctx| set(ctx, values).is_ok() as u32)
+}
+#[cfg(feature = "canopy")]
+#[no_mangle]
+pub extern "C" fn set_canopy(enabled: u32) -> u32 {
+    effect(enabled, Engine::set_canopy)
+}
+#[cfg(feature = "aerial")]
+#[no_mangle]
+pub extern "C" fn set_aerial(enabled: u32) -> u32 {
+    effect(enabled, Engine::set_aerial)
+}
 #[cfg(feature = "exposure")]
 #[no_mangle]
 pub extern "C" fn set_exposure(enabled: u32) -> u32 {

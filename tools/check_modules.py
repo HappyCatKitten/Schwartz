@@ -89,6 +89,7 @@ def check_plans(path):
     equal(plan([], {"showcase"})["modules"], sorted(expected), "Showcase")
     for feature, dependencies in {"virtual_geometry": {"clusters"}, "radiance": set(),
                                   "reflection_maps": {"reflections"}, "transmission": set(), "exposure": set(),
+                                  "canopy": {"landscapes", "surfaces"}, "aerial": {"volumetrics"},
                                   "shadow_pages": {"shadows"}, "upscale": {"taa"},
                                   "occlusion": set(), "cinematic": {"upscale", "taa", "bloom"},
                                   "gpu_geometry": {"webgpu", "virtual_geometry", "clusters"}}.items():
@@ -101,6 +102,8 @@ def check_plans(path):
           ["water"], "WebGPU fallback for a water pass")
     equal(plan(["--modules", "webgpu,reflection_maps"], {"webgpu", "reflection_maps"})["webgpu_unsupported"],
           ["reflection_maps"], "WebGPU fallback for reflection maps")
+    equal(plan(["--modules", "webgpu,canopy,aerial"], {"webgpu", "canopy", "aerial"})["webgpu_unsupported"],
+          ["aerial", "canopy", "landscapes", "surfaces", "volumetrics"], "WebGPU fallback for canopy and aerial")
     equal(plan(["--modules", ""], set())["modules"], sorted(BASE), "Bare renderer")
     game = plan(["--game", path / "game.toml"], {"gameplay"}, {"levels"})
     equal(game["modules"], sorted(BASE | {"physics", "gameplay", "levels"}), "Lean game")
@@ -314,6 +317,8 @@ def check_packages(path, args):
         "reflection_maps": "reflection_maps",
         "transmission": "transmission",
         "exposure": "exposure",
+        "canopy": "canopy",
+        "aerial": "aerial",
         "virtual_geometry": "virtual_geometry",
         "pages+embedded": "",
         "hybrid": "gameplay,radiance,upscale,shadow_pages,indirect,water,bloom,volumetrics,reflections",

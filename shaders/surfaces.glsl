@@ -103,6 +103,21 @@ vec3 surfaceNormal(vec3 n,vec2 xy,float scale) {
     float z=sqrt(max(.001,1.-dot(xy,xy)));
     return unit(n*z+(t*xy.x+b*xy.y)*scale);
 }
+// @if canopy
+#ifdef SC_LANDSCAPES
+// Estimate a thin sheet's RGB transmission from the authored map. Some
+// atlases pack scalar translucency in B, others supply a direct linear RGB
+// response. The extra mask separates petals and leaves on the same card.
+vec3 canopyTransfer(int mode,vec3 pigment,vec3 map) {
+    vec3 dye=sqrt(max(pigment,vec3(0.)));
+    if((mode&512)==0)return min(vec3(1.),map+.09*dye);
+    float petal=(mode&256)!=0?smoothstep(.18,.75,map.g):0.;
+    vec3 spectrum=mix(vec3(.76,.88,.48),vec3(1.,.79,.56),petal);
+    float power=mix(.14,.92,sat(map.b));
+    return min(vec3(1.),dye*spectrum*power*(1.+.38*petal));
+}
+#endif
+// @end
 void uvMaterial(int index,int id,vec3 p,vec2 uv,vec2 uv1,vec3 tint,vec3 dx,vec3 dy,
     inout vec3 base,inout vec3 n,inout float rough,inout float metal,
     inout float glow,inout float ao,inout float kind) {
@@ -113,6 +128,12 @@ void uvMaterial(int index,int id,vec3 p,vec2 uv,vec2 uv1,vec3 tint,vec3 dx,vec3 
     int mode=int(flags.x);
     vec3 geometric=n;
     bool cutout=false;
+// @if canopy
+#ifdef SC_LANDSCAPES
+    bool plant=(mode&384)!=0;
+    vec3 transferMap=vec3(0.);
+#endif
+// @end
     vec3 albedo=color.rgb,light=albedo*props.w;
     rough=props.y;
     metal=props.z;
@@ -128,6 +149,19 @@ void uvMaterial(int index,int id,vec3 p,vec2 uv,vec2 uv1,vec3 tint,vec3 dx,vec3 
         vec4 b=texture(t34,coord);
         vec4 c=texture(t35,coord,-.25);
         cutout=(mode&1)!=0 && c.a<flags.y;
+// @if canopy
+#ifdef SC_LANDSCAPES
+        if(plant) {
+            transferMap=c.rgb;
+            float phase=0.;
+// @if taa
+            phase=uResolve.z*uSize.x;
+// @end
+            if((mode&1)!=0)
+                cutout=canopyCutout(c.a,flags.y,fwidth(c.a),gl_FragCoord.xy,phase);
+        }
+#endif
+// @end
         albedo*=a.rgb;
         ao=a.a;
         if((mode&2)!=0)albedo*=c.a;
@@ -142,12 +176,28 @@ void uvMaterial(int index,int id,vec3 p,vec2 uv,vec2 uv1,vec3 tint,vec3 dx,vec3 
         n=surfaceNormal(n,b.xy*2.-1.,props.x);
     }
     albedo*=tint;
-    if((mode&68)!=0) {
+    bool twoSided=(mode&68)!=0;
+// @if canopy
+#ifdef SC_LANDSCAPES
+    if(plant && uCanopy.x>0.)twoSided=true;
+#endif
+// @end
+    if(twoSided) {
         vec3 eye=uEye.xyz;
 #ifdef MIRROR_PASS
         eye.y=2.*uLake.x-eye.y;
 #endif
         if(dot(geometric,eye-p)<0.)n=-n;
+// @if canopy
+#ifdef SC_LANDSCAPES
+        if(plant && uCanopy.x>0.) {
+            // Grazing perturbations can still point behind the visible
+            // side after the card flips. Keep their tangential detail.
+            vec3 view=unit(eye-p);
+            n=unit(n+view*max(.028-dot(n,view),0.));
+        }
+#endif
+// @end
         if((mode&4)!=0)kind=1.;
     }
     if((mode&8)!=0) light*=max(0.,sin(TAU*uEye.w));
@@ -189,6 +239,16 @@ void uvMaterial(int index,int id,vec3 p,vec2 uv,vec2 uv1,vec3 tint,vec3 dx,vec3 
         n=unit(n+vec3(ripple.x,0.,ripple.y)*(.08+.39*still));
 // @end
     }
+// @if canopy
+#ifdef SC_LANDSCAPES
+    if(plant && uCanopy.x>0. && irradiance.a==0.) {
+        // RGB is unused on dynamically lit receivers. Leave alpha zero
+        // so other lighting passes still recognize an unbaked surface.
+        irradiance.rgb=canopyTransfer(mode,albedo,transferMap);
+        kind=1.;
+    }
+#endif
+// @end
     // Derivatives require the entire fragment quad, including cutout edges.
     rough=filteredRoughness(n,rough);
     if(cutout)discard;

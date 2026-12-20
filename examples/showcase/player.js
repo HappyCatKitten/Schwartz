@@ -281,6 +281,24 @@ async function startTour(){
             grade=on;apply();
         });
     }
+    if(tour.canopy&&engine.setCanopy){
+        const preset=tour.canopy;
+        let leaves=true,gusts=true;
+        const apply=()=>engine.setCanopy({...preset,
+            transmission:leaves?preset.transmission:0,motion:gusts?preset.motion:0});
+        apply();
+        option("leaves","Leaf transmission","Let sunlight through leaves and petals.",leaves,on=>{
+            leaves=on;apply();
+        });
+        option("gusts","Wind","Bend stems and leaves in the breeze.",gusts,on=>{
+            gusts=on;apply();
+        });
+    }
+    if(tour.aerial&&engine.setAerial){
+        engine.setAerial(tour.aerial);
+        option("aerial","Aerial perspective","Scatter sunlight through the air.",true,on=>
+            engine.setAerial(on?tour.aerial:null));
+    }
     if(engine.setRenderScale){
         option("scale","Render scale","Shading resolution per axis. The display stays full size.","100",
             value=>engine.setRenderScale(Number(value)),{"100":"100%","75":"75%","67":"67%","50":"50%"});

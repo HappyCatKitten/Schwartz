@@ -339,6 +339,53 @@ vec3 reflectedLight(vec3 color,vec3 p,vec3 ray,float dist,float depth) {
 }
 // @end
 
+// @if aerial
+// Recover quarter-resolution sun visibility without mixing a distant
+// layer into nearby stems, cables or the edge of a sail.
+vec3 columnLight(vec2 st,float path) {
+    ivec2 size=textureSize(t13,0);
+    vec2 at=st*vec2(size)-.5,f=fract(at);
+    float z=log2(1.+path)/13.;
+    vec3 sum=vec3(0.);
+    float weight=0.;
+    for(int j=0;j<4;j++) {
+        ivec2 d=ivec2(j&1,j>>1);
+        vec4 tap=texelFetch(t13,clamp(ivec2(floor(at))+d,ivec2(0),size-1),0);
+        vec2 k=mix(1.-f,f,vec2(d));
+        float v=k.x*k.y/(1.+sq(96.*(tap.a-z)));
+        sum+=v*tap.rgb;weight+=v;
+    }
+    return sum/max(1.e-6,weight);
+}
+float phaseHG(float mu,float g) {
+    float d=max(.001,1.+g*g-2.*g*mu);
+    return (1.-g*g)/(4.*PI*d*sqrt(d));
+}
+vec3 aerialPerspective(vec3 color,vec3 ray,float dist,bool sky) {
+    float path=aerialPath(dist,sky);
+    float h=airHeight(uEye.y);
+    float dy=airHeight(uEye.y+ray.y*path)-h;
+    vec3 column=columnLight(uv,path);
+    vec2 sunlit=1.-clamp((1.-column.xy)*uAerialWind.w,0.,1.);
+    float molecular=airColumn(h,dy,6.25*uAerial.w);
+    float aerosol=airColumn(h,dy,uAerial.w)*2.*column.z;
+    float density=uAir.x*uAerial.x*path;
+    // Wavelength-dependent molecular loss and a broader aerosol spectrum.
+    vec3 r=density*vec3(.106,.247,.594)*molecular;
+    vec3 m=density*vec3(.56,.55,.53)*uAerial.y*aerosol;
+    vec3 extinction=r+m;
+    vec3 trans=exp(-extinction);
+    float mu=clamp(dot(ray,uSun.xyz),-1.,1.);
+    float rayleigh=3.*(1.+mu*mu)/(16.*PI);
+    float mie=mix(phaseHG(mu,-.21),phaseHG(mu,uAerial.z),.83);
+    vec3 scatter=r*rayleigh*sunlit.x+.88*m*mie*sunlit.y;
+    vec3 directSun=solar()*(.32+uEffects.z)*scatter/max(extinction,vec3(.00001));
+    // The local sky is the diffuse source. Let it fill dense shadowed
+    // columns, while keeping the direct solar term directional.
+    vec3 diffuse=fogColor(ray)*(.36+.24*(1.-trans));
+    return color*trans+(1.-trans)*(directSun+diffuse);
+}
+// @end
 void main() {
     float depth=texture(t9,uv).r;
     vec3 p=reconstruct(uv,depth);
@@ -386,16 +433,28 @@ void main() {
 // @if contact_shadows
         if(uContacts[0].x>0. && dist<50.) color*=contactVisibility(p);
 // @end
+// @if aerial
+        if(uAerial.x<=0.) {
+// @end
         float transmission=transmittance(uEye.xyz,p);
 // @if ocean
         if(water && uLake.z>2.5)transmission=max(transmission,.58);
  // @end
         color=mix(fogColor(ray),color,transmission);
+// @if aerial
+        }
+// @end
 // @if water
         if(uLake.z>0.5 && uEye.y<uLake.x) color=mix(toLinear(uWater.rgb),color,exp(-dist*0.266));
 // @end
     }
 // @if volumetrics
+// @if aerial
+    if(uAerial.x>0.) {
+        if(uLake.z<.5||uEye.y>=uLake.x)
+            color=aerialPerspective(color,ray,dist,background);
+    }else
+// @end
     if(uEffects.z>0. || uAir.w>0.) {
         vec4 air=texture(t13,uv);
         color=mix(color,fogColor(ray),air.a)+air.rgb;

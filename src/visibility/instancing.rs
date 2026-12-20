@@ -127,7 +127,7 @@ impl Visibility {
             return Err("Invalid instance count");
         }
         let mut rows = Vec::with_capacity(data.len() / WIDTH);
-        for a in data.chunks_exact(WIDTH) {
+        for a in data.as_chunks::<WIDTH>().0 {
             if a.iter().any(|x| !x.is_finite() || x.abs() > 1e6)
                 || !(0.0..256.).contains(&a[0])
                 || a[0].fract() != 0.

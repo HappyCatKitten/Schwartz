@@ -30,15 +30,20 @@ pub fn table(stream: &[f32]) -> Option<Vec<f32>> {
     let first = index + (last + 1) * 2;
     let mut dst = vec![0.; first * 4];
     dst[0..4].copy_from_slice(&[materials as f32, index as f32, last as f32, stream[7]]);
-    let mut src = stream[8..].chunks_exact(12);
-    for m in dst[4..4 * index].chunks_exact_mut(12) {
-        let v = src.next()?;
+    let (records, mut tail) = stream[8..].split_at_checked(12 * materials)?;
+    for (m, v) in dst[4..4 * index]
+        .as_chunks_mut::<12>()
+        .0
+        .iter_mut()
+        .zip(records.as_chunks::<12>().0)
+    {
         // A negative layer selects a constant material.
         count(v[3] + 1., layers)?;
-        count(v[8], 255)?;
+        // The top three bits describe leaves, petals and the packing
+        // of transmission data. Keep older packs bit-for-bit unchanged.
+        count(v[8], 1023)?;
         m.copy_from_slice(v);
     }
-    let mut tail = &stream[8 + 12 * materials..];
     for _ in 0..decals {
         let (decal, next) = tail.split_at_checked(24)?;
         count(decal[15], images.checked_sub(1)?)?;
@@ -108,6 +113,8 @@ mod tests {
             (6, 6.),
             (11, 1.),
             (14, f32::NAN),
+            (16, 1024.),
+            (16, 128.5),
             (35, 1.),
             (44, -1.),
             (49, 0.5),

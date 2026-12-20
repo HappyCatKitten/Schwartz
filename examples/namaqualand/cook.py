@@ -19,7 +19,7 @@ def cook(src,out):
     catalog=load(lab/"lod_report.json")
     assets=source["meshes"]
     world=World()
-    pack=prepare_layers(materials)
+    pack=prepare_layers(materials,src/"materials")
     sun=-direction(next(a for a in source["actors"] if a["cls"]=="DirectionalLight")["forward"])
     yaw,el=camera([0]*3,sun,50.)[3:5]
     world.settings[2:20]=[math.degrees(yaw),math.degrees(el),6.1,1.,.84,.0085,30.,0.,.5,.9,

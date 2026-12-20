@@ -18,7 +18,7 @@ def cook(src,out):
     materials=load(src/"materials/index.json")
     assets=source["meshes"]
     world=World()
-    pack=prepare_layers(materials)
+    pack=prepare_layers(materials,src/"materials")
     sun=-direction(next(a for a in source["actors"] if a["cls"]=="DirectionalLight")["forward"])
     yaw,el=camera([0]*3,sun,50.)[3:5]
     tide=source["water"]["z"]*.01

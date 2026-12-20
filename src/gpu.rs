@@ -151,10 +151,25 @@ pub struct Frame {
     pub captures: crate::render::captures::Uniforms,
     #[cfg(feature = "exposure")]
     pub exposure: [[f32; 4]; 6],
+    #[cfg(feature = "canopy")]
+    pub canopy: [f32; 4],
+    #[cfg(feature = "aerial")]
+    pub aerial: [[f32; 4]; 2],
 }
 
 // Keep even the combined feature set within the WebGL 2 uniform block floor.
 const _: () = assert!(std::mem::size_of::<Frame>() <= 16 * 1024);
+
+#[cfg(all(test, feature = "canopy", feature = "aerial"))]
+#[test]
+fn atmosphere_uniforms_fit_the_webgl_block() {
+    use std::mem::{offset_of, size_of};
+    let size = size_of::<Frame>();
+    assert!(size <= 16 * 1024);
+    assert_eq!(size % 16, 0);
+    assert_eq!(offset_of!(Frame, canopy), size - 48);
+    assert_eq!(offset_of!(Frame, aerial), size - 32);
+}
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default)]

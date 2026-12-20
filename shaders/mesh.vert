@@ -23,6 +23,29 @@ out vec3 vertexColor;
 flat out float style;
 flat out vec4 surface;
 flat out vec4 colorId;
+// @if canopy
+#ifdef SC_LANDSCAPES
+uniform sampler2D t38;
+// The placement origin anchors a whole plant to the same travelling gust.
+// A smaller, shorter wave flexes the crown without splitting shared stems.
+vec3 canopySlope(vec3 p,vec2 origin,vec3 axis,float height) {
+    vec2 wind=vec2(.8,.6),across=vec2(-.6,.8);
+    float t=uEye.w*uCanopy.z;
+    float run=dot(origin,wind);
+    float crosswind=dot(origin,across);
+    float swell=sin(.39*run-.92*t+.48*sin(.29*crosswind+.36*t));
+    float wave=sin(.94*run+.38*crosswind-2.21*t);
+    float envelope=.30+.70*sq(.5+.5*swell);
+    float flutter=sin(2.18*dot(p.xz,wind)+3.6*p.y-4.8*t);
+    float tip=smoothstep(.04,.31,height);
+    float lean=.40+.79*swell+envelope*(1.12*wave+.39*tip*flutter);
+    float twist=.40*sin(crosswind*.63+run*.27-1.42*t);
+    vec2 flow=wind*lean+across*twist;
+    vec3 bend=vec3(flow.x,0.,flow.y);
+    return (bend-axis*dot(bend,axis))*(.032*min(3.,uSky.z*uCanopy.y));
+}
+#endif
+// @end
 void main() {
 #ifdef LAND_ONLY
     worldPos=position;
@@ -75,17 +98,47 @@ void main() {
 // @end
 // @if landscapes
 #ifdef SC_LANDSCAPES
+// @if canopy
+    vec3 stem=vec3(0.),slope=vec3(0.);
+    bool flexible=false;
+// @end
     if(tintId.a==60007. && tintStyle.y>0.) {
         vec2 root=vec2(row0.w,row2.w);
-        float phase=uEye.w*1.72-dot(root,vec2(.73,.85));
-        float gust=sin(phase)+.36*sin(phase*1.93+dot(wp.xz,vec2(1.43,2.4)));
-        wp.xz+=vec2(.71,.55)*uSky.z*gust*tintStyle.y;
+// @if canopy
+        // A null canopy restores the original landscape wind. With the
+        // effect active, a zero motion multiplier holds the plant still.
+        if(any(greaterThan(uCanopy,vec4(0.))) && style>=32. && style<1056.) {
+            int flags=3*(int(style)-31);
+            if((flags>>8)<textureSize(t38,0).y)
+                flexible=(int(texelFetch(t38,ivec2(flags&255,flags>>8),0).x)&384)!=0;
+        }
+        if(flexible) {
+            // UV1.y stores .032 times height above the root, in model
+            // metres. Correct it for instance scale, then bend on an arc.
+            vec3 up=vec3(row0.y,row1.y,row2.y);
+            stem=unit(up);
+            float h=tintStyle.y*(1./.032)*length(up);
+            slope=canopySlope(wp,root,stem,h);
+            wp+=h*(slope-stem*(.5*dot(slope,slope)));
+        } else
+// @end
+        {
+            float phase=uEye.w*1.72-dot(root,vec2(.73,.85));
+            float gust=sin(phase)+.36*sin(phase*1.93+dot(wp.xz,vec2(1.43,2.4)));
+            wp.xz+=vec2(.71,.55)*uSky.z*gust*tintStyle.y;
+        }
     }
 #endif
 // @end
     worldPos=wp;
     mat3 cofactors=mat3(cross(row1.xyz,row2.xyz),cross(row2.xyz,row0.xyz),cross(row0.xyz,row1.xyz));
     geometricNormal=unit(normal*cofactors);
+// @if canopy
+#ifdef SC_LANDSCAPES
+    // First-order inverse transpose of the same stem shear as the position.
+    if(flexible)geometricNormal=unit(geometricNormal-stem*dot(geometricNormal,slope));
+#endif
+// @end
 // @if instancing
     float parity=dot(row0.xyz,cofactors[0])<0. ? -1. : 1.;
     geometricNormal*=parity;
@@ -113,7 +166,13 @@ void main() {
         vec3 u=unit(cross(axis,normal));
         float angle=abs(tintStyle.b)-4.;
         vec3 t=cos(angle)*u+sin(angle)*cross(normal,u);
-        tangentSign=vec4(unit(vec3(dot(t,row0.xyz),dot(t,row1.xyz),dot(t,row2.xyz))),sign(tintStyle.b));
+        vec3 tangent=vec3(dot(t,row0.xyz),dot(t,row1.xyz),dot(t,row2.xyz));
+// @if canopy
+#ifdef SC_LANDSCAPES
+        if(flexible)tangent+=slope*dot(tangent,stem);
+#endif
+// @end
+        tangentSign=vec4(unit(tangent),sign(tintStyle.b));
 // @if instancing
         tangentSign.w*=parity;
 // @end

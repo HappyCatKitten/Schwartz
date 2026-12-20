@@ -1,8 +1,8 @@
-// Build the packed normal/roughness/metallic mip chain once at upload.
-// A single half-sized renderbuffer is reused by every layer and level.
+// Build packed surface mip chains once at upload. One scratch renderbuffer
+// is reused by every layer and level, including any calibrated plant masks.
 // Keeping source and destination separate avoids a WebGL feedback loop.
-function filterSurfaceNormals(device, texture, width, height, layers) {
-    if (!layers || Math.max(width,height)===1) return;
+function filterSurfaceMips(device, texture, width, height, layers, plants=null) {
+    if (!layers || (!plants && Math.max(width,height)===1)) return;
     const gl=device.gl, target=gl.TEXTURE_2D_ARRAY;
     const program=gl.createProgram(), fbo=gl.createFramebuffer(), scratch=gl.createRenderbuffer();
     const flags=[gl.DEPTH_TEST,gl.CULL_FACE,gl.BLEND,gl.SCISSOR_TEST,gl.DITHER].filter(f=>gl.isEnabled(f));
@@ -20,13 +20,7 @@ function filterSurfaceNormals(device, texture, width, height, layers) {
             vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
             gl_Position=vec4(p*2.-1.,0.,1.);
         }`);
-        const fs=shader(gl.FRAGMENT_SHADER,`
-        precision highp float;
-        precision highp int;
-        uniform highp sampler2DArray surfaceMap;
-        uniform int level;
-        uniform int layer;
-        out vec4 result;
+        let body=`
         void main(){
             ivec2 size=textureSize(surfaceMap,level).xy;
             // Each mip texel spans two or three parent texels per axis.
@@ -57,10 +51,29 @@ function filterSurfaceNormals(device, texture, width, height, layers) {
             float variance=max(0.,1.-dot(normal,normal));
             float r=sqrt(sqrt(min(1.,width2+.28*variance)));
             result=vec4(.5*normalize(normal).xy+.5,r,metal);
-        }`);
+        }`;
+// @if canopy
+        if(plants)body=`
+        uniform vec3 correction;
+        void main(){
+            ivec3 p=ivec3(ivec2(gl_FragCoord.xy),layer);
+            vec4 value=texelFetch(surfaceMap,p,level);
+            if(level==0)value.b=pow(value.b,correction.y)*correction.z;
+            value.a*=correction.x;
+            result=value;
+        }`;
+// @end
+        const fs=shader(gl.FRAGMENT_SHADER,`
+        precision highp float;
+        precision highp int;
+        uniform highp sampler2DArray surfaceMap;
+        uniform int level;
+        uniform int layer;
+        out vec4 result;
+        `+body);
         gl.linkProgram(program);
         if(!gl.getProgramParameter(program,gl.LINK_STATUS))
-            throw new Error("Cannot filter roughness. "+gl.getProgramInfoLog(program)+
+            throw new Error("Cannot filter surface mips. "+gl.getProgramInfoLog(program)+
                 gl.getShaderInfoLog(vs)+gl.getShaderInfoLog(fs));
         gl.useProgram(program);
         gl.activeTexture(gl.TEXTURE0);
@@ -69,12 +82,36 @@ function filterSurfaceNormals(device, texture, width, height, layers) {
         const mip=gl.getUniformLocation(program,"level"), layer=gl.getUniformLocation(program,"layer");
         gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
         gl.bindRenderbuffer(gl.RENDERBUFFER,scratch);
-        gl.renderbufferStorage(gl.RENDERBUFFER,gl.RGBA8,Math.max(1,width>>1),Math.max(1,height>>1));
+        gl.renderbufferStorage(gl.RENDERBUFFER,gl.RGBA8,
+            plants?width:Math.max(1,width>>1),plants?height:Math.max(1,height>>1));
         gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,scratch);
         if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)
             throw new Error("Cannot allocate surface mip scratch space.");
         for(const f of flags)gl.disable(f);
         gl.bindVertexArray(device.vertexless);
+// @if canopy
+        if(plants){
+            const curve=gl.getUniformLocation(program,"correction");
+            const levels=1+Math.floor(Math.log2(Math.max(width,height)));
+            // Bake the nonlinear translucency response first. Then generate
+            // unscaled mips once, so alpha corrections never accumulate.
+            for(let i=0;i<levels;i++){
+                gl.viewport(0,0,width,height);
+                gl.uniform1i(mip,i);
+                for(const {index,scales,power,gain} of plants){
+                    const factor=scales?.[i]??1;
+                    if(i===0 ? power===1 && gain===1 : factor===1)continue;
+                    gl.uniform1i(layer,index);
+                    gl.uniform3f(curve,factor,power,gain);
+                    gl.drawArrays(gl.TRIANGLES,0,3);
+                    gl.copyTexSubImage3D(target,i,0,0,index,0,0,width,height);
+                }
+                if(i===0)gl.generateMipmap(target);
+                width=Math.max(1,width>>1);height=Math.max(1,height>>1);
+            }
+            return;
+        }
+// @end
         for(let i=0;width>1||height>1;i++){
             width=Math.max(1,width>>1);height=Math.max(1,height>>1);
             gl.viewport(0,0,width,height);
@@ -96,6 +133,26 @@ function filterSurfaceNormals(device, texture, width, height, layers) {
         for(const f of flags)gl.enable(f);
     }
 }
+
+// @if canopy
+function plantFilters(layers,width,height){
+    const filters=[],key=width+"x"+height;
+    for(const [index,{coverage,transmission}] of layers.entries()){
+        if(!coverage&&!transmission)continue;
+        const scales=coverage?.[key];
+        if(coverage && (!Array.isArray(scales) ||
+            scales.length!==1+Math.floor(Math.log2(Math.max(width,height))) ||
+            scales[0]!==1 || !scales.every(k=>Number.isFinite(k)&&k>=.25&&k<=4)))
+            throw new Error("Invalid cutout coverage curve.");
+        if(transmission && (!Array.isArray(transmission)||transmission.length!==2||
+            !transmission.every(k=>Number.isFinite(k)&&k>0&&k<=16)))
+            throw new Error("Invalid transmission mask response.");
+        const [power,gain]=transmission??[1,1];
+        filters.push({index,scales,power,gain});
+    }
+    return filters.length?filters:null;
+}
+// @end
 
 // Scene-linear multipliers from imported sky and directional lights.
 Schwartz.prototype.setIllumination = function(tints=null) {
@@ -220,7 +277,11 @@ Schwartz.prototype.mountSurfaces = async function(pack, read, progress) {
                 }
             }
             gl.bindTexture(target,texture);
-            if(i===1)filterSurfaceNormals(device,texture,width,height,files.length);
+            let plants=null;
+// @if canopy
+            if(i===2 && environment)plants=plantFilters(layers,width,height);
+// @end
+            if(i===1||plants)filterSurfaceMips(device,texture,width,height,files.length,plants);
             else if(mip)gl.generateMipmap(target);
             if(gl.getError()!==gl.NO_ERROR)throw new Error("Surface texture upload failed.");
         }

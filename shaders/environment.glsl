@@ -208,6 +208,24 @@ float waterDistance(vec3 ray,float dist) {
     return min(dist,hit);
 }
 // @end
+// @if aerial
+// Integrate an exponential layer along the view ray. A short series at
+// grazing angles avoids subtracting two almost identical densities.
+float airColumn(float altitude,float rise,float height) {
+    float x=rise/height;
+    float a=exp(-altitude/height);
+    if(abs(x)<.03)return a*(1.-.5*x+x*x/6.);
+    return (a-exp(-(altitude+rise)/height))/x;
+}
+float aerialPath(float distanceToSurface,bool sky) {
+    // The panorama already contains distant atmosphere. Include only
+    // the local column between the camera and its horizon.
+    return sky?clamp(7.*uAerial.w,100.,1400.):min(2400.,distanceToSurface);
+}
+float airHeight(float y) {
+    return max(0.,y-(uLake.z>.5?uLake.x:0.));
+}
+// @end
 float transmittance(vec3 from,vec3 to) {
     float distance=length(to-from);
     distance*=mix(0.29,1.0,smoothstep(0.,104.,distance));

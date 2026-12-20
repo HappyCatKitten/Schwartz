@@ -52,15 +52,88 @@ def painted_mesh(path, slots, layers):
     return np.concatenate(all_v),np.concatenate(all_i)
 
 
-def prepare_layers(index):
-    materials=[]
+LEAF, FLOWER, TRANSLUCENCY_MASK = 128, 256, 512
+
+
+def plant_flags(layer):
+    """Identify foliage by its authored transmission channel.
+
+    The pinnace sails are masked and double-sided too. The trunk, bark and
+    fallen dry leaves have neither a translucency mask nor a subsurface map.
+    """
+    if not (layer.get("hasCutout") and layer.get("twoSided")):
+        return 0
+    if layer.get("hasSubsurface"):
+        return LEAF
+    if layer.get("subsurfaceGain",0)>0:
+        # A flower atlas includes green stems and petal islands. Keep the
+        # original per-texel transmission and tint masks to distinguish them.
+        return (FLOWER if layer["name"].startswith("flower_") else LEAF) | TRANSLUCENCY_MASK
+    return 0
+
+
+def coverage_scales(alpha, cutoff):
+    """Fit each hardware box mip independently to the original masked area.
+
+    A threshold on texel centres alone misses small islands between them.
+    Estimate visible area at subtexel positions with bilinear filtering and
+    repeat addressing, like the browser's array sampler. The last 1x1 level
+    cannot represent partial occupancy and retains its actual area average.
+    """
+    if not 0<cutoff<1:
+        raise ValueError("Invalid foliage alpha cutoff")
+    a=np.asarray(alpha,dtype=np.float32)/255.
+    coverage=float(np.mean(a>=cutoff))
+    scales=[1.]
+    while max(a.shape)>1:
+        h,w=(max(1,n//2) for n in a.shape)
+        a=cv2.resize(a,(w,h),interpolation=cv2.INTER_AREA)
+        scale=1.
+        if max(h,w)>1 and 0.<coverage<1.:
+            taps=8 if max(h,w)<=64 else 2
+            samples=cv2.resize(np.pad(a,1,mode="wrap"),None,fx=taps,fy=taps,
+                               interpolation=cv2.INTER_LINEAR)[taps:-taps,taps:-taps].ravel()
+            rank=min(len(samples)-1,round((1.-coverage)*len(samples)))
+            samples.partition(rank)
+            pivot=float(samples[rank])
+            if pivot>0:
+                # Limit magnification of isolated low alpha compression noise.
+                scale=round(float(np.clip(cutoff/pivot,.25,4.)),5)
+        scales.append(scale)
+    return scales
+
+
+def plant_layer(record, layer, modes, materials):
+    if modes & TRANSLUCENCY_MASK:
+        record["transmission"]=[layer.get("subsurfacePower",1.),layer["subsurfaceGain"]]
+    # Compact exports use a separately resampled alpha plane, so measure
+    # both images. Only a few scalars per level go in the page metadata.
+    curves={}
+    for folder in (materials,materials/"compact"):
+        path=folder/layer["c"]
+        if folder!=materials and not path.is_file():
+            continue
+        with Image.open(path) as image:
+            key=f"{image.width}x{image.height}"
+            if key not in curves:
+                alpha=np.asarray(image.convert("RGBA").getchannel("A"))
+                curves[key]=coverage_scales(alpha,layer.get("alphaCutoff",.3333))
+    record["coverage"]=curves
+
+
+def prepare_layers(index, directory):
+    materials,layers=[],[]
     for m in index["layers"]:
         if m["index"]!=len(materials):
             raise ValueError("Texture array order mismatch")
         flags=(1 if m.get("hasCutout") else 0)|((4 if m.get("hasCutout") else 64) if m.get("twoSided") else 0)
+        modes=plant_flags(m)
         materials.append([1,1,1,m["index"],1.,1.,1.,m.get("emissionGain",0.),
-                          flags,m.get("alphaCutoff",.3333),*m.get("uvScale",[1,1])])
-    layers=[{k:"materials/"+m[k] for k in "abc"} for m in index["layers"]]
+                          flags | modes,m.get("alphaCutoff",.3333),*m.get("uvScale",[1,1])])
+        layer={k:"materials/"+m[k] for k in "abc"}
+        if modes:
+            plant_layer(layer,m,modes,directory)
+        layers.append(layer)
     return dict(version=1,materials=materials,layers=layers,instances=[],decals=[],images=[],lightmaps=[])
 
 

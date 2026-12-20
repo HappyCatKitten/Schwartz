@@ -93,6 +93,7 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `surfaces` | renderer | [UV materials, filtered normals, decals and lightmaps](surfaces.md) |
 | `instancing` | renderer, levels | Instance buffers for repeated models |
 | `landscapes` | surfaces | Painted terrain layers, image-based lighting and sky |
+| `canopy` | landscapes | [Leaf transmission, cutout coverage and wind](air_and_foliage.md#imported-plants) |
 | `ocean` | water | Wave displacement, foam and shallow-water attenuation |
 | `texture_stream` | none | [Tiled RGBA8 cooking and bounded residency](texture_stream.md). Add `renderer` for UV demand, GPU page tables and page uploads. |
 | `finishes` | renderer | Procedural plaster, limestone, patina and sandstone using [negative texture layers](actors.md) |
@@ -110,6 +111,7 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `reflections` | renderer | Screen-space reflections on glossy surfaces |
 | `reflection_maps` | reflections | Up to eight box-projected HDR captures. Load SCRE bytes with `setReflectionMaps(bytes, gain = 1)` or `--reflection-maps file.scre`. Pass `null` to clear. |
 | `volumetrics` | renderer | Light shafts and atmospheric scattering |
+| `aerial` | volumetrics | [Height-dependent molecular and aerosol scattering](air_and_foliage.md#light-in-the-atmosphere) |
 | `particles` | renderer | GPU particle pass |
 | `bloom` | renderer | Bright-pass bloom |
 | `exposure` | renderer | [GPU metering, camera adaptation and three-band film colour](exposure.md) |

@@ -132,5 +132,30 @@
         "scene": "Namaqualand"
       }
     ]
+  },
+  {
+    "id": 8,
+    "title": "Foliage and atmosphere",
+    "caption": "Leaves and petals transmit sunlight. The air scatters it differently with height, distance and shadow. Both scenes use a new colour grade.",
+    "slug": "namaqualand",
+    "scene": "Namaqualand",
+    "views": [
+      {
+        "key": "glow",
+        "title": "Dawn",
+        "note": "Follow the shafts down the ridge and look at the sunlit edges on the right."
+      },
+      {
+        "key": "flowers",
+        "title": "Petals",
+        "note": "Light passes through the thin petals. Their silhouettes hold together as the plants recede."
+      },
+      {
+        "key": "harbour",
+        "title": "Cove",
+        "note": "The hull stands out against the island while distant rock and sky meet in the haze.",
+        "scene": "Smuggler’s Cove"
+      }
+    ]
   }
 ]
