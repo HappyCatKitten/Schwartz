@@ -18,7 +18,7 @@ fn dimensions_roll_and_direction_survive_projection() {
         a.rot = rotation;
         let a = Actor::decode(&a.encode()).unwrap();
         let mut frame = Frame::default();
-        local_lights(&mut frame, &[a], &[], &[], 0.);
+        local_lights(&mut frame, &[a], &[], &[], 0., std::iter::empty());
         let lamp = &frame.lights[0];
         let q = Quat::euler(rotation);
         let right = q.rotate(X);
@@ -62,7 +62,7 @@ fn atlas_reuses_stationary_geometry_and_evicts_only_one_light() {
     let mut frame = Frame::default();
     let mut run = |sources: &[Actor], eye: V3| {
         frame.eye = eye.with(0.);
-        local_lights(&mut frame, sources, &[], &[], 0.);
+        local_lights(&mut frame, sources, &[], &[], 0., std::iter::empty());
         cache.configure(&mut frame);
         cache.prepare(&mut vis, &mut frame, 1, false);
         cache.stats
