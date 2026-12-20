@@ -47,12 +47,33 @@ void main() {
     // low-discrepancy sequences over successive frames.
     int rays=uOptions.x>=3.?8:(uOptions.x>=2.?6:4);
     if(uCardFlags.w<.5)rays*=2;
+    int cosineRays=rays;
+// @if card_guides
+    vec3 origin=p+n*(.19/uCardOrigin.w);
+    GuideWeights weights=guideWeights(origin,n);
+    float threshold=.0001+.01*uSunColor.w+.001*uSun.w;
+    float confidence=smoothstep(0.,threshold,weights.total*uCardLo.w);
+    int aimed=confidence>fract(seed*13.217) ? max(1,rays/3) : 0;
+    cosineRays-=aimed;
+    float jitter=fract(seed*1.643+uOptions.w*.41421356);
+// @end
     vec3 sum=vec3(0.);
     for(int i=0;i<16;++i) {
         if(i>=rays)break;
-        float radius=(float(i)+offset)/float(rays);
-        float phi=TAU*fract(float(i)*.381966+phase);
-        vec3 ray=n*sqrt(1.-radius)+(tangent*cos(phi)+bitangent*sin(phi))*sqrt(radius);
+        vec3 ray;
+// @if card_guides
+        if(i>=cosineRays) {
+            float j=float(i-cosineRays);
+            vec2 uv=fract(vec2(phase,offset)+vec2(.75487766,.56984029)*j);
+            ray=guideSample(origin,weights,(j+jitter)/float(aimed),uv);
+            if(dot(n,ray)<=0.)continue;
+        } else
+// @end
+        {
+            float radius=(float(i)+offset)/float(cosineRays);
+            float phi=TAU*fract(float(i)*.381966+phase);
+            ray=n*sqrt(1.-radius)+(tangent*cos(phi)+bitangent*sin(phi))*sqrt(radius);
+        }
         vec4 sampleLight=screenLight(p,n,ray,z);
         if(sampleLight.a==0.) {
             float travel;
@@ -60,7 +81,15 @@ void main() {
         }
         // Keep saturated signs from turning a single stratum into a firefly.
         float energy=max(.0001,max(sampleLight.r,max(sampleLight.g,sampleLight.b)));
-        sum+=sampleLight.rgb*(min(1.,4./energy)*sampleLight.a);
+        float weight=sampleLight.a;
+// @if card_guides
+        if(aimed>0 && weight>0.) {
+            float cosine=max(0.,dot(n,ray))/PI;
+            float density=float(cosineRays)*cosine+float(aimed)*guidePdf(origin,ray,weights);
+            weight*=float(rays)*cosine/max(1e-8,density);
+        }
+// @end
+        sum+=sampleLight.rgb*(min(1.,4./energy)*weight);
     }
     fragColor=vec4(log2(1.+sum/float(rays))*.25,log2(1.+z)/12.);
 }

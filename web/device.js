@@ -41,6 +41,14 @@ class WebDevice {
             gl.bindBufferBase(gl.UNIFORM_BUFFER,1,this.cardBoxes);
         };
 // @end
+// @if card_guides
+        this.cardGuides=gl.createBuffer();
+        this.imports.card_guides=(ptr,size)=>{
+            gl.bindBuffer(gl.UNIFORM_BUFFER,this.cardGuides);
+            gl.bufferData(gl.UNIFORM_BUFFER,this.bytes(ptr,size),gl.DYNAMIC_DRAW);
+            gl.bindBufferBase(gl.UNIFORM_BUFFER,2,this.cardGuides);
+        };
+// @end
         for (const name of ["program","mesh","release","target","submit","pass","draws","finish"]) {
             this.imports[name] = this[name].bind(this);
         }
@@ -106,6 +114,10 @@ class WebDevice {
 // @if card_occluders
             const boxes=gl.getUniformBlockIndex(handle,"CardBoxes");
             if(boxes!==gl.INVALID_INDEX)gl.uniformBlockBinding(handle,boxes,1);
+// @end
+// @if card_guides
+            const guides=gl.getUniformBlockIndex(handle,"CardGuides");
+            if(guides!==gl.INVALID_INDEX)gl.uniformBlockBinding(handle,guides,2);
 // @end
             p.param = gl.getUniformLocation(handle,"uPass");
             p.samplers = [];
@@ -539,6 +551,9 @@ class WebDevice {
         gl.deleteBuffer(this.globals);
 // @if card_occluders
         gl.deleteBuffer(this.cardBoxes);
+// @end
+// @if card_guides
+        gl.deleteBuffer(this.cardGuides);
 // @end
         gl.deleteBuffer(this.instances);
         gl.deleteVertexArray(this.vertexless);

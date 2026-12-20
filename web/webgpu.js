@@ -64,6 +64,11 @@ class WebGpuDevice {
             this.cardBoxes=this.write(this.cardBoxes,GPUBufferUsage.UNIFORM,ptr,size,"card occluders");
         };
 // @end
+// @if card_guides
+        this.imports.card_guides=(ptr,size)=>{
+            this.cardGuides=this.write(this.cardGuides,GPUBufferUsage.UNIFORM,ptr,size,"emitter guides");
+        };
+// @end
         for(const name of ["program","mesh","release","target","submit","pass","draws","finish"])
             this.imports[name]=this[name].bind(this);
 // @if texture_stream
@@ -607,6 +612,9 @@ class WebGpuDevice {
                 if(key!=="cardView")bind(101,{buffer:this.cardBoxes});
 // @end
                 if(key==="screenProbe")source(11);
+// @if card_guides
+                if(key==="screenProbe")bind(108,{buffer:this.cardGuides});
+// @end
                 if(key==="cardView"){
                     bind(14,this.linear);bind(30,view(input));
 // @if reflections
@@ -1062,6 +1070,9 @@ class WebGpuDevice {
         this.globals?.destroy();
 // @if card_occluders
         this.cardBoxes?.destroy();
+// @end
+// @if card_guides
+        this.cardGuides?.destroy();
 // @end
         this.gpu.onuncapturederror=null;
         this.context?.unconfigure();

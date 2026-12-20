@@ -54,15 +54,47 @@ fn probeScreenHit(p: vec3f, n: vec3f, ray: vec3f, viewDepth: f32) -> vec4f {
     // edit or cut, when the previous frame has little or no influence.
     let stable = select(select(4, 6, g.options.x >= 2.0), 8, g.options.x >= 3.0);
     let rays = select(stable, stable * 2, g.cardFlags.w < 0.5);
+// @if card_guides
+    let origin = p + n * (0.19 / g.cardOrigin.w);
+    let weights = guideWeights(origin, n);
+    // Stagger the transition between proposals and ordinary cosine rays
+    // across probes. A fading sign cannot flip a whole frame's sequence.
+    let threshold = 0.0001 + 0.01 * g.sunlight.w + 0.001 * g.sun.w;
+    let confidence = smoothstep(0.0, threshold, weights.total * g.cardLo.w);
+    let aimed = select(0, max(1, rays / 3), confidence > fract(seed * 13.217));
+    let cosineRays = rays - aimed;
+    let jitter = fract(seed * 1.643 + g.options.w * 0.41421356);
+// @else
+    let cosineRays = rays;
+// @end
     var sum = vec3f(0);
     for (var i = 0; i < rays; i++) {
-        let radius = (f32(i) + offset) / f32(rays);
-        let phi = 2.0 * PI * fract(f32(i) * 0.381966 + phase);
-        let ray = n * sqrt(1.0 - radius) + (tangent * cos(phi) + bitangent * sin(phi)) * sqrt(radius);
+        var ray: vec3f;
+// @if card_guides
+        if i >= cosineRays {
+            let j = f32(i - cosineRays);
+            let uv = fract(vec2f(phase, offset) + vec2f(0.75487766, 0.56984029) * j);
+            ray = guideSample(origin, weights, (j + jitter) / f32(aimed), uv);
+            if dot(n, ray) <= 0.0 { continue; }
+        } else
+// @end
+        {
+            let radius = (f32(i) + offset) / f32(cosineRays);
+            let phi = 2.0 * PI * fract(f32(i) * 0.381966 + phase);
+            ray = n * sqrt(1.0 - radius) + (tangent * cos(phi) + bitangent * sin(phi)) * sqrt(radius);
+        }
         var hit = probeScreenHit(p, n, ray, z);
         if hit.a == 0.0 { hit = traceCards(p, n, ray, 26.0, 0.18).light; }
         let peak = max(0.0001, max(hit.r, max(hit.g, hit.b)));
-        sum += hit.rgb * (min(1.0, 4.0 / peak) * hit.a);
+        var weight = hit.a;
+// @if card_guides
+        if aimed > 0 && weight > 0.0 {
+            let cosine = max(0.0, dot(n, ray)) / PI;
+            let density = f32(cosineRays) * cosine + f32(aimed) * guidePdf(origin, ray, weights);
+            weight *= f32(rays) * cosine / max(1e-8, density);
+        }
+// @end
+        sum += hit.rgb * (min(1.0, 4.0 / peak) * weight);
     }
     return vec4f(log2(1.0 + sum / f32(rays)) * 0.25, log2(1.0 + z) / 12.0);
 }

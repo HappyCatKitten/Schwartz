@@ -39,6 +39,8 @@ mod host {
         pub fn upload_rgba8(slot: u32, w: u32, h: u32, data: *const u8);
         #[cfg(feature = "card_occluders")]
         pub fn card_boxes(data: *const u8, size: usize);
+        #[cfg(feature = "card_guides")]
+        pub fn card_guides(data: *const u8, size: usize);
         pub fn finish();
     }
 }
@@ -71,11 +73,15 @@ mod host {
     pub unsafe fn upload_rgba8(_: u32, _: u32, _: u32, _: *const u8) {}
     #[cfg(feature = "card_occluders")]
     pub unsafe fn card_boxes(_: *const u8, _: usize) {}
+    #[cfg(feature = "card_guides")]
+    pub unsafe fn card_guides(_: *const u8, _: usize) {}
     pub unsafe fn finish() {}
 }
 
 #[cfg(feature = "card_occluders")]
 pub(crate) use host::card_boxes;
+#[cfg(feature = "card_guides")]
+pub(crate) use host::card_guides;
 #[cfg(all(feature = "gpu_geometry", target_arch = "wasm32"))]
 pub(crate) use host::geometry_jobs;
 

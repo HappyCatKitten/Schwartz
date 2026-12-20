@@ -263,6 +263,8 @@ struct Device {
     globals: Id,
     #[cfg(feature = "card_occluders")]
     card_boxes: Id,
+    #[cfg(feature = "card_guides")]
+    card_guides: Id,
     instances: Id,
     screen: Id,
     #[cfg(feature = "transmission")]
@@ -278,6 +280,8 @@ impl Device {
             globals: 0,
             #[cfg(feature = "card_occluders")]
             card_boxes: 0,
+            #[cfg(feature = "card_guides")]
+            card_guides: 0,
             instances: 0,
             screen: 0,
             #[cfg(feature = "transmission")]
@@ -350,6 +354,8 @@ pub fn init_device(width: i32, height: i32) {
         glGenBuffers(1, &mut d.globals);
         #[cfg(feature = "card_occluders")]
         glGenBuffers(1, &mut d.card_boxes);
+        #[cfg(feature = "card_guides")]
+        glGenBuffers(1, &mut d.card_guides);
         glGenVertexArrays(1, &mut d.screen);
         d.targets[0] = Target {
             width,
@@ -553,6 +559,13 @@ pub(crate) unsafe fn program(index: u32, vs: *const u8, vlen: usize, fs: *const 
         let idx = glGetUniformBlockIndex(p, c"CardBoxes".as_ptr());
         if idx != u32::MAX {
             glUniformBlockBinding(p, idx, 1);
+        }
+    }
+    #[cfg(feature = "card_guides")]
+    {
+        let idx = glGetUniformBlockIndex(p, c"CardGuides".as_ptr());
+        if idx != u32::MAX {
+            glUniformBlockBinding(p, idx, 2);
         }
     }
     let mut prog = Program {
@@ -791,6 +804,14 @@ pub(crate) unsafe fn card_boxes(bytes: *const u8, size: usize) {
         glBindBuffer(UNIFORM, d.card_boxes);
         glBufferData(UNIFORM, size as isize, bytes.cast(), DYNAMIC);
         glBindBufferBase(UNIFORM, 1, d.card_boxes);
+    });
+}
+#[cfg(feature = "card_guides")]
+pub(crate) unsafe fn card_guides(bytes: *const u8, size: usize) {
+    with(|d| {
+        glBindBuffer(UNIFORM, d.card_guides);
+        glBufferData(UNIFORM, size as isize, bytes.cast(), DYNAMIC);
+        glBindBufferBase(UNIFORM, 2, d.card_guides);
     });
 }
 pub(crate) unsafe fn submit(global: *const u8, bytes: usize, instances: *const u8, size: usize) {

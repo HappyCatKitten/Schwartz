@@ -110,6 +110,8 @@ assert.equal(imports.some(i => i.module === "gpu" && i.name === "max_texture_siz
     has("reflection_maps") || has("surface_cache"), "Atlas size query");
 assert.equal(imports.some(i => i.module === "gpu" && i.name === "card_boxes"),
     has("card_occluders"), "Moving card uniform");
+assert.equal(imports.some(i => i.module === "gpu" && i.name === "card_guides"),
+    has("card_guides"), "Emitter proposal uniform");
 for (const name of ["tile_field", "tile_upload"])
     assert.equal(imports.some(i => i.module === "gpu" && i.name === name), has("texture_stream"), "Tile import " + name);
 

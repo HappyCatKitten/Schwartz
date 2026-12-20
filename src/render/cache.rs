@@ -8,6 +8,8 @@ use crate::{
     scene::MAX_LIGHTS,
 };
 
+#[cfg(feature = "card_guides")]
+mod guides;
 #[cfg(feature = "card_occluders")]
 pub(crate) mod occluders;
 
@@ -389,6 +391,8 @@ impl Engine {
             return Ok(());
         };
         let input = decode(bytes, gpu::max_texture_size())?;
+        #[cfg(feature = "card_guides")]
+        guides::upload(&input);
         for (i, image) in input.planes.iter().enumerate() {
             gpu::upload_rgba8(49 + i as u32, image.width, image.height, image.data);
         }

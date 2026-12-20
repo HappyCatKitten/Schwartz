@@ -172,11 +172,17 @@ fn setup_programs() {
     let direct = field;
     #[cfg(feature = "surface_cache")]
     let trace = [field, "\n", shader!("card_trace.glsl"), "\n"].concat();
+    #[cfg(feature = "card_guides")]
+    let gather = [trace.as_str(), shader!("card_guides.glsl"), "\n"].concat();
+    #[cfg(feature = "card_guides")]
+    let gather = gather.as_str();
+    #[cfg(all(feature = "surface_cache", not(feature = "card_guides")))]
+    let gather = trace.as_str();
     for (id, extra, src) in [
         #[cfg(feature = "surface_cache")]
         (cache::RELIGHT, direct, shader!("card_light.frag")),
         #[cfg(feature = "surface_cache")]
-        (cache::TRACE, trace.as_str(), shader!("screen_probe.frag")),
+        (cache::TRACE, gather, shader!("screen_probe.frag")),
         #[cfg(feature = "surface_cache")]
         (cache::INSPECT, field, shader!("card_view.frag")),
         #[cfg(feature = "surface_cache")]
