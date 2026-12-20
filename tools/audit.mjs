@@ -71,6 +71,7 @@ const exportsByModule = {
     occlusion: ["set_occlusion", "occlusion_stats"],
     weather: ["weather_control", "weather_state"], probes: ["set_probe", "probe_stats"],
     rect_lights: ["set_rect_lights"], reflection_maps: ["set_reflection_maps"],
+    exposure: ["set_exposure"],
     contact_shadows:["set_contact_shadows"],
     checkpoint:["cp_buffer", "cp_apply", "cp_clear"],
     partition: ["wp_directory", "wp_mount", "wp_unmount", "wp_config", "wp_requests", "wp_pending",
@@ -395,6 +396,9 @@ async function checkRenderer() {
             return new RegExp("\\b" + name + "\\b").test(program.source) ? name : null;
         },
         useProgram(program) { submissions.push([program, framebuffer, viewport, []]); },
+        uniform4f(name, ...values) {
+            if (name === "uPass") submissions.at(-1)[4] = values;
+        },
         viewport(...rect) { viewport = rect; },
         enable(cap) {
             if (cap === gl.SCISSOR_TEST) scissorEnabled = true;
@@ -610,6 +614,7 @@ async function checkRenderer() {
         setShadowPages: "shadow_pages", setWeather: "weather", weatherState: "weather",
         setProbe: "probes", probeStats: "probes", setContactShadows: "contact_shadows",
         setRectLights: "rect_lights", setReflectionMaps: "reflection_maps",
+        setExposure: "exposure",
     })) assert.equal(typeof engine[name] === "function", has(module), "SDK " + name);
 
     assert.equal(typeof engine.lightingStats === "function", advanced, "SDK lightingStats");
@@ -620,12 +625,12 @@ async function checkRenderer() {
     const programIds = expected({
         renderer: [3, 6, 9, 11], water: [1], shadows: [2], indirect: [4], volumetrics: [5],
         taa: [7], bloom: [8], terrain: [10], flora: [12], particles: [13], probes: [14],
-        transmission: [15],
+        transmission: [15], exposure: [16, 17],
     });
     const targetIds = expected({
         renderer: [6, 11, 19], shadows: [4, 5, 20], indirect: [10], volumetrics: [13],
         bloom: [14, 15, 16], taa: [17, 18], water: [21, 22], shadow_pages: [27], probes: [31],
-        rect_lights: [43],
+        rect_lights: [43], exposure: [46, 47, 48],
     });
     const extraTextures = expected({ textures: [0, 1], skies: [2], flora: [3], renderer: [7, 8, 9],
         surfaces: [33, 34, 35, 36, 37, 38, 39, ...(has("water") ? [40] : [])], landscapes: [41, 42],
@@ -643,7 +648,7 @@ async function checkRenderer() {
         volumetrics: "sampler2D t13;", bloom: "sampler2D t16;", taa: "sampler2D t19;", particles: "flat out vec4 vEnergy;",
         weather: "float pool=", probes: "sampler2D t31;", contact_shadows: "float contactVisibility(", coatings: "void coatSurface(", spotlights: "float coneGain(",
         rect_lights: "sampler2D t43;", reflection_maps: "sampler2D t44;",
-        transmission: "sampler2D t45;",
+        transmission: "sampler2D t45;", exposure: "sampler2D t46;",
     })) {
         assert.equal(sources.includes(needle), has(module), "Submitted GLSL for " + module);
         assert.equal(wasm.includes(needle), has(module), "Embedded GLSL for " + module);
@@ -683,9 +688,35 @@ async function checkRenderer() {
     const outputs = {
         1: [22], 2: [4, 5, 20, 27, 43], 3: [11, 21], 4: [10], 5: [13], 6: [19], 7: [17, 18],
         8: [14, 15, 16], 9: [0], 10: [6], 11: [6], 12: [6], 13: [19], 14: [31],
-        15: [19],
+        15: [19], 16: [46], 17: [47, 48],
     };
     let scale = has("upscale") ? 75 : 100;
+    let metering = false, previousExposure = null;
+    function checkMeter() {
+        const samples = submissions.filter(([p]) => p === programs[16].handle);
+        const adapts = submissions.filter(([p]) => p === programs[17].handle);
+        assert.equal(samples.length, Number(metering), "Exposure meter pass count");
+        assert.equal(adapts.length, Number(metering), "Exposure adaptation pass count");
+        if (!metering) {
+            previousExposure = null;
+            return;
+        }
+        const measure = samples[0], adapt = adapts[0], present = submissions.at(-1);
+        assert(submissions.indexOf(measure) < submissions.indexOf(adapt));
+        const output = targets.findIndex(t => t?.fbo === adapt[1]);
+        assert([47, 48].includes(output) && output !== previousExposure, "Exposure history not alternating");
+        assert.equal(adapt[4][0], 95 - output, "History must read the opposite side");
+        assert.equal(present[4][1], output, "Presentation read stale exposure");
+        const current = present[4][0];
+        assert((has("taa") ? [17, 18] : [19]).includes(current));
+        assert.equal(measure[4][0], current, "Meter and presentation must use the same frame");
+        for (const [id, pass] of [[16,measure], [17,adapt], [9,present]]) {
+            const unit = programs[id].samplers.indexOf(30);
+            assert(unit >= 0);
+            assert.equal(pass[3][unit], engine.device.textures[pass[4][0]], "Incorrect dynamic input for pass " + id);
+        }
+        previousExposure = output;
+    }
     function frame() {
         const surface = [canvas.width, canvas.height];
         const display = surface.map(n => 2 * Math.ceil(n / 2));
@@ -693,6 +724,7 @@ async function checkRenderer() {
         submissions.length = tileClears.length = 0;
         triangles = glassClears = glassCopies = 0;
         engine.draw(1 / 60);
+        if (has("exposure")) checkMeter();
         if (has("transmission")) {
             const groups = submissions.filter(([p]) => p === programs[15].handle).length;
             assert.equal(glassCopies, groups, "Each glass group needs its own HDR copy");
@@ -700,6 +732,8 @@ async function checkRenderer() {
             if (groups && !targetIds.includes(45)) {
                 targetIds.push(45);
                 textureIds.push(45);
+                targetIds.sort((a,b) => a-b);
+                textureIds.sort((a,b) => a-b);
             }
         }
         assert(engine.stats.every(Number.isFinite), "Non-finite telemetry");
@@ -726,6 +760,10 @@ async function checkRenderer() {
                 continue;
             }
             assert.equal(format, shadow ? 2 : [6, 22].includes(id) ? 3 : 1, "Target format " + id);
+            if ([46,47,48].includes(id)) {
+                assert.deepEqual([width,height], id === 46 ? [32,18] : [1,1], "Exposure target dimensions");
+                continue;
+            }
             if (shadow) assert(width === height && width > 0, "Invalid shadow map");
             else {
                 const mirrorDiv = [4, 3, 2, 2][engine.quality];
@@ -785,7 +823,7 @@ async function checkRenderer() {
             assert(samplers.length <= 16, "Sampler budget exceeded for pass " + id);
             for (const slot of targets[out]?.slots ?? [])
                 assert(!bindings.includes(engine.device.textures[slot]), "Texture feedback on t" + slot + " in " + id);
-            for (const slot of [26, 27, 28, 29, 31, 43, 44, 45]) {
+            for (const slot of [26, 27, 28, 29, 31, 43, 44, 45, 46, 47, 48]) {
                 const unit = samplers.indexOf(slot);
                 if (unit >= 0) assert.equal(bindings[unit], engine.device.textures[slot], "Wrong sampler " + slot);
             }
@@ -923,6 +961,32 @@ async function checkRenderer() {
             assert(engine.actors.length, "Empty world " + index);
             frame();
         }
+    }
+    if (has("exposure")) {
+        assert(programs[9].samplers.includes(47) && programs[9].samplers.includes(48));
+        assert(programs[17].samplers.includes(46));
+        for (const options of [undefined, [], true, 0, {maxEv:1}])
+            assert.throws(() => engine.setExposure(options), TypeError);
+        engine.setExposure({});
+        metering = true;
+        frame();
+        for (const options of [{key:0}, {key:2.00000001}, {minEV:-9}, {maxEV:9}, {minEV:0,maxEV:-1},
+                {strength:NaN}, {brighten:0}, {darken:21}, {grade:Infinity}, {warmth:1.1}, {tint:-2}, {toe:null},
+                {shadows:[0,1]}, {midtones:[0,-2.1,0]}, {highlights:[0,0,NaN]}])
+            assert.throws(() => engine.setExposure(options), RangeError);
+        engine.buffer().set([.18,-2,2,1,1.5,3,1,0,0,NaN]);
+        assert.equal(engine.api.set_exposure(1), 0, "Invalid native exposure accepted");
+        assert.equal(engine.api.set_exposure(2), 0, "Invalid exposure switch accepted");
+        frame();
+        engine.setExposure({strength:0, grade:1});
+        metering = false;
+        frame();
+        engine.setExposure({key:.001,minEV:-8,maxEV:8,brighten:.01,darken:20,warmth:1,tint:-1,toe:1});
+        metering = true;
+        frame();
+        engine.setExposure(null);
+        metering = false;
+        frame();
     }
     if (has("transmission")) {
         assert(programs[15].samplers.includes(9) && programs[15].samplers.includes(45));

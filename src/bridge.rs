@@ -477,6 +477,29 @@ pub extern "C" fn modules_len() -> usize {
 pub extern "C" fn set_render_scale(percent: u32) {
     with(|ctx| ctx.renderer.set_scale(percent));
 }
+#[cfg(feature = "exposure")]
+#[no_mangle]
+pub extern "C" fn set_exposure(enabled: u32) -> u32 {
+    match enabled {
+        0 => with(|ctx| ctx.set_exposure(None).is_ok() as u32),
+        1 => {
+            let Some((values, bands)) = buffer(|b| {
+                Some((
+                    b.get(..10)?.try_into().ok()?,
+                    [
+                        b.get(10..13)?.try_into().ok()?,
+                        b.get(13..16)?.try_into().ok()?,
+                        b.get(16..19)?.try_into().ok()?,
+                    ],
+                ))
+            }) else {
+                return 0;
+            };
+            with(|ctx| ctx.set_graded_exposure(Some(values), bands).is_ok() as u32)
+        }
+        _ => 0,
+    }
+}
 #[cfg(feature = "radiance")]
 #[no_mangle]
 pub extern "C" fn configure_radiance(

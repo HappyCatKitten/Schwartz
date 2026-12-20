@@ -16,10 +16,10 @@ import zipfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-LANDSCAPE = "landscapes,instancing,shadows,cinematic,indirect,volumetrics"
+LANDSCAPE = "landscapes,instancing,shadows,cinematic,indirect,volumetrics,exposure"
 SCENES = {
     "lower": ("lower-sector", "Lower Sector",
-              "surfaces,shadows,cinematic,reflections,indirect,spotlights,weather,volumetrics,skies,radiance,rect_lights,reflection_maps,transmission"),
+              "surfaces,shadows,cinematic,reflections,indirect,spotlights,weather,volumetrics,skies,radiance,rect_lights,reflection_maps,transmission,exposure"),
     "nama": ("namaqualand", "Namaqualand", LANDSCAPE),
     "cove": ("smugglers-cove", "Smugglers Cove", LANDSCAPE + ",ocean"),
 }

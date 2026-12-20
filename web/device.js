@@ -110,6 +110,9 @@ class WebDevice {
 // @if transmission
             lastSlot=45;
 // @end
+// @if exposure
+            lastSlot=48;
+// @end
             for (let slot = 0; slot <= lastSlot; slot++) {
                 const loc = gl.getUniformLocation(handle,"t"+slot);
                 if (loc === null) continue;

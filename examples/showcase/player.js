@@ -266,6 +266,19 @@ async function startTour(){
         option("indirect","Indirect view","Isolate bounced light.",false,on=>{engine.debug=on?4:0});
     }
     tour.options?.(option);
+    if(tour.exposure && engine.setExposure){
+        const preset=tour.exposure;
+        let meter=true,grade=true;
+        const apply=()=>engine.setExposure({...preset,
+            strength:meter?preset.strength:0,grade:grade?preset.grade:0});
+        apply();
+        option("meter","Auto exposure","Adapt to bright and shaded areas.",meter,on=>{
+            meter=on;apply();
+        });
+        option("grade","Film colour","Adjust shadow tones and highlight roll-off.",grade,on=>{
+            grade=on;apply();
+        });
+    }
     effects.onclick=()=>inspect(panel.hidden);
     tourUI("panel-close").onclick=()=>{inspect(false);effects.focus()};
     document.addEventListener("pointerdown",e=>{

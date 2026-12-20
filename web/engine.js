@@ -200,6 +200,41 @@ class Schwartz {
         this.api.set_render_scale(percent);
     }
 // @end
+// @if exposure
+    setExposure(options){
+        this.assertActive();
+        if(options!==null){
+            if(Object.prototype.toString.call(options)!=="[object Object]")
+                throw new TypeError("Expected exposure settings or null.");
+            // Validate before narrowing to f32 so an out-of-range value
+            // cannot be rounded back into the supported interval.
+            const fields=[
+                ["key",.18,.001,2],["minEV",-2,-8,8],["maxEV",2,-8,8],
+                ["strength",1,0,1],["brighten",1.5,.01,20],["darken",3,.01,20],
+                ["grade",1,0,1],["warmth",0,-1,1],["tint",0,-1,1],["toe",0,-1,1]
+            ];
+            const bands=["shadows","midtones","highlights"];
+            for(const name of Object.keys(options))
+                if(!fields.some(([key])=>key===name)&&!bands.includes(name))
+                    throw new TypeError("Unknown exposure setting "+name);
+            const values=fields.map(([name,initial,low,high])=>{
+                const value=Object.hasOwn(options,name)?options[name]:initial;
+                if(!Number.isFinite(value)||value<low||value>high)
+                    throw new RangeError(name+" must be between "+low+" and "+high+".");
+                return value;
+            });
+            if(values[1]>values[2])throw new RangeError("minEV must not exceed maxEV.");
+            for(const band of bands){
+                const rgb=Object.hasOwn(options,band)?options[band]:[0,0,0];
+                if(!Array.isArray(rgb)||rgb.length!==3||!Array.from(rgb).every(x=>Number.isFinite(x)&&Math.abs(x)<=2))
+                    throw new RangeError(band+" must contain three stop offsets between -2 and +2.");
+                values.push(...rgb);
+            }
+            this.buffer().set(values);
+        }
+        if(!this.api.set_exposure(+(options!==null)))throw new RangeError("Invalid exposure settings.");
+    }
+// @end
 // @if radiance
     // Omit center for a scrolling volume. An anchored field keeps authored
     // indoor lighting stable even when cutting between distant cameras.

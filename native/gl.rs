@@ -232,7 +232,10 @@ struct Target {
 }
 // The probe capture owns a second texture (depth) just past target 31.
 // Slots 43–45 hold local shadows, reflection maps and the glass colour copy.
-const TARGET_COUNT: usize = if cfg!(feature = "transmission") {
+// Exposure adds metering at 46 and two alternating history targets at 47–48.
+const TARGET_COUNT: usize = if cfg!(feature = "exposure") {
+    49
+} else if cfg!(feature = "transmission") {
     46
 } else if cfg!(feature = "reflection_maps") {
     45
@@ -242,10 +245,11 @@ const TARGET_COUNT: usize = if cfg!(feature = "transmission") {
     32
 };
 const TEXTURE_COUNT: usize = if TARGET_COUNT == 32 { 33 } else { TARGET_COUNT };
+const PROGRAM_COUNT: usize = if cfg!(feature = "exposure") { 18 } else { 16 };
 struct Device {
     textures: [Id; TEXTURE_COUNT],
     targets: [Target; TARGET_COUNT],
-    programs: [Program; 16],
+    programs: [Program; PROGRAM_COUNT],
     meshes: Vec<Geometry>,
     globals: Id,
     instances: Id,

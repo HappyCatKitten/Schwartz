@@ -93,5 +93,24 @@
         "note": "The lower apartment comes into view behind a 5.5 mm pane. The railing and posts still block the view."
       }
     ]
+  },
+  {
+    "id": 6,
+    "title": "Exposure and colour",
+    "caption": "The camera meters the scene on the GPU and adapts as light changes. A separate film curve controls the colour of shadows, midtones and highlights.",
+    "slug": "lower-sector",
+    "scene": "Lower Sector",
+    "views": [
+      {
+        "key": "bridge",
+        "title": "Daylight",
+        "note": "Look beneath the cables and along the far wall. Blue shade opens up while the sunlit pavement stays bright."
+      },
+      {
+        "key": "freight",
+        "title": "Night freight",
+        "note": "The dark truck bed separates from the alley. Tail lamps hold their red colour and reflections fade into the rain."
+      }
+    ]
   }
 ]

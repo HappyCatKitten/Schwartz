@@ -50,8 +50,22 @@ layout(std140) uniform Globals {
 // @if reflection_maps
     vec4 uCaptureInfo, uCaptureBox[8], uCaptureExtent[8];
 // @end
+// @if exposure
+    vec4 uMeter, uAdapt, uFilm, uShadows, uMidtones, uHighlights;
+// @end
 };
 uniform vec4 uPass;
+// @if exposure
+// Store EV in two normalized channels, also valid on RGBA8-only devices.
+// Rounding the high byte back to an integer prevents drift in a 16F target.
+vec2 packEV(float ev) {
+    float x=clamp(.5+ev*(1./16.),0.,1.)*255.;
+    return vec2(floor(x)/255.,fract(x));
+}
+float unpackEV(vec4 value) {
+    return (floor(value.r*255.+.5)+value.g)*(16./255.)-8.;
+}
+// @end
 // @if landscapes
 #ifdef SC_LANDSCAPES
 // Panorama orientation, exposure and saturation. Two ground scale

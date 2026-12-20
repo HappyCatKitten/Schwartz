@@ -112,6 +112,7 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `volumetrics` | renderer | Light shafts and atmospheric scattering |
 | `particles` | renderer | GPU particle pass |
 | `bloom` | renderer | Bright-pass bloom |
+| `exposure` | renderer | [GPU metering, camera adaptation and three-band film colour](exposure.md) |
 | `taa` | renderer | Temporal anti-aliasing and history buffers |
 | `desktop` | renderer | Linux X11, GLX, EGL and [Windows Win32/WGL](windows.md) hosts |
 | `mesh_replay` | desktop | Low-level indexed draw benchmark |

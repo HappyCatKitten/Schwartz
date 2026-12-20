@@ -149,6 +149,8 @@ pub struct Frame {
     pub sky_tint: [f32; 4],
     #[cfg(feature = "reflection_maps")]
     pub captures: crate::render::captures::Uniforms,
+    #[cfg(feature = "exposure")]
+    pub exposure: [[f32; 4]; 6],
 }
 
 // Keep even the combined feature set within the WebGL 2 uniform block floor.

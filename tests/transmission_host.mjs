@@ -1,52 +1,12 @@
 // Run node tests/transmission_host.mjs [path/to/sdk.mjs] [--hardware].
 // Without an SDK the test builds a temporary transmission-only Wasm bundle.
 // See tests/showcase/README.md for the Playwright browser environment.
-import {execFileSync} from "node:child_process";
-import {mkdtempSync,readFileSync,rmSync} from "node:fs";
-import {tmpdir} from "node:os";
-import {join,resolve} from "node:path";
-import {fileURLToPath,pathToFileURL} from "node:url";
+import {runHost} from "./host_gpu.mjs";
 
-const {SCHWARTZ_PLAYWRIGHT,CHROME_BIN,PYTHON}=process.env;
-const {chromium}=await import(SCHWARTZ_PLAYWRIGHT ?
-    pathToFileURL(resolve(SCHWARTZ_PLAYWRIGHT)).href : "playwright");
-
-function bundle() {
-    const file=process.argv.slice(2).find(arg=>!arg.startsWith("--"));
-    if(file)return readFileSync(file,"utf8");
-    const dir=mkdtempSync(join(tmpdir(),"schwartz-glass-"));
-    try {
-        const path=join(dir,"glass.mjs");
-        execFileSync(PYTHON||"python3",["build.py","--modules","transmission","--sdk-only","--sdk",path],
-            {cwd:fileURLToPath(new URL("../",import.meta.url))});
-        return readFileSync(path,"utf8");
-    } finally {
-        rmSync(dir,{recursive:true,force:true});
-    }
-}
-
-async function check({source,rgba8}) {
-    const url=URL.createObjectURL(new Blob([source],{type:"text/javascript"}));
-    const {createEngine}=await import(url);
-    URL.revokeObjectURL(url);
-    const canvas=document.createElement("canvas");
-    if(rgba8) {
-        const ctx=canvas.getContext("webgl2"), ext=ctx.getExtension.bind(ctx);
-        ctx.getExtension=name=>name==="EXT_color_buffer_float"?null:ext(name);
-    }
-    const e=await createEngine(canvas), d=e.device, gl=d.gl;
+function check() {
+    const e=globalThis.testEngine, canvas=e.canvas, d=e.device, gl=d.gl, rgba8=!d.hdr;
     const expect=(ok,why)=>{if(!ok)throw Error(why)};
     const equal=(a,b)=>a.every((v,i)=>Math.abs(v-b[i])<.003);
-    expect(d.hdr!==rgba8,"Expected the requested HDR or RGBA8 target format");
-    if(e.mountSurfaces)await e.mountSurfaces({version:1,layers:[],materials:[[1,1,1,-1,.2,0,0,0,0,0,0,0]]},
-        ()=>{throw Error("Unexpected material image")});
-    canvas.width=384;canvas.height=216;
-    e.quality=3;e.resolution=1;e.taa=false;
-    e.setRenderScale?.(100);
-    e.setRadiance?.(false);
-    e.setProbe?.(false);
-    e.setContactShadows?.(false);
-    e.setIllumination?.(null);
     // No environmental light or atmosphere. The panes' IOR occupies the
     // material field used by emissive actors and must never light the wall.
     for(const i of [4,6,7,11,15,17,18,19,35,36,37,38,39])e.settings[i]=0;
@@ -119,18 +79,4 @@ async function check({source,rgba8}) {
     return [open,one,two].map(s=>s.center.slice(0,3).map(v=>+v.toFixed(3)));
 }
 
-const source=bundle();
-const browser=await chromium.launch({executablePath:CHROME_BIN,headless:true,
-    args:process.argv.includes("--hardware")?
-        ["--ignore-gpu-blocklist","--enable-gpu","--use-angle=vulkan","--enable-features=Vulkan","--disable-vulkan-surface"]:
-        ["--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
-try {
-    for(const rgba8 of [false,true]) {
-        const page=await browser.newPage();
-        const rgb=await page.evaluate(check,{source,rgba8});
-        console.log(rgba8?"RGBA8":"HDR","glass passed. Open, one and two panes",rgb);
-        await page.close();
-    }
-} finally {
-    await browser.close();
-}
+await runHost("transmission",check);

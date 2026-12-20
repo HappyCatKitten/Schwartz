@@ -10,6 +10,8 @@ use crate::visibility::{List, View, Visibility};
 
 #[cfg(feature = "reflection_maps")]
 pub mod captures;
+#[cfg(feature = "exposure")]
+pub mod exposure;
 mod lights;
 #[cfg(feature = "probes")]
 pub mod probes;
@@ -33,6 +35,10 @@ const PLANT_PASS: u32 = 12;
 const PARTICLES: u32 = 13;
 #[cfg(feature = "transmission")]
 const TRANSMISSION: u32 = 15;
+#[cfg(feature = "exposure")]
+const METER: u32 = 16;
+#[cfg(feature = "exposure")]
+const ADAPT: u32 = 17;
 
 macro_rules! shader {
     ($file:literal) => {
@@ -145,6 +151,10 @@ fn setup_programs() {
         #[cfg(feature = "bloom")]
         (BLUR, "", shader!("bloom.frag")),
         (PRESENT, "", shader!("present.frag")),
+        #[cfg(feature = "exposure")]
+        (METER, "", shader!("meter.frag")),
+        #[cfg(feature = "exposure")]
+        (ADAPT, "", shader!("adapt.frag")),
     ] {
         gpu::program(id, &screen, &[common, extra, src].concat());
     }
@@ -208,6 +218,10 @@ pub struct Renderer {
     pub probe: probes::Capture,
     #[cfg(feature = "reflection_maps")]
     pub(crate) captures: captures::Uniforms,
+    #[cfg(feature = "exposure")]
+    pub exposure: exposure::Config,
+    #[cfg(feature = "exposure")]
+    metering: exposure::History,
     #[cfg(feature = "rect_lights")]
     pub rect: rect::Atlas,
     #[cfg(feature = "contact_shadows")]
@@ -407,6 +421,10 @@ impl Renderer {
             probe: Default::default(),
             #[cfg(feature = "reflection_maps")]
             captures: captures::Uniforms::empty(),
+            #[cfg(feature = "exposure")]
+            exposure: Default::default(),
+            #[cfg(feature = "exposure")]
+            metering: Default::default(),
             #[cfg(feature = "rect_lights")]
             rect: Default::default(),
             #[cfg(feature = "contact_shadows")]
@@ -518,6 +536,12 @@ impl Renderer {
         gpu::target(6, w, h, gpu::G_BUFFER);
         gpu::target(11, w, h, gpu::COLOR);
         gpu::target(19, w, h, gpu::COLOR);
+        #[cfg(feature = "exposure")]
+        {
+            gpu::target(46, 32, 18, gpu::COLOR);
+            gpu::target(47, 1, 1, gpu::COLOR);
+            gpu::target(48, 1, 1, gpu::COLOR);
+        }
         if cfg!(feature = "taa") {
             #[cfg(feature = "upscale")]
             let [w, h] = self.display;
@@ -715,6 +739,10 @@ impl Renderer {
             splashes: self.splashes,
             #[cfg(feature = "reflection_maps")]
             captures: self.captures,
+            #[cfg(feature = "exposure")]
+            exposure: self
+                .metering
+                .step(self.exposure, time, self.reset, o.debug != 0),
             ..Frame::default()
         };
         #[cfg(feature = "surfaces")]
@@ -948,7 +976,19 @@ impl Renderer {
             self.screen(BLUR, 15, 14., 1.);
             self.screen(BLUR, 16, 15., 2.);
         }
-        self.screen(PRESENT, 0, current as f32, 0.);
+        #[cfg(feature = "exposure")]
+        let meter = if o.debug == 0 && self.exposure.strength > 0. {
+            // Ping-pong the GPU history. Neither meter pass samples its own target.
+            let target = 47 + self.index % 2;
+            self.screen(METER, 46, current as f32, 0.);
+            self.screen(ADAPT, target, (95 - target) as f32, 0.);
+            target as f32
+        } else {
+            0.
+        };
+        #[cfg(not(feature = "exposure"))]
+        let meter = 0.;
+        self.screen(PRESENT, 0, current as f32, meter);
         gpu::finish();
         // Upscaled histories live in a stable output grid. The classic TAA
         // path instead stores the previous jittered projection.

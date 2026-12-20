@@ -4,14 +4,63 @@ uniform sampler2D t8;
 uniform sampler2D t9;
 // @if bloom
 uniform sampler2D t14;
-// @if surfaces
-#ifdef SC_SURFACES
+// @if cinematic
 uniform sampler2D t15;
-#endif
 // @end
 uniform sampler2D t16;
 // @end
 uniform sampler2D t30;
+
+// @if exposure
+uniform sampler2D t47;
+uniform sampler2D t48;
+float displayEV() {
+    float ev=uGrade.x;
+    if(uMeter.w>0. && uPass.y>0.) {
+        vec4 state=uPass.y==47.?texelFetch(t47,ivec2(0),0):texelFetch(t48,ivec2(0),0);
+        ev+=unpackEV(state);
+    }
+    return ev;
+}
+
+// A monotone toe and shoulder in scene-linear light. The slope at
+// black controls low-light separation without moving the white point.
+float filmDensity(float x,float toe) {
+    float y=(x*(x+.029*exp2(toe)))/(x*(x+.316)+.089);
+    return pow(y,max(.01,uGrade.y));
+}
+vec3 filmGrade(vec3 scene) {
+    // Change the camera white balance at constant neutral exposure.
+    // Positive warmth adds amber, positive tint moves green to magenta.
+    vec3 gain=exp2(vec3(.26,-.026,-.36)*uFilm.y+vec3(.16,-.10,.19)*uFilm.z);
+    vec3 c=max(scene,vec3(0.))*(gain/luminance(gain));
+    // Overlapping tonal bands use stops relative to scene middle gray.
+    // Weights sum to one, so equal controls offset the whole range once.
+    float stop=log2(max(luminance(c),1.e-7)/.18);
+    float low=1.-smoothstep(-3.,.1,stop);
+    float high=smoothstep(.15,2.7,stop);
+    c*=exp2(low*uShadows.rgb+(1.-low-high)*uMidtones.rgb+high*uHighlights.rgb);
+    float l=luminance(c);
+    // Keep saturation on a line of constant hue. Pull back all three
+    // channels together if a channel would leave the working gamut.
+    float lo=min(c.r,min(c.g,c.b));
+    float saturation=min(max(0.,uGrade.z),l/max(1.e-7,l-lo));
+    c=mix(vec3(l),c,saturation);
+    float peak=max(c.r,max(c.g,c.b));
+    // A little peak weighting in the toe keeps saturated low-luminance
+    // colours (especially deep blue LEDs) above the black point.
+    float anchor=mix(l,peak,.25);
+    float middle=filmDensity(anchor,uFilm.w);
+    float limit=filmDensity(peak,uFilm.w);
+    float scale=min(middle/max(1.e-7,anchor),limit/max(1.e-7,peak));
+    // Bright coloured sources keep their hue through the shoulder.
+    // Only the hottest part approaches a neutral, luminous white.
+    float white=sq(l)/(sq(l)+24.);
+    vec3 mapped=mix(c*scale,vec3(limit),white);
+    float black=.00085*sq(1.+uFilm.w);
+    return vec3(black)+mapped*(1.-black);
+}
+// @end
 
 vec3 filmic(vec3 x) {
     // Smooth highlight rolloff. Blend a luminance curve into the per-channel
@@ -68,27 +117,23 @@ vec3 shutter(vec4 current, float dist, vec2 px) {
     }
     return sum/amount;
 }
-// Horizontal glare travels further than the small, soft two-axis halo.
+// The first blur pass creates a continuous horizontal profile. Convolve
+// that profile with a second, wider Gaussian. Limit tap spacing in source
+// texels so isolated LEDs never resolve into separated copies at high DPI.
 vec3 streak(vec2 st) {
-    vec3 beam=vec3(0.);
-    for(int i=0;i<11;i++) {
-        float x=(.5+float(i))/11.;
-// @if surfaces
-#ifdef SC_SURFACES
-        // Use the horizontally prefiltered bloom buffer. Otherwise a
-        // subpixel lamp leaves eleven separate copies of itself.
-        vec2 dx=vec2(.0013+.082*x*x,0.);
-        vec3 light=.62*(texture(t15,st-dx).rgb+texture(t15,st+dx).rgb);
-#else
-// @end
-        vec2 dx=vec2(.0013+.108*x*x,0.);
-        vec3 light=texture(t14,st-dx).rgb+texture(t14,st+dx).rgb;
-// @if surfaces
-#endif
-// @end
-        beam+=min(light,vec3(8.))*(1.-x*x);
+    float spacing=min(.0072,4./float(textureSize(t15,0).x));
+    vec3 beam=texture(t15,st).rgb;
+    float total=1.;
+    for(int i=1;i<=11;i++) {
+        float x=float(i);
+        float w=exp2(-.063*x*x);
+        vec2 dx=vec2(x*spacing,0.);
+        vec3 left=texture(t15,st-dx).rgb*step(dx.x,st.x);
+        vec3 right=texture(t15,st+dx).rgb*step(dx.x,1.-st.x);
+        beam+=(left+right)*w;
+        total+=2.*w;
     }
-    return beam*vec3(.034,.051,.081);
+    return (beam/total)*vec3(.22,.27,.36);
 }
 // @else
 vec3 focusBlur(vec4 c,float dist) {
@@ -133,16 +178,27 @@ void main() {
 // @end
         vec2 center=uv-0.5;
         float vignette=1.-uGrade.w*smoothstep(0.042,0.48,dot(center,center));
-        color=filmic(color*exp2(uGrade.x)*vignette);
-        color=mix(vec3(luminance(color)),color,uGrade.z);
-        color=pow(max(color,vec3(0)),vec3(uGrade.y));
-// @if cinematic
-        // Cold film shadows, warm shoulder and a soft black point.
-        float l=smoothstep(.03,.78,luminance(color));
-        color*=mix(vec3(.82,.99,1.075),vec3(1.068,1.013,.938),l);
-        color+=vec3(.0013,.0018,.0038)*(1.-l);
+// @if exposure
+        vec3 scene=color*exp2(displayEV())*vignette;
+        float grade=sat(uFilm.x);
+        if(grade<1.) {
 // @else
-        color*=vec3(1.015,1.005,0.987);
+        vec3 scene=color*exp2(uGrade.x)*vignette;
+// @end
+            color=filmic(scene);
+            color=mix(vec3(luminance(color)),color,uGrade.z);
+            color=pow(max(color,vec3(0)),vec3(uGrade.y));
+// @if cinematic
+            // Legacy cinematic colour for projects authored against it.
+            float l=smoothstep(.03,.78,luminance(color));
+            color*=mix(vec3(.82,.99,1.075),vec3(1.068,1.013,.938),l);
+            color+=vec3(.0013,.0018,.0038)*(1.-l);
+// @else
+            color*=vec3(1.015,1.005,0.987);
+// @end
+// @if exposure
+        }
+        if(grade>0.)color=mix(color,filmGrade(scene),grade);
 // @end
     }
     color=pow(clamp(color,0.,1.),vec3(1./2.2));

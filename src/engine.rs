@@ -170,6 +170,34 @@ impl Engine {
             };
         }
     }
+    /// Settings are key, minimum EV, maximum EV, metering strength, brighten
+    /// and darken rates, grade, warmth, tint and toe. `None` restores the
+    /// classic output. Changes cut temporal history and persist across levels.
+    #[cfg(feature = "exposure")]
+    pub fn set_exposure(&mut self, settings: Option<[f32; 10]>) -> Result<(), &'static str> {
+        self.set_graded_exposure(settings, [[0.; 3]; 3])
+    }
+    /// RGB offsets in stops, in order of shadows, midtones and highlights.
+    #[cfg(feature = "exposure")]
+    pub fn set_graded_exposure(
+        &mut self,
+        settings: Option<[f32; 10]>,
+        balance: [[f32; 3]; 3],
+    ) -> Result<(), &'static str> {
+        use crate::render::exposure::Config;
+        let next = match settings {
+            Some(values) => Config::new(values)
+                .and_then(|v| v.with_balance(balance))
+                .ok_or("Invalid exposure settings")?,
+            None => Config::default(),
+        };
+        if self.renderer.exposure != next {
+            self.renderer.exposure = next;
+            self.renderer.reset = true;
+        }
+        Ok(())
+    }
+
     /// Restart the visual clock. Call before a deterministic capture, or
     /// start a new game to restart the physics clock as well.
     pub fn rewind_effects(&mut self) {
@@ -277,4 +305,30 @@ pub fn benchmark_pose(start: Camera, phase: f32) -> Camera {
     let mut pose = Camera::new(cam.pos, focus, start.fov);
     pose.yaw += 0.12 * (a * 2.).sin();
     pose
+}
+
+#[cfg(all(test, feature = "exposure", not(feature = "desktop")))]
+#[test]
+fn exposure_changes_are_transactional_and_persist_across_loads() {
+    let scene = || Scene::blank(crate::terrain::STAGE, 0);
+    let mut e = Engine::new(scene());
+    let classic = e.renderer.exposure;
+    assert_eq!((classic.strength, classic.grade), (0., 0.));
+    let mut values = [0.2, -3., 1., 0.8, 2., 1., 0.9, 0.2, -0.5, 0.3];
+    e.renderer.reset = false;
+    e.set_exposure(Some(values)).unwrap();
+    assert!(e.renderer.reset);
+    let active = e.renderer.exposure;
+    assert_eq!((active.key, active.min_ev, active.tint), (0.2, -3., -0.5));
+    e.renderer.reset = false;
+    e.set_exposure(Some(values)).unwrap();
+    values[2] = -4.;
+    assert!(e.set_exposure(Some(values)).is_err());
+    assert!(!e.renderer.reset);
+    assert_eq!(e.renderer.exposure, active);
+    e.load(scene());
+    assert!(e.renderer.reset);
+    assert_eq!(e.renderer.exposure, active);
+    e.set_exposure(None).unwrap();
+    assert_eq!(e.renderer.exposure, classic);
 }

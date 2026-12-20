@@ -76,12 +76,16 @@ function createTour(engine,meta,compact){
         [[-7.68,0.74,-12.24],[-10.19,0.44,-16.13],[-3.86,3.72,4.4],[-4.67,3.95,4.14],37,41,1.75,15,19.5]
     ];
     if(dayMode()){
-        Object.assign(engine.settings,{"4":daylight.power,"6":1.78,"7":0.0017,"12":0.49,"13":1.17,"14":1.20,"15":0.142,"16":0.26,"17":1.37,"18":0.96,"19":0.12,"28":0.53,"29":daylight.warmth,"30":0.07,"37":0});
+        Object.assign(engine.settings,{"4":daylight.power,"6":1.78,"7":0.0017,"12":0.49,"13":1.26,"14":1.29,"15":0.142,"16":0.26,"17":1.37,"18":0.96,"19":0.12,"28":0.53,"29":daylight.warmth,"30":0.07,"37":0});
         engine.setWeather({rain:0,wetness:0,clouds:0,mist:0,wind:[0,0]});
-        return {shots,step:4,score:"bloom",options};
+        return {shots,step:4,score:"bloom",options,
+            exposure:{key:.125,minEV:-.85,maxEV:1.55,strength:.46,grade:.78,warmth:-.1,tint:.075,toe:-.14,
+                shadows:[-.42,-.34,1.3],midtones:[-.21,.01,.64],highlights:[.07,.06,-.06]}};
     }
     // Match the source cameras in camera mode. The tour uses a wider gate.
-    Object.assign(engine.settings,{"3":-5.5,"4":0,"6":0.89,"7":0.033,"8":26,"12":0.83,"13":1.142,"14":1.025,"15":0.33,"16":0.51,"17":1.3,"18":1.08,"19":0.12,"28":0.46,"29":0.29,"35":11,"36":1.24,"37":0.31});
+    Object.assign(engine.settings,{"3":-5.5,"4":0,"6":0.89,"7":0.033,"8":26,"12":0.83,"13":1.142,"14":1.12,"15":0.33,"16":0.51,"17":1.3,"18":1.08,"19":0.12,"28":0.46,"29":0.29,"35":11,"36":1.24,"37":0.31});
     engine.setWeather({rain:.39,wetness:0,clouds:.075,mist:.48,wind:[1.32,.56]});
-    return {shots,step:4,score:"rain",options};
+    return {shots,step:4,score:"rain",options,
+        exposure:{key:.045,minEV:-.62,maxEV:1.28,strength:.65,grade:.82,warmth:-.08,tint:.04,toe:.09,
+            shadows:[-.06,.02,.15],highlights:[.12,.025,-.03]}};
 }

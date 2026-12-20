@@ -10,5 +10,7 @@ function createTour(engine,meta,compact){
         [[-6.9,2.3,5.91],[-14.73,5.5,-8.12],[-13,5.42,-12.63],[-27.3,10.25,-15.86],39,33,1.25,13,16,[0,0.61,0]]
     ];
     Object.assign(engine.settings,{"4":6.25,"6":0.81,"7":0.011,"12":0.12,"13":1.108,"14":1.13,"15":0.145,"16":0.43,"17":1.15,"18":0.73,"19":0.47,"28":0.59,"29":1.05,"37":0.08});
-    return {shots,step:4,score:"bloom"};
+    return {shots,step:4,score:"bloom",
+        exposure:{key:.17,minEV:-.8,maxEV:1.65,strength:.45,grade:.82,warmth:.12,tint:.04,toe:.07,
+            shadows:[-.09,.02,.25],highlights:[.05,.01,-.06]}};
 }
