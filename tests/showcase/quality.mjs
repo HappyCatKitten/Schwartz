@@ -73,6 +73,19 @@ try {
                         await p.click('#worst-gap');
                         assert.match(await p.locator('#bars b').first().textContent(),gpu?/141\.4 ms$/:/236\.6 ms$/);
                     }else assert.equal(await p.locator('#gaps').isVisible(),false);
+                    if(hash==='#pair/bounded'){
+                        const zoom=p.locator('#zoom-position');
+                        assert.equal(await zoom.inputValue(),'68');
+                        assert.match(await p.locator('.zoom-row span').first().textContent(),/2\.134 px/);
+                        assert.equal(await p.locator('#scan option').count(),6);
+                        await p.selectOption('#scan','44');
+                        assert.match(await p.locator('.zoom-row span').first().textContent(),/0\.932 px/);
+                        await zoom.press('Home');
+                        assert.equal(await zoom.inputValue(),'0');
+                        await p.click('#peak-frame');
+                        assert.equal(await zoom.inputValue(),'69');
+                        await p.selectOption('#scan','46');
+                    }else assert.equal(await p.locator('#zoom-plot').isVisible(),false);
                     if(hash==='#pair/early'){
                         await p.click('#trace summary');
                         assert.equal(await p.locator('#nodes button').count(),48);

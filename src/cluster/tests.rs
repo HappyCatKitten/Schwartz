@@ -651,3 +651,5 @@ fn gpu_budget_pins_ancestors_and_all_pending_children() {
         assert!(cost <= cap.max(bytes(0)));
     }
 }
+
+mod envelope;

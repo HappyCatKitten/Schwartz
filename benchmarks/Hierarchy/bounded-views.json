@@ -1,0 +1,226 @@
+{
+  "device": "WebGPU amd rdna-2",
+  "width": 864,
+  "height": 486,
+  "profile": "full",
+  "backend": "webgpu",
+  "raster": "gpu",
+  "demand": "cpu",
+  "samples": 16,
+  "steps": 12,
+  "travel": 6,
+  "budget": {
+    "pages": 384,
+    "bytes": 41943040,
+    "triangles": 1500000,
+    "errorPx": 0.5,
+    "uploads": 16,
+    "transferBytes": 1048576
+  },
+  "sources": [
+    "f5b13a744d6e2157eb9f804e8b1f150cd4835822956e20583f14eee800203837",
+    "64a079c43364295ea2355fc216ff4cdc9bc9e208ea60fe0b019a74036cce39fa"
+  ],
+  "views": {
+    "lagoon": {
+      "standard": {
+        "still": {
+          "mean": 0.0001048,
+          "peak": 12,
+          "worst": [
+            623,
+            28
+          ],
+          "changedPixels": 57,
+          "over12": 0,
+          "percentOver12": 0
+        },
+        "stillTriangles": 390239,
+        "totalFetchedAtStill": 8166613,
+        "peakMotion": 12,
+        "maxUnmatchedEdges": 0,
+        "motionTriangles": 4888575,
+        "peakGeometryBytes": 25617096
+      },
+      "bounded": {
+        "still": {
+          "mean": 0.0001048,
+          "peak": 12,
+          "worst": [
+            623,
+            28
+          ],
+          "changedPixels": 57,
+          "over12": 0,
+          "percentOver12": 0
+        },
+        "stillTriangles": 394179,
+        "totalFetchedAtStill": 8612431,
+        "peakMotion": 12,
+        "maxUnmatchedEdges": 0,
+        "motionTriangles": 4939795,
+        "peakGeometryBytes": 26988888
+      }
+    },
+    "sunlit": {
+      "standard": {
+        "still": {
+          "mean": 1.35e-05,
+          "peak": 1,
+          "worst": [
+            662,
+            4
+          ],
+          "changedPixels": 15,
+          "over12": 0,
+          "percentOver12": 0
+        },
+        "stillTriangles": 330845,
+        "totalFetchedAtStill": 8445733,
+        "peakMotion": 7,
+        "maxUnmatchedEdges": 0,
+        "motionTriangles": 4281570,
+        "peakGeometryBytes": 26416668
+      },
+      "bounded": {
+        "still": {
+          "mean": 1.35e-05,
+          "peak": 1,
+          "worst": [
+            662,
+            4
+          ],
+          "changedPixels": 15,
+          "over12": 0,
+          "percentOver12": 0
+        },
+        "stillTriangles": 330845,
+        "totalFetchedAtStill": 8895266,
+        "peakMotion": 7,
+        "maxUnmatchedEdges": 0,
+        "motionTriangles": 4281570,
+        "peakGeometryBytes": 27799572
+      }
+    },
+    "channel": {
+      "standard": {
+        "still": {
+          "mean": 2.38e-05,
+          "peak": 2,
+          "worst": [
+            804,
+            423
+          ],
+          "changedPixels": 19,
+          "over12": 0,
+          "percentOver12": 0
+        },
+        "stillTriangles": 166011,
+        "totalFetchedAtStill": 8445733,
+        "peakMotion": 2,
+        "maxUnmatchedEdges": 0,
+        "motionTriangles": 1656023,
+        "peakGeometryBytes": 26416668
+      },
+      "bounded": {
+        "still": {
+          "mean": 2.46e-05,
+          "peak": 2,
+          "worst": [
+            804,
+            423
+          ],
+          "changedPixels": 20,
+          "over12": 0,
+          "percentOver12": 0
+        },
+        "stillTriangles": 166011,
+        "totalFetchedAtStill": 8895266,
+        "peakMotion": 2,
+        "maxUnmatchedEdges": 0,
+        "motionTriangles": 1656023,
+        "peakGeometryBytes": 27799572
+      }
+    },
+    "bay": {
+      "standard": {
+        "still": {
+          "mean": 2.38e-05,
+          "peak": 1,
+          "worst": [
+            394,
+            20
+          ],
+          "changedPixels": 29,
+          "over12": 0,
+          "percentOver12": 0
+        },
+        "stillTriangles": 317831,
+        "totalFetchedAtStill": 8445733,
+        "peakMotion": 3,
+        "maxUnmatchedEdges": 0,
+        "motionTriangles": 4116471,
+        "peakGeometryBytes": 26416668
+      },
+      "bounded": {
+        "still": {
+          "mean": 2.78e-05,
+          "peak": 1,
+          "worst": [
+            261,
+            13
+          ],
+          "changedPixels": 34,
+          "over12": 0,
+          "percentOver12": 0
+        },
+        "stillTriangles": 317831,
+        "totalFetchedAtStill": 8895266,
+        "peakMotion": 3,
+        "maxUnmatchedEdges": 0,
+        "motionTriangles": 4116471,
+        "peakGeometryBytes": 27799572
+      }
+    },
+    "tour": {
+      "standard": {
+        "still": {
+          "mean": 3.02e-05,
+          "peak": 2,
+          "worst": [
+            196,
+            298
+          ],
+          "changedPixels": 25,
+          "over12": 0,
+          "percentOver12": 0
+        },
+        "stillTriangles": 255385,
+        "totalFetchedAtStill": 8445733,
+        "peakMotion": 7,
+        "maxUnmatchedEdges": 0,
+        "motionTriangles": 3051361,
+        "peakGeometryBytes": 26416668
+      },
+      "bounded": {
+        "still": {
+          "mean": 3.02e-05,
+          "peak": 2,
+          "worst": [
+            196,
+            298
+          ],
+          "changedPixels": 25,
+          "over12": 0,
+          "percentOver12": 0
+        },
+        "stillTriangles": 255385,
+        "totalFetchedAtStill": 8895266,
+        "peakMotion": 7,
+        "maxUnmatchedEdges": 0,
+        "motionTriangles": 3051361,
+        "peakGeometryBytes": 27799572
+      }
+    }
+  }
+}

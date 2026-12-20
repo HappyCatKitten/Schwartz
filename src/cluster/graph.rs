@@ -238,7 +238,13 @@ impl Graph {
         faces.split_at_mut(count)
     }
 
-    pub fn reduce(&mut self, mesh: &mut Mesh, source: &[u32], target: usize) -> f32 {
+    pub fn reduce(
+        &mut self,
+        mesh: &mut Mesh,
+        source: &[u32],
+        target: usize,
+        original: &mut Vec<super::bounded::Lineage>,
+    ) -> f32 {
         let mut positions = Vec::with_capacity(source.len());
         let mut locked = Vec::with_capacity(source.len());
         let mut previous = Vec::with_capacity(source.len());
@@ -251,7 +257,7 @@ impl Graph {
             locked.push(self.pinned[p]);
             previous.push(self.residual[p]);
         }
-        let worst = seams::reduce(mesh, &positions, &locked, &mut previous, target);
+        let worst = seams::reduce(mesh, &positions, &locked, &mut previous, target, original);
         // A shared endpoint can inherit samples from both sides of a
         // frontier before either side is allowed to contract it.
         for &id in source {

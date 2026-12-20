@@ -31,7 +31,8 @@ def local(root, name):
     return path
 
 
-def cook(work, graph=False, page_codec=False, sand=False):
+def cook(work, graph=False, page_codec=False, sand=False, bounded=False):
+    graph = graph or bounded
     lab, cooked = work / "lab", work / "cooked"
     near = read(lab / "near.json")
     # Match the custom model ordering from smugglers-cove/cook.py.
@@ -78,8 +79,9 @@ def cook(work, graph=False, page_codec=False, sand=False):
                 medium = proxies[slot]["row"]
                 fallback.extend(["--proxy", str(slot), local(cooked, medium["file"]),
                                  str(slot - medium["first"])])
+            policy = ["--bounded"] if bounded else ["--graph"] if graph else []
             subprocess.run(["cargo", "run", "--quiet", "--release", "--features", "levels,clusters",
-                            "--example", "instance_geometry", "--", *(["--graph"] if graph else []),
+                            "--example", "instance_geometry", "--", *policy,
                             *(["--page-codec"] if page_codec else []), *fallback, source, tmp, str(first),
                             *map(str, sorted(selected))], cwd=ROOT, check=True)
             parts = []
@@ -96,6 +98,8 @@ def cook(work, graph=False, page_codec=False, sand=False):
             files[path.name] = digest(path)
             path.replace(folder / path.name)
         manifest = dict(slots=sorted(slots), records=records, files=files, graph=graph)
+        if bounded:
+            manifest["bounded"] = True
         if page_codec:
             manifest["pageCodec"] = "planes"
         if proxies:
@@ -158,8 +162,9 @@ def pages(path):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("work", type=Path)
+    cli.add_argument("--bounded", action="store_true", help="Use conservative graph and fallback errors")
     cli.add_argument("--graph", action="store_true", help="Partition by face adjacency and simplify paired seams")
     cli.add_argument("--page-codec", action="store_true", help="Repack pages for smaller lossless transfers")
     cli.add_argument("--sand", action="store_true", help="Stream Sand 01 and 04, implies --graph --page-codec")
     args = cli.parse_args()
-    cook(args.work.resolve(), args.graph, args.page_codec, args.sand)
+    cook(args.work.resolve(), args.graph, args.page_codec, args.sand, args.bounded)

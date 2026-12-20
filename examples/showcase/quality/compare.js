@@ -191,6 +191,58 @@ function showGaps(row){
   one('#worst-gap').onclick=jump;
   jump();
 }
+function showZoom(scans){
+  const box=one('#zoom-plot'),menu=one('#scan'),control=one('#zoom-position');
+  box.hidden=!scans;
+  menu.replaceChildren();
+  if(box.hidden)return;
+  for(const key of Object.keys(scans)){
+    const name=key==='46'?'Sand 04':key==='44'?'Sand 01':'Scan · slot '+key;
+    menu.add(new Option(name,key));
+  }
+  menu.value='46';
+  const labels=all('.zoom-row span');
+  const inspect=()=>{
+    const frame=control.valueAsNumber,readings=[];
+    one('#cut-line').setAttribute('transform','translate('+frame+' 0)');
+    one('#zoom-read').textContent='Frame '+frame;
+    for(const [k,run] of scans[menu.value].entries()){
+      const [peak,count,exact]=run[frame];
+      const label=(exact?'Exact mesh':peak.toFixed(3)+' px')+' · '+count.toLocaleString('en-GB')+' triangles';
+      labels[k].textContent=label;
+      readings.push((k?'Bounded ':'Original ')+label);
+    }
+    control.setAttribute('aria-valuetext','Frame '+frame+'. '+readings.join('. '));
+  };
+  const worst=()=>{
+    const original=scans[menu.value][0];
+    control.value=String(original.reduce((best,row,i)=>row[0]>original[best][0]?i:best,0));
+    inspect();
+  };
+  const trace=()=>{
+    for(const [k,run] of scans[menu.value].entries()){
+      const points=run.map(([peak],i)=>i+' '+(119.5-49.75*peak).toFixed(2));
+      one(k?'#new-cut':'#old-cut').setAttribute('d','M'+points.join(' L'));
+    }
+    worst();
+  };
+  const graph=one('#zoom-runs');
+  const scrub=event=>{
+    const rect=graph.getBoundingClientRect();
+    control.value=String(240*(event.clientX-rect.left)/rect.width);
+    inspect();
+  };
+  graph.onpointerdown=event=>{
+    if(event.button!==0)return;
+    graph.setPointerCapture(event.pointerId);
+    scrub(event);
+  };
+  graph.onpointermove=event=>{if(graph.hasPointerCapture(event.pointerId))scrub(event)};
+  menu.onchange=trace;
+  control.oninput=inspect;
+  one('#peak-frame').onclick=worst;
+  trace();
+}
 function showTrace(stages){
   const box=one('#trace'),nodes=one('#nodes'),status=one('#node');
   box.hidden=!stages;
@@ -230,6 +282,7 @@ async function selectPair(id){
   selected=id;
   showMeasurements(row);
   showGaps(row);
+  showZoom(row.zoom);
   showTrace(row.trace);
   methods.href=row.methods||defaultLinks.methods;
   credit.href=row.credit||defaultLinks.credit;

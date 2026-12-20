@@ -31,6 +31,26 @@
   <input id="moment" type="range" min="0" step="1" value="0" aria-label="Milliseconds from the first draw">
   <div id="scale"><span>0 ms</span><output for="moment"></output><span></span></div>
 </section>
+<section id="zoom-plot" hidden aria-label="Geometry error over the camera path">
+  <div class="gap-head">
+    <h3>Projected error during zoom</h3>
+    <select aria-label="Choose a scan" id="scan"></select>
+  </div>
+  <p>The dashed line marks 2 pixels. Scrub the 241 camera positions to compare sampled error and triangle counts.</p>
+  <div id="zoom-runs">
+    <svg viewBox="0 0 240 120" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 20 H240" class="limit"/>
+      <path id="old-cut"/><path id="new-cut"/>
+      <path id="cut-line" d="M0 0 V120"/>
+    </svg>
+    <span>2 px</span>
+  </div>
+  <input id="zoom-position" type="range" min="0" max="240" step="1" value="0" aria-label="Zoom frame">
+  <div class="gap-head"><span>Far</span><output id="zoom-read" for="zoom-position"></output><span>Far</span></div>
+  <div class="zoom-row"><b>Original</b><span></span></div>
+  <div class="zoom-row"><b>Bounded</b><span></span></div>
+  <button type="button" id="peak-frame">Highest original error</button>
+</section>
 <details id="trace" hidden>
   <summary>Trace the frame</summary>
   <div class="trace-body">

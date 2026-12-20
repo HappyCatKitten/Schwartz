@@ -1,6 +1,6 @@
 {
   "lede": "Two cameras, two real-time renderers. Inspect the first 1080p reference frames and track 65 tests for lighting, geometry, materials and frame delivery.",
-  "latest": "Inspect the shoreline difference map. It compares streaming with the fully loaded scans at the same camera position.",
+  "latest": "Scrub all 241 zoom positions for each of six scans to see when the renderer spends more triangles to control geometry error.",
   "items": {
     "01.1": {
       "state": "Verified",
@@ -132,6 +132,12 @@
       "note": "After counting repeated geometry once and refining the Full profile, Lagoon changed pixels fell from 6,779 to 64 and peak temporal error from 135 to 13. All five tracks matched the full mesh’s depth edges. Lagoon transferred 1.37 MB more.",
       "path": "benchmarks/Hierarchy/shore.md",
       "pair": "shore-delta"
+    },
+    "05.2": {
+      "state": "Verified",
+      "note": "Each of six scans ran through 241 zoom positions. Worst sampled displacement fell from 2.134 to 0.474 px. The bounded build drew 23.46% more triangles in that test. Five WebGPU tracks had identical depth edges for both builds.",
+      "path": "benchmarks/Hierarchy/bounded.md",
+      "pair": "bounded"
     }
   },
   "pairs": [
@@ -1150,6 +1156,52 @@
           ],
           "unit": "MB",
           "digits": 2
+        }
+      ]
+    },
+    {
+      "id": "bounded",
+      "title": "Zoom test",
+      "group": "Geometry",
+      "scene": "Smuggler’s Cove · Zoom test",
+      "description": "The CPU test moves from far to near and back for six isolated scans. The chart below tracks changes in mesh detail. The images compare a separate WebGPU tour frame.",
+      "left": "Original",
+      "right": "Bounded",
+      "a": "upgrade-34-tour-before",
+      "b": "upgrade-34-tour-after",
+      "note": "At the same 21-second view, both builds had a maximum channel difference of 2 out of 255 versus the full mesh. Zoom into the individual scans on the quality page to see where the extra geometry matters.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Hierarchy/bounded.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Hierarchy/bounded.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Hierarchy/bounded.py",
+      "author": "Test harness ↗",
+      "help": "The two-pixel limit applies to projected geometry in the isolated zoom. The images show the same hardware route under a separate half-pixel streaming target.",
+      "zoom": true,
+      "stats": [
+        {
+          "name": "Peak sampled offset",
+          "unit": "px",
+          "digits": 3,
+          "values": [
+            2.13381,
+            0.47412774
+          ]
+        },
+        {
+          "name": "Triangles over 1,446 draws",
+          "values": [
+            55679947,
+            68740508
+          ]
+        },
+        {
+          "name": "Mesh archives",
+          "unit": "MB",
+          "digits": 2,
+          "values": [
+            15.00442,
+            15.757741
+          ]
         }
       ]
     }

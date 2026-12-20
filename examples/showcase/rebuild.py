@@ -303,7 +303,8 @@ def rebuild(args):
             if args.secondary_cards:
                 modules += ",layered_cards"
         if args.geometry:
-            run(python, HERE / "geometry.py", work, *(["--graph"] if args.graph else []),
+            policy = ["--bounded"] if args.bounded else ["--graph"] if args.graph else []
+            run(python, HERE / "geometry.py", work, *policy,
                 *(["--page-codec"] if args.page_codec else []), *(["--sand"] if args.sand else []))
             modules += ",virtual_geometry"
         if args.webgpu:
@@ -336,6 +337,7 @@ def main():
     cli.add_argument("--threads", type=int, default=5, help="CPU threads for offline tracing")
     cli.add_argument("--compact", action="store_true", help="Package smaller textures and one detail tier")
     cli.add_argument("--geometry", action="store_true", help="Cook and package streamed near geometry for Cove")
+    cli.add_argument("--bounded", action="store_true", help="Conservative graph and proxy errors for Cove")
     cli.add_argument("--graph", action="store_true", help="Use the graph cooker for Cove, implies --geometry")
     cli.add_argument("--page-codec", action="store_true", help="Repack lossless pages for Cove, implies --geometry")
     cli.add_argument("--sand", action="store_true", help="Stream both Cove sand scans, implies --graph --page-codec")
@@ -371,11 +373,13 @@ def main():
         cli.error("Expected one or more stages from " + ",".join(STAGES))
     if "near" in args.stages and args.scene != "cove":
         cli.error("The near stage is specific to cove")
+    if args.bounded:
+        args.graph = True
     if args.sand:
         args.graph = args.page_codec = True
     if args.graph or args.page_codec:
         if "sdk" not in args.stages:
-            mode = "--sand" if args.sand else "--page-codec" if args.page_codec else "--graph"
+            mode = "--bounded" if args.bounded else "--sand" if args.sand else "--page-codec" if args.page_codec else "--graph"
             cli.error(f"{mode} cooks near geometry in the SDK stage. Use --geometry to package existing archives.")
         args.geometry = True
     if args.webgpu and "sdk" not in args.stages:

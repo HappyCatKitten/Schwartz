@@ -1,6 +1,7 @@
 //! Endpoint contractions on a position graph with separate attribute
 //! indices on each side of a seam. No replacement vertex is synthesized.
 use super::{
+    bounded,
     simplify::{normal, segment_sq, surface_sq, uv_area, MAX_RING},
     Mesh, NONE,
 };
@@ -11,6 +12,7 @@ use crate::{
 
 #[derive(Clone, Copy)]
 struct Wedge {
+    face: u32,
     center: u32,
     a: u32,
     b: u32,
@@ -78,6 +80,7 @@ struct Neighborhood<'a> {
     fans: &'a [Fan],
     point: &'a [u32],
     previous: &'a [f32],
+    original: &'a [bounded::Lineage],
 }
 
 impl Neighborhood<'_> {
@@ -86,6 +89,10 @@ impl Neighborhood<'_> {
         let n = fan.faces.len();
         let paired = fan.seams[0] != n;
         let p = self.verts[from as usize].p;
+        let strict = !self.original.is_empty();
+        let mut ring = [ZERO; MAX_RING];
+        let mut axis = ZERO;
+        let mut inherited = 0.0f32;
         let mut planes = [ZERO; MAX_RING];
         for (i, e) in fan.faces.iter().enumerate() {
             let u = &self.verts[e.center as usize];
@@ -95,6 +102,12 @@ impl Neighborhood<'_> {
                 return None;
             }
             planes[i] = normal(p, v.p, w.p)?;
+            if strict {
+                ring[i] = v.p;
+                axis += planes[i];
+                // Each new face inherits the whole changed fan's maximum.
+                inherited = inherited.max(self.original[e.face as usize].error);
+            }
         }
         let planes = &planes[..n];
         let mut best = None;
@@ -129,6 +142,7 @@ impl Neighborhood<'_> {
             }
             let previous = self.previous[from as usize];
             let mut cost = plane_sum / n as f32 + length * (0.006 + shading);
+            let mut seam_error = 0.;
             if paired {
                 let opposite = if k == fan.seams[0] {
                     fan.seams[1]
@@ -136,6 +150,21 @@ impl Neighborhood<'_> {
                     fan.seams[0]
                 };
                 let r = self.verts[fan.faces[opposite].a as usize].p;
+                if strict {
+                    let a = &self.verts[edge.center as usize];
+                    let b = &self.verts[before.center as usize];
+                    // Rigid UV charts on one material can simplify in
+                    // pairs. A material transition, sharp crease or
+                    // mirrored tangent stays on its original segment.
+                    if (a.style != b.style
+                        || a.n.dot(b.n) < 0.80
+                        || a.tint.z.is_sign_negative() != b.tint.z.is_sign_negative())
+                        && !bounded::straight(p, q, r)
+                    {
+                        continue;
+                    }
+                    seam_error = bounded::segment_error(p, q, r);
+                }
                 // Never erase the last discontinuity along a chart edge.
                 if edge.a == before.b
                     && fan.faces[opposite].a == fan.faces[(opposite + n - 1) % n].b
@@ -157,19 +186,31 @@ impl Neighborhood<'_> {
             if !self.valid(&contraction, planes, k) {
                 continue;
             }
-            let mut distance = length;
-            for e in &fan.faces {
-                if self.point[e.a as usize] != to && self.point[e.b as usize] != to {
-                    distance = distance.min(surface_sq(
-                        q,
-                        self.verts[e.a as usize].p,
-                        self.verts[e.b as usize].p,
-                        p,
-                    ));
+            contraction.error = if strict {
+                let bound = bounded::fan_error(p, q, &ring[..n], axis).max(seam_error);
+                bounded::up(f64::from(inherited) + f64::from(bound))
+            } else {
+                let mut distance = length;
+                for e in &fan.faces {
+                    if self.point[e.a as usize] != to && self.point[e.b as usize] != to {
+                        distance = distance.min(surface_sq(
+                            q,
+                            self.verts[e.a as usize].p,
+                            self.verts[e.b as usize].p,
+                            p,
+                        ));
+                    }
                 }
-            }
-            contraction.error = previous + distance.max(length * 0.0001).sqrt();
-            contraction.cost += contraction.error * contraction.error;
+                previous + distance.max(length * 0.0001).sqrt()
+            };
+            // Rank local projected damage. Do not penalize unaffected faces
+            // merely because a neighboring fan has a large inherited bound.
+            let delta = if strict {
+                contraction.error - inherited
+            } else {
+                contraction.error
+            };
+            contraction.cost += delta * delta;
             if contraction.cost >= threshold {
                 continue;
             }
@@ -238,7 +279,10 @@ impl Neighborhood<'_> {
             let Some(changed) = normal(w.p, a.p, b.p) else {
                 return false;
             };
-            if changed.dot(planes[i]) < 0.24 {
+            if changed.dot(planes[i]) < 0.24
+                || (!self.original.is_empty()
+                    && changed.dot(self.original[e.face as usize].normal) <= 0.)
+            {
                 return false;
             }
             let old_area = uv_area(u.uv, a.uv, b.uv);
@@ -261,6 +305,7 @@ pub(super) fn reduce(
     locked: &[bool],
     previous: &mut [f32],
     mut target: usize,
+    original: &mut Vec<bounded::Lineage>,
 ) -> f32 {
     let n = mesh.verts.len();
     let mut fans = (0..n).map(|_| Fan::default()).collect::<Vec<_>>();
@@ -276,11 +321,14 @@ pub(super) fn reduce(
         for fan in &mut fans {
             fan.faces.clear();
         }
-        for &[a, b, c] in mesh.indices.as_chunks::<3>().0 {
+        for (face, &[a, b, c]) in mesh.indices.as_chunks::<3>().0.iter().enumerate() {
             for [center, a, b] in [[a, b, c], [b, c, a], [c, a, b]] {
-                fans[point[center as usize] as usize]
-                    .faces
-                    .push(Wedge { center, a, b });
+                fans[point[center as usize] as usize].faces.push(Wedge {
+                    face: face as u32,
+                    center,
+                    a,
+                    b,
+                });
             }
         }
         let mut fixed = 0;
@@ -289,7 +337,13 @@ pub(super) fn reduce(
             fixed += usize::from(blocked[i] && !fan.faces.is_empty());
         }
         if wave == 0 {
-            target = target.max(fixed + 3 * target / 4);
+            // Preserve a full interior sample budget alongside the fixed
+            // chart/exterior vertices in the bounded quality profile.
+            target = if original.is_empty() {
+                target.max(fixed + 3 * target / 4)
+            } else {
+                fixed + target
+            };
             if faces <= target {
                 break;
             }
@@ -300,6 +354,7 @@ pub(super) fn reduce(
             fans: &fans,
             point,
             previous,
+            original,
         };
         for (i, &skip) in blocked.iter().enumerate() {
             if !skip {
@@ -318,6 +373,11 @@ pub(super) fn reduce(
             }
             for [old, new] in c.maps {
                 remap[old as usize] = new;
+            }
+            if !original.is_empty() {
+                for edge in &fans[c.from as usize].faces {
+                    original[edge.face as usize].error = c.error;
+                }
             }
             previous[c.to as usize] = previous[c.to as usize].max(c.error);
             worst = worst.max(c.error);
@@ -346,11 +406,15 @@ pub(super) fn reduce(
             if next != face && (next[0] == next[1] || next[1] == next[2] || next[0] == next[2]) {
                 continue;
             }
+            if !original.is_empty() {
+                original[kept / 3] = original[i / 3];
+            }
             mesh.indices[kept..kept + 3].copy_from_slice(&next);
             kept += 3;
         }
         debug_assert_eq!(kept, (faces - removed) * 3);
         mesh.indices.truncate(kept);
+        original.truncate(kept / 3);
     }
     worst
 }

@@ -230,6 +230,22 @@ def build(site, verify_media=True):
 <span><b>{html.escape(row['title'])}</b><small>{html.escape(row['scene'])} · {n} {label}</small></span><i>↗</i></a>""")
     count = sum(x["state"] == "Verified" for x in progress["items"].values())
     for pair_info in progress["pairs"]:
+        if pair_info.get("zoom"):
+            path = REPO / "benchmarks/Hierarchy/bounded.json"
+            samples = json.loads(path.read_bytes())["slots"]
+            steps = {}
+            for name, run in samples.items():
+                steps[name] = []
+                for mode in ("before", "after"):
+                    raw = run[mode]
+                    rows = raw["zoom"]
+                    if (len(rows) != 241 or max(v[0] for v in rows) != raw["sample_peak_px"]
+                            or sum(v[1] for v in rows) != raw["triangles_sum"]
+                            or any(exact and (peak or n) for peak, _, n, exact in rows)):
+                        raise ValueError(f"Inconsistent zoom trace for {name} in {path}")
+                    steps[name].append([[round(peak, 5), triangles, 1 if exact else 0]
+                                        for peak, triangles, n, exact in rows])
+            pair_info["zoom"] = steps
         if "intervals" in pair_info:
             src = REPO / "benchmarks/Surface/async-results.json"
             series = json.loads(src.read_bytes())["runs"][pair_info["intervals"]]

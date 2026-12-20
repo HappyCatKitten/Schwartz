@@ -29,6 +29,13 @@ fn exponent(x: f32) -> i32 {
 }
 impl Grid {
     pub(super) fn snap(input: &Mesh) -> Result<(Mesh, Self), Error> {
+        Self::snap_where(input, |_| true)
+    }
+
+    pub(super) fn snap_where(
+        input: &Mesh,
+        mut accept: impl FnMut(&Mesh) -> bool,
+    ) -> Result<(Mesh, Self), Error> {
         let mut mesh = Mesh {
             verts: input.verts.clone(),
             indices: input.indices.clone(),
@@ -62,7 +69,8 @@ impl Grid {
                 } else {
                     old.dot(new) >= 0.999
                 }
-            }) {
+            }) && accept(&mesh)
+            {
                 return Ok((mesh, grid));
             }
         }
@@ -127,6 +135,10 @@ fn unoct(w: u32) -> V3 {
     }
     v(x, y, z).norm()
 }
+pub(super) fn exact_normal(n: V3) -> bool {
+    unoct(oct(n)).array().map(f32::to_bits) == n.array().map(f32::to_bits)
+}
+
 pub(super) fn decode(
     header: &[u8],
     stream: &mut &[u8],

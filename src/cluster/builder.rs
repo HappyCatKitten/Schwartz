@@ -2,8 +2,8 @@
 //! survive every simplification step. Siblings can unlock their common seam
 //! when merged, while the parent still holds its own exterior untouched.
 use super::{
-    codec, simplify, Error, Mesh, Node, MAX_DEPTH, MAX_FILE_BYTES, MAX_NODES, MAX_PAGE_TRIANGLES,
-    MAX_TRIANGLES, NONE, ROOT,
+    bounded, codec, simplify, Error, Mesh, Node, MAX_DEPTH, MAX_FILE_BYTES, MAX_NODES,
+    MAX_PAGE_TRIANGLES, MAX_TRIANGLES, NONE, ROOT,
 };
 use crate::math::{ONE, V3};
 use std::collections::HashMap;
@@ -85,7 +85,24 @@ pub(super) struct Face {
     pub centroid: V3,
     pub ordinal: u32,
 }
+/// A face retains its initial orientation through every ancestor. The
+/// legacy cook leaves the optional lineage empty.
+#[derive(Default)]
+struct Patch {
+    triangles: Vec<[u32; 3]>,
+    original: Vec<bounded::Lineage>,
+}
+
+#[derive(Clone, Copy)]
+enum Mode {
+    Spatial,
+    Graph,
+    Bounded,
+}
+
 struct Builder<'a> {
+    bounded: bool,
+    compact_pages: bool,
     mesh: &'a Mesh,
     grid: Option<super::compact::Grid>,
     graph: Option<super::graph::Graph>,
@@ -97,7 +114,7 @@ struct Builder<'a> {
     remap: Vec<u32>,
 }
 pub fn build_with(mesh: &Mesh, opts: BuildOptions) -> Result<Vec<u8>, Error> {
-    make(mesh, opts, false, false, None)
+    make(mesh, opts, false, Mode::Spatial, None)
 }
 
 /// Pack position offsets on a globally aligned grid and normals in 22-bit
@@ -105,19 +122,33 @@ pub fn build_with(mesh: &Mesh, opts: BuildOptions) -> Result<Vec<u8>, Error> {
 /// For assets with extremely thin features, fall back to [build_with] if
 /// the lattice fails the triangle orientation check.
 pub fn build_compact(mesh: &Mesh, opts: BuildOptions) -> Result<Vec<u8>, Error> {
-    make(mesh, opts, true, false, None)
+    make(mesh, opts, true, Mode::Spatial, None)
 }
 
 /// Split a weighted face graph and contract internal chart edges in
 /// matched pairs. Leaves keep all vertex attributes at source precision.
 pub fn build_graph(mesh: &Mesh, opts: BuildOptions) -> Result<Vec<u8>, Error> {
-    make(mesh, opts, false, true, None)
+    make(mesh, opts, false, Mode::Graph, None)
 }
 
 /// The graph cooker with the aligned position and normal codec used by
 /// [build_compact]. Connectivity is established before quantization.
 pub fn build_graph_compact(mesh: &Mesh, opts: BuildOptions) -> Result<Vec<u8>, Error> {
-    make(mesh, opts, true, true, None)
+    make(mesh, opts, true, Mode::Graph, None)
+}
+
+/// Conservative graph cook for rigid geometry. Preserve straight material
+/// boundaries, test every triangle against its initial orientation and bound
+/// displacement of complete fans. If compact is enabled only safe interior
+/// coordinates on internal pages may move. Leaves stay lossless.
+///
+/// Use [super::View::for_viewport] for a perspective-space budget.
+pub fn build_graph_bounded(
+    mesh: &Mesh,
+    opts: BuildOptions,
+    compact: bool,
+) -> Result<Vec<u8>, Error> {
+    make(mesh, opts, compact, Mode::Bounded, None)
 }
 
 /// Use a separately authored whole-object fallback when dense UV islands
@@ -137,7 +168,7 @@ pub fn build_graph_with_proxy(
             "expected a finite proxy error and at least two detail pages",
         ));
     }
-    make(mesh, opts, false, true, Some((proxy, error)))
+    make(mesh, opts, false, Mode::Graph, Some((proxy, error)))
 }
 
 fn validate(mesh: &Mesh, maximum: usize) -> Result<(), Error> {
@@ -159,7 +190,7 @@ fn make(
     mesh: &Mesh,
     opts: BuildOptions,
     compact: bool,
-    graph: bool,
+    mode: Mode,
     proxy: Option<(&Mesh, f32)>,
 ) -> Result<Vec<u8>, Error> {
     if proxy.is_none() && !(32..=4096).contains(&opts.leaf_triangles) {
@@ -186,7 +217,8 @@ fn make(
     }
     let original = mesh;
     let snapped;
-    let (mesh, grid) = if compact {
+    let bounded = matches!(mode, Mode::Bounded);
+    let (mesh, grid) = if compact && !bounded {
         let (quantized, grid) = super::compact::Grid::snap(mesh)?;
         snapped = quantized;
         (&snapped, Some(grid))
@@ -204,8 +236,11 @@ fn make(
         });
     }
     remap.fill(NONE);
-    let graph = graph.then(|| super::graph::Graph::new(original, &faces, opts.weld));
+    let graph = (!matches!(mode, Mode::Spatial))
+        .then(|| super::graph::Graph::new(original, &faces, opts.weld));
     let mut state = Builder {
+        bounded,
+        compact_pages: bounded && compact,
         mesh,
         grid,
         graph,
@@ -275,7 +310,7 @@ impl Builder<'_> {
         id: u32,
         faces: &mut [Face],
         proxy: Option<(&Mesh, f32)>,
-    ) -> Result<Vec<[u32; 3]>, Error> {
+    ) -> Result<Patch, Error> {
         let mut node = self.nodes[id as usize];
         if node.depth > MAX_DEPTH || self.nodes.len() > MAX_NODES {
             return Err(Error("SCMESH hierarchy limit exceeded"));
@@ -283,8 +318,27 @@ impl Builder<'_> {
         node.source_triangles = faces.len() as u32;
         let mut lo = ONE * f32::INFINITY;
         let mut hi = -lo;
-        let triangles = if faces.len() <= self.leaf_limit {
-            faces.iter().map(|f| f.corners).collect::<Vec<_>>()
+        let Patch {
+            triangles,
+            mut original,
+        } = if faces.len() <= self.leaf_limit {
+            let triangles = faces.iter().map(|f| f.corners).collect::<Vec<_>>();
+            let mut original = Vec::new();
+            if self.bounded {
+                original.reserve(triangles.len());
+                for &face in &triangles {
+                    let [a, b, c] = face.map(|id| self.mesh.verts[id as usize].p);
+                    original.push(bounded::Lineage {
+                        normal: simplify::normal(a, b, c)
+                            .ok_or(Error("bounded cook requires nondegenerate faces"))?,
+                        error: 0.,
+                    });
+                }
+            }
+            Patch {
+                triangles,
+                original,
+            }
         } else {
             let (left, right) = if let Some(graph) = &mut self.graph {
                 graph.split(faces, self.leaf_limit)
@@ -296,7 +350,9 @@ impl Builder<'_> {
                 self.reserve(id, node.depth + 1),
             ];
             let mut list = self.visit(node.children[0], left, None)?;
-            list.extend(self.visit(node.children[1], right, None)?);
+            let other = self.visit(node.children[1], right, None)?;
+            list.triangles.extend(other.triangles);
+            list.original.extend(other.original);
             for child in node.children {
                 let c = self.nodes[child as usize];
                 lo = lo.min(c.center - c.extent);
@@ -320,8 +376,8 @@ impl Builder<'_> {
                 hi = hi.max(v.p);
             }
             bounds(&mut node, lo, hi);
-            self.store(id, node, &mut root)?;
-            return Ok(Vec::new());
+            self.store(id, node, &mut root, self.grid)?;
+            return Ok(Patch::default());
         }
         let mut local = Mesh::empty(triangles.len(), triangles.len() * 3);
         let mut source = Vec::with_capacity(triangles.len());
@@ -348,7 +404,8 @@ impl Builder<'_> {
         } else {
             let target = self.leaf_limit.min(4096).min(triangles.len().div_ceil(2));
             node.error = if let Some(graph) = &mut self.graph {
-                node.error.max(graph.reduce(&mut local, &source, target))
+                node.error
+                    .max(graph.reduce(&mut local, &source, target, &mut original))
             } else {
                 node.error.hypot(simplify::reduce(&mut local, target))
             };
@@ -362,10 +419,32 @@ impl Builder<'_> {
             compact(&mut local);
             global
         };
-        self.store(id, node, &mut local)?;
-        Ok(triangles)
+        let mut grid = self.grid;
+        if self.compact_pages && !node.is_leaf() {
+            if let Some((snapped, lattice, error)) = bounded::compact_page(&local, &original) {
+                for v in &snapped.verts {
+                    lo = lo.min(v.p);
+                    hi = hi.max(v.p);
+                }
+                bounds(&mut node, lo, hi);
+                node.error = bounded::up(f64::from(node.error) + f64::from(error));
+                local = snapped;
+                grid = Some(lattice);
+            }
+        }
+        self.store(id, node, &mut local, grid)?;
+        Ok(Patch {
+            triangles,
+            original,
+        })
     }
-    fn store(&mut self, id: u32, mut node: Node, local: &mut Mesh) -> Result<(), Error> {
+    fn store(
+        &mut self,
+        id: u32,
+        mut node: Node,
+        local: &mut Mesh,
+        grid: Option<super::compact::Grid>,
+    ) -> Result<(), Error> {
         let count = local.indices.len() / 3;
         if count == 0 || count > MAX_PAGE_TRIANGLES {
             return Err(Error(
@@ -374,10 +453,10 @@ impl Builder<'_> {
         }
         node.triangles = count as u32;
         node.vertices = local.verts.len() as u32;
-        if self.grid.is_some() {
+        if grid.is_some() {
             super::strips::reorder(local);
         }
-        let page = codec::encode(local, self.grid);
+        let page = codec::encode(local, grid);
         self.payload_bytes += page.len();
         if self.payload_bytes > MAX_FILE_BYTES {
             return Err(Error("SCMESH exceeds 1 GiB"));

@@ -3,7 +3,8 @@
 //! See examples/showcase/geometry.py for the packager.
 use schwartz::{
     cluster::{
-        build_graph, build_graph_with_proxy, build_with, repack_pages, BuildOptions, Catalog,
+        build_graph, build_graph_bounded, build_graph_with_proxy, build_with, repack_pages,
+        BuildOptions, Catalog,
     },
     level::Level,
     mesh::{Mesh, Vertex},
@@ -43,6 +44,7 @@ fn archive(
     slot: usize,
     dir: &Path,
     graph: bool,
+    bounded: bool,
     page_codec: bool,
     proxy: Option<&Mesh>,
 ) -> Result<()> {
@@ -91,6 +93,16 @@ fn archive(
             peak,
             radius
         );
+        let error = if bounded {
+            let error =
+                quality::coverage::proxy_bound(mesh, proxy, (peak * 1.03).max(radius * 1.0e-4))?;
+            // The input alignment check above is separate. A same-facing
+            // witness can lie much farther away near a folded surface.
+            eprintln!("Slot {slot} bounded root: {error:.7} local units");
+            error
+        } else {
+            peak
+        };
         // A shallow split avoids paying for several almost identical
         // levels of pinned seam corners. The child meshes remain exact.
         let leaf_triangles = (count - 1).min(65_536);
@@ -101,7 +113,16 @@ fn archive(
                 weld: true,
             },
             proxy,
-            peak,
+            error,
+        )?
+    } else if bounded {
+        build_graph_bounded(
+            mesh,
+            BuildOptions {
+                leaf_triangles: 4096,
+                weld: true,
+            },
+            false,
         )?
     } else {
         let cook = if graph { build_graph } else { build_with };
@@ -152,11 +173,15 @@ fn archive(
 fn main() -> Result<()> {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
     let mut args = args.as_slice();
-    let (mut graph, mut page_codec) = (false, false);
+    let (mut graph, mut page_codec, mut bounded) = (false, false, false);
     let mut proxies = BTreeMap::new();
     while let Some((flag, rest)) = args.split_first() {
         match flag.as_str() {
             "--graph" => graph = true,
+            "--bounded" => {
+                bounded = true;
+                graph = true;
+            }
             "--page-codec" => page_codec = true,
             "--proxy" => {
                 let [slot, path, index, tail @ ..] = rest else {
@@ -185,7 +210,7 @@ fn main() -> Result<()> {
     }
     let [input, output, first, slots @ ..] = args else {
         return Err(
-            "Usage: instance_geometry [--graph] [--page-codec] [--proxy slot medium.scw mesh] near.scw output_dir first_slot virtual_slot ..."
+            "Usage: instance_geometry [--graph | --bounded] [--page-codec] [--proxy slot medium.scw mesh] near.scw output_dir first_slot virtual_slot ..."
                 .into(),
         );
     };
@@ -217,7 +242,15 @@ fn main() -> Result<()> {
         let slot = i + first;
         let streamed = selected.contains(&slot);
         if streamed {
-            archive(&mesh, slot, dir, graph, page_codec, proxies.get(&slot))?;
+            archive(
+                &mesh,
+                slot,
+                dir,
+                graph,
+                bounded,
+                page_codec,
+                proxies.get(&slot),
+            )?;
         }
         level.meshes.push(mesh);
         let next = slot + 1;

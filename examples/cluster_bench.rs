@@ -139,12 +139,33 @@ fn save(path: &str, bytes: &[u8]) -> std::io::Result<()> {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let mut args = std::env::args().skip(1);
+    let mut args = std::env::args().skip(1).peekable();
+    if matches!(
+        args.peek().map(String::as_str),
+        Some("--zoom" | "--zoom-proxy")
+    ) {
+        let flag = args.next().unwrap();
+        let path = args.next().ok_or("Expected an archive after --zoom")?;
+        let reference = match args.next().as_deref() {
+            None => false,
+            Some("--reference") => true,
+            _ => return Err("Expected optional --reference".into()),
+        };
+        if args.next().is_some() {
+            return Err("Unexpected zoom argument".into());
+        }
+        return quality::coverage::zoom::audit(
+            &std::fs::read(path)?,
+            flag == "--zoom-proxy",
+            reference,
+        );
+    }
     let mut n = 256;
     let mut cfg = BuildOptions::default();
     let mut input = None;
     let mut slot = None;
     let mut graph = false;
+    let mut bounded = false;
     let mut motion = false;
     let mut budget = View {
         focal_px: 720.,
@@ -166,6 +187,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "--weld" => smooth = true,
             "--compact" => compact = true,
             "--graph" => graph = true,
+            "--bounded" => {
+                bounded = true;
+                graph = true;
+            }
             "--motion" => motion = true,
             "--mesh" => slot = Some(args.next().ok_or("Expected --mesh slot")?.parse()?),
             "--pages" => budget.pages = args.next().ok_or("Expected --pages count")?.parse()?,
@@ -181,7 +206,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "--model" => input = Some(args.next().ok_or("Expected --model path")?),
             "--out" => output = Some(args.next().ok_or("Expected --out output.scmesh")?),
             "--help" | "-h" => {
-                println!("cluster_bench [--grid cells | --model input.glb|obj|scw|scmesh [--mesh slot]] [--leaf count] [--weld | --no-weld] [--compact] [--graph] [--pages count] [--triangles count] [--error-px value] [--motion] [--audit | --audit-all] [--out file.scmesh] [--proxy root.scw | root.obj]");
+                println!("cluster_bench --zoom|--zoom-proxy archive.scmesh [--reference]");
+                println!("cluster_bench [--grid cells | --model input.glb|obj|scw|scmesh [--mesh slot]] [--leaf count] [--weld | --no-weld] [--compact] [--graph | --bounded] [--pages count] [--triangles count] [--error-px value] [--motion] [--audit | --audit-all] [--out file.scmesh] [--proxy root.scw | root.obj]");
                 return Ok(());
             }
             _ => return Err(format!("Unknown option {key}").into()),
@@ -216,11 +242,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let original = std::mem::size_of_val(source.verts.as_slice())
         + std::mem::size_of_val(source.indices.as_slice());
     let t = Instant::now();
-    let bytes = match (graph, compact) {
-        (false, false) => build_with(&source, cfg)?,
-        (false, true) => schwartz::cluster::build_compact(&source, cfg)?,
-        (true, false) => build_graph(&source, cfg)?,
-        (true, true) => build_graph_compact(&source, cfg)?,
+    let bytes = if bounded {
+        budget = budget.for_viewport(1280, 720);
+        schwartz::cluster::build_graph_bounded(&source, cfg, compact)?
+    } else {
+        match (graph, compact) {
+            (false, false) => build_with(&source, cfg)?,
+            (false, true) => schwartz::cluster::build_compact(&source, cfg)?,
+            (true, false) => build_graph(&source, cfg)?,
+            (true, true) => build_graph_compact(&source, cfg)?,
+        }
     };
     let build_ms = t.elapsed().as_secs_f64() * 1000.;
     let prefix = Catalog::prefix_len(&bytes[..64])?;

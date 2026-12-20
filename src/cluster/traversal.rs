@@ -17,6 +17,28 @@ pub struct View<'a> {
     /// Working-set cap including ancestors and pending pages, at least one.
     pub pages: u32,
 }
+impl View<'_> {
+    /// Convert a perspective camera's focal length to a conservative
+    /// displacement scale for the entire viewport. Call once after setting
+    /// focal_px in pixels. The radial estimate otherwise understates motion
+    /// near a corner. Assumes square pixels and a centered pinhole camera.
+    pub fn for_viewport(mut self, width: u32, height: u32) -> Self {
+        let f = f64::from(self.focal_px);
+        let x = f64::from(width) * 0.5;
+        let y = f64::from(height) * 0.5;
+        // The largest image slope per radian is f / cos^2(theta).
+        // Normalized directions differ by at most displacement / distance.
+        self.focal_px = if f.is_finite() && f > 0. && width > 0 && height > 0 {
+            super::bounded::up(f + (x * x + y * y) / f)
+        } else {
+            // Invalid optics should request detail, never a coarse root.
+            self.threshold = 0.;
+            1.
+        };
+        self
+    }
+}
+
 impl Default for View<'_> {
     fn default() -> Self {
         Self {

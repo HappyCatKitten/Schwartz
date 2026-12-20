@@ -789,5 +789,19 @@
         "note": "Dark pixels match the full mesh. Blue marks a difference of 1–12 in any channel. Orange and red mark larger errors. Only one pixel remained above 12."
       }
     ]
+  },
+  {
+    "id": 34,
+    "title": "Measure the cost of a tighter mesh",
+    "scene": "Smuggler’s Cove",
+    "caption": "A stricter mesh build checks seams and material boundaries, then brings in fine geometry sooner. The zoom test shows a real accuracy gain. Wide shoreline views changed very little.",
+    "views": [
+      {
+        "key": "tour",
+        "title": "Harbour approach",
+        "captureWidth": 864,
+        "note": "At the same 21-second view, both builds had a maximum channel difference of 2 out of 255 versus the full mesh. Zoom into the individual scans on the quality page to see where the extra geometry matters."
+      }
+    ]
   }
 ]

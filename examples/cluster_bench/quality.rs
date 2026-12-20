@@ -9,6 +9,10 @@ use schwartz::{
 use std::collections::HashMap;
 use std::time::Instant;
 
+#[allow(dead_code)]
+#[path = "coverage.rs"]
+pub(crate) mod coverage;
+
 type Key = [u32; 12];
 fn key(x: &Vertex) -> Key {
     [
