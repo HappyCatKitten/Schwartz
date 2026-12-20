@@ -44,7 +44,7 @@ game.draw(0)
 game.dispose()
 ```
 
-* `setGpuGeometry(enabled)` chooses indirect or direct draws for the next primary view. It defaults to enabled in a supported build. Turning it off keeps the same mounted archives. `setGeometryMode(false)` is the separate control that disables streaming and flushes optional detail.
+* `setGpuGeometry(enabled = true, hierarchicalZ = false)` chooses indirect or direct draws for the next primary view. The optional second argument enables [current-frame depth culling](#current-frame-depth-culling). Turning off indirect draws keeps the same mounted archives. `setGeometryMode(false)` is the separate control that disables streaming and flushes optional detail.
 * `gpuGeometryStats()` is synchronous. `active` indicates a recorded dispatch. `candidates` counts page and placement pairs, `indirectCalls` counts the issued indexed commands, and `triangleLimit` bounds the possible geometry work. `uploadBytes` counts this frame's job tables. `workspaceBytes` counts reusable compute buffers, separate from the page cache. `rejected` and `reason` help diagnose a direct fallback. A WebGL host reports `{enabled:false}`.
 * `await readGpuGeometry()` explicitly copies the last submitted commands and selections for inspection. It returns `null` when the last draw used no indirect pass. `pages`, `triangles` and `nonempty` count the selected instances, submitted triangles before raster clipping and nonempty commands. `nodes` records parent links, visibility, splits, history and selected bits. `commands` includes per-batch masks. The result belongs to its reported frame even if another frame has since been drawn. Only one inspection may be pending. Dispose cancels it.
 
@@ -58,13 +58,48 @@ Normal rendering never maps these buffers or waits for GPU completion. While ind
 4. A second dispatch selects the first visible unsplit node along each branch. It checks all ancestors, up to the archive's limit of 48 edges. Disjoint groups of at most 32 placements sharing a page compact their full 80-byte instance records, including motion IDs. Each group writes a 20-byte `drawIndexedIndirect` command and a 4-byte selection mask. The instance stream starts at the group's own offset. The indirect `firstInstance` remains zero, so the optional `indirect-first-instance` device feature is unnecessary.
 5. The [WebGPU host](../web/gpu-geometry.js) encodes both dispatches and all draws into the normal frame submission. It restores the original instance stream before ordinary draws resume. Secondary views retain the coarse geometry. A missing backend, an oversized plan or a synchronous staging failure uses an ordinary direct draw list. A lost device during execution still requires the host's normal restart path.
 
-Each plan is bounded to 8,192 candidates. The three uploaded tables use 32 bytes per placement, 48 per candidate and 16 per batch. Persistent GPU work buffers grow geometrically and stay below 2 MiB at the cap, excluding the existing scene and geometry buffers. An explicit diagnostic copy can add up to 320 KiB until its map completes. No geometry work buffers are allocated for a level without mounted virtual meshes.
+Each plan is bounded to 8,192 candidates. The three uploaded tables use 32 bytes per placement, 48 per candidate and 16 per batch. Persistent page-selection buffers grow geometrically and stay below 2 MiB at the cap, excluding the optional depth hierarchy and existing scene and geometry buffers. An explicit diagnostic copy can add up to 320 KiB until its map completes. No geometry work buffers are allocated for a level without mounted virtual meshes.
+
+## Current-frame depth culling
+
+On WebGPU, enable hierarchical Z for dense views with substantial opaque cover. Measure the cost in open areas before enabling it for a whole game. It uses the existing `gpu_geometry` module, with no extra device feature, archive data or CPU readback.
+
+```js
+game.setGpuGeometry(true, true)
+game.draw(0)
+const s = game.gpuGeometryStats()
+console.log(s.depthActive, s.depthSkip, s.earlyCalls, s.depthBytes)
+const cut = await game.readGpuGeometry()
+if (cut) console.log(cut.occluded, cut.occludedTriangles, cut.triangles)
+game.setGpuGeometry(true) // keep indirect selection and release the depth hierarchy
+```
+
+The [host](../web/gpu-geometry.js) first computes the ordinary resident cut. Before drawing materials it renders a bounded subset of the primary opaque list into the existing full-resolution depth attachment. Both passes use the same invariant vertex positions, current transforms, jittered camera and `depth24plus` precision. The material pass clears this scratch depth and draws in its original order, preserving equal-depth ties. There is no visibility history to invalidate on a camera cut. Detail hysteresis stays independent.
+
+The early pass accepts ordinary batches first, then up to eight already-selected indirect batches costing at most 1,024 triangles each. It caps the total at 64 calls and one quarter of the planned triangle bound, with a 12-triangle minimum and a 32,768-triangle ceiling. A single indirect batch by itself cannot seed a virtual-only view. Unavailable depth, no affordable occluders, an unbounded wind deformation in the page set, or a synchronous scratch allocation failure leaves the ordinary GPU cut intact. Only opaque mesh draws can seed depth. Later terrain, shadow, and transparent passes do not participate.
+
+The [compute kernels](../web/gpu/geometry-jobs.wgsl) take the farthest depth over each block of 4, 8, 16, 32, 64, 128 and 256 pixels per side. Partial blocks repeat the final row and column. Clear samples contribute depth 1, so a hole anywhere in the tested region keeps the page. A projected page uses all eight transformed box corners, a floating-point error allowance and an extra pixel on each side. Eye or near-plane crossings and footprints needing more than 4 × 4 samples at the coarsest level remain eligible. Rejection requires every touched block to be strictly nearer than the nearest possible page depth, including a depth margin.
+
+One 32-lane workgroup per batch checks the selected placements. A shared mask determines the surviving rank of each transform. The shader updates the indirect counts and compacts in place while preserving order, debug colors and motion IDs. It never substitutes a coarse parent for a hidden child. CPU streaming, cache admission and shadow views are unchanged.
+
+* `gpuGeometryStats()` reports `hierarchicalZ` for the requested mode, `depthActive` for an encoded early pass and `depthSkip` for a bypass. `earlyCalls` and `earlyTriangleLimit` account separately for the extra depth work. The original primary draw and triangle counters retain their existing meaning.
+* `depthBytes`, included in `workspaceBytes`, reports the reusable high-water allocation. Each 32 × 32 and 256 × 256 tile costs 85 floats. At 1,024 × 576 this takes 199,920 bytes. Storage is allocated on first use and released on disable or disposal.
+* `readGpuGeometry()` reports `occluded` and `occludedTriangles` for rejections after detail selection. `visible` on a node still means that it intersects the frustum. A selected node removed by depth has `occluded: true` and `selected: false`. Add the two page or triangle counts to recover the pre-depth workload.
 
 ## Reproduce the checks
 
 ```sh
 cargo test --locked --lib --features gpu_geometry virtual_geometry
 ```
+
+The [hierarchical Z browser regression](../tests/gpu_geometry_hiz.mjs) builds a temporary Windward SDK with `gpu_geometry,upscale`. It runs two independent engines and compares every byte of the presentation and object/motion attachments. It checks per-candidate identity, parentage, hysteresis, masks and workload conservation. It covers ordinary and streamed occluders, a 180° cut, moving geometry, render-scale changes, temporal jitter, equal depth, an eye crossing, missing and refined pages, debug colors, and depth allocation refusal. One test exposes only the bottom-right pixel at 1,034 × 582.
+
+```sh
+node tests/gpu_geometry_hiz.mjs --hardware
+node tests/gpu_geometry_hiz.mjs --hardware --benchmark
+```
+
+These commands use Playwright. Set `SCHWARTZ_PLAYWRIGHT` to its module entry and `CHROME_BIN` to a Chromium executable when using a nonstandard installation. Omit `--hardware` for software WebGPU. A positional path can supply an equivalent embedded SDK.
 
 After building both SDKs above, run the browser checks from the same origin. The [test suite](../tests/gpu_geometry.mjs) copies the final attachment while it is current. The [independent oracle](../tests/gpu_geometry_oracle.mjs) evaluates all eight transformed box corners in double precision, compares each shader decision and verifies marked pixels written by real indirect draws. It covers negative and nonuniform scales, all six clip boundaries, eye and near-plane crossings, interleaved coarse and fine placements, replacement generations, hysteresis and the deepest legal path.
 
@@ -93,7 +128,25 @@ console.log(await tests.testGpuGeometryVariants(
     await import("/dist/gpu/empty.mjs")))
 ```
 
-## Local observations
+## Hierarchical Z measurements
+
+The browser regression matched both attachments byte for byte in all 36 comparisons on an AMD RDNA 2 WebGPU adapter. A one-pixel slit kept 46 of 512 outcrop instances and preserved 386 exposed pixels. At the partially filled bottom-right tile, one visible pixel survived while the other 511 instances were rejected. A separate scene used one streamed outcrop to occlude 64 streamed headlands, then moved it behind them. All 64 returned on the next frame.
+
+The timings below compare the same indirect renderer with depth culling off and on. These are controlled synthetic layouts using the real Windward archives. Each places 512 pinned roots in a 32 × 16 grid and moves a 12-triangle wall. Holding the resident set fixed isolates geometry work. Both paths use 1,024 × 576, quality 2 and no temporal jitter. Each browser launch warms up for 24 frames per case and measures 12 alternating pairs of 24-frame batches. Each entry is the median of three launch medians. Time includes CPU submission and draining the queue once per batch, divided by frame count. It excludes presentation and diagnostic readback.
+
+| Fixture | Wall | Page triangles before | Page triangles after | Off, ms/frame | On, ms/frame | Change |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Outcrop | Full coverage | 326,656 | 0 | 1.348 | 1.227 | −9.0% |
+| Outcrop | Partial coverage | 326,656 | 80,388 | 1.331 | 1.256 | −5.6% |
+| Outcrop | Behind the grid | 326,656 | 326,656 | 1.383 | 1.429 | +3.3% |
+| Outcrop | Outside the view | 326,656 | 326,656 | 1.375 | 1.371 | −0.3% |
+| Headland | Full coverage | 1,389,568 | 0 | 1.583 | 1.244 | −21.4% |
+| Headland | Partial coverage | 1,389,568 | 317,538 | 1.688 | 1.390 | −17.7% |
+| Headland | Behind the grid | 1,389,568 | 1,389,568 | 1.781 | 1.867 | +4.8% |
+
+With the wall in view, the early pass added one 12-triangle draw. When the wall left the view, the host skipped the prepass and all three extra compute dispatches. Open views with a wall behind the grid still paid for building the pyramid. This trade-off is why the extra pass defaults to off.
+
+## Earlier frustum-only measurements
 
 On the AMD RDNA 2 WebGPU adapter, the embedded and HTTP Windward builds produced identical RGBA bytes at 1024 × 576 and quality 2. At 1.75 px the direct and indirect captures also matched. Both paths preserved coverage during camera changes. A forced staging rejection reverted to complete direct draws and the next frame used compute again. The shader tests checked the actual rasterized instances, including a direct draw immediately after the indirect sequence.
 

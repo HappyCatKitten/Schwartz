@@ -164,6 +164,9 @@ class WebGpuDevice {
 // @end
         screen(src.present,"present",this.format);
 // @if gpu_geometry
+        // Same position code and depth precision as the opaque material pass.
+        pipeline("earlyGeometry",{vertex:{module:src.geometry,entryPoint:"mesh",buffers},
+            depthStencil:{format:"depth24plus",depthWriteEnabled:true,depthCompare:"less"}});
         work.push(this.geometryJobs.prepare(src["geometry-jobs"]));
 // @end
         await Promise.all(work);
@@ -189,6 +192,16 @@ class WebGpuDevice {
         const m=this.meshes[id]??={};
         m.vertices=this.write(m.vertices,GPUBufferUsage.VERTEX,vertices,bytes,"vertices "+id);
         if(indices||count)m.indices=this.write(m.indices,GPUBufferUsage.INDEX,indices,count*4,"indices "+id);
+// @if gpu_geometry
+        // Pinned roots use the normal custom mesh slots 1 + 3*(100..355).
+        // Other streamed slots start at virtual_geometry::BASE. Catalog
+        // bounds don't include the exceptional wind vertex displacement.
+        if(id>=2048||(id>=301&&id<=1066&&(id-301)%3===0)){
+            const data=new Float32Array(this.memory.buffer,vertices,bytes/4);
+            m.deformed=false;
+            for(let i=11;i<data.length;i+=12)if(data[i]===-4){m.deformed=true;break;}
+        }
+// @end
     }
     release(id){
         const m=this.meshes[id];
@@ -390,6 +403,16 @@ class WebGpuDevice {
     }
     pass(id,out,flags,x,y,z,w){
         this.open?.end();
+// @if gpu_geometry
+        // The solid list starts with virtual geometry. Wait for the list
+        // before opening its render pass so cheap real draws can seed depth.
+        this.open=null;
+        this.deferSolid=id===11&&out===6&&flags===1&&this.geometryJobs.hierarchicalZ&&!!this.geometryJobs.current;
+        if(this.deferSolid)return;
+        this.beginPass(id,out,flags,x,y,z,w);
+    }
+    beginPass(id,out,flags,x,y,z,w){
+// @end
         const t=this.targets[out];
         let key;
         switch(id){
@@ -445,6 +468,13 @@ class WebGpuDevice {
     }
     draws(ptr,count){
         const cmd=new Uint32Array(this.memory.buffer,ptr,count*5);
+// @if gpu_geometry
+        if(this.deferSolid){
+            this.deferSolid=false;
+            this.geometryJobs.occlude(cmd,this.targets[6]);
+            this.beginPass(11,6,1,0,0,0,0);
+        }
+// @end
         let last=null;
         for(let i=0;i<cmd.length;i+=5){
 // @if gpu_geometry

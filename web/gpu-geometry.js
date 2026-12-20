@@ -1,10 +1,11 @@
-// Optional WebGPU primary geometry pass. Both dispatches and all indirect
+// Optional WebGPU primary geometry pass. The compute passes and all indirect
 // draws share the normal frame encoder. The only readback is read(), called
 // explicitly by an inspector or test after the frame has been submitted.
 class GpuGeometryJobs {
     constructor(host){
         this.host=host;
         this.enabled=true;
+        this.hierarchicalZ=false;
         this.current=this.pending=null;
         this.buffers=Object.create(null);
         this.bindings=[];
@@ -18,11 +19,14 @@ class GpuGeometryJobs {
         const pipeline=entryPoint=>this.host.gpu.createComputePipelineAsync({
             label:entryPoint,layout:"auto",compute:{module,entryPoint}
         });
-        [this.classify,this.assemble]=await Promise.all([
-            pipeline("classifyPages"),pipeline("assemblePages")
+        [this.classify,this.assemble,this.tiles,this.sectors,this.filter]=await Promise.all([
+            pipeline("classifyPages"),pipeline("assemblePages"),
+            pipeline("depthTiles"),pipeline("depthSectors"),pipeline("occludePages")
         ]);
     }
-    setEnabled(enabled){
+    setEnabled(enabled,hierarchicalZ=false){
+        this.hierarchicalZ=enabled&&hierarchicalZ;
+        if(!this.hierarchicalZ&&this.pyramid)this.releaseDepth();
         if(!enabled)this.current=this.pending=null;
         this.enabled=enabled;
         this.reason=null;
@@ -60,12 +64,13 @@ class GpuGeometryJobs {
             if(sourceBytes>d.limits.maxStorageBufferBindingSize)
                 return this.reject("Instance storage limit");
             const groups=new Uint32Array(memory,batches,nb*4);
-            let expected=0;
+            let expected=0,deformed=false;
             for(let j=0;j<groups.length;j+=4){
                 const mesh=h.meshes[groups[j]],count=groups[j+3];
                 if(groups[j+2]!==expected||count<1||count>32||!mesh?.vertices||
                     !mesh.indices||mesh.indices.size<groups[j+1]*4)
                     return this.reject("Missing or incomplete resident geometry");
+                if(mesh.deformed)deformed=true;
                 expected+=count;
             }
             if(expected!==nn)return this.reject("Inconsistent page count");
@@ -85,7 +90,7 @@ class GpuGeometryJobs {
             this.reserve("compacted",nn,80,GPUBufferUsage.VERTEX);
             this.reserve("commands",nb,24,GPUBufferUsage.INDIRECT|GPUBufferUsage.COPY_SRC);
             const old=prior?.state??this.reserve("empty",1,16);
-            this.pending={views:nv,candidates:nn,batches:nb,triangleLimit:triangles>>>0,
+            this.pending={deformed,views:nv,candidates:nn,batches:nb,triangleLimit:triangles>>>0,
                 sourceBytes,slot,state,old,oldCount:prior?.candidates??1,drawn:false};
             this.reason=null;
             return 1;
@@ -135,6 +140,121 @@ class GpuGeometryJobs {
         pass.dispatchWorkgroups(Math.ceil(p.batches/64));
         pass.end();
     }
+    releaseDepth(){
+        this.pyramid?.destroy();
+        this.pyramid=this.pyramidGroups=null;
+        for(const slot of this.bindings)if(slot)slot.filter=null;
+    }
+    depthBindings(p,target){
+        const h=this.host,d=h.gpu,b=this.buffers;
+        const x=Math.ceil(target.width/32),y=Math.ceil(target.height/32);
+        const cols=Math.ceil(x/8),rows=Math.ceil(y/8);
+        const size=(x*y+cols*rows)*85*4;
+        if(size>d.limits.maxStorageBufferBindingSize||size>d.limits.maxBufferSize)return null;
+        if(!this.pyramid||this.pyramid.size<size){
+            this.releaseDepth();
+            this.pyramid=d.createBuffer({label:"geometry max depth",size,usage:GPUBufferUsage.STORAGE});
+        }
+        const group=(pipeline,entries)=>d.createBindGroup({
+            layout:pipeline.getBindGroupLayout(0),
+            entries:entries.map(([binding,resource])=>({binding,resource}))
+        });
+        const depth=target.depth;
+        const data={buffer:this.pyramid};
+        let maps=this.pyramidGroups;
+        if(!maps||maps.depth!==depth){
+            const bindings=[[9,depth],[10,data]];
+            maps=this.pyramidGroups={depth,x,y,cols,rows,tiles:group(this.tiles,bindings),
+                sectors:group(this.sectors,bindings)};
+        }
+        // The regular cache also checks all page counts, instance buffers
+        // and globals. Its lifetime ends whenever a page buffer is replaced.
+        const current=this.bind(p);
+        current.filter??=group(this.filter,[[0,{buffer:h.globals}],
+            [2,{buffer:b.nodes,size:p.candidates*48}],[3,{buffer:b.batches,size:p.batches*16}],
+            [5,{buffer:p.state,size:p.candidates*16}],[7,{buffer:b.compacted,size:p.candidates*80}],
+            [8,{buffer:b.commands,size:p.batches*24}],[10,data]]);
+        return {maps,filter:current.filter,early:h.group("earlyGeometry")};
+    }
+    // Draw only a bounded subset of this frame's actual opaque geometry.
+    // The full-resolution G-buffer depth is scratch until the main clear.
+    // No approximated boxes, historical depth, or previous poses can hide a page.
+    occlude(cmd,target){
+        const p=this.current,h=this.host;
+        if(!p||p.drawn||!this.hierarchicalZ)return;
+        if(!target?.depth){p.depthSkip="No primary depth";return;}
+        if(p.deformed){p.depthSkip="Unbounded vertex displacement";return;}
+        const budget=Math.min(32768,Math.max(12,Math.floor(p.triangleLimit/4)));
+        const jobs=this.seedJobs??=new Int32Array(64);
+        let count=0,cost=0;
+        for(let i=0;i<cmd.length&&count<jobs.length;i+=5){
+            if(cmd[i]===0xffffffff)continue;
+            const triangles=cmd[i+2]*cmd[i+3]/3;
+            if(triangles>0&&cost+triangles<=budget){
+                jobs[count++]=i;
+                cost+=triangles;
+            }
+        }
+        // Small, separately batched virtual solids can seed an all-streamed
+        // scene. Replay the GPU-selected mask only, never an unselected LOD.
+        let pages=0;
+        for(let i=0;p.batches>1&&i<p.batches&&count<jobs.length&&pages<8;i++){
+            const offset=i*4;
+            const triangles=this.groups[offset+1]*this.groups[offset+3]/3;
+            if(triangles<=1024&&cost+triangles<=budget){
+                jobs[count++]=~i;
+                cost+=triangles;
+                pages++;
+            }
+        }
+        if(!count){p.depthSkip="No affordable occluders";return;}
+        let bindings;
+        try{
+            bindings=this.depthBindings(p,target);
+        }catch(error){
+            p.depthSkip=String(error.message||error);
+            return;
+        }
+        if(!bindings){p.depthSkip="Depth storage limit";return;}
+        const {early,maps,filter}=bindings;
+        const pass=h.encoder.beginRenderPass({label:"geometry early depth",colorAttachments:[],
+            depthStencilAttachment:{view:target.depth,depthClearValue:1,depthLoadOp:"clear",depthStoreOp:"store"}});
+        pass.setPipeline(h.pipelines.earlyGeometry);
+        pass.setBindGroup(0,early);
+        pass.setVertexBuffer(1,h.instances);
+        for(let j=0;j<count;j++){
+            const i=jobs[j];
+            if(i<0){this.indirect(pass,~i);continue;}
+            const mesh=h.meshes[cmd[i]];
+            pass.setVertexBuffer(0,mesh.vertices);
+            pass.setIndexBuffer(mesh.indices,"uint32");
+            pass.drawIndexed(cmd[i+3],cmd[i+2],cmd[i+4],0,cmd[i+1]);
+        }
+        pass.end();
+        const compute=h.encoder.beginComputePass({label:"geometry hierarchical Z"});
+        compute.setPipeline(this.tiles);
+        compute.setBindGroup(0,maps.tiles);
+        compute.dispatchWorkgroups(maps.x,maps.y);
+        compute.setPipeline(this.sectors);
+        compute.setBindGroup(0,maps.sectors);
+        compute.dispatchWorkgroups(maps.cols,maps.rows);
+        compute.setPipeline(this.filter);
+        compute.setBindGroup(0,filter);
+        compute.dispatchWorkgroups(p.batches);
+        compute.end();
+        p.earlyCalls=count;
+        p.earlyTriangleLimit=cost;
+    }
+    indirect(pass,i,last=null){
+        const offset=i*4,mesh=this.host.meshes[this.groups[offset]];
+        if(mesh!==last){
+            pass.setVertexBuffer(0,mesh.vertices);
+            pass.setIndexBuffer(mesh.indices,"uint32");
+        }
+        pass.setVertexBuffer(1,this.buffers.compacted,this.groups[offset+2]*80,this.groups[offset+3]*80);
+        pass.drawIndexedIndirect(this.buffers.commands,i*24);
+        return mesh;
+    }
     draw(){
         const p=this.current;
         if(!p)throw new Error("Missing geometry dispatch for indirect draw.");
@@ -142,18 +262,9 @@ class GpuGeometryJobs {
         // Submit them together and restore the ordinary transform stream.
         if(p.drawn)return;
         p.drawn=true;
-        const h=this.host,pass=h.open,b=this.buffers;
+        const h=this.host,pass=h.open;
         let last=null;
-        for(let i=0;i<p.batches;i++){
-            const offset=i*4,mesh=h.meshes[this.groups[offset]];
-            if(mesh!==last){
-                pass.setVertexBuffer(0,mesh.vertices);
-                pass.setIndexBuffer(mesh.indices,"uint32");
-                last=mesh;
-            }
-            pass.setVertexBuffer(1,b.compacted,this.groups[offset+2]*80,this.groups[offset+3]*80);
-            pass.drawIndexedIndirect(b.commands,i*24);
-        }
+        for(let i=0;i<p.batches;i++)last=this.indirect(pass,i,last);
         pass.setVertexBuffer(1,h.instances);
         h.triangles+=p.triangleLimit;
     }
@@ -162,7 +273,10 @@ class GpuGeometryJobs {
         return {enabled:this.enabled,active:!!p,frame:p?.frame??null,views:p?.views??0,
             candidates:p?.candidates??0,indirectCalls:p?.batches??0,triangleLimit:p?.triangleLimit??0,
             uploadBytes:p?p.views*32+p.candidates*48+p.batches*16:0,
-            workspaceBytes:this.bytes,rejected:this.rejected,reason:this.reason};
+            hierarchicalZ:this.hierarchicalZ,depthActive:!!p?.earlyCalls,depthSkip:p?.depthSkip??null,
+            earlyCalls:p?.earlyCalls??0,earlyTriangleLimit:p?.earlyTriangleLimit??0,
+            depthBytes:this.pyramid?.size??0,workspaceBytes:this.bytes+(this.pyramid?.size??0),
+            rejected:this.rejected,reason:this.reason};
     }
     async read(){
         const p=this.current;
@@ -183,7 +297,7 @@ class GpuGeometryJobs {
             if(this.disposed)return null;
             const data=new Uint32Array(copy.getMappedRange());
             const commands=[],nodes=[];
-            let pages=0,triangles=0,nonempty=0,culled=0,splits=0;
+            let pages=0,triangles=0,nonempty=0,culled=0,splits=0,occluded=0,occludedTriangles=0;
             for(let i=0;i<p.batches;i++){
                 const base=i*6;
                 const count=data[base+1],indices=data[base],mask=data[base+5];
@@ -196,15 +310,16 @@ class GpuGeometryJobs {
                 for(let j=0;j<capacity;j++){
                     const k=p.batches*6+(first+j)*4;
                     const key=data[k],flags=data[k+3];
-                    const visible=!!(flags&1),split=!!(flags&2);
+                    const visible=!!(flags&1),split=!!(flags&2),hidden=!!(flags>>>31);
+                    if(hidden){occluded++;occludedTriangles+=indices/3;}
                     nodes.push({slot:key>>>18,page:key&0x3ffff,object:data[k+1],generation:data[k+2],
                         visible,split,terminal:!!(flags&4),prior:!!(flags&8),
-                        depth:(flags>>>4)&63,parent:(flags>>>10)-1,selected:!!((mask>>>j)&1)});
+                        depth:(flags>>>4)&63,parent:((flags>>>10)&0x3fff)-1,occluded:hidden,selected:!!((mask>>>j)&1)});
                     if(!visible)culled++;
                     if(split)splits++;
                 }
             }
-            return {...summary,pages,triangles,nonempty,culled,splits,commands,nodes};
+            return {...summary,pages,triangles,nonempty,culled,splits,occluded,occludedTriangles,commands,nodes};
         }catch(error){
             if(this.disposed)return null;
             throw error;
@@ -222,7 +337,7 @@ class GpuGeometryJobs {
         this.buffers=Object.create(null);
         this.groups=new Uint32Array(0);
         this.bindings=[];
-        this.classify=this.assemble=null;
+        this.classify=this.assemble=this.tiles=this.sectors=this.filter=null;
         this.bytes=0;
     }
 }

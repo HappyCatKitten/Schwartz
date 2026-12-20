@@ -12,6 +12,10 @@ struct Vertex {
     @location(8) surface: vec4f,
 }
 struct Varyings {
+// @if gpu_geometry
+    // Keep the optional early depth raster identical to the material pass.
+    @invariant
+// @end
     @builtin(position) pos: vec4f,
     @location(0) world: vec3f,
     @location(1) normal: vec3f,

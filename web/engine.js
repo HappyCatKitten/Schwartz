@@ -383,10 +383,11 @@ class Schwartz {
 // @end
     geometryStats(){return this.virtual.stats();}
 // @if gpu_geometry
-    setGpuGeometry(enabled=true){
+    setGpuGeometry(enabled=true,hierarchicalZ=false){
         this.assertActive();
-        if(typeof enabled!=="boolean")throw new TypeError("Expected boolean mode.");
-        this.device.geometryJobs?.setEnabled(enabled);
+        if(typeof enabled!=="boolean"||typeof hierarchicalZ!=="boolean")
+            throw new TypeError("Expected boolean geometry modes.");
+        this.device.geometryJobs?.setEnabled(enabled,hierarchicalZ);
     }
     gpuGeometryStats(){
         this.assertActive();

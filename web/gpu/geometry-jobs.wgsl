@@ -59,6 +59,16 @@ fn expanded(index: u32, key: vec3u) -> bool {
     return false;
 }
 
+fn clipBound(center: vec4f, extent: vec3f, t: Transform) -> vec4f {
+    // Include cancellation from large world translations, even when p is
+    // close to zero. False positives are cheaper than losing an edge.
+    let localMax = vec4f(abs(center.xyz) + extent, 1);
+    let worldMax = vec4f(dot(abs(t.r0), localMax), dot(abs(t.r1), localMax),
+                         dot(abs(t.r2), localMax), 1);
+    return abs(g.clip[0]) * worldMax.x + abs(g.clip[1]) * worldMax.y
+              + abs(g.clip[2]) * worldMax.z + abs(g.clip[3]);
+}
+
 fn intersects(page: Page, t: Transform) -> bool {
     // Exact AABB support along each of the six local-space clip planes.
     // Avoid dividing by w. A box straddling the eye may still be visible.
@@ -150,4 +160,161 @@ fn assemblePages(@builtin(global_invocation_id) id: vec3u) {
     // firstInstance stays zero. The host binds the span as vertex slot 1,
     // so the optional indirect-first-instance feature is unnecessary.
     commands[batchIndex] = Indirect(batch.y, emitted, 0u, 0, 0u, mask);
+}
+
+// Current-frame depth pyramid. An 8×8 workgroup reduces one 32×32 tile
+// from real depth samples to 4, 8, 16 and 32 pixel blocks. The second
+// dispatch takes 8×8 such tiles to 64, 128 and 256 pixel blocks. The packed
+// layout avoids mip rounding at odd edges and a pass per texture level.
+struct MaxTile {
+    z: array<f32, 85>,
+}
+@group(0) @binding(9) var earlyDepth: texture_depth_2d;
+@group(0) @binding(10) var<storage, read_write> maxDepth: array<MaxTile>;
+var<workgroup> tile: array<f32, 84>;
+
+fn reduceQuad(i: u32, pitch: u32) -> f32 {
+    return max(max(tile[i], tile[i + 1u]), max(tile[i + pitch], tile[i + pitch + 1u]));
+}
+
+fn writeTile(index: u32, lane: u32, z: f32) {
+    tile[lane] = z;
+    maxDepth[index].z[lane] = z;
+    workgroupBarrier();
+    if lane < 16u {
+        let v = reduceQuad((lane / 4u) * 16u + (lane % 4u) * 2u, 8u);
+        tile[64u + lane] = v;
+        maxDepth[index].z[64u + lane] = v;
+    }
+    workgroupBarrier();
+    if lane < 4u {
+        let v = reduceQuad(64u + (lane / 2u) * 8u + (lane % 2u) * 2u, 4u);
+        tile[80u + lane] = v;
+        maxDepth[index].z[80u + lane] = v;
+    }
+    workgroupBarrier();
+    if lane == 0u {
+        maxDepth[index].z[84] = reduceQuad(80u, 2u);
+    }
+}
+
+@compute @workgroup_size(8, 8)
+fn depthTiles(@builtin(workgroup_id) block: vec3u, @builtin(global_invocation_id) id: vec3u,
+              @builtin(local_invocation_index) lane: u32) {
+    let size = textureDimensions(earlyDepth);
+    let base = id.xy * 4u;
+    var z = 0.0;
+    for (var y = 0u; y < 4u; y++) {
+        for (var x = 0u; x < 4u; x++) {
+            // Replicate the last in-range texel. An uncovered sample in a
+            // partial tile still contributes clear depth (1) at every level.
+            let p = min(base + vec2u(x, y), size - 1u);
+            z = max(z, textureLoad(earlyDepth, vec2i(p), 0));
+        }
+    }
+    writeTile(block.y * ((size.x + 31u) / 32u) + block.x, lane, z);
+}
+
+@compute @workgroup_size(8, 8)
+fn depthSectors(@builtin(workgroup_id) block: vec3u, @builtin(global_invocation_id) id: vec3u,
+                @builtin(local_invocation_index) lane: u32) {
+    let grid = (textureDimensions(earlyDepth) + 31u) / 32u;
+    let p = min(id.xy, grid - 1u);
+    let index = grid.x * grid.y + block.y * ((grid.x + 7u) / 8u) + block.x;
+    writeTile(index, lane, maxDepth[p.y * grid.x + p.x].z[84]);
+}
+
+// Bound the projected box with all eight homogeneous corners. Division is
+// monotone on a segment with positive w. A near-plane crossing, cancellation,
+// missing depth or any ambiguity must leave the page in the indirect list.
+fn hidden(page: Page, t: Transform) -> bool {
+    let center = vec4f(page.centerError.xyz, 1);
+    let extent = page.extentThreshold.xyz;
+    let m = g.clip * transpose(mat4x4f(t.r0, t.r1, t.r2, vec4f(0, 0, 0, 1)));
+    let p = m * center;
+    let x = m[0] * extent.x;
+    let y = m[1] * extent.y;
+    let z = m[2] * extent.z;
+    let err = clipBound(center, extent, t) * 0.000004 + 0.000001;
+    if !all(err < vec4f(1.e20)) { return false; }
+    var lower = vec3f(1);
+    var upper = vec2f(-1);
+    for (var i = 0u; i < 8u; i++) {
+        let v = p + select(-x, x, (i & 1u) != 0u) + select(-y, y, (i & 2u) != 0u)
+                  + select(-z, z, (i & 4u) != 0u);
+        if !(v.w > err.w && v.w + v.z > err.w + err.z) { return false; }
+        let ndc = v.xyz / v.w;
+        let delta = (err.xyz + abs(ndc) * err.w) / (v.w - err.w) + 0.000001;
+        lower = min(lower, ndc - delta);
+        upper = max(upper, ndc.xy + delta.xy);
+    }
+    let size = vec2u(g.size.xy);
+    // Expand by a raster sample on all sides. Clamp only after the y flip.
+    let lo = (vec2f(lower.x, -upper.y) * 0.5 + 0.5) * g.size.xy - 1.0;
+    let hi = (vec2f(upper.x, -lower.y) * 0.5 + 0.5) * g.size.xy + 1.0;
+    if any(hi < vec2f(0)) || any(lo >= g.size.xy) || any(lo > hi) { return false; }
+    let first = vec2u(max(lo, vec2f(0)));
+    let last = min(vec2u(hi), size - 1u);
+    let span = max(last.x - first.x, last.y - first.y);
+    // Prefer a finer test until its footprint could exceed 4×4 samples.
+    var level = 0u;
+    while level < 6u && span >= (12u << level) { level++; }
+    let step = vec2u(level + 2u);
+    let a = first >> step;
+    let b = last >> step;
+    if any(b - a >= vec2u(4)) { return false; }
+    let grid = (size + 31u) / 32u;
+    let coarse = level > 3u;
+    let start = select(0u, grid.x * grid.y, coarse);
+    let pitch = select(grid.x, (grid.x + 7u) / 8u, coarse);
+    let n = 8u >> select(level, level - 3u, coarse);
+    let offset = array<u32, 7>(0u, 64u, 80u, 84u, 64u, 80u, 84u)[level];
+    // depth24plus is ordinary, non-reversed depth. Every sample in every
+    // touched block must be strictly nearer, including a depth precision pad.
+    let nearest = lower.z * 0.5 + 0.5 - 0.000004;
+    for (var row = a.y; row <= b.y; row++) {
+        for (var col = a.x; col <= b.x; col++) {
+            let index = start + (row / n) * pitch + col / n;
+            let element = offset + (row % n) * n + col % n;
+            if index >= arrayLength(&maxDepth) || !(nearest > maxDepth[index].z[element]) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+// The cut is already complete and immutable. Assign each batch to a single
+// workgroup. Each lane captures its input before any survivors are repacked
+// in place. The bitmask rank preserves the order of transforms and motion IDs.
+// Bit 31 is separate from the 14-bit parent and LOD history fields.
+var<workgroup> survivors: atomic<u32>;
+
+@compute @workgroup_size(32)
+fn occludePages(@builtin(workgroup_id) id: vec3u, @builtin(local_invocation_index) lane: u32) {
+    let batch = batches[id.x];
+    let mask = commands[id.x].selectedMask;
+    let bit = 1u << lane;
+    let rank = countOneBits(mask & (bit - 1u));
+    var t: Transform;
+    if (mask & bit) != 0u {
+        let index = batch.z + lane;
+        t = compacted[batch.z + rank];
+        if hidden(pages[index], t) {
+            decisions[index].w |= 0x80000000u;
+        } else {
+            atomicOr(&survivors, bit);
+        }
+    }
+    storageBarrier();
+    workgroupBarrier();
+    let keep = atomicLoad(&survivors);
+    if (keep & bit) != 0u {
+        let dest = countOneBits(keep & (bit - 1u));
+        if dest != rank { compacted[batch.z + dest] = t; }
+    }
+    if lane == 0u {
+        commands[id.x].instanceCount = countOneBits(keep);
+        commands[id.x].selectedMask = keep;
+    }
 }
