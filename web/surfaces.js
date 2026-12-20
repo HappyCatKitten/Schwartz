@@ -47,9 +47,9 @@ function filterSurfaceMips(device, texture, width, height, layers, plants=null) 
                 }
             }
             // GGX alpha is perceptual roughness squared. Broaden the lobe
-            // by the unresolved normal spread before renormalizing.
+            // by the per-axis normal spread before renormalizing.
             float variance=max(0.,1.-dot(normal,normal));
-            float r=sqrt(sqrt(min(1.,width2+.28*variance)));
+            float r=sqrt(sqrt(min(1.,width2+.5*variance)));
             result=vec4(.5*normalize(normal).xy+.5,r,metal);
         }`;
 // @if canopy

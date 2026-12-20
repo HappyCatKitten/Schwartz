@@ -11,18 +11,18 @@ uniform sampler2D t39;
 // @end
 
 // GGX microfacets, Smith joint visibility and Schlick Fresnel.
-vec3 direct(vec3 n,vec3 view,vec3 l,vec3 diffuse,vec3 f0,vec3 gain,float a2,float nv,bool foliage) {
+vec3 direct(vec3 n,vec3 view,vec3 l,vec3 diffuse,vec3 f0,GGXEnergy energy,float a2,float nv,bool foliage) {
     float nl=dot(n,l);
     float back=foliage?(sat(-nl)*0.43+0.12)*pow(sat(dot(-view,l)),2.):0.;
     nl=sat(nl);
     vec3 h=unit(view+l);
     float nh=sat(dot(n,h)),vh=sat(dot(view,h));
-    // Keep alpha² explicit at the peak. An additive denominator bias
-    // removes most of the energy of a polished surface.
-    float d=a2/(PI*sq((1.-nh*nh)+a2*nh*nh));
+    // Cross products retain precision around polished highlights.
+    vec3 axis=cross(n,h);
+    float d=a2/(PI*sq(max(a2,dot(axis,axis)+a2*nh*nh)));
     float g=0.5/max(1.e-6,nl*sqrt(nv*nv*(1.-a2)+a2)+nv*sqrt(nl*nl*(1.-a2)+a2));
     vec3 f=mix(f0,vec3(1),pow5(1.-vh));
-    return (diffuse/PI+d*g*f*gain)*nl+diffuse*back*vec3(0.84,0.78,0.38);
+    return (ggxBroad(f0,energy,diffuse,nl)+d*g*f)*nl+diffuse*back*vec3(0.84,0.78,0.38);
 }
 // @if canopy
 #ifdef SC_LANDSCAPES
@@ -153,7 +153,7 @@ void main() {
     vis*=weatherShadow(p);
 // @end
     vec3 sun=solar();
-    vec3 lit=direct(n,view,uSun.xyz,diffuse,f0,energy.gain,a2,nv,foliage)*sun*vis;
+    vec3 lit=direct(n,view,uSun.xyz,diffuse,f0,energy,a2,nv,foliage)*sun*vis;
 // @if stellar
     if(uStar.w>0.) {
         // The photosphere is an extended light source. Its glossy disk
@@ -171,7 +171,7 @@ void main() {
         // the bright limb of the nebula in the environment.
         vec3 blue=unit(vec3(-.62,.52,.587));
         float visibility=.15+.85*sat(-dot(l,n)+.18);
-        lit+=direct(n,view,blue,diffuse,f0,energy.gain,max(a2,.0049),nv,false)*
+        lit+=direct(n,view,blue,diffuse,f0,energy,max(a2,.0049),nv,false)*
              vec3(.61,1.12,2.1)*visibility*uPlasma.z;
     }
 // @end
@@ -324,7 +324,7 @@ void main() {
 // @if spotlights
         falloff*=coneGain(i,-l);
 // @end
-        lit+=direct(n,view,unit(l),localDiffuse,f0,energy.gain,a2,nv,foliage)*lights[i].power.rgb*falloff;
+        lit+=direct(n,view,unit(l),localDiffuse,f0,energy,a2,nv,foliage)*lights[i].power.rgb*falloff;
     }
     float glow=exp2(8.*meta.b)-1.;
     vec3 emission=base;

@@ -192,6 +192,7 @@ def assemble(captures,dest,media=True,films=True,extras=True):
                 target=dest/"extras"/(slug+".html")
                 if changed(file,target):
                     shutil.copy2(file,target)
+                catalog["builds"][slug]=version(target)
             catalog["extras"].append([slug,name,desc,file.stat().st_size])
     catalog["upgrades"]=list(comparisons(captures,dest,media))
     (dest/"catalog.js").write_text("window.libraryData="+json.dumps(catalog,ensure_ascii=True)+";\n")

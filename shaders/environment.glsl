@@ -6,40 +6,75 @@ uniform sampler2DShadow t4;
 uniform sampler2DShadow t5;
 uniform sampler2DShadow t20;
 // @end
-// The directional GGX albedo is integrated once per shaded pixel, shared
-// by every light. Two rational fits replace a lookup texture. Their inputs
-// are the cosine after stretching the view by alpha, and sqrt(N.V).
-// loss = 1/E - 1 for unit Fresnel, edge = E(F0=0)/E. E integrates the
-// height-correlated Smith BRDF over the incident hemisphere. The fits use
-// 48 view angles × 45 roughnesses, with visible-normal quadrature.
-struct GGXEnergy { vec3 gain; vec3 spec; };
-GGXEnergy ggxEnergy(vec3 f0,float rough,float nv) {
-    float a=sq(max(.08,rough));
-    vec3 width=vec3(1.,a,a*a);
-    float mu=nv*inversesqrt(sq(nv)*(1.-width.z)+width.z);
-    vec3 v=vec3(1.,mu,mu*mu);
-    float loss=max(0.,dot(width,mat3(
-        -.013979,.077838,-.041468,
-        .263419,-.212591,1.272972,
-        -.249441,.127993,-1.018503)*v)/
-        dot(width,mat3(
-        1.,-.930809,.432443,
-        -.847698,1.634446,-1.081222,
-        -.005125,-.794378,.682799)*v));
-    v=vec3(1.,sqrt(nv),nv);
-    float edge=sat(sq(1.-nv)*dot(width,mat3(
-        .981564,3.646375,-.381540,
-        -1.233489,-8.807369,1.638145,
-        .115372,6.289658,-1.878591)*v)/
-        dot(width,mat3(
-        1.,18.334016,71.008089,
-        -1.607848,-55.111578,-79.267051,
-        2.980774,43.608611,9.964138)*v));
-    // Return energy lost to multiple scattering. A white conductor
-    // remains white in a uniform environment at every roughness.
-    vec3 gain=1.+f0*loss;
-    return GGXEnergy(gain,mix(f0,vec3(1.),edge)*gain/(1.+loss));
+// Integrated height-correlated Smith GGX, fit to 71 alpha x 78 view samples.
+// x = missing single-scatter power at unit Fresnel, y = Schlick residual.
+// Both are reflected fractions, so no additional PI appears in environment light.
+vec2 ggxDirectional(float a, float cosine) {
+    float v = clamp(cosine, 0.023, 1.0);
+    float a2 = a*a;
+    float x = 1.0 - v*inversesqrt(v*v*(1.0-a2)+a2);
+    vec4 angle = vec4(1.0, x, x*x, x*x*x);
+    vec4 width = vec4(1.0, a, a2, a2*a);
+    float loss = sat(dot(angle, mat4(
+        0.0, 1.28053224, 1.1416398, -2.55438127,
+        0.0, 13.17884028, -33.90740627, 21.63700224,
+        0.60551264, 2.35217955, 38.76609967, -42.98361073,
+        12.65680868, 6.05357588, -83.52566563, 65.32257955) * width) /
+        dot(angle, mat4(
+        1.0, 4.33807751, 21.2905643, -13.35550647,
+        6.8620309, 60.86002781, -127.93951769, 45.51630805,
+        -2.20399903, -46.04309559, 107.26795037, -54.56277697,
+        13.47507343, 19.28921205, -99.0259977, 65.14068405) * width));
+    float p = a/(v+a);
+    vec4 u = vec4(1.0, p, p*p, p*p*p);
+    vec3 w = vec3(1.0, sqrt(v+a), v+a);
+    float edge = sq(1.0-v)*(1.0-v)*dot(u, mat3x4(
+        1.05821342, -1.99566077, 4.17185899, -2.28019673,
+        -1.6123977, 2.69597698, -4.93997288, 2.7723512,
+        0.4849881, 0.7025082, -2.00233351, 1.26955341) * w) /
+        dot(u, mat3x4(
+        1.0, -1.73687779, 4.64827064, -3.39166104,
+        -1.12435809, 0.83825896, -0.04177618, 2.25977968,
+        0.90491578, 0.17983993, -0.20949967, 4.35467767) * w);
+    return vec2(loss, clamp(edge, 0.0, 1.0-loss));
 }
+
+// The same two quantities averaged over a cosine-weighted hemisphere.
+vec2 ggxMean(float r) {
+    vec4 u = vec4(1.0, r, r*r, r*r*r);
+    float loss = sq(u.z)*dot(u, vec4(8.66254921, 11.79544453, -25.1956008, 10.18875858)) /
+        dot(u, vec4(1.0, 9.15177328, -3.17089772, 2.24295226));
+    float edge = dot(u.xyz, vec3(0.04676586, -0.05750306, 0.02081169)) /
+        dot(u.xyz, vec3(1.0, -1.67747868, 4.32891176));
+    return vec2(loss, edge);
+}
+
+vec3 ggxReflectance(vec3 f0, vec3 scatter, vec2 terms) {
+    return f0*(1.0-terms.x) + (vec3(1.0)-f0)*terms.y + scatter*terms.x;
+}
+
+struct GGXEnergy { vec3 spec; vec3 scatter; vec3 multiple; vec3 invEscape; float alpha; };
+GGXEnergy ggxEnergy(vec3 f0, float rough, float nv) {
+    float r = max(0.08, rough);
+    vec2 d = ggxDirectional(r*r, nv);
+    vec2 mean = ggxMean(r);
+    // Schlick averaged over the projected hemisphere. Hill's correction
+    // starts the returning lobe at the second bounce, avoiding double counting.
+    vec3 f = mix(f0, vec3(1.0), 1.0/21.0);
+    vec3 scatter = f*f*(1.0-mean.x)/(vec3(1.0)-f*mean.x);
+    vec3 spec = ggxReflectance(f0, scatter, d);
+    vec3 escape = vec3(1.0)-ggxReflectance(f0, scatter, mean);
+    return GGXEnergy(spec, scatter, scatter*(d.x/mean.x), vec3(1.0)/max(escape, vec3(1.e-6)), r*r);
+}
+
+// Return both diffuse transmission factors and the broad Kulla-Conty
+// lobe. Light and view use the same directional response.
+vec3 ggxBroad(vec3 f0, GGXEnergy e, vec3 diffuse, float nl) {
+    vec2 d = ggxDirectional(e.alpha, nl);
+    vec3 transmit = vec3(1.0)-ggxReflectance(f0, e.scatter, d);
+    return (diffuse*transmit*e.invEscape + e.multiple*d.x)/PI;
+}
+
 float glossyOcclusion(float ao,float nv,float rough) {
     return sat(pow(nv+ao,exp2(-16.*rough-.5))-1.+ao);
 }

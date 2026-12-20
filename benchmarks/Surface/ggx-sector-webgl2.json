@@ -1,0 +1,79 @@
+{
+  "width": 960,
+  "height": 540,
+  "backend": "webgl2",
+  "profile": "full",
+  "frames": 32,
+  "views": {
+    "25-street": {
+      "before": {
+        "position": [
+          -17.48269899789823,
+          0.7001847675241559,
+          -21.144617456032005,
+          2.6005406727027016,
+          0.26529004432567355,
+          56.57575641747414
+        ],
+        "device": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+        "cards": 212171,
+        "staticBytes": 19240960
+      },
+      "after": {
+        "position": [
+          -17.48269899789823,
+          0.7001847675241559,
+          -21.144617456032005,
+          2.6005406727027016,
+          0.26529004432567355,
+          56.57575641747414
+        ],
+        "device": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+        "cards": 212171,
+        "staticBytes": 19240960
+      },
+      "delta": {
+        "mae": 0.43583076131687243,
+        "bias": 0.1742412551440329,
+        "large": 19693,
+        "max": 27
+      }
+    },
+    "25-bridge": {
+      "before": {
+        "position": [
+          -14.233926743494065,
+          14.064498788998051,
+          30.653196710699348,
+          0.4468050041320635,
+          -0.22689281024884367,
+          56.57575641747414
+        ],
+        "device": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+        "cards": 212171,
+        "staticBytes": 19240960
+      },
+      "after": {
+        "position": [
+          -14.233926743494065,
+          14.064498788998051,
+          30.653196710699348,
+          0.4468050041320635,
+          -0.22689281024884367,
+          56.57575641747414
+        ],
+        "device": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+        "cards": 212171,
+        "staticBytes": 19240960
+      },
+      "delta": {
+        "mae": 1.4939840534979423,
+        "bias": -0.3818261316872428,
+        "large": 115493,
+        "max": 41
+      }
+    }
+  },
+  "light": "day",
+  "browser": "155.0.8059.40"
+}

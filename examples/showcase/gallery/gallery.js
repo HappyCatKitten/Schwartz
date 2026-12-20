@@ -288,6 +288,8 @@
             let path=scene.url||(extra?(offline?"../"+name+".html":"extras/"+slug+".html"):livePath(scene,quality,options));
             if(extra&&dualDemo(slug)){
                 const params=new URLSearchParams(options);
+                const hash=window.libraryData.builds?.[slug];
+                if(hash&&!offline)params.set("v",hash);
                 if(renderer.value!=="auto")params.set("backend",renderer.value);
                 if(params.size)path+="?"+params;
             }

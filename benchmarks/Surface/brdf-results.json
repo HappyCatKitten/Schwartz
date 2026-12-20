@@ -1,0 +1,288 @@
+{
+  "schema": 1,
+  "baselineCommit": "e04799a0d04444a6bd9ef858f7fa43b90aec3f59",
+  "probeFiles": {
+    "test_brdf.py": "f9585ce4c3b492bd4c967cf77006836940b107f44320ce47f134c61a46e54362",
+    "brdf_gpu.mjs": "c9b0303fc99ab4c9547d7f27a2b3131ffeb19d05185711b84f4db27b40c1e387",
+    "brdf.py": "59b2e1c8e71372e1c593fdc51058cf71bc94fbd58b974a8a93ddc0eff5858fd0"
+  },
+  "furnace": {
+    "pairs": 1023,
+    "furnaceSamples": 25575,
+    "peakDirectional": 0.0014873387238139024,
+    "peakAverage": 0.00012291528639069016,
+    "peakWhiteError": 0.0025947354121960142,
+    "peakDirectSkyError": 0.0025947354121960142,
+    "maximumPower": 1.0019054378289542
+  },
+  "before": {
+    "schema": 1,
+    "baseline": true,
+    "limits": {
+      "directScaled": 0.012,
+      "reciprocity": 0.001,
+      "reflected": 0.0025,
+      "diffuse": 0.0025,
+      "normal": 0.0003,
+      "whiteSky": 5e-06,
+      "metallicDiffuse": 1e-06
+    },
+    "backends": {
+      "webgl": {
+        "samples": 6300,
+        "scores": {
+          "directScaled": {
+            "peak": 0.313955070248646,
+            "mean": 0.022678092173247604
+          },
+          "reciprocity": {
+            "peak": 0.8260515287671503,
+            "mean": 0.07380532816280881
+          },
+          "reflected": {
+            "peak": 0.08987040199807661,
+            "mean": 0.004994048022785252
+          },
+          "diffuse": {
+            "peak": 0.031940054984024746,
+            "mean": 0.0023273302571064527
+          },
+          "normal": {
+            "peak": 0.11081511738324601,
+            "mean": 0.03984008845357176
+          },
+          "whiteSky": {
+            "peak": 5.960464477539063e-08,
+            "mean": 1.2219543494875469e-08
+          },
+          "metallicDiffuse": {
+            "peak": 0,
+            "mean": 0
+          }
+        },
+        "worstDirect": [
+          0.889,
+          1,
+          0.267,
+          0.267,
+          1,
+          1,
+          1,
+          -1,
+          0.91
+        ],
+        "passed": false
+      },
+      "webgpu": {
+        "samples": 6300,
+        "scores": {
+          "directScaled": {
+            "peak": 0.313955070248646,
+            "mean": 0.022678088855264084
+          },
+          "reciprocity": {
+            "peak": 0.8260515287671503,
+            "mean": 0.07380533095116884
+          },
+          "reflected": {
+            "peak": 0.08987040199807661,
+            "mean": 0.004994048022785252
+          },
+          "diffuse": {
+            "peak": 0.031940054984024746,
+            "mean": 0.0023273302571064527
+          },
+          "normal": {
+            "peak": 0.11081511738324601,
+            "mean": 0.03984008845357176
+          },
+          "whiteSky": {
+            "peak": 5.960464477539063e-08,
+            "mean": 1.2219543494875469e-08
+          },
+          "metallicDiffuse": {
+            "peak": 0,
+            "mean": 0
+          }
+        },
+        "worstDirect": [
+          0.889,
+          1,
+          0.267,
+          0.267,
+          1,
+          1,
+          1,
+          -1,
+          0.91
+        ],
+        "passed": false
+      }
+    },
+    "peakBackendDifference": 7.168790902517771e-07,
+    "backendTolerance": 0.001,
+    "passed": false,
+    "adapters": {
+      "webgl": {
+        "name": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+        "peak": 414.25724135041236
+      },
+      "webgpu": {
+        "name": "amd rdna-2",
+        "peak": 414.25724135041236,
+        "fallback": false
+      }
+    },
+    "files": {
+      "probe.frag": "e24ffa76b0425d99d78628ea66eaba29ab8026fc2ea3c155124ad00224e3f4c4",
+      "probe.vert": "e08a6bfeee9328ba0fa1864abd001e67d237f132a73cddbac4cc244c8121591c",
+      "probe.wgsl": "8661bf9ed60fd99173185cb7c389538c5b31a49e890ade0ae58284a7175be24f",
+      "webgl.f32": "9964c9141221af6042d032c590160fa036c43a0afc9c4acf90aaa0b05e0c1d41",
+      "webgl.png": "092093048aae1edd3740f54ff6822f3d36ff77a4fcb812c9c7abbba414329bfd",
+      "webgpu.f32": "b4da9b21b1330c420f763c01d4f96344cf67ee238cf34b76b9ec3137751077f6",
+      "webgpu.png": "523c0c38b1c209c369e005b1ea0edf92e960f62a4742156b55d85e779010038e"
+    },
+    "shaderSources": {
+      "shaders/environment.glsl": "63af819bdbc0cf220492e42f7986d9fd1184879dd3e41883c6618597605ce66f",
+      "shaders/lighting.frag": "2f7af00d8de08e7300c816371bb6439f80861955a671c67024e0002646d1749d",
+      "web/gpu/lighting.wgsl": "d5963e2263cf1826503442de4ea125571f0d754fde1bbccaee86b6e82ab6e449",
+      "web/surfaces.js": "5d912243013667cfd83b8b1c345e677521a5186aeb617ed2eaf9863a00de8f49",
+      "web/gpu/surface_mips.wgsl": "ad465355d5cf037d50d9e37bef3c469934e12fe20d4fdb98d7f01ad2f7b7831d"
+    }
+  },
+  "after": {
+    "schema": 1,
+    "baseline": false,
+    "limits": {
+      "directScaled": 0.012,
+      "reciprocity": 0.001,
+      "reflected": 0.0025,
+      "diffuse": 0.0025,
+      "normal": 0.0003,
+      "whiteSky": 5e-06,
+      "metallicDiffuse": 1e-06
+    },
+    "backends": {
+      "webgl": {
+        "samples": 6300,
+        "scores": {
+          "directScaled": {
+            "peak": 0.010305220849990346,
+            "mean": 0.00016172055108115948
+          },
+          "reciprocity": {
+            "peak": 1.86335568607151e-06,
+            "mean": 5.86423357362476e-08
+          },
+          "reflected": {
+            "peak": 0.0011127209012508354,
+            "mean": 0.0001449156594046842
+          },
+          "diffuse": {
+            "peak": 0.0011127209012508077,
+            "mean": 8.65372578010697e-05
+          },
+          "normal": {
+            "peak": 7.647071054162069e-08,
+            "mean": 2.0968349173336146e-08
+          },
+          "whiteSky": {
+            "peak": 5.960464477539063e-08,
+            "mean": 6.306384290967669e-09
+          },
+          "metallicDiffuse": {
+            "peak": 0,
+            "mean": 0
+          }
+        },
+        "worstDirect": [
+          0.137,
+          1,
+          0.023,
+          1,
+          1,
+          1,
+          1,
+          0,
+          0
+        ],
+        "passed": true
+      },
+      "webgpu": {
+        "samples": 6300,
+        "scores": {
+          "directScaled": {
+            "peak": 0.010305220849990346,
+            "mean": 0.0001617213529076755
+          },
+          "reciprocity": {
+            "peak": 1.6384814930222926e-06,
+            "mean": 5.40888722038411e-08
+          },
+          "reflected": {
+            "peak": 0.0011127209012508354,
+            "mean": 0.0001449156594046842
+          },
+          "diffuse": {
+            "peak": 0.0011127209012508077,
+            "mean": 8.65372578010697e-05
+          },
+          "normal": {
+            "peak": 7.647071054162069e-08,
+            "mean": 2.0968349173336146e-08
+          },
+          "whiteSky": {
+            "peak": 5.960464477539063e-08,
+            "mean": 6.306384290967669e-09
+          },
+          "metallicDiffuse": {
+            "peak": 0,
+            "mean": 0
+          }
+        },
+        "worstDirect": [
+          0.137,
+          1,
+          0.023,
+          1,
+          1,
+          1,
+          1,
+          0,
+          0
+        ],
+        "passed": true
+      }
+    },
+    "peakBackendDifference": 7.785109625569991e-07,
+    "backendTolerance": 0.001,
+    "passed": true,
+    "adapters": {
+      "webgl": {
+        "name": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+        "peak": 414.92220662832256
+      },
+      "webgpu": {
+        "name": "amd rdna-2",
+        "peak": 414.9184041380882,
+        "fallback": false
+      }
+    },
+    "files": {
+      "probe.frag": "d415c8d90085c42a7900db0aff6ee7e2e5cca790a30c72b1a186a14bae925b44",
+      "probe.vert": "e08a6bfeee9328ba0fa1864abd001e67d237f132a73cddbac4cc244c8121591c",
+      "probe.wgsl": "7c417a1df3684b91a0a0a973e9c247801280e06b37d8bab7593da495c6df37bf",
+      "webgl.f32": "8931fd1f30ae4ab37822598aa8e7653cdfbe878f60c1bb1aaf39a778cc82b624",
+      "webgl.png": "0c1aba2dd511074a4e3a8a76d25d41d4eefe3c5e2030e88080c336dd77f1d1c0",
+      "webgpu.f32": "008e1b675d91f523ea5e2744e2b8499be65d212da9c4814c023c8e7ba0a60872",
+      "webgpu.png": "0c1aba2dd511074a4e3a8a76d25d41d4eefe3c5e2030e88080c336dd77f1d1c0"
+    },
+    "shaderSources": {
+      "shaders/environment.glsl": "0a3ae97225382a7fb4485b72a72a5f6c5445a9ff52be42c4c7ecaf82bb7e1a54",
+      "shaders/lighting.frag": "32275c0583be72f2691da631ae99d3752d0dd5c8325490bc08e501aafa1adbe4",
+      "web/gpu/lighting.wgsl": "4be3e1b7cee7a7925c2ec42bc6802c2cea55ad292784a6b23632fc87466a113b",
+      "web/surfaces.js": "9d6c4ef6030de84570fc0bf4f198d9de1cb4e161c85e90408341a35937aae692",
+      "web/gpu/surface_mips.wgsl": "3bbe32f639f8f9d204b7c5d8d59a560819cdf96de66c867ce1e797007fc90bff"
+    }
+  }
+}

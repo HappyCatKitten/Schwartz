@@ -31,9 +31,9 @@
             metal += weight*value.w;
         }
     }
-    // Preserve GGX lobe width before renormalizing the mean vector.
+    // Split unresolved normal variance over two axes, as in normalSpread.
     let variance = max(0.0,1.0-dot(normal,normal));
-    let r = sqrt(sqrt(min(1.0,width2+0.28*variance)));
+    let r = sqrt(sqrt(min(1.0,width2+0.5*variance)));
     return vec4f(0.5*normalize(normal).xy+0.5,r,metal);
 }
 // @if canopy

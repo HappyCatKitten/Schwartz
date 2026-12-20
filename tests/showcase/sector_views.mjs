@@ -13,7 +13,8 @@ const {values:arg}=parseArgs({options:{
     site:{type:"string",default:"dist/site/scenes/lower-sector"},reference:{type:"string"},
     out:{type:"string",default:"dist/sector-views"},width:{type:"string",default:"960"},
     backend:{type:"string",default:"webgpu"},profile:{type:"string",default:"full"},
-    software:{type:"boolean"},save:{type:"boolean"}
+    software:{type:"boolean"},save:{type:"boolean"},
+    paired:{type:"string"},light:{type:"string",default:"day"},identical:{type:"boolean"}
 }});
 const width=Number(arg.width),height=Math.round(width*9/16);
 assert.ok(Number.isInteger(width)&&width>=320&&width<=2560);
@@ -23,7 +24,13 @@ const {SCHWARTZ_PLAYWRIGHT,CHROME_BIN}=process.env;
 const {chromium}=await import(SCHWARTZ_PLAYWRIGHT?pathToFileURL(resolve(SCHWARTZ_PLAYWRIGHT)).href:"playwright");
 const host=fileURLToPath(new URL("../../tools/serve.py",import.meta.url));
 const reader=fileURLToPath(new URL("../webgpu_web.mjs",import.meta.url));
-const panels=[
+if(arg.paired){
+    assert.ok(arg.reference&&/^[a-z0-9-]+$/.test(arg.paired),"--paired needs --reference and a filename prefix");
+    assert.ok(["day","night"].includes(arg.light));
+}else assert.ok(!arg.identical&&arg.light==="day","Use --paired to compare two lit builds");
+const panels=arg.paired?[1,2].map(camera=>({
+    name:arg.paired+(camera===1?"-street":"-bridge"),camera,reference:true,settings:[{}]
+})):[
     {name:"18-bridge",camera:2,settings:[{ao:"standard"},{ao:"half"}]},
     {name:"18-mask",camera:2,settings:[{ao:"standard","ao-view":true},{ao:"half","ao-view":true}]},
     {name:"18-street",camera:1,settings:[{ao:"standard"},{ao:"half"}]},
@@ -80,6 +87,7 @@ function diff(a,b){
     return {mae:absolute/n,bias:bias/n,large,max};
 }
 const errors=[],results={width,height,backend:arg.backend,profile:arg.profile,frames:32,views:{}};
+if(arg.paired)results.light=arg.light;
 const reference=new Map();
 let browser;
 async function capture(site,side){
@@ -97,7 +105,7 @@ async function capture(site,side){
             p.on("console",m=>{if(m.type()==="error")errors.push(m.text())});
             await p.route("**/schwartz-read.mjs",r=>r.fulfill({path:reader,contentType:"text/javascript"}));
             const url=new URL(base);
-            url.search=new URLSearchParams({capture:"",backend:arg.backend,quality:arg.profile,camera,light:"day"});
+            url.search=new URLSearchParams({capture:"",backend:arg.backend,quality:arg.profile,camera,light:arg.light});
             await p.goto(url.href,{waitUntil:"domcontentloaded"});
             await p.waitForFunction(()=>window.film||document.querySelector("#progress")?.hidden);
             assert.deepEqual(errors,[]);
@@ -116,10 +124,11 @@ async function capture(site,side){
                     else{
                         assert.deepEqual(report.before.position,row.position);
                         assert.equal(report.before.device,row.device);
-                        if(view.reference)assert.ok(report.before.cards<row.cards);
+                        if(view.reference&&!arg.paired)assert.ok(report.before.cards<row.cards);
                         else assert.equal(report.before.cards,row.cards);
                         report.delta=diff(reference.get(id),buffer);
-                        assert.ok(report.delta.mae>0,"Unchanged "+id);
+                        if(arg.identical)assert.ok(buffer.equals(reference.get(id)),"Render changed "+id);
+                        else assert.ok(report.delta.mae>0,"Unchanged "+id);
                         console.log(id,report.delta);
                         reference.delete(id);
                     }

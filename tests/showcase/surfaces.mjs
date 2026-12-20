@@ -48,7 +48,7 @@ export async function inspectSurfaces() {
 export function checkSurfaces(result){
     const expected={
         albedo:[188,188,188,170],glow:[188,188,188,170],decal:[188,188,188,170],
-        slopes:[128,129,255*(.2**4+.28*.36)**.25,170],
+        slopes:[128,129,255*(.2**4+.5*.36)**.25,170],
         odd:[128,128,64,(255+4*51)/5],
         rough:[128,128,255*((.2**4+.8**4)/2)**.25,255]
     };

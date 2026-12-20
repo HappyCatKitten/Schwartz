@@ -174,33 +174,73 @@ fn shadowVisibility(point: vec3f, n: vec3f) -> f32 {
 fn shadowVisibility(point: vec3f, n: vec3f) -> f32 { return 1.0; }
 // @end
 
-// Same two directional GGX fits as shaders/environment.glsl. E is the
-// integrated height-correlated Smith BRDF with unit Fresnel.
-struct GGXEnergy { gain: vec3f, spec: vec3f }
+// Integrated height-correlated Smith GGX, fit to 71 alpha x 78 view samples.
+// x = missing single-scatter power at unit Fresnel, y = Schlick residual.
+// Both are reflected fractions, so no additional PI appears in environment light.
+fn ggxDirectional(a: f32, cosine: f32) -> vec2f {
+    let v: f32 = clamp(cosine, 0.023, 1.0);
+    let a2: f32 = a*a;
+    let x: f32 = 1.0 - v*inverseSqrt(v*v*(1.0-a2)+a2);
+    let angle: vec4f = vec4f(1.0, x, x*x, x*x*x);
+    let width: vec4f = vec4f(1.0, a, a2, a2*a);
+    let loss: f32 = saturate(dot(angle, mat4x4f(
+        0.0, 1.28053224, 1.1416398, -2.55438127,
+        0.0, 13.17884028, -33.90740627, 21.63700224,
+        0.60551264, 2.35217955, 38.76609967, -42.98361073,
+        12.65680868, 6.05357588, -83.52566563, 65.32257955) * width) /
+        dot(angle, mat4x4f(
+        1.0, 4.33807751, 21.2905643, -13.35550647,
+        6.8620309, 60.86002781, -127.93951769, 45.51630805,
+        -2.20399903, -46.04309559, 107.26795037, -54.56277697,
+        13.47507343, 19.28921205, -99.0259977, 65.14068405) * width));
+    let p: f32 = a/(v+a);
+    let u: vec4f = vec4f(1.0, p, p*p, p*p*p);
+    let w: vec3f = vec3f(1.0, sqrt(v+a), v+a);
+    let edge: f32 = square(1.0-v)*(1.0-v)*dot(u, mat3x4f(
+        1.05821342, -1.99566077, 4.17185899, -2.28019673,
+        -1.6123977, 2.69597698, -4.93997288, 2.7723512,
+        0.4849881, 0.7025082, -2.00233351, 1.26955341) * w) /
+        dot(u, mat3x4f(
+        1.0, -1.73687779, 4.64827064, -3.39166104,
+        -1.12435809, 0.83825896, -0.04177618, 2.25977968,
+        0.90491578, 0.17983993, -0.20949967, 4.35467767) * w);
+    return vec2f(loss, clamp(edge, 0.0, 1.0-loss));
+}
+
+// The same two quantities averaged over a cosine-weighted hemisphere.
+fn ggxMean(r: f32) -> vec2f {
+    let u: vec4f = vec4f(1.0, r, r*r, r*r*r);
+    let loss: f32 = square(u.z)*dot(u, vec4f(8.66254921, 11.79544453, -25.1956008, 10.18875858)) /
+        dot(u, vec4f(1.0, 9.15177328, -3.17089772, 2.24295226));
+    let edge: f32 = dot(u.xyz, vec3f(0.04676586, -0.05750306, 0.02081169)) /
+        dot(u.xyz, vec3f(1.0, -1.67747868, 4.32891176));
+    return vec2f(loss, edge);
+}
+
+fn ggxReflectance(f0: vec3f, scatter: vec3f, terms: vec2f) -> vec3f {
+    return f0*(1.0-terms.x) + (vec3f(1.0)-f0)*terms.y + scatter*terms.x;
+}
+
+struct GGXEnergy { spec: vec3f, scatter: vec3f, multiple: vec3f, invEscape: vec3f, alpha: f32 }
 fn ggxEnergy(f0: vec3f, rough: f32, nv: f32) -> GGXEnergy {
-    let a = square(max(0.08, rough));
-    let width = vec3f(1, a, a*a);
-    let mu = nv * inverseSqrt(square(nv) * (1.0-width.z) + width.z);
-    let v = vec3f(1, mu, mu*mu);
-    let loss = max(0.0, dot(width, mat3x3f(
-        -0.013979, 0.077838,-0.041468,
-         0.263419,-0.212591, 1.272972,
-        -0.249441, 0.127993,-1.018503)*v) /
-        dot(width, mat3x3f(
-         1.0,     -0.930809, 0.432443,
-        -0.847698, 1.634446,-1.081222,
-        -0.005125,-0.794378, 0.682799)*v));
-    let w = vec3f(1, sqrt(nv), nv);
-    let edge = saturate(square(1.0-nv)*dot(width, mat3x3f(
-         0.981564, 3.646375,-0.381540,
-        -1.233489,-8.807369, 1.638145,
-         0.115372, 6.289658,-1.878591)*w) /
-        dot(width, mat3x3f(
-         1.0,       18.334016, 71.008089,
-        -1.607848, -55.111578,-79.267051,
-         2.980774,  43.608611,  9.964138)*w));
-    let gain = vec3f(1.0) + f0 * loss;
-    return GGXEnergy(gain, mix(f0, vec3f(1.0), edge) * gain / (1.0 + loss));
+    let r: f32 = max(0.08, rough);
+    let d: vec2f = ggxDirectional(r*r, nv);
+    let mean: vec2f = ggxMean(r);
+    // Schlick averaged over the projected hemisphere. Hill's correction
+    // starts the returning lobe at the second bounce, avoiding double counting.
+    let f: vec3f = mix(f0, vec3f(1.0), 1.0/21.0);
+    let scatter: vec3f = f*f*(1.0-mean.x)/(vec3f(1.0)-f*mean.x);
+    let spec: vec3f = ggxReflectance(f0, scatter, d);
+    let escape: vec3f = vec3f(1.0)-ggxReflectance(f0, scatter, mean);
+    return GGXEnergy(spec, scatter, scatter*(d.x/mean.x), vec3f(1.0)/max(escape, vec3f(1.e-6)), r*r);
+}
+
+// Return both diffuse transmission factors and the broad Kulla-Conty
+// lobe. Light and view use the same directional response.
+fn ggxBroad(f0: vec3f, e: GGXEnergy, diffuse: vec3f, nl: f32) -> vec3f {
+    let d: vec2f = ggxDirectional(e.alpha, nl);
+    let transmit: vec3f = vec3f(1.0)-ggxReflectance(f0, e.scatter, d);
+    return (diffuse*transmit*e.invEscape + e.multiple*d.x)/PI;
 }
 
 fn glossyOcclusion(ao: f32, nv: f32, rough: f32) -> f32 {
@@ -225,12 +265,15 @@ fn directLight(m: Surface, light: vec3f) -> vec3f {
     let halfway = safeUnit(m.view + light);
     let nh = saturate(dot(m.normal, halfway));
     let vh = saturate(dot(m.view, halfway));
-    let d = m.alpha2 / (PI * square((1.0 - nh*nh) + m.alpha2*nh*nh));
+    // Cross products retain precision around polished highlights.
+    let axis = cross(m.normal, halfway);
+    let d = m.alpha2 / (PI * square(max(m.alpha2, dot(axis,axis) + m.alpha2*nh*nh)));
     let smith = 0.5 / max(1.e-6,
         nl * sqrt(square(m.nv) * (1.0 - m.alpha2) + m.alpha2) +
         m.nv * sqrt(square(nl) * (1.0 - m.alpha2) + m.alpha2));
     let fresnel = mix(m.f0, vec3f(1), fifthPower(1.0 - vh));
-    var lighted = (m.diffuse / PI + d * smith * fresnel * m.energy.gain) * nl;
+    let broad = ggxBroad(m.f0, m.energy, m.diffuse, nl);
+    var lighted = (broad + d * smith * fresnel) * nl;
     if (m.foliage) {
         let back = (saturate(-cosine) * 0.43 + 0.12) * square(saturate(dot(-m.view, light)));
         lighted += m.diffuse * back * vec3f(0.84, 0.78, 0.38);

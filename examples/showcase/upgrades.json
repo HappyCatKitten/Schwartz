@@ -572,5 +572,37 @@
         "note": "The old fallback was grey. The same source now mixes steel with paint using one mask channel, adjusts the surface with a second channel and adds a constant. All 147,456 pixels match an independent calculation."
       }
     ]
+  },
+  {
+    "id": 25,
+    "title": "Calibrate rough reflections",
+    "caption": "Reciprocal GGX shading · identical light, exposure and camera within each pair",
+    "scene": "Material test",
+    "views": [
+      {
+        "key": "grid",
+        "title": "Metal sweep",
+        "captureWidth": 1312,
+        "note": "Read left to right for increasing roughness and top to bottom for more metal. Look at the bottom right. The revised response spreads light across the roughest surfaces. Both charts use a fixed tone curve."
+      },
+      {
+        "key": "bridge",
+        "title": "Bridge",
+        "captureWidth": 768,
+        "scene": "Lower Sector",
+        "camera": 2,
+        "light": "day",
+        "note": "Watch the blue wall around the reflected sign. This is a native crop of a full 1080p frame. The city lighting still differs substantially from Unreal. Bridge moved slightly closer and Street slightly farther away."
+      },
+      {
+        "key": "windings",
+        "title": "Windings",
+        "captureWidth": 768,
+        "scene": "Dynamo",
+        "slug": "dynamo",
+        "view": "2",
+        "note": "This close-up uses the generated metal and ceramic finishes in both frames. The specular shading changes. The model, materials and light rig stay fixed."
+      }
+    ]
   }
 ]

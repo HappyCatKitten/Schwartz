@@ -1,0 +1,108 @@
+{
+  "Street": {
+    "reference": {
+      "file": "UE Street.png",
+      "pngHash": "2ff0713e7a846f0159554fd15c0d49d3601dafc597caf715e21120da4dfd358a",
+      "rgbaHash": "66d0d0b717b60529c583f5ac651af22458f301b889eb9e60f99f084ae9bb98ee"
+    },
+    "before": {
+      "image": {
+        "file": "25-street-before.png",
+        "pngHash": "d912188258f73b04b73d4ad15083c4f9c3cbbb25e6a46d16ca33977b03aeaaf7",
+        "rgbaHash": "f19eebfc74ffec7186b8830ac2fa75274a69f3201e75daba7d3e13cb3bbca345"
+      },
+      "metrics": {
+        "pixels": 2073600,
+        "maeRGB": 23.22142666538066,
+        "median": 17.666666666666668,
+        "p95": 59.666666666666664,
+        "signedRGB": [
+          13.208602430555555,
+          3.6688184799382717,
+          -0.002710744598765432
+        ],
+        "signedYCode": 5.431892137827932,
+        "changedPixels": 2073556,
+        "rmse": 32.30081754300902,
+        "psnrDb": 17.946533316902723,
+        "blockMeanEnergyFraction": 0.8183879595808641
+      }
+    },
+    "after": {
+      "image": {
+        "file": "25-street-after.png",
+        "pngHash": "3289c87fd7a502c480e38bd7eab7bd7ebfacc7d78e8dd9b28733874a6eb9675d",
+        "rgbaHash": "6e696915beba821289b12acc97ef8374ff0c2da15ccbc4f60dee166392c7bec9"
+      },
+      "metrics": {
+        "pixels": 2073600,
+        "maeRGB": 23.347414319701645,
+        "median": 18.0,
+        "p95": 59.666666666666664,
+        "signedRGB": [
+          13.372805266203704,
+          3.8334220679012345,
+          0.13182291666666668
+        ],
+        "signedYCode": 5.594239477141204,
+        "changedPixels": 2073559,
+        "rmse": 32.42443499673129,
+        "psnrDb": 17.913355265871154,
+        "blockMeanEnergyFraction": 0.8186507690150862
+      }
+    }
+  },
+  "Bridge": {
+    "reference": {
+      "file": "UE Bridge.png",
+      "pngHash": "20f98eb2073a386ad33b00d67167bdf6dbe4e2b9c1064fb104a86dad2e8b9186",
+      "rgbaHash": "0ca9ce9a54486e12627f448acfa255584a9e6f24db9885414d222553fb509211"
+    },
+    "before": {
+      "image": {
+        "file": "25-bridge-before.png",
+        "pngHash": "fb2991dc087e49c4948c365d42a90c3a4925aa4420cc610fab18972a93e6c6dd",
+        "rgbaHash": "6148bb099cb7a2cd85240dd23b67b4b8de82d0f62e0072eb2ff88b91160820c6"
+      },
+      "metrics": {
+        "pixels": 2073600,
+        "maeRGB": 23.11799591692387,
+        "median": 18.666666666666668,
+        "p95": 56.333333333333336,
+        "signedRGB": [
+          17.234601658950616,
+          11.537721354166667,
+          5.171127507716049
+        ],
+        "signedYCode": 12.289210031249999,
+        "changedPixels": 2073591,
+        "rmse": 31.139834239437103,
+        "psnrDb": 18.26447767980418,
+        "blockMeanEnergyFraction": 0.8064366845818967
+      }
+    },
+    "after": {
+      "image": {
+        "file": "25-bridge-after.png",
+        "pngHash": "35e109ffe7ceb00d9c58a145478627ce306c38c63817b6b6c5f0a9c2841d38c5",
+        "rgbaHash": "32685282b69cefeeb8d58088e3ff821500a96d5b50f6672c254ca6072b5f40b3"
+      },
+      "metrics": {
+        "pixels": 2073600,
+        "maeRGB": 22.92786120756173,
+        "median": 18.333333333333332,
+        "p95": 57.666666666666664,
+        "signedRGB": [
+          16.621642554012347,
+          10.987703028549383,
+          5.053498263888889
+        ],
+        "signedYCode": 11.757028987654321,
+        "changedPixels": 2073591,
+        "rmse": 31.12521757478865,
+        "psnrDb": 18.268555689366398,
+        "blockMeanEnergyFraction": 0.8016926992365898
+      }
+    }
+  }
+}
