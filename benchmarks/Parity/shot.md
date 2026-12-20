@@ -4,6 +4,8 @@ An Unreal export includes a versioned `shot` block in `scene.json`. The collecto
 
 The converter saves the same audit in `schwartz.json → unreal.shot` and `conversion/report.json → shot`. Each source component keeps its original values, enabled overrides, mapping, named exceptions and retained properties (`sourceOnly`). A local light’s `target` links to its editable actor. Edit the actor or `lighting` settings to change the build. The source audit stays local. Runtime packs contain only validated controls and light shapes.
 
+[Lower Sector measurements](lower-shot.json) · [OceanResearch measurements](ocean-shot.json) · [Direct light and orientation checks](../../tests/toolkit_unreal_shot.py)
+
 ## Reproduce
 
 From the repository root with the usual offline import dependencies installed, run

@@ -1,0 +1,2786 @@
+{
+  "schema": 1,
+  "lower": {
+    "source": "/Game/LS_Mod/MA_Mod03",
+    "assets": 101,
+    "sections": 101,
+    "actors": 1348,
+    "bindings": 1348,
+    "valuesChecked": 77856768,
+    "UVPairs": {
+      "editableUV2": 230,
+      "editableUV3": 230,
+      "residentUV0": 58126,
+      "residentUV1": 58126
+    },
+    "normalInputs": 31,
+    "materials": {
+      "Emiss_blue": {
+        "factors": {
+          "linearBase": [
+            0.14163899421691895,
+            0.6648070216178894,
+            0.8541669845581055
+          ],
+          "normalScale": 1,
+          "roughness": 0.5,
+          "metalness": 0.0,
+          "emission": [
+            0.014163899632750443,
+            0.0664807031524286,
+            0.08541669972861854
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": false
+        },
+        "inputs": {},
+        "source": "/Game/LS_Mod/Materials/Emiss_blue",
+        "idColor": "#a0b62e",
+        "assignments": 8,
+        "firstActor": [
+          "StaticMeshActor_1337",
+          "Cube69",
+          "Cube-3"
+        ]
+      },
+      "FlickerlIght": {
+        "factors": {
+          "linearBase": [
+            0.8541669845581055,
+            0.0,
+            0.0
+          ],
+          "normalScale": 1,
+          "roughness": 0.5,
+          "metalness": 0.0,
+          "emission": [
+            0.21354174613952637,
+            0.0,
+            0.0
+          ],
+          "sineHz": 1.0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": false
+        },
+        "inputs": {},
+        "source": "/Game/LS_Mod/Materials/FlickerlIght",
+        "idColor": "#9f3a8f",
+        "assignments": 3,
+        "firstActor": [
+          "StaticMeshActor_401",
+          "Cube",
+          "Cube-4"
+        ]
+      },
+      "Glass": {
+        "factors": {
+          "linearBase": [
+            0.10338199883699417,
+            0.26986899971961975,
+            0.31770798563957214
+          ],
+          "normalScale": 1,
+          "roughness": 0.2199999988079071,
+          "metalness": 1.0,
+          "emission": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sineHz": 0,
+          "alpha": "BLEND",
+          "transmission": {
+            "ior": 1.5199999809265137,
+            "opacity": 0.6000000238418579
+          },
+          "paint": false
+        },
+        "inputs": {},
+        "source": "/Game/LS_Mod/Materials/Glass",
+        "idColor": "#3f8d92",
+        "assignments": 6,
+        "firstActor": [
+          "StaticMeshActor_127",
+          "Cube6",
+          "Cube-2"
+        ]
+      },
+      "MI_Tower8x_Inst": {
+        "factors": {
+          "linearBase": [
+            0.45792898535728455,
+            0.71875,
+            0.14542600512504578
+          ],
+          "normalScale": 1,
+          "roughness": 1.0,
+          "metalness": 1.0,
+          "emission": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": true
+        },
+        "inputs": {
+          "base": {
+            "asset": "/Game/LS_Mod/Models/Tower8x/Tower8x_BaseColor",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          },
+          "normal": {
+            "asset": "/Game/LS_Mod/Models/Tower8x/Tower8x_Normal",
+            "uv": 0,
+            "srgb": false,
+            "channels": "RG",
+            "sourceFlipGreen": false,
+            "invertedOnExport": true,
+            "invertedGreenMaeByte": 18.8033
+          },
+          "orm": {
+            "asset": "/Game/LS_Mod/Models/Tower8x/Tower8x_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "GB"
+          },
+          "occlusion": {
+            "asset": "/Game/LS_Mod/Models/Tower8x/Tower8x_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "R"
+          },
+          "paint": {
+            "asset": "/Game/LS_Mod/Models/Tower8x/Tower8x_PanelMask",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          }
+        },
+        "source": "/Game/LS_Mod/Models/Tower8x/MI_Tower8x_Inst",
+        "idColor": "#6c9e3d",
+        "assignments": 14,
+        "firstActor": [
+          "StaticMeshActor_608",
+          "Building4",
+          "Tower8x-5"
+        ]
+      },
+      "MI_Tower8x_Inst1": {
+        "factors": {
+          "linearBase": [
+            0.13812699913978577,
+            0.140625,
+            0.1299619972705841
+          ],
+          "normalScale": 1,
+          "roughness": 1.0,
+          "metalness": 1.0,
+          "emission": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": true
+        },
+        "inputs": {
+          "base": {
+            "asset": "/Game/LS_Mod/Models/Tower8x/Tower8x_BaseColor",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          },
+          "normal": {
+            "asset": "/Game/LS_Mod/Models/Tower8x/Tower8x_Normal",
+            "uv": 0,
+            "srgb": false,
+            "channels": "RG",
+            "sourceFlipGreen": false,
+            "invertedOnExport": true,
+            "invertedGreenMaeByte": 18.8033
+          },
+          "orm": {
+            "asset": "/Game/LS_Mod/Models/Tower8x/Tower8x_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "GB"
+          },
+          "occlusion": {
+            "asset": "/Game/LS_Mod/Models/Tower8x/Tower8x_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "R"
+          },
+          "paint": {
+            "asset": "/Game/LS_Mod/Models/Tower8x/Tower8x_PanelMask",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          }
+        },
+        "source": "/Game/LS_Mod/Models/Tower8x/MI_Tower8x_Inst1",
+        "idColor": "#68c744",
+        "assignments": 20,
+        "firstActor": [
+          "StaticMeshActor_1187",
+          "Tower8x4",
+          "Tower8x-3"
+        ]
+      },
+      "MI_Tower8x_Inst2": {
+        "factors": {
+          "linearBase": [
+            0.953125,
+            0.5481799840927124,
+            0.0
+          ],
+          "normalScale": 1,
+          "roughness": 1.0,
+          "metalness": 1.0,
+          "emission": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": true
+        },
+        "inputs": {
+          "base": {
+            "asset": "/Game/LS_Mod/Models/Tower8x/Tower8x_BaseColor",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          },
+          "normal": {
+            "asset": "/Game/LS_Mod/Models/Tower8x/Tower8x_Normal",
+            "uv": 0,
+            "srgb": false,
+            "channels": "RG",
+            "sourceFlipGreen": false,
+            "invertedOnExport": true,
+            "invertedGreenMaeByte": 18.8033
+          },
+          "orm": {
+            "asset": "/Game/LS_Mod/Models/Tower8x/Tower8x_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "GB"
+          },
+          "occlusion": {
+            "asset": "/Game/LS_Mod/Models/Tower8x/Tower8x_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "R"
+          },
+          "paint": {
+            "asset": "/Game/LS_Mod/Models/Tower8x/Tower8x_PanelMask",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          }
+        },
+        "source": "/Game/LS_Mod/Models/Tower8x/MI_Tower8x_Inst2",
+        "idColor": "#5a45b2",
+        "assignments": 9,
+        "firstActor": [
+          "StaticMeshActor_1189",
+          "Tower8x6",
+          "Tower8x-4"
+        ]
+      },
+      "MI_Tower8x_Inst3": {
+        "factors": {
+          "linearBase": [
+            0.9166669845581055,
+            0.10144799947738647,
+            0.28552401065826416
+          ],
+          "normalScale": 1,
+          "roughness": 1.0,
+          "metalness": 1.0,
+          "emission": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": true
+        },
+        "inputs": {
+          "base": {
+            "asset": "/Game/LS_Mod/Models/Tower8x/Tower8x_BaseColor",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          },
+          "normal": {
+            "asset": "/Game/LS_Mod/Models/Tower8x/Tower8x_Normal",
+            "uv": 0,
+            "srgb": false,
+            "channels": "RG",
+            "sourceFlipGreen": false,
+            "invertedOnExport": true,
+            "invertedGreenMaeByte": 18.8033
+          },
+          "orm": {
+            "asset": "/Game/LS_Mod/Models/Tower8x/Tower8x_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "GB"
+          },
+          "occlusion": {
+            "asset": "/Game/LS_Mod/Models/Tower8x/Tower8x_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "R"
+          },
+          "paint": {
+            "asset": "/Game/LS_Mod/Models/Tower8x/Tower8x_PanelMask",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          }
+        },
+        "source": "/Game/LS_Mod/Models/Tower8x/MI_Tower8x_Inst3",
+        "idColor": "#a26a47",
+        "assignments": 2,
+        "firstActor": [
+          "StaticMeshActor_1184",
+          "Tower8x",
+          "Tower8x-2"
+        ]
+      },
+      "MI_Wall6x_Inst": {
+        "factors": {
+          "linearBase": [
+            0.046925000846385956,
+            0.4329549968242645,
+            0.6041669845581055
+          ],
+          "normalScale": 1,
+          "roughness": 1.0,
+          "metalness": 1.0,
+          "emission": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": true
+        },
+        "inputs": {
+          "base": {
+            "asset": "/Game/LS_Mod/Models/Wall6x/Wall6x_BaseColor",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          },
+          "normal": {
+            "asset": "/Game/LS_Mod/Models/Wall6x/Wall6x_Normal",
+            "uv": 0,
+            "srgb": false,
+            "channels": "RG",
+            "sourceFlipGreen": false,
+            "invertedOnExport": true,
+            "invertedGreenMaeByte": 17.0717
+          },
+          "orm": {
+            "asset": "/Game/LS_Mod/Models/Wall6x/Wall6x_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "GB"
+          },
+          "occlusion": {
+            "asset": "/Game/LS_Mod/Models/Wall6x/Wall6x_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "R"
+          },
+          "paint": {
+            "asset": "/Game/LS_Mod/Models/Wall6x/Wall6x_01_Mask",
+            "uv": 0,
+            "srgb": true,
+            "channels": "B"
+          }
+        },
+        "source": "/Game/LS_Mod/Models/Wall6x/MI_Wall6x_Inst",
+        "idColor": "#a251a5",
+        "assignments": 21,
+        "firstActor": [
+          "StaticMeshActor_1117",
+          "ConcreteWall46",
+          "Wall6x_01"
+        ]
+      },
+      "MI_Wall6x_Inst1": {
+        "factors": {
+          "linearBase": [
+            0.8854169845581055,
+            0.8539729714393616,
+            0.05636399984359741
+          ],
+          "normalScale": 1,
+          "roughness": 1.0,
+          "metalness": 1.0,
+          "emission": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": true
+        },
+        "inputs": {
+          "base": {
+            "asset": "/Game/LS_Mod/Models/Wall6x/Wall6x_BaseColor",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          },
+          "normal": {
+            "asset": "/Game/LS_Mod/Models/Wall6x/Wall6x_Normal",
+            "uv": 0,
+            "srgb": false,
+            "channels": "RG",
+            "sourceFlipGreen": false,
+            "invertedOnExport": true,
+            "invertedGreenMaeByte": 17.0717
+          },
+          "orm": {
+            "asset": "/Game/LS_Mod/Models/Wall6x/Wall6x_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "GB"
+          },
+          "occlusion": {
+            "asset": "/Game/LS_Mod/Models/Wall6x/Wall6x_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "R"
+          },
+          "paint": {
+            "asset": "/Game/LS_Mod/Models/Wall6x/Wall6x_01_Mask",
+            "uv": 0,
+            "srgb": true,
+            "channels": "B"
+          }
+        },
+        "source": "/Game/LS_Mod/Models/Wall6x/MI_Wall6x_Inst1",
+        "idColor": "#308bac",
+        "assignments": 3,
+        "firstActor": [
+          "StaticMeshActor_795",
+          "ConcreteWall42",
+          "Wall6x_01-3"
+        ]
+      },
+      "M_Apartment01": {
+        "factors": {
+          "linearBase": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "normalScale": 1,
+          "roughness": 1.0,
+          "metalness": 1.0,
+          "emission": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": false
+        },
+        "inputs": {
+          "base": {
+            "asset": "/Game/LS_Mod/Models/Apartment01/Apartments01_BaseColor",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          },
+          "normal": {
+            "asset": "/Game/LS_Mod/Models/Apartment01/Apartments01_Normal",
+            "uv": 0,
+            "srgb": false,
+            "channels": "RG",
+            "sourceFlipGreen": false,
+            "invertedOnExport": true,
+            "invertedGreenMaeByte": 34.2272
+          },
+          "orm": {
+            "asset": "/Game/LS_Mod/Models/Apartment01/Apartments01_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "GB"
+          },
+          "occlusion": {
+            "asset": "/Game/LS_Mod/Models/Apartment01/Apartments01_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "R"
+          }
+        },
+        "source": "/Game/LS_Mod/Models/Apartment01/M_Apartment01",
+        "idColor": "#4ac682",
+        "assignments": 84,
+        "firstActor": [
+          "StaticMeshActor_100",
+          "Building01_58",
+          "Apartments01_trim2"
+        ]
+      },
+      "M_B01_Corner01": {
+        "factors": {
+          "linearBase": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "normalScale": 1,
+          "roughness": 1.0,
+          "metalness": 1.0,
+          "emission": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": false
+        },
+        "inputs": {
+          "base": {
+            "asset": "/Game/LS_Mod/Models/Building01/B_01_corner01_BaseColor",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          },
+          "normal": {
+            "asset": "/Game/LS_Mod/Models/Building01/B_01_corner01_Normal",
+            "uv": 0,
+            "srgb": false,
+            "channels": "RG",
+            "sourceFlipGreen": false,
+            "invertedOnExport": true,
+            "invertedGreenMaeByte": 12.8205
+          },
+          "orm": {
+            "asset": "/Game/LS_Mod/Models/Building01/B_01_corner01_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "GB"
+          },
+          "occlusion": {
+            "asset": "/Game/LS_Mod/Models/Building01/B_01_corner01_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "R"
+          }
+        },
+        "source": "/Game/LS_Mod/Models/Building01/M_B01_Corner01",
+        "idColor": "#5b85bd",
+        "assignments": 9,
+        "firstActor": [
+          "StaticMeshActor_12",
+          "Building01_001",
+          "BuildCorner01_low"
+        ]
+      },
+      "M_B01_Mid01": {
+        "factors": {
+          "linearBase": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "normalScale": 1,
+          "roughness": 1.0,
+          "metalness": 1.0,
+          "emission": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": false
+        },
+        "inputs": {
+          "base": {
+            "asset": "/Game/LS_Mod/Models/Building01/B_01_mid01_BaseColor",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          },
+          "normal": {
+            "asset": "/Game/LS_Mod/Models/Building01/B_01_mid01_Normal",
+            "uv": 0,
+            "srgb": false,
+            "channels": "RG",
+            "sourceFlipGreen": false,
+            "invertedOnExport": true,
+            "invertedGreenMaeByte": 6.5493
+          },
+          "orm": {
+            "asset": "/Game/LS_Mod/Models/Building01/B_01_mid01_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "GB"
+          },
+          "occlusion": {
+            "asset": "/Game/LS_Mod/Models/Building01/B_01_mid01_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "R"
+          }
+        },
+        "source": "/Game/LS_Mod/Models/Building01/M_B01_Mid01",
+        "idColor": "#8e2377",
+        "assignments": 9,
+        "firstActor": [
+          "StaticMeshActor_0",
+          "Building01_23",
+          "BuildMid01_low"
+        ]
+      },
+      "M_BG_Building01": {
+        "factors": {
+          "linearBase": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "normalScale": 1,
+          "roughness": 1.0,
+          "metalness": 1.0,
+          "emission": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": false
+        },
+        "inputs": {
+          "base": {
+            "asset": "/Game/LS_Mod/Models/BG_Buildings/BG_Buildings_BaseColor",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          },
+          "normal": {
+            "asset": "/Game/LS_Mod/Models/BG_Buildings/BG_Buildings_Normal",
+            "uv": 0,
+            "srgb": false,
+            "channels": "RG",
+            "sourceFlipGreen": false,
+            "invertedOnExport": true,
+            "invertedGreenMaeByte": 27.3505
+          },
+          "orm": {
+            "asset": "/Game/LS_Mod/Models/BG_Buildings/BG_Buildings_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "GB"
+          },
+          "occlusion": {
+            "asset": "/Game/LS_Mod/Models/BG_Buildings/BG_Buildings_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "R"
+          }
+        },
+        "source": "/Game/LS_Mod/Models/BG_Buildings/M_BG_Building01",
+        "idColor": "#dd72a8",
+        "assignments": 17,
+        "firstActor": [
+          "StaticMeshActor_1208",
+          "BG_Building01",
+          "BG_Building01"
+        ]
+      },
+      "M_Bottington": {
+        "factors": {
+          "linearBase": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "normalScale": 1,
+          "roughness": 1.0,
+          "metalness": 1.0,
+          "emission": [
+            0.10000000149011612,
+            0.10000000149011612,
+            0.10000000149011612
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": false
+        },
+        "inputs": {
+          "base": {
+            "asset": "/Game/LS_Mod/Models/Bot/Bot_BaseColor",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          },
+          "normal": {
+            "asset": "/Game/LS_Mod/Models/Bot/Bot_Normal",
+            "uv": 0,
+            "srgb": false,
+            "channels": "RG",
+            "sourceFlipGreen": false,
+            "invertedOnExport": true,
+            "invertedGreenMaeByte": 28.2815
+          },
+          "orm": {
+            "asset": "/Game/LS_Mod/Models/Bot/Bot__OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "GB"
+          },
+          "occlusion": {
+            "asset": "/Game/LS_Mod/Models/Bot/Bot__OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "R"
+          },
+          "emissive": {
+            "asset": "/Game/LS_Mod/Models/Bot/Bot_Emissive",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          }
+        },
+        "source": "/Game/LS_Mod/Models/Bot/M_Bottington",
+        "idColor": "#ac65bd",
+        "assignments": 6,
+        "firstActor": [
+          "StaticMeshActor_835",
+          "Bottington",
+          "Bottington"
+        ]
+      },
+      "M_BuildingPaneling01": {
+        "factors": {
+          "linearBase": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "normalScale": 1,
+          "roughness": 1.0,
+          "metalness": 1.0,
+          "emission": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": false
+        },
+        "inputs": {
+          "base": {
+            "asset": "/Game/LS_Mod/Models/BuildingPaneling01/BuildingPaneling01_BaseColor",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          },
+          "normal": {
+            "asset": "/Game/LS_Mod/Models/BuildingPaneling01/BuildingPaneling01_Normal",
+            "uv": 0,
+            "srgb": false,
+            "channels": "RG",
+            "sourceFlipGreen": false,
+            "invertedOnExport": true,
+            "invertedGreenMaeByte": 24.3996
+          },
+          "orm": {
+            "asset": "/Game/LS_Mod/Models/BuildingPaneling01/BuildingPaneling01_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "GB"
+          },
+          "occlusion": {
+            "asset": "/Game/LS_Mod/Models/BuildingPaneling01/BuildingPaneling01_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "R"
+          },
+          "emissive": {
+            "asset": "/Game/LS_Mod/Models/BuildingPaneling01/BuildingPaneling01_Emissive",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          }
+        },
+        "source": "/Game/LS_Mod/Models/BuildingPaneling01/M_BuildingPaneling01",
+        "idColor": "#815194",
+        "assignments": 18,
+        "firstActor": [
+          "StaticMeshActor_103",
+          "BuildingPaneling2",
+          "BuildingPaneling01A"
+        ]
+      },
+      "M_CablePower": {
+        "factors": {
+          "linearBase": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "normalScale": 1,
+          "roughness": 1.0,
+          "metalness": 1.0,
+          "emission": [
+            0.10000000149011612,
+            0.10000000149011612,
+            0.10000000149011612
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": false
+        },
+        "inputs": {
+          "base": {
+            "asset": "/Game/LS_Mod/Models/Cables/Cables01_BaseColor",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          },
+          "normal": {
+            "asset": "/Game/LS_Mod/Models/Cables/Cables01_Normal",
+            "uv": 0,
+            "srgb": false,
+            "channels": "RG",
+            "sourceFlipGreen": false,
+            "invertedOnExport": true,
+            "invertedGreenMaeByte": 37.0447
+          },
+          "orm": {
+            "asset": "/Game/LS_Mod/Models/Cables/Cables01_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "GB"
+          },
+          "occlusion": {
+            "asset": "/Game/LS_Mod/Models/Cables/Cables01_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "R"
+          },
+          "emissive": {
+            "asset": "/Game/LS_Mod/Models/Cables/Cables01_Emissive",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          }
+        },
+        "source": "/Game/LS_Mod/Models/Cables/M_CablePower",
+        "idColor": "#c244a1",
+        "assignments": 99,
+        "firstActor": [
+          "StaticMeshActor_1011",
+          "Girder16",
+          "Girder"
+        ]
+      },
+      "M_ConcreteWalls01": {
+        "factors": {
+          "linearBase": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "normalScale": 1,
+          "roughness": 1.0,
+          "metalness": 1.0,
+          "emission": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": false
+        },
+        "inputs": {
+          "base": {
+            "asset": "/Game/LS_Mod/Models/ConcreteWalls/ConcreteWalls01_BaseColor",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          },
+          "normal": {
+            "asset": "/Game/LS_Mod/Models/ConcreteWalls/ConcreteWalls01_Normal",
+            "uv": 0,
+            "srgb": false,
+            "channels": "RG",
+            "sourceFlipGreen": false,
+            "invertedOnExport": true,
+            "invertedGreenMaeByte": 19.0246
+          },
+          "orm": {
+            "asset": "/Game/LS_Mod/Models/ConcreteWalls/ConcreteWalls01_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "GB"
+          },
+          "occlusion": {
+            "asset": "/Game/LS_Mod/Models/ConcreteWalls/ConcreteWalls01_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "R"
+          }
+        },
+        "source": "/Game/LS_Mod/Models/ConcreteWalls/M_ConcreteWalls01",
+        "idColor": "#ca7189",
+        "assignments": 41,
+        "firstActor": [
+          "StaticMeshActor_1023",
+          "ConcreteWall40",
+          "ConcreteWall02"
+        ]
+      },
+      "M_Entrance01": {
+        "factors": {
+          "linearBase": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "normalScale": 1,
+          "roughness": 1.0,
+          "metalness": 1.0,
+          "emission": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": false
+        },
+        "inputs": {
+          "base": {
+            "asset": "/Game/LS_Mod/Models/Entrance01/Entrance01_BaseColor",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          },
+          "normal": {
+            "asset": "/Game/LS_Mod/Models/Entrance01/Entrance01_Normal",
+            "uv": 0,
+            "srgb": false,
+            "channels": "RG",
+            "sourceFlipGreen": false,
+            "invertedOnExport": true,
+            "invertedGreenMaeByte": 27.1918
+          },
+          "orm": {
+            "asset": "/Game/LS_Mod/Models/Entrance01/Entrance01_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "GB"
+          },
+          "occlusion": {
+            "asset": "/Game/LS_Mod/Models/Entrance01/Entrance01_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "R"
+          },
+          "emissive": {
+            "asset": "/Game/LS_Mod/Models/Entrance01/Entrance01_Emissive",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          }
+        },
+        "source": "/Game/LS_Mod/Models/Entrance01/M_Entrance01",
+        "idColor": "#6cb3df",
+        "assignments": 17,
+        "firstActor": [
+          "StaticMeshActor_1019",
+          "Building01_367",
+          "Entrance01_Door"
+        ]
+      },
+      "M_Entrance02": {
+        "factors": {
+          "linearBase": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "normalScale": 1,
+          "roughness": 1.0,
+          "metalness": 1.0,
+          "emission": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": false
+        },
+        "inputs": {
+          "base": {
+            "asset": "/Game/LS_Mod/Models/Entrance02/Entrance02_BaseColor",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          },
+          "normal": {
+            "asset": "/Game/LS_Mod/Models/Entrance02/Entrance02_Normal",
+            "uv": 0,
+            "srgb": false,
+            "channels": "RG",
+            "sourceFlipGreen": false,
+            "invertedOnExport": true,
+            "invertedGreenMaeByte": 29.8948
+          },
+          "orm": {
+            "asset": "/Game/LS_Mod/Models/Entrance02/Entrance02_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "GB"
+          },
+          "occlusion": {
+            "asset": "/Game/LS_Mod/Models/Entrance02/Entrance02_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "R"
+          },
+          "emissive": {
+            "asset": "/Game/LS_Mod/Models/Entrance02/Entrance02_Emissive",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          }
+        },
+        "source": "/Game/LS_Mod/Models/Entrance02/M_Entrance02",
+        "idColor": "#53ad41",
+        "assignments": 46,
+        "firstActor": [
+          "StaticMeshActor_1032",
+          "Building01_224",
+          "EntrancePipes"
+        ]
+      },
+      "M_EntranceTop01": {
+        "factors": {
+          "linearBase": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "normalScale": 1,
+          "roughness": 1.0,
+          "metalness": 1.0,
+          "emission": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": false
+        },
+        "inputs": {
+          "base": {
+            "asset": "/Game/LS_Mod/Models/Entrance01_Top/Entrance01top_BaseColor",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          },
+          "normal": {
+            "asset": "/Game/LS_Mod/Models/Entrance01_Top/Entrance01top_Normal",
+            "uv": 0,
+            "srgb": false,
+            "channels": "RG",
+            "sourceFlipGreen": false,
+            "invertedOnExport": true,
+            "invertedGreenMaeByte": 19.9846
+          },
+          "orm": {
+            "asset": "/Game/LS_Mod/Models/Entrance01_Top/Entrance01top_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "GB"
+          },
+          "occlusion": {
+            "asset": "/Game/LS_Mod/Models/Entrance01_Top/Entrance01top_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "R"
+          },
+          "emissive": {
+            "asset": "/Game/LS_Mod/Models/Entrance01_Top/Entrance01top_Emissive",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          }
+        },
+        "source": "/Game/LS_Mod/Models/Entrance01_Top/M_EntranceTop01",
+        "idColor": "#33b9a5",
+        "assignments": 1,
+        "firstActor": [
+          "StaticMeshActor_5",
+          "Entrance01top",
+          "Entrance01top"
+        ]
+      },
+      "M_Hose_temp": {
+        "factors": {
+          "linearBase": [
+            0.584314,
+            0.098039,
+            0.039216
+          ],
+          "normalScale": 1,
+          "roughness": 0.5,
+          "metalness": 0.0,
+          "emission": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": false
+        },
+        "inputs": {},
+        "source": "/Game/LS_Mod/Materials/M_Hose_temp",
+        "idColor": "#3db49c",
+        "assignments": 2,
+        "firstActor": [
+          "StaticMeshActor_1351",
+          "ChargeHose_2",
+          "ChargeHose_01"
+        ]
+      },
+      "M_Lightpole01": {
+        "factors": {
+          "linearBase": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "normalScale": 1,
+          "roughness": 1.0,
+          "metalness": 1.0,
+          "emission": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": false
+        },
+        "inputs": {
+          "base": {
+            "asset": "/Game/LS_Mod/Models/LightProps/Lightpole01_BaseColor",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          },
+          "normal": {
+            "asset": "/Game/LS_Mod/Models/LightProps/Lightpole01_Normal",
+            "uv": 0,
+            "srgb": false,
+            "channels": "RG",
+            "sourceFlipGreen": false,
+            "invertedOnExport": true,
+            "invertedGreenMaeByte": 27.1911
+          },
+          "orm": {
+            "asset": "/Game/LS_Mod/Models/LightProps/Lightpole01_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "GB"
+          },
+          "occlusion": {
+            "asset": "/Game/LS_Mod/Models/LightProps/Lightpole01_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "R"
+          }
+        },
+        "source": "/Game/LS_Mod/Models/LightProps/M_Lightpole01",
+        "idColor": "#8b4362",
+        "assignments": 34,
+        "firstActor": [
+          "StaticMeshActor_1325",
+          "Curbstep28",
+          "Curbstep"
+        ]
+      },
+      "M_Pipes1": {
+        "factors": {
+          "linearBase": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "normalScale": 1,
+          "roughness": 1.0,
+          "metalness": 1.0,
+          "emission": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": false
+        },
+        "inputs": {
+          "base": {
+            "asset": "/Game/LS_Mod/Models/Pipes/Pipes_BaseColor",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          },
+          "normal": {
+            "asset": "/Game/LS_Mod/Models/Pipes/Pipes_Normal",
+            "uv": 0,
+            "srgb": false,
+            "channels": "RG",
+            "sourceFlipGreen": false,
+            "invertedOnExport": true,
+            "invertedGreenMaeByte": 32.894
+          },
+          "orm": {
+            "asset": "/Game/LS_Mod/Models/Pipes/Pipes_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "GB"
+          },
+          "occlusion": {
+            "asset": "/Game/LS_Mod/Models/Pipes/Pipes_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "R"
+          }
+        },
+        "source": "/Game/LS_Mod/Models/Pipes/M_Pipes1",
+        "idColor": "#c5ac64",
+        "assignments": 297,
+        "firstActor": [
+          "StaticMeshActor_1044",
+          "PipeCap55",
+          "PipeCon"
+        ]
+      },
+      "M_PowerBox": {
+        "factors": {
+          "linearBase": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "normalScale": 1,
+          "roughness": 1.0,
+          "metalness": 1.0,
+          "emission": [
+            0.20000000298023224,
+            0.20000000298023224,
+            0.20000000298023224
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": false
+        },
+        "inputs": {
+          "base": {
+            "asset": "/Game/LS_Mod/Models/PowerBox/PowerBox_BaseColor",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          },
+          "normal": {
+            "asset": "/Game/LS_Mod/Models/PowerBox/PowerBox_Normal",
+            "uv": 0,
+            "srgb": false,
+            "channels": "RG",
+            "sourceFlipGreen": false,
+            "invertedOnExport": true,
+            "invertedGreenMaeByte": 22.8189
+          },
+          "orm": {
+            "asset": "/Game/LS_Mod/Models/PowerBox/PowerBox_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "GB"
+          },
+          "occlusion": {
+            "asset": "/Game/LS_Mod/Models/PowerBox/PowerBox_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "R"
+          },
+          "emissive": {
+            "asset": "/Game/LS_Mod/Models/PowerBox/PowerBox_Emissive",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          }
+        },
+        "source": "/Game/LS_Mod/Models/PowerBox/M_PowerBox",
+        "idColor": "#9f41b7",
+        "assignments": 2,
+        "firstActor": [
+          "StaticMeshActor_1003",
+          "PowerBox2",
+          "PowerBox"
+        ]
+      },
+      "M_PowerCar": {
+        "factors": {
+          "linearBase": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "normalScale": 1,
+          "roughness": 1.0,
+          "metalness": 1.0,
+          "emission": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": false
+        },
+        "inputs": {
+          "base": {
+            "asset": "/Game/LS_Mod/Models/PowerCar/PowerCar_BaseColor",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          },
+          "normal": {
+            "asset": "/Game/LS_Mod/Models/PowerCar/PowerCar_Normal",
+            "uv": 0,
+            "srgb": false,
+            "channels": "RG",
+            "sourceFlipGreen": false,
+            "invertedOnExport": true,
+            "invertedGreenMaeByte": 36.6842
+          },
+          "orm": {
+            "asset": "/Game/LS_Mod/Models/PowerCar/PowerCar_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "GB"
+          },
+          "occlusion": {
+            "asset": "/Game/LS_Mod/Models/PowerCar/PowerCar_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "R"
+          },
+          "emissive": {
+            "asset": "/Game/LS_Mod/Models/PowerCar/PowerCar_Emissive",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          }
+        },
+        "source": "/Game/LS_Mod/Models/PowerCar/M_PowerCar",
+        "idColor": "#527a97",
+        "assignments": 4,
+        "firstActor": [
+          "StaticMeshActor_1002",
+          "PowerCart",
+          "PowerCar"
+        ]
+      },
+      "M_RollDoor01": {
+        "factors": {
+          "linearBase": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "normalScale": 1,
+          "roughness": 1.0,
+          "metalness": 1.0,
+          "emission": [
+            0.20000000298023224,
+            0.20000000298023224,
+            0.20000000298023224
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": false
+        },
+        "inputs": {
+          "base": {
+            "asset": "/Game/LS_Mod/Models/RollDoor01/RollDoor_BaseColor",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          },
+          "normal": {
+            "asset": "/Game/LS_Mod/Models/RollDoor01/RollDoor_Normal",
+            "uv": 0,
+            "srgb": false,
+            "channels": "RG",
+            "sourceFlipGreen": false,
+            "invertedOnExport": true,
+            "invertedGreenMaeByte": 52.532
+          },
+          "orm": {
+            "asset": "/Game/LS_Mod/Models/RollDoor01/RollDoor_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "GB"
+          },
+          "occlusion": {
+            "asset": "/Game/LS_Mod/Models/RollDoor01/RollDoor_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "R"
+          },
+          "emissive": {
+            "asset": "/Game/LS_Mod/Models/RollDoor01/RollDoor_Emissive",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          }
+        },
+        "source": "/Game/LS_Mod/Models/RollDoor01/M_RollDoor01",
+        "idColor": "#71d69b",
+        "assignments": 17,
+        "firstActor": [
+          "StaticMeshActor_1068",
+          "RollDoor01_B",
+          "RollDoor01_B"
+        ]
+      },
+      "M_RoofTop": {
+        "factors": {
+          "linearBase": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "normalScale": 1,
+          "roughness": 1.0,
+          "metalness": 1.0,
+          "emission": [
+            0.25,
+            0.25,
+            0.25
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": false
+        },
+        "inputs": {
+          "base": {
+            "asset": "/Game/LS_Mod/Models/RoofTop/RoofTop_BaseColor",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          },
+          "normal": {
+            "asset": "/Game/LS_Mod/Models/RoofTop/RoofTop_Normal",
+            "uv": 0,
+            "srgb": false,
+            "channels": "RG",
+            "sourceFlipGreen": false,
+            "invertedOnExport": true,
+            "invertedGreenMaeByte": 29.235
+          },
+          "orm": {
+            "asset": "/Game/LS_Mod/Models/RoofTop/RoofTop_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "GB"
+          },
+          "occlusion": {
+            "asset": "/Game/LS_Mod/Models/RoofTop/RoofTop_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "R"
+          },
+          "emissive": {
+            "asset": "/Game/LS_Mod/Models/RoofTop/RoofTop_Emissive",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          }
+        },
+        "source": "/Game/LS_Mod/Models/RoofTop/M_RoofTop",
+        "idColor": "#473495",
+        "assignments": 10,
+        "firstActor": [
+          "StaticMeshActor_1154",
+          "Building01_248",
+          "RoofTop_sign"
+        ]
+      },
+      "M_SideWalk": {
+        "factors": {
+          "linearBase": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "normalScale": 1,
+          "roughness": 1.0,
+          "metalness": 1.0,
+          "emission": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": false
+        },
+        "inputs": {
+          "base": {
+            "asset": "/Game/LS_Mod/Models/SideWalk/Sidewalk_BaseColor",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          },
+          "normal": {
+            "asset": "/Game/LS_Mod/Models/SideWalk/Sidewalk_Normal",
+            "uv": 0,
+            "srgb": false,
+            "channels": "RG",
+            "sourceFlipGreen": false,
+            "invertedOnExport": true,
+            "invertedGreenMaeByte": 21.0143
+          },
+          "orm": {
+            "asset": "/Game/LS_Mod/Models/SideWalk/Sidewalk_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "GB"
+          },
+          "occlusion": {
+            "asset": "/Game/LS_Mod/Models/SideWalk/Sidewalk_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "R"
+          }
+        },
+        "source": "/Game/LS_Mod/Models/SideWalk/M_SideWalk",
+        "idColor": "#9f3b2b",
+        "assignments": 149,
+        "firstActor": [
+          "StaticMeshActor_1000",
+          "Building01_318",
+          "SideWalk01"
+        ]
+      },
+      "M_SkyTower": {
+        "factors": {
+          "linearBase": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "normalScale": 1,
+          "roughness": 1.0,
+          "metalness": 1.0,
+          "emission": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": false
+        },
+        "inputs": {
+          "base": {
+            "asset": "/Game/LS_Mod/Models/SkyTower/SkyTower_BaseColor",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          },
+          "normal": {
+            "asset": "/Game/LS_Mod/Models/SkyTower/SkyTower_Normal",
+            "uv": 0,
+            "srgb": false,
+            "channels": "RG",
+            "sourceFlipGreen": false,
+            "invertedOnExport": true,
+            "invertedGreenMaeByte": 21.4448
+          },
+          "orm": {
+            "asset": "/Game/LS_Mod/Models/SkyTower/SkyTower_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "GB"
+          },
+          "occlusion": {
+            "asset": "/Game/LS_Mod/Models/SkyTower/SkyTower_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "R"
+          },
+          "emissive": {
+            "asset": "/Game/LS_Mod/Models/SkyTower/SkyTower_Emissive",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          }
+        },
+        "source": "/Game/LS_Mod/Models/SkyTower/M_SkyTower",
+        "idColor": "#b98052",
+        "assignments": 245,
+        "firstActor": [
+          "StaticMeshActor_1054",
+          "Building01_369",
+          "SkyTower3"
+        ]
+      },
+      "M_Skybridge": {
+        "factors": {
+          "linearBase": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "normalScale": 1,
+          "roughness": 1.0,
+          "metalness": 1.0,
+          "emission": [
+            0.25,
+            0.25,
+            0.25
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": false
+        },
+        "inputs": {
+          "base": {
+            "asset": "/Game/LS_Mod/Models/Skybridge/Skybridge_BaseColor",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          },
+          "normal": {
+            "asset": "/Game/LS_Mod/Models/Skybridge/Skybridge_Normal",
+            "uv": 0,
+            "srgb": false,
+            "channels": "RG",
+            "sourceFlipGreen": false,
+            "invertedOnExport": true,
+            "invertedGreenMaeByte": 27.531
+          },
+          "orm": {
+            "asset": "/Game/LS_Mod/Models/Skybridge/Skybridge_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "GB"
+          },
+          "occlusion": {
+            "asset": "/Game/LS_Mod/Models/Skybridge/Skybridge_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "R"
+          },
+          "emissive": {
+            "asset": "/Game/LS_Mod/Models/Skybridge/Skybridge_Emissive",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          }
+        },
+        "source": "/Game/LS_Mod/Models/Skybridge/M_Skybridge",
+        "idColor": "#bdb46c",
+        "assignments": 52,
+        "firstActor": [
+          "StaticMeshActor_1240",
+          "Cube39",
+          "SkyBridge"
+        ]
+      },
+      "M_Tower8x": {
+        "factors": {
+          "linearBase": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "normalScale": 1,
+          "roughness": 1.0,
+          "metalness": 1.0,
+          "emission": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": true
+        },
+        "inputs": {
+          "base": {
+            "asset": "/Game/LS_Mod/Models/Tower8x/Tower8x_BaseColor",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          },
+          "normal": {
+            "asset": "/Game/LS_Mod/Models/Tower8x/Tower8x_Normal",
+            "uv": 0,
+            "srgb": false,
+            "channels": "RG",
+            "sourceFlipGreen": false,
+            "invertedOnExport": true,
+            "invertedGreenMaeByte": 18.8033
+          },
+          "orm": {
+            "asset": "/Game/LS_Mod/Models/Tower8x/Tower8x_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "GB"
+          },
+          "occlusion": {
+            "asset": "/Game/LS_Mod/Models/Tower8x/Tower8x_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "R"
+          },
+          "paint": {
+            "asset": "/Game/LS_Mod/Models/Tower8x/Tower8x_PanelMask",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          }
+        },
+        "source": "/Game/LS_Mod/Models/Tower8x/M_Tower8x",
+        "idColor": "#338d27",
+        "assignments": 2,
+        "firstActor": [
+          "StaticMeshActor_1115",
+          "Tower8x7",
+          "Tower8x"
+        ]
+      },
+      "M_Wall01": {
+        "factors": {
+          "linearBase": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "normalScale": 1,
+          "roughness": 1.0,
+          "metalness": 1.0,
+          "emission": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": false
+        },
+        "inputs": {
+          "base": {
+            "asset": "/Game/LS_Mod/Models/Wall01/Wall01_BaseColor",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          },
+          "normal": {
+            "asset": "/Game/LS_Mod/Models/Wall01/Wall01_Normal",
+            "uv": 0,
+            "srgb": false,
+            "channels": "RG",
+            "sourceFlipGreen": false,
+            "invertedOnExport": true,
+            "invertedGreenMaeByte": 32.118
+          },
+          "orm": {
+            "asset": "/Game/LS_Mod/Models/Wall01/Wall01_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "GB"
+          },
+          "occlusion": {
+            "asset": "/Game/LS_Mod/Models/Wall01/Wall01_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "R"
+          }
+        },
+        "source": "/Game/LS_Mod/Models/Wall01/M_Wall01",
+        "idColor": "#7bb156",
+        "assignments": 19,
+        "firstActor": [
+          "StaticMeshActor_13",
+          "Wall01_L0",
+          "Wall01_L0"
+        ]
+      },
+      "M_Wall6x": {
+        "factors": {
+          "linearBase": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "normalScale": 1,
+          "roughness": 1.0,
+          "metalness": 1.0,
+          "emission": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": true
+        },
+        "inputs": {
+          "base": {
+            "asset": "/Game/LS_Mod/Models/Wall6x/Wall6x_BaseColor",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          },
+          "normal": {
+            "asset": "/Game/LS_Mod/Models/Wall6x/Wall6x_Normal",
+            "uv": 0,
+            "srgb": false,
+            "channels": "RG",
+            "sourceFlipGreen": false,
+            "invertedOnExport": true,
+            "invertedGreenMaeByte": 17.0717
+          },
+          "orm": {
+            "asset": "/Game/LS_Mod/Models/Wall6x/Wall6x_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "GB"
+          },
+          "occlusion": {
+            "asset": "/Game/LS_Mod/Models/Wall6x/Wall6x_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "R"
+          },
+          "paint": {
+            "asset": "/Game/LS_Mod/Models/Wall6x/Wall6x_01_Mask",
+            "uv": 0,
+            "srgb": true,
+            "channels": "B"
+          }
+        },
+        "source": "/Game/LS_Mod/Models/Wall6x/M_Wall6x",
+        "idColor": "#56964b",
+        "assignments": 2,
+        "firstActor": [
+          "StaticMeshActor_1209",
+          "ConcreteWall39",
+          "Wall6x_01-2"
+        ]
+      },
+      "M_Workshop": {
+        "factors": {
+          "linearBase": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "normalScale": 1,
+          "roughness": 1.0,
+          "metalness": 1.0,
+          "emission": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": false
+        },
+        "inputs": {
+          "base": {
+            "asset": "/Game/LS_Mod/Models/Workshop/Workshop_BaseColor",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          },
+          "normal": {
+            "asset": "/Game/LS_Mod/Models/Workshop/Workshop_Normal",
+            "uv": 0,
+            "srgb": false,
+            "channels": "RG",
+            "sourceFlipGreen": false,
+            "invertedOnExport": true,
+            "invertedGreenMaeByte": 30.8057
+          },
+          "orm": {
+            "asset": "/Game/LS_Mod/Models/Workshop/Workshop_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "GB"
+          },
+          "occlusion": {
+            "asset": "/Game/LS_Mod/Models/Workshop/Workshop_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "R"
+          }
+        },
+        "source": "/Game/LS_Mod/Models/Workshop/M_Workshop",
+        "idColor": "#49c1b0",
+        "assignments": 77,
+        "firstActor": [
+          "StaticMeshActor_1114",
+          "Workshop_Cont5",
+          "Workshop_Cont5"
+        ]
+      },
+      "NewMaterial4": {
+        "factors": {
+          "linearBase": [
+            0.14653700590133667,
+            0.6944630146026611,
+            0.9166669845581055
+          ],
+          "normalScale": 1,
+          "roughness": 0.5,
+          "metalness": 0.0,
+          "emission": [
+            0.029307401616981643,
+            0.1388926049901933,
+            0.1833333996435016
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": false
+        },
+        "inputs": {},
+        "source": "/Game/LS_Mod/Materials/NewMaterial4",
+        "idColor": "#b35ac2",
+        "assignments": 2,
+        "firstActor": [
+          "StaticMeshActor_1204",
+          "Cube61",
+          "Cube"
+        ]
+      },
+      "ground_Street01_BaseColor_Mat": {
+        "factors": {
+          "linearBase": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "normalScale": 1,
+          "roughness": 1.0,
+          "metalness": 1.0,
+          "emission": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": false
+        },
+        "inputs": {
+          "base": {
+            "asset": "/Game/LS_Mod/Materials/Street01/ground_Street01_BaseColor",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          },
+          "normal": {
+            "asset": "/Game/LS_Mod/Materials/Street01/ground_Street01_Normal",
+            "uv": 0,
+            "srgb": false,
+            "channels": "RG",
+            "sourceFlipGreen": false,
+            "invertedOnExport": true,
+            "invertedGreenMaeByte": 10.8392
+          },
+          "orm": {
+            "asset": "/Game/LS_Mod/Materials/Street01/ground_Street01_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "GB"
+          },
+          "occlusion": {
+            "asset": "/Game/LS_Mod/Materials/Street01/ground_Street01_OcclusionRoughnessMetallic",
+            "uv": 0,
+            "srgb": false,
+            "channels": "R"
+          }
+        },
+        "source": "/Game/LS_Mod/Materials/Street01/ground_Street01_BaseColor_Mat",
+        "idColor": "#9e5a5c",
+        "assignments": 1,
+        "firstActor": [
+          "Floor",
+          "Floor",
+          "SM_Template_Map_Floor"
+        ]
+      }
+    },
+    "neutral": [],
+    "textures": 89,
+    "inputDigest": "c7d3606fedaa5251a3c90e8f6546effedff821ebd515f0253aa0abaf19fcd0e2",
+    "originalWarnings": [],
+    "before": {
+      "paintMask": 0,
+      "flicker": 0,
+      "glass": 0,
+      "projectors": 0,
+      "hose": [
+        {
+          "actor": "ChargeHose_01",
+          "linearBase": [
+            0.5,
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "actor": "ChargeHose_2",
+          "linearBase": [
+            0.5,
+            0.5,
+            0.5
+          ]
+        }
+      ]
+    },
+    "after": {
+      "paintMask": 73,
+      "flicker": 3,
+      "glass": 6,
+      "projectors": 51,
+      "hose": [
+        {
+          "actor": "ChargeHose_01",
+          "linearBase": [
+            0.584314,
+            0.098039,
+            0.039216
+          ]
+        },
+        {
+          "actor": "ChargeHose_2",
+          "linearBase": [
+            0.584314,
+            0.098039,
+            0.039216
+          ]
+        }
+      ]
+    },
+    "decals": {
+      "projectors": 51,
+      "images": 12,
+      "palette": {
+        "DecalFace": {
+          "asset": "/Game/LS_Mod/Models/Decals/DecalFace",
+          "texture": "/Game/LS_Mod/Models/Decals/Decal_Face02",
+          "idColor": "#fc7efc",
+          "alpha": "A",
+          "baseChannel": "RGB",
+          "tint": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "emission": [
+            0,
+            0,
+            0
+          ],
+          "roughness": 0.5,
+          "firstActor": [
+            "DecalActor_11",
+            "Decal_eyes"
+          ],
+          "instances": 3
+        },
+        "DecalFace03": {
+          "asset": "/Game/LS_Mod/Models/Decals/DecalFace03",
+          "texture": "/Game/LS_Mod/Models/Decals/Decal_Face03",
+          "idColor": "#fcf87e",
+          "alpha": "A",
+          "baseChannel": "G",
+          "tint": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "emission": [
+            0,
+            0,
+            0
+          ],
+          "roughness": 0.5,
+          "firstActor": [
+            "DecalActor_4",
+            "DecalFace03"
+          ],
+          "instances": 1
+        },
+        "DecalFace1": {
+          "asset": "/Game/LS_Mod/Models/Decals/DecalFace1",
+          "texture": "/Game/LS_Mod/Models/Decals/Decal_Face02",
+          "idColor": "#7efcdf",
+          "alpha": "A",
+          "baseChannel": "RGB",
+          "tint": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "emission": [
+            0.05000000074505806,
+            0.05000000074505806,
+            0.05000000074505806
+          ],
+          "roughness": 0.5,
+          "firstActor": [
+            "DecalActor_60",
+            "DecalFace2"
+          ],
+          "instances": 1
+        },
+        "Decal_CC0": {
+          "asset": "/Game/LS_Mod/Models/Decals/Decal_CC0",
+          "texture": "/Game/LS_Mod/Models/Decals/CC0",
+          "idColor": "#fc987e",
+          "alpha": "RGB",
+          "baseChannel": "RGB",
+          "tint": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "emission": [
+            0.0021625399106173226,
+            0.00940252998316593,
+            0.009999999776482582
+          ],
+          "roughness": 0.5,
+          "firstActor": [
+            "DecalActor_27",
+            "DECAL_CC0"
+          ],
+          "instances": 2
+        },
+        "Decal_CC0_Horiz": {
+          "asset": "/Game/LS_Mod/Models/Decals/Decal_CC0_Horiz",
+          "texture": "/Game/LS_Mod/Models/Decals/CC01",
+          "idColor": "#fc7ee7",
+          "alpha": "RGB",
+          "baseChannel": "RGB",
+          "tint": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "emission": [
+            0.0021625399106173226,
+            0.00940252998316593,
+            0.009999999776482582
+          ],
+          "roughness": 0.5,
+          "firstActor": [
+            "DecalActor_58",
+            "Decal_WallGraphic2"
+          ],
+          "instances": 2
+        },
+        "Decal_Num01": {
+          "asset": "/Game/LS_Mod/Models/Decals/Decal_Num01",
+          "texture": "/Game/LS_Mod/Models/Decals/Decal_Num_01",
+          "idColor": "#fce97e",
+          "alpha": "A",
+          "baseChannel": "RGB",
+          "tint": [
+            0.3613399863243103,
+            0.36979201436042786,
+            0.3380270004272461
+          ],
+          "emission": [
+            0,
+            0,
+            0
+          ],
+          "roughness": 0.5,
+          "firstActor": [
+            "DecalActor_30",
+            "Decal_Num01"
+          ],
+          "instances": 8
+        },
+        "Decal_Num02": {
+          "asset": "/Game/LS_Mod/Models/Decals/Decal_Num02",
+          "texture": "/Game/LS_Mod/Models/Decals/Decal_Num_02",
+          "idColor": "#7ea1fc",
+          "alpha": "A",
+          "baseChannel": "RGB",
+          "tint": [
+            0.3613399863243103,
+            0.36979201436042786,
+            0.3380270004272461
+          ],
+          "emission": [
+            0,
+            0,
+            0
+          ],
+          "roughness": 0.5,
+          "firstActor": [
+            "DecalActor_31",
+            "Decal_Num2"
+          ],
+          "instances": 1
+        },
+        "Decal_Num03": {
+          "asset": "/Game/LS_Mod/Models/Decals/Decal_Num03",
+          "texture": "/Game/LS_Mod/Models/Decals/Decal_Num_03",
+          "idColor": "#b1fc7e",
+          "alpha": "A",
+          "baseChannel": "RGB",
+          "tint": [
+            0.3613399863243103,
+            0.36979201436042786,
+            0.3380270004272461
+          ],
+          "emission": [
+            0,
+            0,
+            0
+          ],
+          "roughness": 0.5,
+          "firstActor": [
+            "DecalActor_1",
+            "Decal_Num7"
+          ],
+          "instances": 3
+        },
+        "Decal_Paintline01_Red": {
+          "asset": "/Game/LS_Mod/Models/Decals/Decal_Paintline01_Red",
+          "texture": "/Game/LS_Mod/Models/Decals/Decal_RedLine",
+          "idColor": "#cbfc7e",
+          "alpha": "A",
+          "baseChannel": "RGB",
+          "tint": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "emission": [
+            0,
+            0,
+            0
+          ],
+          "roughness": 0.4000000059604645,
+          "firstActor": [
+            "DecalActor_10",
+            "Decal_RedPaint08"
+          ],
+          "instances": 1
+        },
+        "Decal_Paintline_red": {
+          "asset": "/Game/LS_Mod/Models/Decals/Decal_Paintline_red",
+          "texture": "/Game/LS_Mod/Models/Decals/Decal_PaintLine01",
+          "idColor": "#c0fc7e",
+          "alpha": "A",
+          "baseChannel": "RGB",
+          "tint": [
+            0.5052080154418945,
+            0.031575001776218414,
+            0.031575001776218414
+          ],
+          "emission": [
+            0,
+            0,
+            0
+          ],
+          "roughness": 0.4000000059604645,
+          "firstActor": [
+            "DecalActor_0",
+            "Decal_RedPaint2"
+          ],
+          "instances": 7
+        },
+        "Decal_Paintline_white_Inst": {
+          "asset": "/Game/LS_Mod/Models/Decals/Decal_Paintline_white_Inst",
+          "texture": "/Game/LS_Mod/Models/Decals/Decal_PaintLine01",
+          "idColor": "#fca17e",
+          "alpha": "A",
+          "baseChannel": "RGB",
+          "tint": [
+            0.5052080154418945,
+            0.4867889881134033,
+            0.4867889881134033
+          ],
+          "emission": [
+            0,
+            0,
+            0
+          ],
+          "roughness": 0.4000000059604645,
+          "firstActor": [
+            "DecalActor_15",
+            "Decal_RedPaint3"
+          ],
+          "instances": 11
+        },
+        "Decal_Skelly": {
+          "asset": "/Game/LS_Mod/Models/Decals/Decal_Skelly",
+          "texture": "/Game/LS_Mod/Models/Decals/Decal_Skellyface",
+          "idColor": "#fc8e7e",
+          "alpha": "A",
+          "baseChannel": "RGB",
+          "tint": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "emission": [
+            0,
+            0,
+            0
+          ],
+          "roughness": 0.5,
+          "firstActor": [
+            "DecalActor_13",
+            "Decal_SkullWall01"
+          ],
+          "instances": 2
+        },
+        "Decal_Skelly_Emis": {
+          "asset": "/Game/LS_Mod/Models/Decals/Decal_Skelly_Emis",
+          "texture": "/Game/LS_Mod/Models/Decals/Decal_Skellyface",
+          "idColor": "#7efcf3",
+          "alpha": "A",
+          "baseChannel": "RGB",
+          "tint": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "emission": [
+            0.02500000037252903,
+            0.02500000037252903,
+            0.02500000037252903
+          ],
+          "roughness": 0.5,
+          "firstActor": [
+            "DecalActor_45",
+            "Decal_Skelly_Emis"
+          ],
+          "instances": 3
+        },
+        "Decal_WallGraphic1": {
+          "asset": "/Game/LS_Mod/Models/Decals/Decal_WallGraphic1",
+          "texture": "/Game/LS_Mod/Models/Decals/Decal_WallGraphic01",
+          "idColor": "#fc7ec9",
+          "alpha": "constant",
+          "baseChannel": "RGB",
+          "tint": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "emission": [
+            0,
+            0,
+            0
+          ],
+          "roughness": -1,
+          "firstActor": [
+            "DecalActor_3",
+            "DecalRoad"
+          ],
+          "instances": 3
+        },
+        "M_Decal_Ground01": {
+          "asset": "/Game/LS_Mod/Models/Decals/M_Decal_Ground01",
+          "texture": "/Game/LS_Mod/Models/Decals/Ground_Decal01",
+          "idColor": "#fc9b7e",
+          "alpha": "A",
+          "baseChannel": "RGB",
+          "tint": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "emission": [
+            0,
+            0,
+            0
+          ],
+          "roughness": 0.5,
+          "firstActor": [
+            "DecalActor_12",
+            "M_Decal_Ground01"
+          ],
+          "instances": 3
+        }
+      },
+      "valuesChecked": 3145728,
+      "matrixMaxError": 0.0,
+      "propertyMaxError": 2.7567148119800322e-08,
+      "referenceExposure": 37.0
+    }
+  },
+  "ocean": {
+    "source": "/Game/Maps/L_Dev_Ocean",
+    "assets": 3,
+    "sections": 5,
+    "actors": 3,
+    "bindings": 5,
+    "valuesChecked": 1572864,
+    "UVPairs": {
+      "editableUV2": 4360,
+      "editableUV3": 4360,
+      "residentUV0": 17365,
+      "residentUV1": 4360
+    },
+    "normalInputs": 2,
+    "materials": {
+      "M_Ocean_Master": {
+        "factors": {
+          "linearBase": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "normalScale": 1,
+          "roughness": 0.5,
+          "metalness": 0.0,
+          "emission": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": false
+        },
+        "inputs": {},
+        "source": "/Game/Materials/Ocean/M_Ocean_Master",
+        "idColor": "#5c9539",
+        "assignments": 1,
+        "firstActor": [
+          "BP_OceanSurface_C_1",
+          "BP_OceanSurface",
+          "OceanGrid"
+        ]
+      },
+      "Main_Boat": {
+        "factors": {
+          "linearBase": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "normalScale": 1.0,
+          "roughness": 1.0,
+          "metalness": 0.0,
+          "emission": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": false
+        },
+        "inputs": {
+          "base": {
+            "asset": "/Game/Meshes/boat_fishing/Textures/boat_fishing_texture_3",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          },
+          "normal": {
+            "asset": "/Game/Meshes/boat_fishing/Textures/boat_fishing_texture_5",
+            "uv": 0,
+            "srgb": false,
+            "channels": "RG",
+            "sourceFlipGreen": true,
+            "invertedOnExport": false,
+            "invertedGreenMaeByte": 6.139
+          },
+          "orm": {
+            "asset": "/Game/Meshes/boat_fishing/Textures/boat_fishing_texture_4",
+            "uv": 0,
+            "srgb": false,
+            "channels": "GB"
+          },
+          "occlusion": {
+            "asset": "/Game/Meshes/boat_fishing/Textures/boat_fishing_texture_4",
+            "uv": 0,
+            "srgb": false,
+            "channels": "R"
+          }
+        },
+        "source": "/Game/Meshes/boat_fishing/Materials/Main_Boat",
+        "idColor": "#5030a1",
+        "assignments": 1,
+        "firstActor": [
+          "BP_Boat_C_1",
+          "BP_Boat",
+          "SM_Boat"
+        ]
+      },
+      "Screen": {
+        "factors": {
+          "linearBase": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "normalScale": 1,
+          "roughness": 1.0,
+          "metalness": 1.0,
+          "emission": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": false
+        },
+        "inputs": {},
+        "source": "/Game/Meshes/boat_fishing/Materials/Screen",
+        "idColor": "#64b593",
+        "assignments": 1,
+        "firstActor": [
+          "BP_Boat_C_1",
+          "BP_Boat",
+          "SM_Boat"
+        ]
+      },
+      "Untextured Landscape": {
+        "factors": {
+          "linearBase": [
+            0.42,
+            0.42,
+            0.42
+          ],
+          "normalScale": 1,
+          "roughness": 1,
+          "metalness": 0,
+          "emission": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": false
+        },
+        "inputs": {},
+        "source": null,
+        "idColor": "#5b41a6",
+        "assignments": 1,
+        "firstActor": [
+          "Landscape_0",
+          "Landscape",
+          "Landscape-f6232ff47de409b0"
+        ]
+      },
+      "ind_glass_01_mt": {
+        "factors": {
+          "linearBase": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "normalScale": 1.0,
+          "roughness": 0.33465901017189026,
+          "metalness": 1.0,
+          "emission": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sineHz": 0,
+          "alpha": "OPAQUE",
+          "transmission": null,
+          "paint": false
+        },
+        "inputs": {
+          "base": {
+            "asset": "/Game/Meshes/boat_fishing/Textures/boat_fishing_texture_0",
+            "uv": 0,
+            "srgb": true,
+            "channels": "RGB"
+          },
+          "normal": {
+            "asset": "/Game/Meshes/boat_fishing/Textures/boat_fishing_texture_2",
+            "uv": 0,
+            "srgb": false,
+            "channels": "RG",
+            "sourceFlipGreen": true,
+            "invertedOnExport": false,
+            "invertedGreenMaeByte": 14.9495
+          },
+          "orm": {
+            "asset": "/Game/Meshes/boat_fishing/Textures/boat_fishing_texture_1",
+            "uv": 0,
+            "srgb": false,
+            "channels": "GB"
+          }
+        },
+        "source": "/Game/Meshes/boat_fishing/Materials/ind_glass_01_mt",
+        "idColor": "#5f3893",
+        "assignments": 1,
+        "firstActor": [
+          "BP_Boat_C_1",
+          "BP_Boat",
+          "SM_Boat"
+        ]
+      }
+    },
+    "neutral": [
+      {
+        "material": "Untextured Landscape",
+        "role": "bed",
+        "linearBase": [
+          0.42,
+          0.42,
+          0.42
+        ],
+        "source": null,
+        "reason": "Height mesh placeholder. The player supplies sand and rock in ocean_scene.shoreline."
+      },
+      {
+        "material": "M_Ocean_Master",
+        "role": "grid",
+        "linearBase": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "source": "/Game/Materials/Ocean/M_Ocean_Master",
+        "reason": "Grid placeholder. The player hides the flat grid and uses displaced water."
+      },
+      {
+        "material": "Screen",
+        "role": "hull",
+        "linearBase": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "source": "/Game/Meshes/boat_fishing/Materials/Screen",
+        "reason": "Source Screen slot uses a constant white metallic surface without a colour texture."
+      }
+    ],
+    "textures": 6,
+    "inputDigest": "417e64a15aa72e0618f409760bd270c643c03bcaf42e2acecfa903aa73eb57ee",
+    "originalWarnings": [
+      "/Game/Materials/Ocean/M_Ocean_Master omitted BASE_COLOR: MaterialExpressionLinearInterpolate",
+      "/Game/Materials/Ocean/M_Ocean_Master omitted NORMAL: MaterialExpressionMaterialFunctionCall /Engine/Functions/Engine_MaterialFunctions02/Utility/BlendAngleCorrectedNormals",
+      "/Game/Materials/Ocean/M_Ocean_Master omitted ROUGHNESS: MaterialExpressionLinearInterpolate",
+      "Landscape heights exported. Layer painting, material graphs and visibility masks omitted."
+    ],
+    "publicReplacement": {
+      "actor": "BP_Boat",
+      "privateAsset": "SM_Boat",
+      "publicAsset": "Sable",
+      "triangles": 78102,
+      "materials": [
+        "Hull paint",
+        "Zinc primer",
+        "Porcelain white",
+        "Midnight blue",
+        "Fender rubber",
+        "Weathered alloy",
+        "Dry graphite",
+        "Brushed stainless",
+        "Deck fittings",
+        "Marine blue",
+        "Bridge glazing",
+        "Signal enamel",
+        "Solar glass",
+        "Bronze",
+        "Safety yellow",
+        "Vermilion",
+        "Manila line",
+        "Instruments"
+      ],
+      "note": "The public player uses the original Schwartz vessel. Hull surface tests above use the private source conversion."
+    }
+  },
+  "scope": "GLB to editable imports. Exact packed channel bytes after resampling. UV counts are per vertex. No frame or lighting comparison."
+}

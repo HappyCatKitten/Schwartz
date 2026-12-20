@@ -66,10 +66,10 @@
       "triangles": 28706,
       "materials": 5,
       "textures": 2,
-      "lights": 1,
+      "lights": 0,
       "cameras": 1,
       "spawns": 1,
-      "skipped": 7,
+      "skipped": 6,
       "waves": 2,
       "weather_presets": 6,
       "buoyancy_points": 6
@@ -82,15 +82,14 @@
       "ExponentialHeightFog": 1,
       "PostProcessVolume": 1,
       "SkyAtmosphere": 1,
-      "VolumetricCloud": 1,
-      "SkyLight": 1
+      "VolumetricCloud": 1
     },
     "skipped": {
       "sky material replaced by Schwartz sky": 1
     },
-    "warnings": 13,
+    "warnings": 16,
     "exportSections": {
-      "actors": "b4f9ebace83722af37b9a88dda44b30d5962240327d0c93299e0901893484eff",
+      "actors": "88a523d919691c9f247073cabb3e16945ac3f1ea1289d47beb065acb43832e5b",
       "constraints": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "decalMaterials": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
       "gravity_z": "3ab5ee39dc3a365a7dd55b7527a678db627923eef67f552c01475a84fcb34fcf",
@@ -103,10 +102,10 @@
       "textureSources": "3b1470b42f68caba514b00b4b68464a864de8cbb4247655d4b7308736ca743ca",
       "unsupported": "7a87b7acf7e5cac00d7d1990f1788bba5c3ac304fbfcb2636266697e44e1c7b9",
       "version": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
-      "warnings": "62a58f4ebd718cf39a5f39b9b0e0ffc567ac7180de37ab2e7d01e5e6cd235557"
+      "warnings": "1dec2732d9e7ba02197bf6179895a91e77a470ef54e4844055ac5c55c3e1dd37"
     },
-    "sceneDigest": "e67baafc5879a1a925d794cb899873be86c56b26bc68eecdbbbbc5af525556c4",
-    "cookedGeometry": "24f10c72f2976762997935ab70fd49093619a9961068f151115180f3b2ea7bf8",
+    "sceneDigest": "bfc306dab841ceafd4eb309c60a30dd478013c912550e9f8949f27896a8f1e66",
+    "cookedGeometry": "5ea2e4632c0b6bff39e176933397644f5e02117bb885b843d1b016e33c1e9297",
     "geometryFiles": 5
   }
 }

@@ -145,6 +145,13 @@ class Startup(unittest.TestCase):
         self.assertEqual(list(self.vehicles), ["Parked"])
         self.editor.destroy_actor.assert_called_once_with(self.car)
 
+    def test_ocean_adapter_supplies_startup_without_loading_game_mode(self):
+        scene = Record(warnings=set())
+        with patch.dict(os.environ, SCHWARTZ_OCEAN_RESEARCH="1"):
+            startup = unreal_startup.collect(None, [], scene, {}, None, None)
+        self.assertIsNone(startup)
+        self.assertTrue(any("game mode" in w for w in scene.warnings))
+
     def test_content_only_reads_project_class_path_without_copying_config(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

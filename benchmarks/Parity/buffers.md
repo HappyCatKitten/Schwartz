@@ -1,10 +1,20 @@
 # Lower Sector surface agreement
 
-[Unjittered EXRs](lower-comparison-static.json) · [TSR EXRs](lower-comparison.json) · [Schwartz temporal frames](schwartz-buffers.json) · [Schwartz stable frames](schwartz-stable.json)
+[Spectator control](lower-comparison-clean.json) · [Original unjittered EXRs](lower-comparison-static.json) · [TSR EXRs](lower-comparison.json) · [Schwartz temporal frames](schwartz-buffers.json) · [Schwartz stable frames](schwartz-stable.json)
 
 These tests compare visible geometry and material inputs in the two [original views](lower-inputs.md) at 1920 × 1080. The reference is [UnrealEditor 5.9.0 in game mode](ue-buffers.md), High with textures resident. Schwartz uses the Full WebGPU daylight player. The [standalone UnrealGame comparison](README.md) covers final appearance. Similar depth or material values cannot establish similar lighting, motion quality or frame times.
 
-## Findings
+## Follow-up with the spectator camera
+
+The [player-body check](ue-spectator.json) changes only the way Unreal starts the local player. Its two new depth buffers differ from the originals exactly where the default player sphere was visible. All pixels still count. The original measurements below remain available.
+
+| AA off on both sides | Street | Bridge |
+| --- | ---: | ---: |
+| Depth matches / visible union | 1,861,744 / 1,861,766 | 2,073,589 / 2,073,600 |
+| Depth match rate | 99.99882% | 99.99947% |
+| Remaining misses | 22 | 11 |
+
+## Original findings
 
 Both engines rendered the same two views with anti-aliasing off to remove temporal jitter. Each match requires geometry on both sides at the same pixel and radial error within the larger of 2 cm and 0.25% of UE distance. The denominator includes all pixels with geometry on either side. Both-sky pixels are counted separately. No image alignment, interpolation or search for neighbouring matches is applied.
 
@@ -46,11 +56,13 @@ python3 "$P/lower_buffers.py" "$SC/stable" > "$SC/schwartz-stable.json"
 LOWER_BUFFERS="$SC" python3 "$P/test_lower_buffers.py"
 ```
 
-Generate both UE captures with the [diagnostic recipe](ue-buffers.md). Keep each run's JSON with its EXRs. The comparison checks the EXR digests against those reports. Omit `--actors` to report only numeric IDs.
+Generate all three UE captures with the [diagnostic recipe](ue-buffers.md). Keep each run's JSON with its EXRs. The comparison checks the EXR digests against those reports. Omit `--actors` to report only numeric IDs.
 
 ```sh
 EXR=SectorRef/Saved/Screenshots/LinuxEditor
 ACTORS="$LOWER_WORKSPACE/cooked/actors.json"
+python3 "$P/compare_buffers.py" "$SC" --actors "$ACTORS" \
+    --ue "$WORK/clean/$EXR" --ue-report clean.json > "$SC/lower-comparison-clean.json"
 python3 "$P/compare_buffers.py" "$SC" --actors "$ACTORS" \
     --ue "$WORK/stable/$EXR" --ue-report stable.json --previews "$SC/compare" \
     > "$SC/lower-comparison-static.json"

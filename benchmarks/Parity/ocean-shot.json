@@ -1,0 +1,35 @@
+{
+  "greyCard": {
+    "method": "Static bake, direct Lambertian, linear RGB before tone mapping",
+    "lumens": 20.69363987014315,
+    "exposureEV": 1.0,
+    "expected": 0.18,
+    "observed": [
+      0.18000001274499114,
+      0.18000001274499114,
+      0.18000001274499114
+    ],
+    "maxAbsoluteError": 1.2744991145785534e-08
+  },
+  "shot": {
+    "source": {
+      "project": "OceanResearch.uproject",
+      "map": "/Game/Maps/L_Dev_Ocean",
+      "engine": "5.9.0-61469031+++UE5+Release-5.9",
+      "rights": "Unverified. Confirm redistribution rights before publication.",
+      "mapSha256": "76da4ef4ac11fa59d76637f39cf91264dec0c5e65fb349f3070503bc8acc44fd"
+    },
+    "components": 7,
+    "counts": {
+      "inactive": 2,
+      "overridden": 5
+    },
+    "overrides": 0,
+    "mappedOverrides": 0,
+    "namedOverrideExceptions": 0,
+    "localLights": 0,
+    "lighting": {},
+    "notes": [],
+    "scope": "Source and SCWORLD fixture checks. No geometry, GPU or final-image comparison."
+  }
+}

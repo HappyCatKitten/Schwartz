@@ -1,6 +1,6 @@
 {
   "lede": "Two cameras, two real-time renderers. Inspect the first 1080p reference frames and track 65 tests for lighting, geometry, materials and frame delivery.",
-  "latest": "Street and Bridge now have matched films. Under Imports, compare the full map with a regional selection and inspect the boat and terrain checks.",
+  "latest": "Check the recovered decals, paint masks and red hoses under Imports. A camera-only reference isolates the grey player sphere in the Street view.",
   "items": {
     "01.1": {
       "state": "Verified",
@@ -10,9 +10,9 @@
     },
     "01.2": {
       "state": "Verified",
-      "note": "The camera and scale checks passed on 1,328 placements and 312,326 triangles. Projection differs by less than 0.001 pixel. Depth agrees on 99.84% and 99.98% of visible pixels within 2 cm or 0.25% of depth. Lighting, material and environment mismatches are logged.",
+      "note": "Projection differs by less than 0.001 pixel for 1,328 placements and 312,326 triangles. The camera-only reference removed 2,892 Street and 305 Bridge discrepancies. Depth still differs at 22 and 11 pixels within a test using 2 cm or 0.25% tolerance.",
       "path": "benchmarks/Parity/buffers.md",
-      "pair": "base"
+      "pair": "player"
     },
     "01.3": {
       "state": "Verified",
@@ -58,15 +58,26 @@
       "pair": "reel-bridge"
     },
     "02.3": {
-      "state": "Testing",
-      "note": "The shared opaque material path now separates paint colour and glow. Independent panels preserved their base colours exactly. Multiple UV sets and full import coverage remain open.",
-      "path": "benchmarks/Parity/emission.md"
+      "state": "Verified",
+      "note": "The unlit audit checked 1,348 material bindings, all mapped normal textures and spare UV sets. The import recovered 51 decals, 73 paint masks and two hoses. The report names limitations on water, Landscape layers and independent texture transforms.",
+      "path": "benchmarks/Import/materials.md",
+      "pair": "material-id"
     },
     "02.1": {
       "state": "Verified",
       "note": "Independent CLI and agent runs preserved 538 source entries and produced matching geometry. A separate World Partition selection omitted 51 outside descriptors and reported a missing debug actor. Coverage measures editor descriptors. Runtime cell IDs remain unavailable.",
       "path": "benchmarks/Import/README.md",
       "pair": "region"
+    },
+    "02.4": {
+      "state": "Verified",
+      "note": "All 15 local lamps round-tripped. Four of 28 active grade overrides mapped to runtime controls and 24 have named exceptions. The CPU bake measured 0.180000013 on a linear 0.18 card. Camera adaptation and final display exposure can differ.",
+      "path": "benchmarks/Parity/shot.md"
+    },
+    "02.5": {
+      "state": "Verified",
+      "note": "Two independent conversions and a direct Unreal editor probe matched waves, mass, damping, six buoyancy points, two wake anchors, camera and six weather branches. The browser has separate water, physics and weather implementations.",
+      "path": "benchmarks/Import/ocean-data.md"
     }
   },
   "pairs": [
@@ -229,6 +240,54 @@
       "author": "Source project · OceanResearch",
       "methods": "https://github.com/HappyCatKitten/Schwartz/tree/main/benchmarks/Import",
       "help": "This orthographic diagnostic shows the measured triangles and the requested box. The commandlet still stages the full content directory."
+    },
+    {
+      "id": "player",
+      "group": "Surface tests",
+      "title": "Player body",
+      "scene": "Street · reference crop",
+      "description": "The Unreal editor spawned a grey player sphere in front of the truck. Switching to a spectator camera removes it and keeps the original lens and position.",
+      "left": "Default player",
+      "right": "Spectator",
+      "a": "quality-01-pawn-before",
+      "b": "quality-01-pawn-after",
+      "note": "Changing the player removed 2,892 depth discrepancies on Street and 305 on Bridge. Every depth outside the original sphere stayed unchanged. Street still differs at 22 pixels and Bridge at 11.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Parity/buffers.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Parity/ue-buffers.md",
+      "help": "640 × 360 crop of native UnrealEditor game-mode frames. Exposure and temporal shading can still change between runs."
+    },
+    {
+      "group": "Imports",
+      "left": "Earlier import",
+      "right": "Current import",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Import/materials.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Import/materials.md",
+      "id": "material-id",
+      "title": "Surface IDs",
+      "scene": "Lower Sector · assignments",
+      "description": "Street sits above Bridge. The left column identifies materials by colour. The right shows their unlit paint. Look for the road markings and the red charging hose on the bridge.",
+      "a": "quality-02-materials-before",
+      "b": "quality-02-materials-after",
+      "note": "The importer recovered 51 decals, 73 paint masks, six glass panes and two red hoses. Both versions use the same poses. These CPU views isolate input data from lighting.",
+      "help": "Drag the divider or tap a label for a full sheet. Each colour at left stands for one material, including markings projected onto the road."
+    },
+    {
+      "group": "Imports",
+      "left": "Earlier import",
+      "right": "Current import",
+      "linkLabel": "See Sable ↗",
+      "run": "../media/quality-02-materials-sable.webp",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Import/materials.md",
+      "id": "palette",
+      "title": "Palette",
+      "scene": "Lower Sector · 51 materials",
+      "description": "The full library shows how masks, paint and projected details arrive in the editable project. Each tile uses the same slot in both imports.",
+      "a": "quality-02-palette-before",
+      "b": "quality-02-palette-after",
+      "note": "The Sable hull sheet checks the same diagnostic on a second model. It shows the original Schwartz survey boat used in the public ocean demo. The source fishing boat is checked separately.",
+      "help": "Use a full-side button to read the entire contact sheet. Open the method notes for per-channel measurements and unsupported expressions."
     }
   ]
 }

@@ -40,6 +40,31 @@ try {
         await p.reload();
         await p.waitForFunction(()=>document.querySelector('.compare-frame[aria-busy="false"] #right')?.alt.startsWith('Depth'));
         await fit();
+        // Exercise every still group, including native crops, independent maps
+        // and diagnostic sheets. Film playback has its own test_reel.mjs.
+        if(width===1344||width===320){
+            const seen=new Set();
+            for(const group of await p.locator('#groups button').all()){
+                if(await group.textContent()==='Films')continue;
+                await group.click();
+                for(const view of await p.locator('#views button:visible').all()){
+                    const title=await view.textContent();
+                    await view.click();
+                    const hash=new URL(p.url()).hash;
+                    assert.ok(hash.startsWith('#pair/')&&!seen.has(hash),hash);
+                    seen.add(hash);
+                    await p.waitForFunction(t=>{
+                        const left=document.getElementById('left'),right=document.getElementById('right');
+                        return left.alt.startsWith(t+' · ')&&right.alt.startsWith(t+' · ')&&
+                            left.src!==right.src&&left.naturalWidth>0&&left.naturalWidth===right.naturalWidth&&
+                            left.naturalHeight===right.naturalHeight&&
+                            left.parentNode.getAttribute('aria-busy')==='false';
+                    },title);
+                    await fit();
+                }
+            }
+            for(const name of ['region','material-id','palette','player'])assert.ok(seen.has('#pair/'+name),name);
+        }
         await p.click('nav [href="#plan"]');
         await p.click('#open');
         assert.equal(await p.locator('.task:visible').count(),65);

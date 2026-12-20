@@ -20,12 +20,18 @@ from manifest import CVARS, TARGET, diagnostic_log
 TARGETS = ("BaseColor", "WorldNormal", "Roughness", "Metallic", "SceneDepthWorldUnits")
 
 
-def commands(stable=False):
+SPECTATOR = "?SpectatorOnly=1"
+
+
+def commands(stable=False, spectator=False):
     cmd = ["DisableAllScreenMessages", *(f"sg.{name}Quality 2" for name in game.QUALITY),
            "r.ScreenPercentage 100", "EnableCheats", "viewactor CineCameraActor_1",
            "defer camera Default"]
     if stable:
         cmd.append("r.AntiAliasingMethod 0")
+    if spectator:
+        cmd += ["defer " * 25 + "getall PlayerController Pawn",
+                "defer " * 26 + "getall PlayerController SpectatorPawn"]
     cmd += ["defer defer " + x for x in (*game.PROBE, "r.BufferVisualizationOverviewTargets",
                                         "r.BufferVisualizationDumpFramesAsHDR", "r.BufferVisualizationDumpFrames")]
     for n, command in (
@@ -73,15 +79,16 @@ def stage(engine, root, source, seed):
     print("Validated", len(items), "packages", file=sys.stderr, flush=True)
 
 
-def capture(engine, root, timeout, stable=False):
+def capture(engine, root, timeout, stable=False, spectator=False):
     desc = root / game.NAME / game.DESCRIPTOR
-    args = [engine / "Binaries/Linux/UnrealEditor", desc, game.LEVEL, "-game",
+    url = game.LEVEL + (SPECTATOR if spectator else "")
+    args = [engine / "Binaries/Linux/UnrealEditor", desc, url, "-game",
             "-RenderOffscreen", "-vulkan", "-sm6", "-NoScreenMessages",
             "-NoVSync", "-Windowed", "-ForceRes", "-NoSteam", "-NoTextureStreaming",
             "-NoLoadingScreen", "-NoAssetRegistryCache", "-DDC=LocalParity",
             "-NoDataValidation", "-NoAsyncLoadingThread", "-NoThreadTimeout",
             "-NoWatchdog", "-DisableAllScreenMessages", "-ResX=1920", "-ResY=1080",
-            "-CoreLimit=4", "-CoreLimitPhysical=4", "-ExecCmds=" + ",".join(commands(stable))]
+            "-CoreLimit=4", "-CoreLimitPhysical=4", "-ExecCmds=" + ",".join(commands(stable, spectator))]
     with redirect_stdout(sys.stderr):
         game.run(root, "buffers", args, timeout)
     folder = desc.parent / "Saved/Screenshots/LinuxEditor"
@@ -91,8 +98,29 @@ def capture(engine, root, timeout, stable=False):
     print("Captured", folder, file=sys.stderr)
 
 
-def validate_settings(log, stable=False):
+def validate_spectator(log, spectator):
+    """Check the loaded map URL and controller state, independent of the requested commands."""
+    maps = re.findall(r"LogLoad: LoadMap:\s*(\S+)", log)
+    options = maps[-1].split("?") if maps else [""]
+    values = [s for s in options[1:] if s.lower().startswith("spectatoronly=")]
+    game.require(values == ([SPECTATOR[1:]] if spectator else []), "Unexpected spectator setting")
+    if not spectator:
+        return
+    game.require(options[0] == game.LEVEL, "Unexpected spectator level")
+    pattern = (r"(?:^|\])\d+\)\s+\w*PlayerController\s+" + re.escape(game.LEVEL)
+               + r"\.\w+:PersistentLevel\.(\w+)\.(Pawn|SpectatorPawn)\s*=\s*([^\r\n]+)")
+    observations = re.findall(pattern, log, flags=re.M)
+    owners = {key[0] for key in observations}
+    game.require(len(owners) == 1, "Missing or ambiguous spectator controller")
+    body = [v.strip() for _, key, v in observations if key == "Pawn"]
+    view = [v.strip() for _, key, v in observations if key == "SpectatorPawn"]
+    game.require(body == ["None"], "Controller has a player body or was not observed")
+    game.require(len(view) == 1 and ".SpectatorPawn_" in view[0], "Missing spectator pawn")
+
+
+def validate_settings(log, stable=False, spectator=False):
     record = diagnostic_log(log)
+    validate_spectator(log, spectator)
     game.require(record["editor"] and not record["unrealGame"]
                  and record["loadedOriginalLevel"] and record["configuration"] == "Development",
                  "Expected a diagnostic UnrealEditor Development game log")
@@ -128,11 +156,11 @@ def check_stream(stream, exr):
                      "Expected float EXR")
 
 
-def validate(root, inputs, stable=False):
+def validate(root, inputs, stable=False, spectator=False):
     from lower_inputs import observations
 
     source = root / "logs/buffers.stdout"
-    record = validate_settings(source.read_text(encoding="utf-8", errors="replace"), stable)
+    record = validate_settings(source.read_text(encoding="utf-8", errors="replace"), stable, spectator)
     known = json.loads(inputs.read_text(encoding="utf-8"))["cameras"]
     views = ("street", "bridge")
     poses = observations(source)
@@ -159,7 +187,8 @@ def validate(root, inputs, stable=False):
     return {
         "schema": 1,
         "scope": "Offscreen editor -game diagnostics. Separate packaged UnrealGame frame timings.",
-        "mode": "No anti-aliasing (diagnostic)" if stable else "High, TSR at 100%",
+        "mode": ("No anti-aliasing (diagnostic)" if stable else "High, TSR at 100%")
+                + (" with spectator" if spectator else ""),
         "runtime": record,
         "views": {k: {"pose": poses[i], "files": images[k]} for i, k in enumerate(views)},
     }
@@ -173,6 +202,7 @@ def main():
     parser.add_argument("--seed", type=Path, help="Optional trusted DDC for this map")
     parser.add_argument("--timeout", type=int, default=900)
     parser.add_argument("--stable", action="store_true", help="Disable anti-aliasing for registration")
+    parser.add_argument("--spectator", action="store_true", help="Use a spectator instead of spawning the player body")
     parser.add_argument("--verify", action="store_true", help="Audit saved captures without launching UE")
     parser.add_argument("--inputs", type=Path, default=Path(__file__).with_name("lower-inputs.json"))
     args = parser.parse_args()
@@ -185,12 +215,12 @@ def main():
         engine = args.engine.resolve()
         stage(engine, root, args.source.resolve(), args.seed)
         try:
-            capture(engine, root, args.timeout, args.stable)
+            capture(engine, root, args.timeout, args.stable, args.spectator)
         finally:
             link = root / game.NAME / "Content/LS_Mod"
             if link.is_symlink():
                 link.unlink()
-    print(json.dumps(validate(root, args.inputs, args.stable), indent=2, sort_keys=True))
+    print(json.dumps(validate(root, args.inputs, args.stable, args.spectator), indent=2, sort_keys=True))
 
 
 if __name__ == "__main__":

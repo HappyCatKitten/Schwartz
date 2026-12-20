@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "scope": "UE unjittered radial-depth delta at PlayerStart_0, no spatial alignment.",
+  "radiusMetres": 0.4,
+  "views": {
+    "street": {
+      "playerPixels": 2892,
+      "remaining": 0,
+      "changedDepthPixels": 2892,
+      "changedOutside": 0,
+      "boundsInclusive": [
+        1254,
+        733,
+        1314,
+        792
+      ],
+      "originalDepth": "25cd71a9528954d6c848dfc102b099f9a1bb0d0aa0f741332820bced9299339a",
+      "spectatorDepth": "c78286d5d971552b9d2ad72a66987c3dd7c2653dc77fe27d78325411f7ee6fd3"
+    },
+    "bridge": {
+      "playerPixels": 305,
+      "remaining": 0,
+      "changedDepthPixels": 305,
+      "changedOutside": 0,
+      "boundsInclusive": [
+        486,
+        652,
+        506,
+        670
+      ],
+      "originalDepth": "49ea43bcb9bd70714369acf99c7435e8ced590195c0de1557e88e717cca518c7",
+      "spectatorDepth": "0e1c4767179a1d0cf97c7d8982c5500636bb2c001cb7c44f0ebdde13ab292e4c"
+    }
+  },
+  "preview": {
+    "view": "street",
+    "crop": [
+      962,
+      580,
+      640,
+      360
+    ],
+    "scope": "UnrealEditor -game PNGs. Exposure and temporal lighting can vary."
+  }
+}

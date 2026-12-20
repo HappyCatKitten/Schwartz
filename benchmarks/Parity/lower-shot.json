@@ -1,0 +1,59 @@
+{
+  "greyCard": {
+    "method": "Static bake, direct Lambertian, linear RGB before tone mapping",
+    "lumens": 20.69363987014315,
+    "exposureEV": 1.0,
+    "expected": 0.18,
+    "observed": [
+      0.18000001274499114,
+      0.18000001274499114,
+      0.18000001274499114
+    ],
+    "maxAbsoluteError": 1.2744991145785534e-08
+  },
+  "shot": {
+    "source": {
+      "project": "Sector.uproject",
+      "map": "/Game/LS_Mod/MA_Mod03",
+      "engine": "5.9.0-61469031+++UE5+Release-5.9",
+      "rights": "Unverified. Confirm redistribution rights before publication.",
+      "mapSha256": "9191a4b18a4d5ddc352f001470a6fbd3e6617a5fceed52c6a1611c442ff0e673"
+    },
+    "components": 25,
+    "counts": {
+      "inactive": 2,
+      "partial": 19,
+      "unsupported": 4
+    },
+    "overrides": 28,
+    "mappedOverrides": 4,
+    "namedOverrideExceptions": 24,
+    "localLights": 15,
+    "lighting": {
+      "power": 0.30000001192092896,
+      "ambient": 3.0,
+      "fog": 0.00021636788908385994,
+      "exposure": 2.0,
+      "bloom": 0.675000011920929,
+      "contrast": 1,
+      "saturation": 1.1,
+      "vignette": 0.5,
+      "sunTint": [
+        0.042311410620809675,
+        0.046665086336880095,
+        0.04518620438567554
+      ],
+      "sunShadows": true,
+      "azimuth": -117.38836752134848,
+      "elevation": 65.32381988578597,
+      "fogHeight": 72.13475096955662,
+      "skyTint": [
+        0.31854677812509186,
+        0.7758222183174236,
+        0.9301108583754237
+      ]
+    },
+    "notes": [],
+    "scope": "Source and SCWORLD fixture checks. No geometry, GPU or final-image comparison."
+  }
+}

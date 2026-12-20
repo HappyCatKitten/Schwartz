@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "map": "/Game/Maps/L_Dev_Ocean",
+  "project": "OceanResearch.uproject",
+  "editor": "5.9.0-61469031+++UE5+Release-5.9",
+  "mapSHA256": "76da4ef4ac11fa59d76637f39cf91264dec0c5e65fb349f3070503bc8acc44fd",
+  "sourceSHA256": "75eb917e00a239422b922a0cabceabe68af9b9aec49b330712ea67ea1b56c976",
+  "independentProbeSHA256": "10cf6b74c3aa7bb23db89c308e01ede42b8676d9f1be3414bb21eb2b8c1171c4",
+  "normalizedOceanSHA256": "73342643a001c498239d8fb7b1ae0fab202ca5069bc4490ff7705b82faeee22a",
+  "workflows": {
+    "cli": {
+      "ocean": "73342643a001c498239d8fb7b1ae0fab202ca5069bc4490ff7705b82faeee22a",
+      "camera": "bcc55bb607b5c3a78e7db425ecedd2e3edecd663aa6f7f43bf979302d27127ce",
+      "packedScene": "e6f954a48ec47682ecf30f4e1c1d3ca835f5e5a6640753451ddef4816b63b676",
+      "packedWorld": "75a49108544edfc0de86c73edafb13756b725e33b98fe4fbb70f3135d672f65b",
+      "seabedGrid": [
+        56,
+        50
+      ]
+    },
+    "agent": {
+      "ocean": "73342643a001c498239d8fb7b1ae0fab202ca5069bc4490ff7705b82faeee22a",
+      "camera": "bcc55bb607b5c3a78e7db425ecedd2e3edecd663aa6f7f43bf979302d27127ce",
+      "packedScene": "e6f954a48ec47682ecf30f4e1c1d3ca835f5e5a6640753451ddef4816b63b676",
+      "packedWorld": "75a49108544edfc0de86c73edafb13756b725e33b98fe4fbb70f3135d672f65b",
+      "seabedGrid": [
+        56,
+        50
+      ]
+    }
+  },
+  "sourceTreeUnchanged": true,
+  "waveTrains": 2,
+  "weather": [
+    "Clear",
+    "Cloudy",
+    "Rain",
+    "Storm",
+    "Heavy storm",
+    "Fog"
+  ],
+  "weatherScalars": 48,
+  "interpolationEndpoints": 12,
+  "buoyancyPoints": 6,
+  "wakeAnchors": 2,
+  "hullMassKg": 29707.23828125,
+  "linearDamping": 0.10000000149011612,
+  "angularDamping": 4.0,
+  "boatCamera": {
+    "position": [
+      -30.89253335914207,
+      11.713451266525258,
+      23.800000111854924
+    ],
+    "target": [
+      -25.69638092426743,
+      8.713451287600865,
+      23.800000048628043
+    ],
+    "fov": 58.715500154055995
+  },
+  "poseTolerance": 1e-12,
+  "rejected": {
+    "waves": 10,
+    "weather": 6,
+    "camera": 8,
+    "missingOrNullFields": 282,
+    "invalidValues": 8,
+    "changedEditableValues": 11,
+    "missingPackedCamera": 1
+  },
+  "unsupported": {
+    "BP_OceanDebugManager_C": 1,
+    "ExponentialHeightFog": 1,
+    "PostProcessVolume": 1,
+    "SkyAtmosphere": 1,
+    "VolumetricCloud": 1
+  },
+  "skipped": {
+    "sky material replaced by Schwartz sky": 1
+  },
+  "scope": "Editor properties and graph constants through packaged scene inputs. No Blueprint execution, rendered frames or dynamics comparison."
+}

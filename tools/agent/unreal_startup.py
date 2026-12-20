@@ -51,6 +51,13 @@ def prefer(vehicles, player):
 
 def collect(u, actors, scene, vehicles, read_vehicles, patch_glb):
     """Export a transient four-wheel default pawn or describe the fallback."""
+    # The explicit ocean adapter supplies its own pawn, camera and controller.
+    # Loading the project mode pulls in widgets that call an unstaged C++ module.
+    if os.getenv("SCHWARTZ_OCEAN_RESEARCH") == "1":
+        scene.warnings.add(
+            "Ocean adapter owns player startup. Skipped the project game mode and UI."
+        )
+        return None
     placed = sorted(
         (
             a

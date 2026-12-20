@@ -1,0 +1,1058 @@
+{
+  "schema": 1,
+  "reference": "No anti-aliasing (diagnostic) with spectator",
+  "playerStartRegion": {
+    "positionCm": [
+      -1450.0,
+      -870.0,
+      127.0
+    ],
+    "radiusM": 0.4,
+    "scope": "UE world positions, separate from main metrics"
+  },
+  "scope": "Opaque pixels on original 1920\u00d71080 grids. No resampling or spatial registration.",
+  "coincident": "Shared, radial error <= max(0.02 m, 0.0025 \u00d7 UE distance)",
+  "metric": "Absolute error. Base mean RGB in linear space, normal angle in degrees, radialM in metres. Pearson r on raw channels (RGB or UE XYZ), null if constant.",
+  "outliers": "Schwartz visible and not coincident for depth. On coincident pixels >= 0.10 base, 25 deg normal, 0.15 roughness or metallic. Ranked by Schwartz visible actor.",
+  "views": {
+    "street": {
+      "exrHashes": {
+        "SceneDepthWorldUnits": "c78286d5d971552b9d2ad72a66987c3dd7c2653dc77fe27d78325411f7ee6fd3",
+        "WorldNormal": "3617aa4fdb4dc1324c855e32fb7f432049c6d48dff1baeab7dfbd3f1d35004f0",
+        "BaseColor": "542dc1ba2c752127fa6ceb9daa1a0a4e33f970134ac452ab2ecf4067b63c06d6",
+        "Roughness": "509ae162399ce4590adbde80148da0aadf936e0c9d890466f39f8794690b1303",
+        "Metallic": "0504dd636505199c1d86f1c5128457e780366a561dbe047ece1ea644e75e4cdc"
+      },
+      "stable": {
+        "taa": false,
+        "offsetPixels": [
+          6.433691441998235e-05,
+          4.431699684914747e-05
+        ],
+        "indexHash": "348eea13f61bd3e98e158f65b03f0fe8588fffbc8c8953ff83fcc69d75949362",
+        "planesHash": "5736b24131a344b2d4cd3b59fcdc2e8fe1f72d79074c32a3a1da65ebb6adef81",
+        "coverage": {
+          "skyBoth": 211834,
+          "schwartzOnly": 2,
+          "unrealOnly": 0,
+          "sharedDepthMiss": 20,
+          "coincident": 1861744,
+          "visibleUnion": 1861766,
+          "shared": 1861764,
+          "coincidentFraction": 0.9999881832625582
+        },
+        "playerStartRegion": {
+          "pixels": 0,
+          "missesInside": 0,
+          "missesOutside": 22
+        },
+        "radialM": {
+          "shared": {
+            "mean": 0.009747108313905682,
+            "median": 0.0063686370849609375,
+            "p95": 0.02704620361328125,
+            "pearson": 0.9999995526340828
+          },
+          "coincident": {
+            "mean": 0.009700760578668454,
+            "median": 0.0063686370849609375,
+            "p95": 0.02704620361328125,
+            "pearson": 0.9999999359026114
+          },
+          "outliers": {
+            "pixels": 22,
+            "actors": [
+              {
+                "id": 1053,
+                "pixels": 6,
+                "label": "Bottington2",
+                "material": "M_Bottington"
+              },
+              {
+                "id": 849,
+                "pixels": 3,
+                "label": "Cables_Large2",
+                "material": "M_CablePower"
+              },
+              {
+                "id": 94,
+                "pixels": 2,
+                "label": "Wall01_L0",
+                "material": "M_Wall01"
+              },
+              {
+                "id": 1,
+                "pixels": 1,
+                "label": "Floor",
+                "material": "ground_Street01_BaseColor_Mat"
+              }
+            ]
+          }
+        },
+        "base": {
+          "shared": {
+            "mean": 0.004525964516941784,
+            "median": 0.002214774489402771,
+            "p95": 0.009521226398646832,
+            "pearson": [
+              0.9611001117359244,
+              0.9707104746573745,
+              0.9706561374080538
+            ]
+          },
+          "coincident": {
+            "mean": 0.004524907830825831,
+            "median": 0.002214774489402771,
+            "p95": 0.009520089346915483,
+            "pearson": [
+              0.9611166002740857,
+              0.9707181375081838,
+              0.9706593694891915
+            ]
+          },
+          "outliers": {
+            "pixels": 5817,
+            "actors": [
+              {
+                "id": 21,
+                "pixels": 1592,
+                "label": "Building01_014",
+                "material": "M_RoofTop"
+              },
+              {
+                "id": 105,
+                "pixels": 809,
+                "label": "Entrance01top",
+                "material": "M_EntranceTop01"
+              },
+              {
+                "id": 557,
+                "pixels": 310,
+                "label": "ConcreteWall2",
+                "material": "M_ConcreteWalls01"
+              },
+              {
+                "id": 101,
+                "pixels": 300,
+                "label": "Wall01_L3",
+                "material": "M_Wall01"
+              }
+            ]
+          }
+        },
+        "normal": {
+          "shared": {
+            "mean": 1.6704652076873647,
+            "median": 0.4256661832332611,
+            "p95": 8.208013772964462,
+            "pearson": [
+              0.9949905485088688,
+              0.9964272037312039,
+              0.9981653081667614
+            ]
+          },
+          "coincident": {
+            "mean": 1.669625946520235,
+            "median": 0.4256661832332611,
+            "p95": 8.206760644912716,
+            "pearson": [
+              0.9950094702820167,
+              0.9964396551387517,
+              0.9981725895678027
+            ]
+          },
+          "outliers": {
+            "pixels": 4132,
+            "actors": [
+              {
+                "id": 1,
+                "pixels": 1632,
+                "label": "Floor",
+                "material": "ground_Street01_BaseColor_Mat"
+              },
+              {
+                "id": 898,
+                "pixels": 1581,
+                "label": "BG_Building2",
+                "material": "M_BG_Building01"
+              },
+              {
+                "id": 964,
+                "pixels": 686,
+                "label": "BG_Building13",
+                "material": "M_BG_Building01"
+              },
+              {
+                "id": 872,
+                "pixels": 15,
+                "label": "Tower8x6",
+                "material": "MI_Tower8x_Inst2"
+              }
+            ]
+          }
+        },
+        "roughness": {
+          "shared": {
+            "mean": 0.016375983916722407,
+            "median": 0.007463991641998291,
+            "p95": 0.0667317807674408,
+            "pearson": 0.9850477218429694
+          },
+          "coincident": {
+            "mean": 0.01637466466731288,
+            "median": 0.007463991641998291,
+            "p95": 0.0667317807674408,
+            "pearson": 0.9850524334424958
+          },
+          "outliers": {
+            "pixels": 17177,
+            "actors": [
+              {
+                "id": 1,
+                "pixels": 12292,
+                "label": "Floor",
+                "material": "ground_Street01_BaseColor_Mat"
+              },
+              {
+                "id": 898,
+                "pixels": 3257,
+                "label": "BG_Building2",
+                "material": "M_BG_Building01"
+              },
+              {
+                "id": 21,
+                "pixels": 440,
+                "label": "Building01_014",
+                "material": "M_RoofTop"
+              },
+              {
+                "id": 101,
+                "pixels": 172,
+                "label": "Wall01_L3",
+                "material": "M_Wall01"
+              }
+            ]
+          }
+        },
+        "metallic": {
+          "shared": {
+            "mean": 0.00567842850302676,
+            "median": 0.003921568859368563,
+            "p95": 0.015806913375854492,
+            "pearson": 0.9994941758137568
+          },
+          "coincident": {
+            "mean": 0.005673270094238196,
+            "median": 0.003921568859368563,
+            "p95": 0.015806913375854492,
+            "pearson": 0.9995067932070536
+          },
+          "outliers": {
+            "pixels": 856,
+            "actors": [
+              {
+                "id": 105,
+                "pixels": 162,
+                "label": "Entrance01top",
+                "material": "M_EntranceTop01"
+              },
+              {
+                "id": 1053,
+                "pixels": 68,
+                "label": "Bottington2",
+                "material": "M_Bottington"
+              },
+              {
+                "id": 83,
+                "pixels": 57,
+                "label": "Building01_90",
+                "material": "M_SkyTower"
+              },
+              {
+                "id": 63,
+                "pixels": 51,
+                "label": "Building01_70",
+                "material": "M_SkyTower"
+              }
+            ]
+          }
+        }
+      },
+      "temporal": {
+        "taa": true,
+        "offsetPixels": [
+          0.21883168812181486,
+          -0.28120485963094666
+        ],
+        "indexHash": "348eea13f61bd3e98e158f65b03f0fe8588fffbc8c8953ff83fcc69d75949362",
+        "planesHash": "4f89178e436eab0a73c20944d36a11cb1f32f1a82f6f8d79269a5f3820461d75",
+        "coverage": {
+          "skyBoth": 210967,
+          "schwartzOnly": 869,
+          "unrealOnly": 500,
+          "sharedDepthMiss": 125730,
+          "coincident": 1735534,
+          "visibleUnion": 1862633,
+          "shared": 1861264,
+          "coincidentFraction": 0.9317637988804021
+        },
+        "playerStartRegion": {
+          "pixels": 0,
+          "missesInside": 0,
+          "missesOutside": 127099
+        },
+        "radialM": {
+          "shared": {
+            "mean": 0.08393275658574133,
+            "median": 0.0092315673828125,
+            "p95": 0.06189727783203125,
+            "pearson": 0.997304531176449
+          },
+          "coincident": {
+            "mean": 0.012632418971969166,
+            "median": 0.008373260498046875,
+            "p95": 0.036693572998046875,
+            "pearson": 0.9999997990017123
+          },
+          "outliers": {
+            "pixels": 126599,
+            "actors": [
+              {
+                "id": 1,
+                "pixels": 93131,
+                "label": "Floor",
+                "material": "ground_Street01_BaseColor_Mat"
+              },
+              {
+                "id": 1053,
+                "pixels": 2002,
+                "label": "Bottington2",
+                "material": "M_Bottington"
+              },
+              {
+                "id": 1116,
+                "pixels": 953,
+                "label": "PowerCart_02",
+                "material": "M_PowerCar"
+              },
+              {
+                "id": 1109,
+                "pixels": 727,
+                "label": "PowerCart2",
+                "material": "M_PowerCar"
+              }
+            ]
+          }
+        },
+        "base": {
+          "shared": {
+            "mean": 0.007416257355828696,
+            "median": 0.0025267500896006823,
+            "p95": 0.021862929686903954,
+            "pearson": [
+              0.9448094247262394,
+              0.9509333555064525,
+              0.9511487778687596
+            ]
+          },
+          "coincident": {
+            "mean": 0.006339513649062291,
+            "median": 0.002481723902747035,
+            "p95": 0.01844744859263298,
+            "pearson": [
+              0.9551930321847677,
+              0.9601760300961818,
+              0.9599037930576065
+            ]
+          },
+          "outliers": {
+            "pixels": 9326,
+            "actors": [
+              {
+                "id": 21,
+                "pixels": 1587,
+                "label": "Building01_014",
+                "material": "M_RoofTop"
+              },
+              {
+                "id": 105,
+                "pixels": 820,
+                "label": "Entrance01top",
+                "material": "M_EntranceTop01"
+              },
+              {
+                "id": 101,
+                "pixels": 474,
+                "label": "Wall01_L3",
+                "material": "M_Wall01"
+              },
+              {
+                "id": 614,
+                "pixels": 419,
+                "label": "Cube15",
+                "material": "M_Skybridge"
+              }
+            ]
+          }
+        },
+        "normal": {
+          "shared": {
+            "mean": 4.068105346080779,
+            "median": 0.6214960813522339,
+            "p95": 14.071993780136081,
+            "pearson": [
+              0.9694575274547321,
+              0.9769618877957036,
+              0.9772480794705799
+            ]
+          },
+          "coincident": {
+            "mean": 3.322159841241873,
+            "median": 0.5207697749137878,
+            "p95": 12.605524587631221,
+            "pearson": [
+              0.9844004133363217,
+              0.9879257997437005,
+              0.9868792758746947
+            ]
+          },
+          "outliers": {
+            "pixels": 27420,
+            "actors": [
+              {
+                "id": 898,
+                "pixels": 2127,
+                "label": "BG_Building2",
+                "material": "M_BG_Building01"
+              },
+              {
+                "id": 1,
+                "pixels": 1708,
+                "label": "Floor",
+                "material": "ground_Street01_BaseColor_Mat"
+              },
+              {
+                "id": 964,
+                "pixels": 922,
+                "label": "BG_Building13",
+                "material": "M_BG_Building01"
+              },
+              {
+                "id": 869,
+                "pixels": 734,
+                "label": "Tower8x3",
+                "material": "MI_Tower8x_Inst3"
+              }
+            ]
+          }
+        },
+        "roughness": {
+          "shared": {
+            "mean": 0.022978444585835582,
+            "median": 0.00803270936012268,
+            "p95": 0.09038469195365906,
+            "pearson": 0.9708614212957744
+          },
+          "coincident": {
+            "mean": 0.02098293095599198,
+            "median": 0.007958054542541504,
+            "p95": 0.0858259409666048,
+            "pearson": 0.9764130010960411
+          },
+          "outliers": {
+            "pixels": 27712,
+            "actors": [
+              {
+                "id": 1,
+                "pixels": 10932,
+                "label": "Floor",
+                "material": "ground_Street01_BaseColor_Mat"
+              },
+              {
+                "id": 898,
+                "pixels": 3308,
+                "label": "BG_Building2",
+                "material": "M_BG_Building01"
+              },
+              {
+                "id": 869,
+                "pixels": 576,
+                "label": "Tower8x3",
+                "material": "MI_Tower8x_Inst3"
+              },
+              {
+                "id": 868,
+                "pixels": 570,
+                "label": "Tower8x",
+                "material": "MI_Tower8x_Inst3"
+              }
+            ]
+          }
+        },
+        "metallic": {
+          "shared": {
+            "mean": 0.017319985247595416,
+            "median": 0.003921568859368563,
+            "p95": 0.062744140625,
+            "pearson": 0.9805463234574465
+          },
+          "coincident": {
+            "mean": 0.012124470293076577,
+            "median": 0.003921568859368563,
+            "p95": 0.05098038911819458,
+            "pearson": 0.9939610995767548
+          },
+          "outliers": {
+            "pixels": 24415,
+            "actors": [
+              {
+                "id": 105,
+                "pixels": 964,
+                "label": "Entrance01top",
+                "material": "M_EntranceTop01"
+              },
+              {
+                "id": 411,
+                "pixels": 545,
+                "label": "BuildCorner01_low6",
+                "material": "M_B01_Corner01"
+              },
+              {
+                "id": 21,
+                "pixels": 511,
+                "label": "Building01_014",
+                "material": "M_RoofTop"
+              },
+              {
+                "id": 417,
+                "pixels": 511,
+                "label": "cable_3",
+                "material": "M_CablePower"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "bridge": {
+      "exrHashes": {
+        "SceneDepthWorldUnits": "0e1c4767179a1d0cf97c7d8982c5500636bb2c001cb7c44f0ebdde13ab292e4c",
+        "WorldNormal": "5d68224510a01fbb162b71a3a48f4fbad885132572e846d578551711e670b59d",
+        "BaseColor": "32be9e0bfde5af224f9800afcfbf7797eaab37d351bd6f041b3dd2342f5848e8",
+        "Roughness": "aa4b23c9067afc332e4287d9773ae0ac0127a7176e6a6058529ca180860ce650",
+        "Metallic": "2933659dadbc80c37f5195b0340db57ac2d7b52076ba87bc70b1feb96aa6e236"
+      },
+      "stable": {
+        "taa": false,
+        "offsetPixels": [
+          1.576956560711551e-05,
+          -4.254609200415871e-05
+        ],
+        "indexHash": "348eea13f61bd3e98e158f65b03f0fe8588fffbc8c8953ff83fcc69d75949362",
+        "planesHash": "b2a175b5ac4b3cb51ee7053b2d20afdae08b6be50be75e41cf980a867a74d803",
+        "coverage": {
+          "skyBoth": 0,
+          "schwartzOnly": 0,
+          "unrealOnly": 0,
+          "sharedDepthMiss": 11,
+          "coincident": 2073589,
+          "visibleUnion": 2073600,
+          "shared": 2073600,
+          "coincidentFraction": 0.9999946952160493
+        },
+        "playerStartRegion": {
+          "pixels": 0,
+          "missesInside": 0,
+          "missesOutside": 11
+        },
+        "radialM": {
+          "shared": {
+            "mean": 0.008947122115641833,
+            "median": 0.00699615478515625,
+            "p95": 0.0254974365234375,
+            "pearson": 0.9999984873771115
+          },
+          "coincident": {
+            "mean": 0.008901408657035308,
+            "median": 0.00699615478515625,
+            "p95": 0.0254974365234375,
+            "pearson": 0.9999999244810193
+          },
+          "outliers": {
+            "pixels": 11,
+            "actors": [
+              {
+                "id": 420,
+                "pixels": 3,
+                "label": "cable_4",
+                "material": "M_CablePower"
+              },
+              {
+                "id": 94,
+                "pixels": 2,
+                "label": "Wall01_L0",
+                "material": "M_Wall01"
+              },
+              {
+                "id": 1,
+                "pixels": 1,
+                "label": "Floor",
+                "material": "ground_Street01_BaseColor_Mat"
+              },
+              {
+                "id": 391,
+                "pixels": 1,
+                "label": "Building01_215",
+                "material": "M_SideWalk"
+              }
+            ]
+          }
+        },
+        "base": {
+          "shared": {
+            "mean": 0.004299475843600518,
+            "median": 0.0023134301882237196,
+            "p95": 0.010557646863162518,
+            "pearson": [
+              0.969768572876764,
+              0.973463833846942,
+              0.9737521782166759
+            ]
+          },
+          "coincident": {
+            "mean": 0.004298664426217054,
+            "median": 0.0023134301882237196,
+            "p95": 0.010557646863162518,
+            "pearson": [
+              0.9697914941111491,
+              0.9734769232169479,
+              0.9737675387632176
+            ]
+          },
+          "outliers": {
+            "pixels": 3625,
+            "actors": [
+              {
+                "id": 21,
+                "pixels": 1787,
+                "label": "Building01_014",
+                "material": "M_RoofTop"
+              },
+              {
+                "id": 105,
+                "pixels": 385,
+                "label": "Entrance01top",
+                "material": "M_EntranceTop01"
+              },
+              {
+                "id": 1202,
+                "pixels": 289,
+                "label": "ChargeHose_01",
+                "material": "M_Hose_temp"
+              },
+              {
+                "id": 1158,
+                "pixels": 154,
+                "label": "ConcreteWall46",
+                "material": "MI_Wall6x_Inst"
+              }
+            ]
+          }
+        },
+        "normal": {
+          "shared": {
+            "mean": 0.7476519075626704,
+            "median": 0.22381176054477692,
+            "p95": 3.6645279526710413,
+            "pearson": [
+              0.9994344533678045,
+              0.9990722966195845,
+              0.9996359583897989
+            ]
+          },
+          "coincident": {
+            "mean": 0.747224928263813,
+            "median": 0.22381176054477692,
+            "p95": 3.6642584800720215,
+            "pearson": [
+              0.9994377718136056,
+              0.999077553225679,
+              0.9996471544173352
+            ]
+          },
+          "outliers": {
+            "pixels": 229,
+            "actors": [
+              {
+                "id": 38,
+                "pixels": 37,
+                "label": "Building01_40",
+                "material": "M_Apartment01"
+              },
+              {
+                "id": 37,
+                "pixels": 25,
+                "label": "Building01_020",
+                "material": "M_Apartment01"
+              },
+              {
+                "id": 39,
+                "pixels": 12,
+                "label": "Building01_42",
+                "material": "M_Apartment01"
+              },
+              {
+                "id": 94,
+                "pixels": 10,
+                "label": "Wall01_L0",
+                "material": "M_Wall01"
+              }
+            ]
+          }
+        },
+        "roughness": {
+          "shared": {
+            "mean": 0.012185046395903489,
+            "median": 0.004281580448150635,
+            "p95": 0.04716223478317261,
+            "pearson": 0.9952345591116628
+          },
+          "coincident": {
+            "mean": 0.012184274984198707,
+            "median": 0.004281580448150635,
+            "p95": 0.04716223478317261,
+            "pearson": 0.9952371517408337
+          },
+          "outliers": {
+            "pixels": 3076,
+            "actors": [
+              {
+                "id": 1,
+                "pixels": 493,
+                "label": "Floor",
+                "material": "ground_Street01_BaseColor_Mat"
+              },
+              {
+                "id": 654,
+                "pixels": 438,
+                "label": "ConcreteWall24",
+                "material": "MI_Wall6x_Inst"
+              },
+              {
+                "id": 21,
+                "pixels": 234,
+                "label": "Building01_014",
+                "material": "M_RoofTop"
+              },
+              {
+                "id": 1158,
+                "pixels": 183,
+                "label": "ConcreteWall46",
+                "material": "MI_Wall6x_Inst"
+              }
+            ]
+          }
+        },
+        "metallic": {
+          "shared": {
+            "mean": 0.006446213321431082,
+            "median": 0.003921568859368563,
+            "p95": 0.019395291805267334,
+            "pearson": 0.998934382874638
+          },
+          "coincident": {
+            "mean": 0.0064453243152677465,
+            "median": 0.003921568859368563,
+            "p95": 0.019395291805267334,
+            "pearson": 0.9989364079488655
+          },
+          "outliers": {
+            "pixels": 2677,
+            "actors": [
+              {
+                "id": 1177,
+                "pixels": 397,
+                "label": "Building01_43",
+                "material": "M_Apartment01"
+              },
+              {
+                "id": 769,
+                "pixels": 286,
+                "label": "Building01_136",
+                "material": "M_Entrance02"
+              },
+              {
+                "id": 1176,
+                "pixels": 277,
+                "label": "Building01_41",
+                "material": "M_Apartment01"
+              },
+              {
+                "id": 770,
+                "pixels": 266,
+                "label": "Building01_223",
+                "material": "M_Entrance02"
+              }
+            ]
+          }
+        }
+      },
+      "temporal": {
+        "taa": true,
+        "offsetPixels": [
+          0.21874269563895155,
+          -0.28128066379491656
+        ],
+        "indexHash": "348eea13f61bd3e98e158f65b03f0fe8588fffbc8c8953ff83fcc69d75949362",
+        "planesHash": "2302d3ff2bbedc87f0b6fcfc7a64df044976c6baa4351a01e071372db70d5bcb",
+        "coverage": {
+          "skyBoth": 0,
+          "schwartzOnly": 0,
+          "unrealOnly": 0,
+          "sharedDepthMiss": 32268,
+          "coincident": 2041332,
+          "visibleUnion": 2073600,
+          "shared": 2073600,
+          "coincidentFraction": 0.9844386574074074
+        },
+        "playerStartRegion": {
+          "pixels": 0,
+          "missesInside": 0,
+          "missesOutside": 32268
+        },
+        "radialM": {
+          "shared": {
+            "mean": 0.039063827914450275,
+            "median": 0.0076446533203125,
+            "p95": 0.0345916748046875,
+            "pearson": 0.9993279236476335
+          },
+          "coincident": {
+            "mean": 0.010662170081086072,
+            "median": 0.0074748992919921875,
+            "p95": 0.030200958251953125,
+            "pearson": 0.9999996527943865
+          },
+          "outliers": {
+            "pixels": 32268,
+            "actors": [
+              {
+                "id": 1158,
+                "pixels": 1631,
+                "label": "ConcreteWall46",
+                "material": "MI_Wall6x_Inst"
+              },
+              {
+                "id": 409,
+                "pixels": 1477,
+                "label": "BuildCorner01_low4",
+                "material": "M_B01_Corner01"
+              },
+              {
+                "id": 98,
+                "pixels": 1422,
+                "label": "Building01_97",
+                "material": "M_B01_Mid01"
+              },
+              {
+                "id": 29,
+                "pixels": 1216,
+                "label": "Building01_30",
+                "material": "M_B01_Mid01"
+              }
+            ]
+          }
+        },
+        "base": {
+          "shared": {
+            "mean": 0.006572764948302568,
+            "median": 0.002621430903673172,
+            "p95": 0.01924957465380425,
+            "pearson": [
+              0.9495925118400453,
+              0.9613899204988907,
+              0.9617468917252124
+            ]
+          },
+          "coincident": {
+            "mean": 0.005684058429462729,
+            "median": 0.0025865717325359583,
+            "p95": 0.016641726717352867,
+            "pearson": [
+              0.9611988948219877,
+              0.9685323852538085,
+              0.9690478893289849
+            ]
+          },
+          "outliers": {
+            "pixels": 6515,
+            "actors": [
+              {
+                "id": 21,
+                "pixels": 1809,
+                "label": "Building01_014",
+                "material": "M_RoofTop"
+              },
+              {
+                "id": 105,
+                "pixels": 419,
+                "label": "Entrance01top",
+                "material": "M_EntranceTop01"
+              },
+              {
+                "id": 1202,
+                "pixels": 254,
+                "label": "ChargeHose_01",
+                "material": "M_Hose_temp"
+              },
+              {
+                "id": 654,
+                "pixels": 173,
+                "label": "ConcreteWall24",
+                "material": "MI_Wall6x_Inst"
+              }
+            ]
+          }
+        },
+        "normal": {
+          "shared": {
+            "mean": 2.834260899992154,
+            "median": 0.3189810514450073,
+            "p95": 8.925799560546842,
+            "pearson": [
+              0.9872340938004529,
+              0.9805201720147663,
+              0.9747281516553556
+            ]
+          },
+          "coincident": {
+            "mean": 2.1651616699327514,
+            "median": 0.31651782989501953,
+            "p95": 7.997552394866943,
+            "pearson": [
+              0.9935684256007533,
+              0.9901330638117938,
+              0.9876194063980963
+            ]
+          },
+          "outliers": {
+            "pixels": 20879,
+            "actors": [
+              {
+                "id": 39,
+                "pixels": 701,
+                "label": "Building01_42",
+                "material": "M_Apartment01"
+              },
+              {
+                "id": 94,
+                "pixels": 498,
+                "label": "Wall01_L0",
+                "material": "M_Wall01"
+              },
+              {
+                "id": 23,
+                "pixels": 390,
+                "label": "Building01_015",
+                "material": "M_Entrance02"
+              },
+              {
+                "id": 24,
+                "pixels": 361,
+                "label": "Building01_12",
+                "material": "M_SideWalk"
+              }
+            ]
+          }
+        },
+        "roughness": {
+          "shared": {
+            "mean": 0.018067761148939796,
+            "median": 0.007912099361419678,
+            "p95": 0.06651538610458374,
+            "pearson": 0.9836507075481544
+          },
+          "coincident": {
+            "mean": 0.016230563586215798,
+            "median": 0.007895797491073608,
+            "p95": 0.059028416872024536,
+            "pearson": 0.9902120892046057
+          },
+          "outliers": {
+            "pixels": 13911,
+            "actors": [
+              {
+                "id": 694,
+                "pixels": 911,
+                "label": "Cube_65",
+                "material": "MI_Tower8x_Inst1"
+              },
+              {
+                "id": 697,
+                "pixels": 829,
+                "label": "Cube_68",
+                "material": "MI_Tower8x_Inst1"
+              },
+              {
+                "id": 1,
+                "pixels": 793,
+                "label": "Floor",
+                "material": "ground_Street01_BaseColor_Mat"
+              },
+              {
+                "id": 669,
+                "pixels": 785,
+                "label": "Cube_018",
+                "material": "MI_Tower8x_Inst1"
+              }
+            ]
+          }
+        },
+        "metallic": {
+          "shared": {
+            "mean": 0.01580456084284648,
+            "median": 0.003921568859368563,
+            "p95": 0.054808132350444794,
+            "pearson": 0.9801937552542889
+          },
+          "coincident": {
+            "mean": 0.011453424309785538,
+            "median": 0.003921568859368563,
+            "p95": 0.043062567710876465,
+            "pearson": 0.9930552707335899
+          },
+          "outliers": {
+            "pixels": 25263,
+            "actors": [
+              {
+                "id": 1175,
+                "pixels": 997,
+                "label": "Building01_39",
+                "material": "M_Apartment01"
+              },
+              {
+                "id": 39,
+                "pixels": 826,
+                "label": "Building01_42",
+                "material": "M_Apartment01"
+              },
+              {
+                "id": 37,
+                "pixels": 796,
+                "label": "Building01_020",
+                "material": "M_Apartment01"
+              },
+              {
+                "id": 1177,
+                "pixels": 711,
+                "label": "Building01_43",
+                "material": "M_Apartment01"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "actorsHash": "dd0600ea6cbe27d20cde8a33f86164e7aac6db781f62cba57f29f94c409afc4b"
+}

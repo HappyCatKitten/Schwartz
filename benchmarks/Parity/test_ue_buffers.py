@@ -42,6 +42,49 @@ class MaterialCapture(unittest.TestCase):
             with self.assertRaises(ValueError):
                 buffers.validate_settings(bad)
 
+    def test_spectator_requires_observed_map_and_empty_player_body(self):
+        actor = "0) PlayerController /Game/LS_Mod/MA_Mod03.MA_Mod03:PersistentLevel.PlayerController_0"
+        observed = "\n".join([
+            log(True),
+            "LogLoad: LoadMap: /Game/LS_Mod/MA_Mod03?Name=Player?SpectatorOnly=1",
+            actor + ".Pawn = None",
+            actor + ".SpectatorPawn = SpectatorPawn'/Game/LS_Mod/MA_Mod03.MA_Mod03:PersistentLevel.SpectatorPawn_0'",
+        ])
+        buffers.validate_settings(observed, True, True)
+        with self.assertRaises(ValueError):
+            buffers.validate_settings(observed, True)
+        for bad in (
+            observed.replace("LogLoad: LoadMap:", "LogInit: Command Line:"),
+            observed.replace("?SpectatorOnly=1", "?SpectatorOnly=0"),
+            observed.replace(".Pawn = None", ".Pawn = DefaultPawn_0"),
+            observed.replace(".SpectatorPawn_0", ".DefaultPawn_0"),
+            observed.replace("PlayerController_0", "PlayerController_1", 1),
+        ):
+            with self.assertRaises(ValueError):
+                buffers.validate_settings(bad, True, True)
+        commands = buffers.commands(True, True)
+        self.assertLess(len(",".join(commands)), 8192)
+        self.assertEqual(len([s for s in commands if "getall PlayerController " in s]), 2)
+
+    def test_spectator_changes_only_original_player_pixels(self):
+        import numpy as np
+        from ue_spectator import difference
+
+        camera = dict(ue={"position_cm": [0, 0, 0]}, ue_cm_to_pixel=np.eye(3).tolist())
+        spawn = np.array([.5, .5, 1]) * (100 / np.sqrt(1.5))
+        old = np.array([[1., 10.]])
+        new = np.array([[10., 10.]])
+        report = difference(old, new, camera, spawn)
+        self.assertEqual(report["changedDepthPixels"], 1)
+        self.assertEqual(report["changedOutside"], 0)
+        self.assertEqual(report["boundsInclusive"], [0, 0, 0, 0])
+        with self.assertRaisesRegex(ValueError, "still visible"):
+            difference(old, old, camera, spawn)
+        with self.assertRaisesRegex(ValueError, "outside"):
+            difference(old, new + 1, camera, spawn)
+        with self.assertRaisesRegex(ValueError, "dimensions"):
+            difference(old, new.T, camera, spawn)
+
     def test_capture_commands(self):
         for stable in (False, True):
             commands = buffers.commands(stable)
