@@ -79,14 +79,15 @@ pub fn build(mesh: &Mesh) -> Result<Vec<u8>, Error> {
 }
 
 #[derive(Clone, Copy)]
-struct Face {
-    corners: [u32; 3],
-    centroid: V3,
-    ordinal: u32,
+pub(super) struct Face {
+    pub corners: [u32; 3],
+    pub centroid: V3,
+    pub ordinal: u32,
 }
 struct Builder<'a> {
     mesh: &'a Mesh,
     grid: Option<super::compact::Grid>,
+    graph: Option<super::graph::Graph>,
     leaf_limit: usize,
     nodes: Vec<Node>,
     pages: Vec<Vec<u8>>,
@@ -95,7 +96,7 @@ struct Builder<'a> {
     remap: Vec<u32>,
 }
 pub fn build_with(mesh: &Mesh, opts: BuildOptions) -> Result<Vec<u8>, Error> {
-    make(mesh, opts, false)
+    make(mesh, opts, false, false)
 }
 
 /// Pack position offsets on a globally aligned grid and normals in 22-bit
@@ -103,10 +104,22 @@ pub fn build_with(mesh: &Mesh, opts: BuildOptions) -> Result<Vec<u8>, Error> {
 /// For assets with extremely thin features, fall back to [build_with] if
 /// the lattice fails the triangle orientation check.
 pub fn build_compact(mesh: &Mesh, opts: BuildOptions) -> Result<Vec<u8>, Error> {
-    make(mesh, opts, true)
+    make(mesh, opts, true, false)
 }
 
-fn make(mesh: &Mesh, opts: BuildOptions, compact: bool) -> Result<Vec<u8>, Error> {
+/// Split a weighted face graph and contract internal chart edges in
+/// matched pairs. Leaves keep all vertex attributes at source precision.
+pub fn build_graph(mesh: &Mesh, opts: BuildOptions) -> Result<Vec<u8>, Error> {
+    make(mesh, opts, false, true)
+}
+
+/// The graph cooker with the aligned position and normal codec used by
+/// [build_compact]. Connectivity is established before quantization.
+pub fn build_graph_compact(mesh: &Mesh, opts: BuildOptions) -> Result<Vec<u8>, Error> {
+    make(mesh, opts, true, true)
+}
+
+fn make(mesh: &Mesh, opts: BuildOptions, compact: bool, graph: bool) -> Result<Vec<u8>, Error> {
     if !(32..=4096).contains(&opts.leaf_triangles) {
         return Err(Error("leaf_triangles must be between 32 and 4096"));
     }
@@ -136,6 +149,7 @@ fn make(mesh: &Mesh, opts: BuildOptions, compact: bool) -> Result<Vec<u8>, Error
             remap[i] = *unique.entry(key).or_insert(i as u32);
         }
     }
+    let original = mesh;
     let snapped;
     let (mesh, grid) = if compact {
         let (quantized, grid) = super::compact::Grid::snap(mesh)?;
@@ -155,9 +169,11 @@ fn make(mesh: &Mesh, opts: BuildOptions, compact: bool) -> Result<Vec<u8>, Error
         });
     }
     remap.fill(NONE);
+    let graph = graph.then(|| super::graph::Graph::new(original, &faces, opts.weld));
     let mut state = Builder {
         mesh,
         grid,
+        graph,
         leaf_limit: limit,
         nodes: vec![],
         pages: vec![],
@@ -169,7 +185,7 @@ fn make(mesh: &Mesh, opts: BuildOptions, compact: bool) -> Result<Vec<u8>, Error
     codec::finish(state.nodes, state.pages)
 }
 
-fn split(faces: &mut [Face]) -> (&mut [Face], &mut [Face]) {
+pub(super) fn split_axis(faces: &[Face]) -> usize {
     let mut lo = ONE * f32::INFINITY;
     let mut hi = -lo;
     for f in faces.iter() {
@@ -177,13 +193,17 @@ fn split(faces: &mut [Face]) -> (&mut [Face], &mut [Face]) {
         hi = hi.max(f.centroid);
     }
     let span = hi - lo;
-    let axis = if span.x >= span.y && span.x >= span.z {
+    if span.x >= span.y && span.x >= span.z {
         0
     } else if span.y >= span.z {
         1
     } else {
         2
-    };
+    }
+}
+
+fn split(faces: &mut [Face]) -> (&mut [Face], &mut [Face]) {
+    let axis = split_axis(faces);
     let middle = faces.len() / 2;
     faces.select_nth_unstable_by(middle, |a, b| {
         a.centroid.array()[axis]
@@ -226,7 +246,11 @@ impl Builder<'_> {
         let triangles = if faces.len() <= self.leaf_limit {
             faces.iter().map(|f| f.corners).collect::<Vec<_>>()
         } else {
-            let (left, right) = split(faces);
+            let (left, right) = if let Some(graph) = &mut self.graph {
+                graph.split(faces, self.leaf_limit)
+            } else {
+                split(faces)
+            };
             node.children = [
                 self.reserve(id, node.depth + 1),
                 self.reserve(id, node.depth + 1),
@@ -270,8 +294,11 @@ impl Builder<'_> {
             triangles
         } else {
             let target = self.leaf_limit.min(triangles.len().div_ceil(2));
-            let local_error = simplify::reduce(&mut local, target);
-            node.error = node.error.hypot(local_error);
+            node.error = if let Some(graph) = &mut self.graph {
+                node.error.max(graph.reduce(&mut local, &source, target))
+            } else {
+                node.error.hypot(simplify::reduce(&mut local, target))
+            };
             let global = local
                 .indices
                 .as_chunks::<3>()

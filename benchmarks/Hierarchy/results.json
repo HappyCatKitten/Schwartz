@@ -1,0 +1,1014 @@
+{
+  "compiler": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "allSamples": true,
+  "pages": 512,
+  "errorPx": 0,
+  "focalPx": 720,
+  "cases": {
+    "grid-256": {
+      "leaf": 768,
+      "triangles": 60000,
+      "compact": true,
+      "spatial": {
+        "sourceTriangles": 131072,
+        "pages": 511,
+        "levels": 9,
+        "buildMs": 301.53,
+        "archiveBytes": 2078478,
+        "startupBytes": 50450,
+        "boundaries": 255,
+        "root": {
+          "triangles": 1410,
+          "samples": 529928,
+          "mean": 0.6390724,
+          "p95": 1.8913766,
+          "max": 5.4924793,
+          "maxPx": 5.6383
+        },
+        "2R": {
+          "triangles": 59904,
+          "samples": 763904,
+          "mean": 0.0148746,
+          "p95": 0.0622221,
+          "max": 0.3344856,
+          "maxPx": 0.5936,
+          "draws": 117,
+          "resident": 233
+        },
+        "leaves": {
+          "triangles": 131072,
+          "samples": 1048576,
+          "mean": 6.3e-06,
+          "p95": 1.33e-05,
+          "max": 1.61e-05,
+          "maxPx": 0.0002
+        }
+      },
+      "graph": {
+        "sourceTriangles": 131072,
+        "pages": 511,
+        "levels": 9,
+        "buildMs": 586.2,
+        "archiveBytes": 2138169,
+        "startupBytes": 51941,
+        "boundaries": 255,
+        "charts": 1,
+        "seams": 0,
+        "unmatched": 1024,
+        "pairedEdges": 0,
+        "root": {
+          "triangles": 1600,
+          "samples": 530688,
+          "mean": 0.4395385,
+          "p95": 1.2533003,
+          "max": 4.2100911,
+          "maxPx": 4.8901
+        },
+        "2R": {
+          "triangles": 59906,
+          "samples": 763912,
+          "mean": 0.0136291,
+          "p95": 0.0566566,
+          "max": 0.2762443,
+          "maxPx": 0.5936,
+          "draws": 117,
+          "resident": 233
+        },
+        "leaves": {
+          "triangles": 131072,
+          "samples": 1048576,
+          "mean": 6.3e-06,
+          "p95": 1.33e-05,
+          "max": 1.61e-05,
+          "maxPx": 0.0002
+        }
+      }
+    },
+    "headland": {
+      "leaf": 768,
+      "triangles": 120000,
+      "compact": true,
+      "sha256": "6db761fbb61df2eeca9a615f2a86b43ce8f63ec04d2fa82265805e3158fdf2be",
+      "file": "headland.scmesh",
+      "spatial": {
+        "sourceTriangles": 943284,
+        "pages": 4095,
+        "levels": 12,
+        "buildMs": 2137.03,
+        "archiveBytes": 15277828,
+        "startupBytes": 293708,
+        "boundaries": 2047,
+        "root": {
+          "triangles": 2722,
+          "samples": 3784024,
+          "mean": 0.1817025,
+          "p95": 0.5474455,
+          "max": 1.3455946,
+          "maxPx": 11.5164
+        },
+        "2R": {
+          "triangles": 119922,
+          "samples": 4252824,
+          "mean": 0.0051709,
+          "p95": 0.0171932,
+          "max": 0.0940193,
+          "maxPx": 1.5022,
+          "draws": 241,
+          "resident": 481
+        },
+        "leaves": {
+          "triangles": 943284,
+          "samples": 7546272,
+          "mean": 0.0,
+          "p95": 3e-07,
+          "max": 1.8e-06,
+          "maxPx": 0.0
+        }
+      },
+      "graph": {
+        "sourceTriangles": 943284,
+        "pages": 3059,
+        "levels": 12,
+        "buildMs": 4349.2,
+        "archiveBytes": 13995484,
+        "startupBytes": 228905,
+        "boundaries": 1529,
+        "charts": 1,
+        "seams": 0,
+        "unmatched": 2256,
+        "pairedEdges": 0,
+        "root": {
+          "triangles": 2936,
+          "samples": 3784880,
+          "mean": 0.1255344,
+          "p95": 0.3781317,
+          "max": 1.5617906,
+          "maxPx": 13.6233
+        },
+        "2R": {
+          "triangles": 119746,
+          "samples": 4252120,
+          "mean": 0.0041428,
+          "p95": 0.0135157,
+          "max": 0.0660095,
+          "maxPx": 1.1287,
+          "draws": 174,
+          "resident": 347
+        },
+        "leaves": {
+          "triangles": 943284,
+          "samples": 7546272,
+          "mean": 0.0,
+          "p95": 3e-07,
+          "max": 1.8e-06,
+          "maxPx": 0.0
+        }
+      }
+    },
+    "outcrop": {
+      "leaf": 768,
+      "triangles": 32000,
+      "compact": true,
+      "sha256": "595a8faff37f72ffcc2619c5ec3516026c2e88beadf7085f93455efb8449a925",
+      "file": "outcrop.scmesh",
+      "spatial": {
+        "sourceTriangles": 66122,
+        "pages": 255,
+        "levels": 8,
+        "buildMs": 136.87,
+        "archiveBytes": 952283,
+        "startupBytes": 20325,
+        "boundaries": 127,
+        "root": {
+          "triangles": 638,
+          "samples": 267040,
+          "mean": 0.0142448,
+          "p95": 0.0446178,
+          "max": 0.1855656,
+          "maxPx": 31.9899
+        },
+        "2R": {
+          "triangles": 31522,
+          "samples": 390576,
+          "mean": 0.0004492,
+          "p95": 0.0020009,
+          "max": 0.011826,
+          "maxPx": 3.2915,
+          "draws": 61,
+          "resident": 121
+        },
+        "leaves": {
+          "triangles": 66122,
+          "samples": 528976,
+          "mean": 0.0,
+          "p95": 0.0,
+          "max": 1e-07,
+          "maxPx": 0.0001
+        }
+      },
+      "graph": {
+        "sourceTriangles": 66122,
+        "pages": 215,
+        "levels": 8,
+        "buildMs": 271.7,
+        "archiveBytes": 887956,
+        "startupBytes": 18554,
+        "boundaries": 107,
+        "charts": 1,
+        "seams": 0,
+        "unmatched": 0,
+        "pairedEdges": 0,
+        "root": {
+          "triangles": 768,
+          "samples": 267560,
+          "mean": 0.0090071,
+          "p95": 0.0257525,
+          "max": 0.0751871,
+          "maxPx": 12.0612
+        },
+        "2R": {
+          "triangles": 31634,
+          "samples": 391024,
+          "mean": 0.0004331,
+          "p95": 0.0020231,
+          "max": 0.0089866,
+          "maxPx": 2.7909,
+          "draws": 51,
+          "resident": 101
+        },
+        "leaves": {
+          "triangles": 66122,
+          "samples": 528976,
+          "mean": 0.0,
+          "p95": 0.0,
+          "max": 1e-07,
+          "maxPx": 0.0001
+        }
+      }
+    },
+    "SM_coastal_cliff_05": {
+      "leaf": 4096,
+      "triangles": 40000,
+      "compact": false,
+      "sha256": "9f945feade71105c74931aa8e97bad56598d01fcf0ff0d7af195be169581b5e7",
+      "file": "tier2_0.scw",
+      "mesh": 9,
+      "spatial": {
+        "sourceTriangles": 68999,
+        "pages": 63,
+        "levels": 6,
+        "buildMs": 135.1,
+        "archiveBytes": 3619385,
+        "startupBytes": 268210,
+        "boundaries": 31,
+        "root": {
+          "triangles": 8093,
+          "samples": 308368,
+          "mean": 0.058999,
+          "p95": 0.1921582,
+          "max": 0.7032884,
+          "maxPx": 5.0176
+        },
+        "2R": {
+          "triangles": 38815,
+          "samples": 431256,
+          "mean": 0.0054659,
+          "p95": 0.0278656,
+          "max": 0.1640396,
+          "maxPx": 2.0836,
+          "draws": 18,
+          "resident": 35
+        },
+        "leaves": {
+          "triangles": 68999,
+          "samples": 551992,
+          "mean": 1e-07,
+          "p95": 9e-07,
+          "max": 3.4e-06,
+          "maxPx": 0.0001
+        },
+        "motion": {
+          "5": {
+            "fresh": {
+              "far": 13189,
+              "mean": 45243,
+              "peak": 68999,
+              "changes": 40,
+              "entered": 81,
+              "rootFlips": 40
+            },
+            "retained": {
+              "far": 13189,
+              "mean": 46385,
+              "peak": 68999,
+              "changes": 38,
+              "entered": 78,
+              "rootFlips": 0
+            }
+          },
+          "75": {
+            "fresh": {
+              "far": 13189,
+              "mean": 44995,
+              "peak": 68999,
+              "changes": 42,
+              "entered": 81,
+              "rootFlips": 40
+            },
+            "retained": {
+              "far": 13189,
+              "mean": 46112,
+              "peak": 68999,
+              "changes": 40,
+              "entered": 78,
+              "rootFlips": 0
+            }
+          }
+        }
+      },
+      "graph": {
+        "sourceTriangles": 68999,
+        "pages": 45,
+        "levels": 6,
+        "buildMs": 264.73,
+        "archiveBytes": 2958433,
+        "startupBytes": 93850,
+        "boundaries": 22,
+        "charts": 63,
+        "seams": 2793,
+        "unmatched": 459,
+        "pairedEdges": 2271,
+        "root": {
+          "triangles": 3237,
+          "samples": 288944,
+          "mean": 0.0629881,
+          "p95": 0.1845727,
+          "max": 0.5227904,
+          "maxPx": 3.7299
+        },
+        "2R": {
+          "triangles": 39981,
+          "samples": 435920,
+          "mean": 0.0044234,
+          "p95": 0.0234466,
+          "max": 0.1547587,
+          "maxPx": 2.4164,
+          "draws": 13,
+          "resident": 25
+        },
+        "leaves": {
+          "triangles": 68999,
+          "samples": 551992,
+          "mean": 1e-07,
+          "p95": 9e-07,
+          "max": 3.4e-06,
+          "maxPx": 0.0001
+        },
+        "motion": {
+          "5": {
+            "fresh": {
+              "far": 9357,
+              "mean": 42709,
+              "peak": 68999,
+              "changes": 34,
+              "entered": 60,
+              "rootFlips": 40
+            },
+            "retained": {
+              "far": 9357,
+              "mean": 43930,
+              "peak": 68999,
+              "changes": 35,
+              "entered": 60,
+              "rootFlips": 0
+            }
+          },
+          "75": {
+            "fresh": {
+              "far": 9357,
+              "mean": 42435,
+              "peak": 68999,
+              "changes": 33,
+              "entered": 60,
+              "rootFlips": 40
+            },
+            "retained": {
+              "far": 9357,
+              "mean": 43619,
+              "peak": 68999,
+              "changes": 34,
+              "entered": 60,
+              "rootFlips": 0
+            }
+          }
+        }
+      }
+    },
+    "SM_coastal_cliff_02_d": {
+      "leaf": 4096,
+      "triangles": 40000,
+      "compact": false,
+      "sha256": "9f945feade71105c74931aa8e97bad56598d01fcf0ff0d7af195be169581b5e7",
+      "file": "tier2_0.scw",
+      "mesh": 12,
+      "spatial": {
+        "sourceTriangles": 62999,
+        "pages": 31,
+        "levels": 5,
+        "buildMs": 121.31,
+        "archiveBytes": 3053434,
+        "startupBytes": 239375,
+        "boundaries": 15,
+        "root": {
+          "triangles": 7289,
+          "samples": 281152,
+          "mean": 0.0185733,
+          "p95": 0.0607013,
+          "max": 0.1846552,
+          "maxPx": 4.264
+        },
+        "2R": {
+          "triangles": 39371,
+          "samples": 409480,
+          "mean": 0.0014574,
+          "p95": 0.0082378,
+          "max": 0.054737,
+          "maxPx": 2.4876,
+          "draws": 10,
+          "resident": 19
+        },
+        "leaves": {
+          "triangles": 62999,
+          "samples": 503992,
+          "mean": 0.0,
+          "p95": 2e-07,
+          "max": 1.3e-06,
+          "maxPx": 0.0001
+        },
+        "motion": {
+          "5": {
+            "fresh": {
+              "far": 15807,
+              "mean": 45133,
+              "peak": 62999,
+              "changes": 21,
+              "entered": 36,
+              "rootFlips": 40
+            },
+            "retained": {
+              "far": 15807,
+              "mean": 46257,
+              "peak": 62999,
+              "changes": 22,
+              "entered": 36,
+              "rootFlips": 0
+            }
+          },
+          "75": {
+            "fresh": {
+              "far": 15807,
+              "mean": 44986,
+              "peak": 62999,
+              "changes": 19,
+              "entered": 36,
+              "rootFlips": 40
+            },
+            "retained": {
+              "far": 15807,
+              "mean": 46174,
+              "peak": 62999,
+              "changes": 20,
+              "entered": 36,
+              "rootFlips": 0
+            }
+          }
+        }
+      },
+      "graph": {
+        "sourceTriangles": 62999,
+        "pages": 31,
+        "levels": 5,
+        "buildMs": 243.15,
+        "archiveBytes": 2738264,
+        "startupBytes": 111126,
+        "boundaries": 15,
+        "charts": 97,
+        "seams": 2409,
+        "unmatched": 447,
+        "pairedEdges": 1775,
+        "root": {
+          "triangles": 3937,
+          "samples": 267744,
+          "mean": 0.0171246,
+          "p95": 0.0502196,
+          "max": 0.1690577,
+          "maxPx": 4.0831
+        },
+        "2R": {
+          "triangles": 39631,
+          "samples": 410520,
+          "mean": 0.0011184,
+          "p95": 0.0062707,
+          "max": 0.0639846,
+          "maxPx": 2.9351,
+          "draws": 10,
+          "resident": 19
+        },
+        "leaves": {
+          "triangles": 62999,
+          "samples": 503992,
+          "mean": 0.0,
+          "p95": 2e-07,
+          "max": 1.3e-06,
+          "maxPx": 0.0001
+        },
+        "motion": {
+          "5": {
+            "fresh": {
+              "far": 11673,
+              "mean": 42918,
+              "peak": 62999,
+              "changes": 24,
+              "entered": 39,
+              "rootFlips": 40
+            },
+            "retained": {
+              "far": 11673,
+              "mean": 44003,
+              "peak": 62999,
+              "changes": 24,
+              "entered": 39,
+              "rootFlips": 0
+            }
+          },
+          "75": {
+            "fresh": {
+              "far": 11673,
+              "mean": 42835,
+              "peak": 62999,
+              "changes": 20,
+              "entered": 37,
+              "rootFlips": 40
+            },
+            "retained": {
+              "far": 11673,
+              "mean": 43953,
+              "peak": 62999,
+              "changes": 21,
+              "entered": 38,
+              "rootFlips": 0
+            }
+          }
+        }
+      }
+    },
+    "SM_coastal_cliff_04": {
+      "leaf": 4096,
+      "triangles": 40000,
+      "compact": false,
+      "sha256": "9f945feade71105c74931aa8e97bad56598d01fcf0ff0d7af195be169581b5e7",
+      "file": "tier2_0.scw",
+      "mesh": 15,
+      "spatial": {
+        "sourceTriangles": 59999,
+        "pages": 31,
+        "levels": 5,
+        "buildMs": 115.92,
+        "archiveBytes": 3236683,
+        "startupBytes": 329042,
+        "boundaries": 15,
+        "root": {
+          "triangles": 9581,
+          "samples": 278320,
+          "mean": 0.0607841,
+          "p95": 0.2142483,
+          "max": 1.0747477,
+          "maxPx": 4.1546
+        },
+        "2R": {
+          "triangles": 37499,
+          "samples": 389992,
+          "mean": 0.0061671,
+          "p95": 0.035215,
+          "max": 0.2407124,
+          "maxPx": 1.9048,
+          "draws": 10,
+          "resident": 19
+        },
+        "leaves": {
+          "triangles": 59999,
+          "samples": 479992,
+          "mean": 1e-07,
+          "p95": 6e-07,
+          "max": 5.3e-06,
+          "maxPx": 0.0001
+        },
+        "motion": {
+          "5": {
+            "fresh": {
+              "far": 14021,
+              "mean": 40715,
+              "peak": 59999,
+              "changes": 24,
+              "entered": 39,
+              "rootFlips": 40
+            },
+            "retained": {
+              "far": 14021,
+              "mean": 41703,
+              "peak": 59999,
+              "changes": 24,
+              "entered": 39,
+              "rootFlips": 0
+            }
+          },
+          "75": {
+            "fresh": {
+              "far": 14021,
+              "mean": 40608,
+              "peak": 59999,
+              "changes": 25,
+              "entered": 39,
+              "rootFlips": 40
+            },
+            "retained": {
+              "far": 14021,
+              "mean": 41605,
+              "peak": 59999,
+              "changes": 25,
+              "entered": 39,
+              "rootFlips": 0
+            }
+          }
+        }
+      },
+      "graph": {
+        "sourceTriangles": 59999,
+        "pages": 31,
+        "levels": 5,
+        "buildMs": 219.61,
+        "archiveBytes": 2696462,
+        "startupBytes": 117186,
+        "boundaries": 15,
+        "charts": 118,
+        "seams": 3348,
+        "unmatched": 849,
+        "pairedEdges": 2665,
+        "root": {
+          "triangles": 3791,
+          "samples": 255160,
+          "mean": 0.0736552,
+          "p95": 0.2230827,
+          "max": 0.816967,
+          "maxPx": 3.3047
+        },
+        "2R": {
+          "triangles": 38137,
+          "samples": 392544,
+          "mean": 0.004549,
+          "p95": 0.0258247,
+          "max": 0.2421575,
+          "maxPx": 1.9457,
+          "draws": 10,
+          "resident": 19
+        },
+        "leaves": {
+          "triangles": 59999,
+          "samples": 479992,
+          "mean": 1e-07,
+          "p95": 6e-07,
+          "max": 5.3e-06,
+          "maxPx": 0.0001
+        },
+        "motion": {
+          "5": {
+            "fresh": {
+              "far": 3791,
+              "mean": 35328,
+              "peak": 59999,
+              "changes": 28,
+              "entered": 44,
+              "rootFlips": 40
+            },
+            "retained": {
+              "far": 3791,
+              "mean": 36542,
+              "peak": 59999,
+              "changes": 27,
+              "entered": 44,
+              "rootFlips": 0
+            }
+          },
+          "75": {
+            "fresh": {
+              "far": 3791,
+              "mean": 35145,
+              "peak": 59999,
+              "changes": 27,
+              "entered": 44,
+              "rootFlips": 40
+            },
+            "retained": {
+              "far": 3791,
+              "mean": 36398,
+              "peak": 59999,
+              "changes": 27,
+              "entered": 43,
+              "rootFlips": 0
+            }
+          }
+        }
+      }
+    },
+    "SM_coast_rocks_03": {
+      "leaf": 4096,
+      "triangles": 40000,
+      "compact": false,
+      "sha256": "d1d910d70b21fa75d6b4c3348ad8f42ae079582578c2722e26769ca530fca5f3",
+      "file": "tier2_22.scw",
+      "mesh": 2,
+      "spatial": {
+        "sourceTriangles": 99999,
+        "pages": 63,
+        "levels": 6,
+        "buildMs": 195.2,
+        "archiveBytes": 6455120,
+        "startupBytes": 642534,
+        "boundaries": 31,
+        "root": {
+          "triangles": 17719,
+          "samples": 470872,
+          "mean": 0.031098,
+          "p95": 0.1107185,
+          "max": 0.4315878,
+          "maxPx": 4.3572
+        },
+        "2R": {
+          "triangles": 39883,
+          "samples": 559528,
+          "mean": 0.0077823,
+          "p95": 0.0343196,
+          "max": 0.1847485,
+          "maxPx": 3.4564,
+          "draws": 12,
+          "resident": 23
+        },
+        "leaves": {
+          "triangles": 99999,
+          "samples": 799992,
+          "mean": 0.0,
+          "p95": 2e-07,
+          "max": 1.6e-06,
+          "maxPx": 0.0001
+        },
+        "motion": {
+          "5": {
+            "fresh": {
+              "far": 26155,
+              "mean": 71163,
+              "peak": 99999,
+              "changes": 44,
+              "entered": 81,
+              "rootFlips": 40
+            },
+            "retained": {
+              "far": 26155,
+              "mean": 72952,
+              "peak": 99999,
+              "changes": 39,
+              "entered": 79,
+              "rootFlips": 0
+            }
+          },
+          "75": {
+            "fresh": {
+              "far": 26155,
+              "mean": 71036,
+              "peak": 99999,
+              "changes": 43,
+              "entered": 82,
+              "rootFlips": 40
+            },
+            "retained": {
+              "far": 26155,
+              "mean": 72849,
+              "peak": 99999,
+              "changes": 44,
+              "entered": 80,
+              "rootFlips": 0
+            }
+          }
+        }
+      },
+      "graph": {
+        "sourceTriangles": 99999,
+        "pages": 63,
+        "levels": 6,
+        "buildMs": 389.8,
+        "archiveBytes": 4629840,
+        "startupBytes": 129297,
+        "boundaries": 31,
+        "charts": 294,
+        "seams": 7365,
+        "unmatched": 989,
+        "pairedEdges": 6275,
+        "root": {
+          "triangles": 3637,
+          "samples": 414544,
+          "mean": 0.0596809,
+          "p95": 0.1758041,
+          "max": 0.5548458,
+          "maxPx": 5.605
+        },
+        "2R": {
+          "triangles": 37935,
+          "samples": 551736,
+          "mean": 0.0061059,
+          "p95": 0.0260892,
+          "max": 0.1478556,
+          "maxPx": 2.8081,
+          "draws": 12,
+          "resident": 23
+        },
+        "leaves": {
+          "triangles": 99999,
+          "samples": 799992,
+          "mean": 0.0,
+          "p95": 2e-07,
+          "max": 1.6e-06,
+          "maxPx": 0.0001
+        },
+        "motion": {
+          "5": {
+            "fresh": {
+              "far": 15635,
+              "mean": 64650,
+              "peak": 99999,
+              "changes": 41,
+              "entered": 80,
+              "rootFlips": 40
+            },
+            "retained": {
+              "far": 15635,
+              "mean": 66606,
+              "peak": 99999,
+              "changes": 39,
+              "entered": 77,
+              "rootFlips": 0
+            }
+          },
+          "75": {
+            "fresh": {
+              "far": 15635,
+              "mean": 64134,
+              "peak": 99999,
+              "changes": 40,
+              "entered": 80,
+              "rootFlips": 40
+            },
+            "retained": {
+              "far": 15635,
+              "mean": 66056,
+              "peak": 99999,
+              "changes": 40,
+              "entered": 79,
+              "rootFlips": 0
+            }
+          }
+        }
+      }
+    },
+    "SM_sand_rocks_small_01": {
+      "leaf": 4096,
+      "triangles": 40000,
+      "compact": false,
+      "sha256": "50fb536a5a0c044069aaf746cd826238c61dd71fc1025ede5f434ca8c60b8221",
+      "file": "tier2_41.scw",
+      "mesh": 3,
+      "spatial": {
+        "sourceTriangles": 107999,
+        "pages": 63,
+        "levels": 6,
+        "buildMs": 194.83,
+        "archiveBytes": 8807768,
+        "startupBytes": 1019166,
+        "boundaries": 31,
+        "root": {
+          "triangles": 27677,
+          "samples": 542704,
+          "mean": 0.0024025,
+          "p95": 0.0093048,
+          "max": 0.043918,
+          "maxPx": 2.4753
+        },
+        "2R": {
+          "triangles": 38771,
+          "samples": 587080,
+          "mean": 0.0010645,
+          "p95": 0.004392,
+          "max": 0.0316452,
+          "maxPx": 3.9146,
+          "draws": 6,
+          "resident": 11
+        },
+        "leaves": {
+          "triangles": 107999,
+          "samples": 863992,
+          "mean": 0.0,
+          "p95": 0.0,
+          "max": 3e-07,
+          "maxPx": 0.0001
+        }
+      },
+      "graph": {
+        "sourceTriangles": 107999,
+        "pages": 63,
+        "levels": 6,
+        "buildMs": 411.97,
+        "archiveBytes": 5606694,
+        "startupBytes": 174394,
+        "boundaries": 31,
+        "charts": 702,
+        "seams": 12543,
+        "unmatched": 567,
+        "pairedEdges": 10547,
+        "root": {
+          "triangles": 3833,
+          "samples": 447328,
+          "mean": 0.008567,
+          "p95": 0.0265579,
+          "max": 0.0777333,
+          "maxPx": 5.0808
+        },
+        "2R": {
+          "triangles": 37705,
+          "samples": 582816,
+          "mean": 0.0007212,
+          "p95": 0.0029519,
+          "max": 0.0189047,
+          "maxPx": 2.9101,
+          "draws": 11,
+          "resident": 21
+        },
+        "leaves": {
+          "triangles": 107999,
+          "samples": 863992,
+          "mean": 0.0,
+          "p95": 0.0,
+          "max": 3e-07,
+          "maxPx": 0.0001
+        }
+      }
+    },
+    "SM_sand_rocks_small_04": {
+      "leaf": 4096,
+      "triangles": 65536,
+      "compact": false,
+      "sha256": "50fb536a5a0c044069aaf746cd826238c61dd71fc1025ede5f434ca8c60b8221",
+      "file": "tier2_41.scw",
+      "mesh": 5,
+      "spatial": {
+        "error": "patch has too many fixed seams"
+      },
+      "graph": {
+        "sourceTriangles": 106000,
+        "pages": 63,
+        "levels": 6,
+        "buildMs": 460.11,
+        "archiveBytes": 15889026,
+        "startupBytes": 2442886,
+        "boundaries": 31,
+        "charts": 12427,
+        "seams": 43538,
+        "unmatched": 538,
+        "pairedEdges": 8784,
+        "root": {
+          "triangles": 47422,
+          "samples": 613688,
+          "mean": 0.0040196,
+          "p95": 0.0193001,
+          "max": 0.1156922,
+          "maxPx": 2.0129
+        },
+        "2R": {
+          "triangles": 64746,
+          "samples": 682984,
+          "mean": 0.0012438,
+          "p95": 0.0068711,
+          "max": 0.0469105,
+          "maxPx": 1.9656,
+          "draws": 17,
+          "resident": 33
+        },
+        "leaves": {
+          "triangles": 106000,
+          "samples": 848000,
+          "mean": 0.0,
+          "p95": 1e-07,
+          "max": 8e-07,
+          "maxPx": 0.0001
+        }
+      }
+    }
+  }
+}

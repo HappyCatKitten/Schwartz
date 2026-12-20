@@ -31,11 +31,11 @@ def local(root, name):
     return path
 
 
-def cook(work):
+def cook(work, graph=False):
     lab, cooked = work / "lab", work / "cooked"
     near = read(lab / "near.json")
     # Match the custom model ordering from smugglers-cove/cook.py. The sand
-    # scatter has many disconnected islands, so it retains its authored LODs.
+    # scans have many tiny UV charts, so they retain their authored LODs.
     art = [key for key in read(lab / "scene.json")["meshes"] if key.startswith("/Game/")]
     slots = {i for i, key in enumerate(art) if key in near and
              key.split("/")[-1].startswith(("SM_coastal_cliff_", "SM_coast_rocks_"))}
@@ -58,7 +58,8 @@ def cook(work):
             if not selected:
                 continue
             subprocess.run(["cargo", "run", "--quiet", "--release", "--features", "levels,clusters",
-                            "--example", "instance_geometry", "--", source, tmp, str(first),
+                            "--example", "instance_geometry", "--", *(["--graph"] if graph else []),
+                            source, tmp, str(first),
                             *map(str, sorted(selected))], cwd=ROOT, check=True)
             parts = []
             for slot in range(first, first + count):
@@ -73,7 +74,7 @@ def cook(work):
         for path in sorted(Path(tmp).iterdir()):
             files[path.name] = digest(path)
             path.replace(folder / path.name)
-        manifest = dict(slots=sorted(slots), records=records, files=files)
+        manifest = dict(slots=sorted(slots), records=records, files=files, graph=graph)
         index = Path(tmp) / "index.json"
         index.write_text(json.dumps(manifest, separators=(",", ":")), encoding="utf-8")
         index.replace(folder / "index.json")
@@ -98,6 +99,9 @@ def split(cooked, meta):
     if remaining:
         raise ValueError("Missing near tier. Repeat the geometry stage.")
     meta["detail"] = parts
+    if plan.get("graph"):
+        # Spend part of the transfer savings on a finer cut in both profiles.
+        meta["geometryError"] = 1
     return {i: local(cooked, f"geometry/{i}.scmesh") for i in plan["slots"]}
 
 
@@ -121,4 +125,6 @@ def pages(path):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("work", type=Path)
-    cook(cli.parse_args().work.resolve())
+    cli.add_argument("--graph", action="store_true", help="Partition by face adjacency and simplify paired seams")
+    args = cli.parse_args()
+    cook(args.work.resolve(), args.graph)

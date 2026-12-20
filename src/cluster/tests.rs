@@ -115,7 +115,7 @@ fn boundary(pages: &[&Mesh]) -> BTreeSet<Edge> {
 #[test]
 fn every_level_preserves_shared_borders_in_both_codecs() {
     let source = grid(37);
-    for build in [build_with, build_compact] {
+    for build in [build_with, build_compact, build_graph, build_graph_compact] {
         let bytes = build(&source, cfg()).unwrap();
         let catalog = Catalog::parse(&bytes).unwrap();
         let meshes = (0..catalog.nodes.len())
@@ -155,6 +155,158 @@ fn every_level_preserves_shared_borders_in_both_codecs() {
             assert_eq!(base, boundary(&visible));
         }
     }
+}
+
+// Nine adjoining UV strips. Every strip has a distinct material, mirrored
+// tangent sign on alternate strips, and different normals along every seam.
+fn strips() -> Mesh {
+    let mut m = Mesh::default();
+    for strip in 0..9 {
+        let sign = if strip % 2 == 0 { 1. } else { -1. };
+        for z in 0..=48 {
+            for x in 0..=4 {
+                let i = m.vertex(
+                    v((4 * strip + x) as f32, 0., z as f32),
+                    v(0.1 * sign, 1., 0.).norm(),
+                    [sign * x as f32 / 4., z as f32 / 48.],
+                    BASE,
+                );
+                m.verts[i as usize].style = 32. + strip as f32;
+                m.verts[i as usize].tint = v(0., 0., sign);
+                if x > 0 && z > 0 {
+                    m.quad(i - 6, i - 1, i, i - 5);
+                }
+            }
+        }
+    }
+    m
+}
+
+#[test]
+fn graph_contracts_both_sides_of_internal_seams_and_keeps_mixed_cuts_closed() {
+    let source = strips();
+    let baseline = build_with(&source, cfg()).unwrap();
+    let baseline = Catalog::parse(&baseline).unwrap().nodes[0];
+    for cook in [build_graph, build_graph_compact] {
+        let bytes = cook(&source, cfg()).unwrap();
+        assert_eq!(bytes, cook(&source, cfg()).unwrap());
+        let catalog = Catalog::parse(&bytes).unwrap();
+        assert!(catalog.nodes[0].triangles < baseline.triangles);
+        let meshes = (0..catalog.nodes.len())
+            .map(|i| catalog.mesh(i as u32, &bytes).unwrap())
+            .collect::<Vec<_>>();
+        for (i, n) in catalog.nodes.iter().enumerate() {
+            if n.is_leaf() {
+                assert!(n.triangles <= cfg().leaf_triangles);
+            } else {
+                let children = n.children.map(|id| &meshes[id as usize]);
+                assert_eq!(boundary(&[&meshes[i]]), boundary(&children));
+                for child in n.children {
+                    assert!(catalog.nodes[child as usize].error <= n.error);
+                }
+            }
+        }
+        let outline = boundary(&[&source]);
+        let mut cut = Cut::default();
+        for pages in [1, 3, 7, 17, 29, 53, 128] {
+            cut.update(
+                &catalog,
+                View {
+                    pages,
+                    threshold: 0.,
+                    eye: v(3., 4., 5.),
+                    ..View::default()
+                },
+                |_| true,
+            );
+            let visible = cut
+                .draw
+                .iter()
+                .map(|&id| &meshes[id as usize])
+                .collect::<Vec<_>>();
+            assert_eq!(outline, boundary(&visible));
+            let mut sides = BTreeMap::<Position, u32>::new();
+            for m in visible {
+                for face in m.indices.as_chunks::<3>().0 {
+                    let [a, b, c] = face.map(|i| m.verts[i as usize]);
+                    let sign = a.tint.z;
+                    assert!(simplify::uv_area(a.uv, b.uv, c.uv) * sign < 0.);
+                    for x in [a, b, c] {
+                        assert_eq!(x.style, a.style);
+                        assert_eq!(x.tint.z, sign);
+                        assert!(x.n.x * sign > 0.);
+                        let strip = x.style as u32 - 32;
+                        assert_eq!(x.uv[0], (x.p.x - 4. * strip as f32) * sign / 4.);
+                        if x.p.x % 4. == 0. && x.p.x > 0. && x.p.x < 36. {
+                            *sides.entry(x.p.array().map(f32::to_bits)).or_default() |= 1 << strip;
+                        }
+                    }
+                }
+            }
+            assert!(sides.len() >= 16);
+            assert!(sides.values().all(|s| s.count_ones() == 2));
+            if pages == 1 {
+                assert!(sides.len() < 8 * 49);
+            }
+        }
+    }
+}
+
+#[test]
+fn graph_no_weld_pins_independent_triangle_soup() {
+    let grid = grid(16);
+    let mut soup = Mesh::default();
+    for i in grid.indices {
+        soup.indices.push(soup.verts.len() as u32);
+        soup.verts.push(grid.verts[i as usize]);
+    }
+    let count = soup.indices.len() / 3;
+    for weld in [false, true] {
+        let bytes = build_graph(&soup, BuildOptions { weld, ..cfg() }).unwrap();
+        let root = Catalog::parse(&bytes).unwrap().nodes[0];
+        assert_eq!(root.triangles as usize == count, !weld);
+    }
+}
+
+#[test]
+fn graph_keeps_disconnected_fans_and_ambiguous_edges_stationary() {
+    let mut source = grid(28);
+    let center = 14 * 29 + 14;
+    let p = source.verts[center].p;
+    // Two disks touch at one point. Each alone would be a contractible fan.
+    let mut other = grid(10);
+    let offset = source.verts.len() as u32;
+    for x in &mut other.verts {
+        x.p = p + x.p * 0.125;
+        x.p.y += (x.p - p).len();
+        x.style = 7.;
+    }
+    source.verts.extend(other.verts);
+    source
+        .indices
+        .extend(other.indices.into_iter().map(|i| offset + i));
+    // Add a third incident face on an interior edge of the large grid.
+    let a = 4 * 29 + 8;
+    let b = a + 1;
+    let ends = [a, b].map(|i| source.verts[i as usize].p);
+    let top = source.vertex(ends[0] + Y, X, [0., 0.], BASE);
+    source.tri(a, b, top);
+    let bytes = build_graph(&source, cfg()).unwrap();
+    let c = Catalog::parse(&bytes).unwrap();
+    let root = c.mesh(0, &bytes).unwrap();
+    assert!(root.indices.len() < source.indices.len() / 2);
+    assert_eq!(root.verts.iter().filter(|v| v.p == p).count(), 2);
+    let incident = root
+        .indices
+        .as_chunks::<3>()
+        .0
+        .iter()
+        .filter(|f| {
+            let positions = f.map(|i| root.verts[i as usize].p);
+            ends.iter().all(|p| positions.contains(p))
+        })
+        .count();
+    assert_eq!(incident, 3);
 }
 
 #[test]
@@ -334,18 +486,20 @@ fn singular_and_invalid_inputs_do_not_panic() {
     let mut lone = Mesh::default();
     lone.verts.push(Vertex::default());
     lone.tri(0, 0, 0);
-    for make in [build_with, build_compact] {
+    for make in [build_with, build_compact, build_graph, build_graph_compact] {
         let data = make(&lone, cfg()).unwrap();
         let cat = Catalog::parse(&data).unwrap();
         assert_eq!(cat.mesh(0, &data).unwrap().indices, [0, 0, 0]);
     }
     lone.indices[0] = 1;
     assert!(build(&lone).is_err());
+    assert!(build_graph(&lone, cfg()).is_err());
     assert!(triplanar(&lone).is_err());
     lone.indices[0] = 0;
     lone.verts[0].n.x = f32::NAN;
     assert!(build(&lone).is_err());
     assert!(build_compact(&lone, cfg()).is_err());
+    assert!(build_graph_compact(&lone, cfg()).is_err());
 }
 
 #[cfg(feature = "scans")]

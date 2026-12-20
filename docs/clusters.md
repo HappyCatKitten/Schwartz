@@ -30,6 +30,11 @@ The `.scw` proxy has one noncolliding custom actor with an identity transform an
 | `--no-weld` | Preserve separate source vertex identities even when attributes match. |
 | `--weld` | For triplanar or untextured scans. Merge coincident positions with equal tint and style, discard UVs and recompute smooth area-weighted normals. This intentionally removes hard shading seams. |
 | `--compact` | Quantize positions on one mesh-wide lattice and encode normals in 22 bits. Pack triangle strips when smaller. Omit for lossless vertex attributes. |
+| `--graph` | Weight triangle connectivity when choosing page boundaries. Coarsen aligned edges on both sides of an internal UV, normal or material seam together. |
+| `--model scene.scw --mesh 3` | Read custom mesh slot three from a level or detail bundle with the `levels` feature. Slots start at zero within the supplied file. |
+| `--model mesh.scmesh` | Rebuild from every decoded leaf of a previous hierarchy. Any prior quantization remains in the source. |
+| `--pages 512 --triangles 120000 --error-px 2` | Set working pages, drawn triangles and refinement target for the distance, orbit and audit cuts. A zero error target fills the available budget. |
+| `--motion` | Separately replay shallow and steep approaches with and without history. This uses the fixed one-pixel [motion protocol](../benchmarks/Hierarchy/README.md#camera-motion). |
 | `--audit` | Compare all replacement boundaries and sample up to 8,192 triangles per direction for each geometric error check. |
 | `--audit-all` | Check all triangle corners and centroids in both directions. This extra offline work can take several seconds on million-triangle assets. |
 
@@ -88,6 +93,22 @@ The [simplifier](../src/cluster/simplify.rs) permits a vertex to disappear only 
 The error estimate measures discarded samples against the replacement fan, accumulates successive contractions and combines local and inherited deviations. This gives a practical priority for refinement. It does not bound every possible surface location or lighting change.
 
 The optional compact encoder uses one binary step per axis across the whole asset. A page stores integer offsets from its own anchor, so two pages reconstruct a shared point identically. The encoder retries with finer precision if a source face would flatten, invert or rotate too far. Use the lossless path if the asset contains extremely thin features that prevent quantization. Distinct asset files can use different lattices. Keep adjoining surfaces in one hierarchy or use lossless storage where alignment between files matters.
+
+## Graph partitions for textured scans
+
+Use `cluster::build_graph(mesh, options)` or `cluster::build_graph_compact(mesh, options)` to opt in at cook time. Both take the existing `BuildOptions` and write the same `SCMESH` version 1. Readers, shaders and page caches need no new feature. For an existing textured level, keep full source attributes by omitting `--weld`.
+
+```sh
+cargo run --release --locked --features clusters,levels --example cluster_bench -- \
+  --model tier2_0.scw --mesh 9 --leaf 4096 --graph --audit-all --motion \
+  --out cliff.scmesh
+```
+
+The [partitioner](../src/cluster/graph.rs) links triangles across consistently oriented geometric edges. Separating a smooth chart costs more than cutting at an existing attribute seam or crease. Each split starts with a spatial median, scores nearby cuts incrementally and moves faces only when retained edge weight improves. Capacity limits bound tree depth even for unrelated islands. The graph exists only during cooking.
+
+The [simplifier](../src/cluster/seams.rs) keeps distinct vertex records at a shared position. A seam with two sides can shorten along an existing edge if both sides can contract together. Each chart uses its own endpoint UV, normal, tint and style. A tip must remain attached to its chart. Material conflicts, link violations, face flips and changes of UV orientation block the contraction. Open edges, ambiguous fans, seam junctions and page exteriors remain fixed. Coincident positions are matched before quantization. Set `BuildOptions::weld` to `false` for independent sheets which happen to coincide. This also prevents matching attribute variants across unindexed triangles.
+
+With `--graph --audit`, every replacement must preserve its directed exterior edge multiset including all attributes and its connected attribute chart count. An internal seam may lose segments on both sides. The audit also reports the original chart count, paired seams and unmatched half edges. The [comparison](../benchmarks/Hierarchy/README.md) includes complete surface samples, the cost of retaining dense UV islands and measured page transfer in Smuggler’s Cove. The graph takes extra CPU time and memory to construct. It can trade a rougher first page for a smaller download.
 
 ## Measurements from the sample builds
 

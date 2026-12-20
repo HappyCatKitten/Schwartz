@@ -70,14 +70,14 @@ function meshPageSource(parts,traffic,refresh){
     }};
 }
 
-async function mountTourGeometry(engine,geometry,compact,blobs,refresh){
+async function mountTourGeometry(engine,geometry,compact,blobs,refresh,fine=1.25){
     let {mode}=geometry;
     const hosted=!!geometry.resident;
     const traffic={requests:0,fetched:0,rootBytes:0,archiveBytes:0,mounted:0,failures:0};
     const output=document.createElement("small");
     output.id="geometry-stats";
     const panel=tourUI("panel");
-    const errorPx=compact?2.5:1.25;
+    const errorPx=compact?2*fine:fine;
     function apply(){
         engine.setGeometryMode(mode!=="roots",mode==="pages");
     }
@@ -122,7 +122,7 @@ async function mountTourGeometry(engine,geometry,compact,blobs,refresh){
         if(mode!=="resident"){
             option("geometry-error","Page detail","Finer detail loads more pages.",String(errorPx),
                 value=>engine.setGeometryBudget({errorPx:Number(value)}),
-                {"0":"Maximum","1.25":"Fine","2.5":"Balanced","5":"Light"});
+                {"0":"Maximum",[fine]:"Fine",[2*fine]:"Balanced",[4*fine]:"Light"});
             tourUI("options").append(output);
         }
     }

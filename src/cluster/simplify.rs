@@ -6,7 +6,7 @@ use crate::{
     math::{V3, ZERO},
     mesh::{Mesh, Vertex},
 };
-const MAX_RING: usize = 48;
+pub(super) const MAX_RING: usize = 48;
 
 #[derive(Default)]
 struct Ring {
@@ -40,11 +40,11 @@ struct Candidate {
     score: f32,
 }
 
-fn uv_area(a: [f32; 2], b: [f32; 2], c: [f32; 2]) -> f32 {
+pub(super) fn uv_area(a: [f32; 2], b: [f32; 2], c: [f32; 2]) -> f32 {
     (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
 }
 
-fn normal(a: V3, b: V3, c: V3) -> Option<V3> {
+pub(super) fn normal(a: V3, b: V3, c: V3) -> Option<V3> {
     let n = (b - a).cross(c - a);
     let scale = n.abs().max_component();
     if scale < 1.0e-28 || !scale.is_finite() {
@@ -54,7 +54,7 @@ fn normal(a: V3, b: V3, c: V3) -> Option<V3> {
     }
 }
 
-fn segment_sq(a: V3, b: V3, p: V3) -> f32 {
+pub(super) fn segment_sq(a: V3, b: V3, p: V3) -> f32 {
     let edge = b - a;
     let t = ((p - a).dot(edge) / edge.len2().max(1.0e-30)).clamp(0., 1.);
     (p - (a + edge * t)).len2()

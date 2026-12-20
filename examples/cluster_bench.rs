@@ -1,11 +1,13 @@
 //! Build a terrain hierarchy, audit every page and measure traversal.
 //! See docs/clusters.md for command lines and measurement scope.
 use schwartz::{
-    cluster::{build_with, BuildOptions, Catalog, Cut, View},
+    cluster::{build_graph, build_graph_compact, build_with, BuildOptions, Catalog, Cut, View},
     math::{v, Frustum, M4, X, Y, Z},
     mesh::{Mesh, BASE},
 };
 use std::time::Instant;
+#[path = "cluster_bench/motion.rs"]
+mod motion;
 #[path = "cluster_bench/quality.rs"]
 mod quality;
 
@@ -44,6 +46,43 @@ fn model(path: &str) -> Result<Mesh, String> {
 #[cfg(not(feature = "models"))]
 fn model(_: &str) -> Result<Mesh, String> {
     Err("Enable --features clusters,models for OBJ and GLB input".into())
+}
+
+fn input_mesh(path: &str, slot: Option<usize>) -> Result<Mesh, Box<dyn std::error::Error>> {
+    if path.ends_with(".scw") {
+        #[cfg(feature = "levels")]
+        {
+            let mut level = schwartz::level::Level::decode(&std::fs::read(path)?)?;
+            let id = slot.unwrap_or(0);
+            if id >= level.meshes.len() {
+                return Err("Missing mesh in the supplied level".into());
+            }
+            return Ok(level.meshes.swap_remove(id));
+        }
+        #[cfg(not(feature = "levels"))]
+        return Err("Enable --features clusters,levels for .scw input".into());
+    }
+    if slot.is_some() {
+        return Err("--mesh selects a zero-based slot in a .scw level".into());
+    }
+    if path.ends_with(".scmesh") {
+        // Use the entire decoded leaf surface of a published archive. Its
+        // codec precision and original chart boundaries are part of the input.
+        let bytes = std::fs::read(path)?;
+        let catalog = Catalog::parse(&bytes)?;
+        let mut mesh = Mesh::default();
+        for (i, node) in catalog.nodes.iter().enumerate() {
+            if node.is_leaf() {
+                let page = catalog.mesh(i as u32, &bytes)?;
+                let base = mesh.verts.len() as u32;
+                mesh.indices
+                    .extend(page.indices.into_iter().map(|j| j + base));
+                mesh.verts.extend(page.verts);
+            }
+        }
+        return Ok(mesh);
+    }
+    Ok(model(path)?)
 }
 
 fn proxy_data(mesh: Mesh, name: &str) -> Result<Vec<u8>, String> {
@@ -104,6 +143,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut n = 256;
     let mut cfg = BuildOptions::default();
     let mut input = None;
+    let mut slot = None;
+    let mut graph = false;
+    let mut motion = false;
+    let mut budget = View {
+        focal_px: 720.,
+        threshold: 2.,
+        pages: 512,
+        triangles: 120_000,
+        ..View::default()
+    };
     let mut output = None;
     let mut proxy = None;
     let mut smooth = false;
@@ -116,13 +165,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "--no-weld" => cfg.weld = false,
             "--weld" => smooth = true,
             "--compact" => compact = true,
+            "--graph" => graph = true,
+            "--motion" => motion = true,
+            "--mesh" => slot = Some(args.next().ok_or("Expected --mesh slot")?.parse()?),
+            "--pages" => budget.pages = args.next().ok_or("Expected --pages count")?.parse()?,
+            "--triangles" => {
+                budget.triangles = args.next().ok_or("Expected --triangles count")?.parse()?
+            }
+            "--error-px" => {
+                budget.threshold = args.next().ok_or("Expected --error-px value")?.parse()?
+            }
             "--audit" => audit = Some(false),
             "--audit-all" => audit = Some(true),
             "--proxy" => proxy = Some(args.next().ok_or("Expected --proxy root.scw or root.obj")?),
-            "--model" => input = Some(args.next().ok_or("Expected --model path.obj or path.glb")?),
+            "--model" => input = Some(args.next().ok_or("Expected --model path")?),
             "--out" => output = Some(args.next().ok_or("Expected --out output.scmesh")?),
             "--help" | "-h" => {
-                println!("cluster_bench [--grid cells | --model input.glb] [--leaf count] [--weld | --no-weld] [--compact] [--audit | --audit-all] [--out file.scmesh] [--proxy root.scw | root.obj]");
+                println!("cluster_bench [--grid cells | --model input.glb|obj|scw|scmesh [--mesh slot]] [--leaf count] [--weld | --no-weld] [--compact] [--graph] [--pages count] [--triangles count] [--error-px value] [--motion] [--audit | --audit-all] [--out file.scmesh] [--proxy root.scw | root.obj]");
                 return Ok(());
             }
             _ => return Err(format!("Unknown option {key}").into()),
@@ -131,8 +190,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if !(1..=2048).contains(&n) {
         return Err("Grid edge must be between 1 and 2048".into());
     }
+    if budget.pages == 0
+        || budget.triangles == 0
+        || !budget.threshold.is_finite()
+        || budget.threshold < 0.
+    {
+        return Err("Expected positive budgets and a finite nonnegative error target".into());
+    }
     let source = if let Some(path) = input.as_deref() {
-        model(path)?
+        input_mesh(path, slot)?
+    } else if slot.is_some() {
+        return Err("--mesh needs a .scw level".into());
     } else {
         grid(n)
     };
@@ -148,10 +216,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let original = std::mem::size_of_val(source.verts.as_slice())
         + std::mem::size_of_val(source.indices.as_slice());
     let t = Instant::now();
-    let bytes = if compact {
-        schwartz::cluster::build_compact(&source, cfg)?
-    } else {
-        build_with(&source, cfg)?
+    let bytes = match (graph, compact) {
+        (false, false) => build_with(&source, cfg)?,
+        (false, true) => schwartz::cluster::build_compact(&source, cfg)?,
+        (true, false) => build_graph(&source, cfg)?,
+        (true, true) => build_graph_compact(&source, cfg)?,
     };
     let build_ms = t.elapsed().as_secs_f64() * 1000.;
     let prefix = Catalog::prefix_len(&bytes[..64])?;
@@ -187,18 +256,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut cut = Cut::default();
     for d in [4., 2., 1., 0.5, 0.25, 0.1] {
         let eye = root.center + Z * (root.radius * d) + Y * (root.radius * 0.05);
-        cut.update(
-            &catalog,
-            View {
-                eye,
-                focal_px: 720.,
-                threshold: 2.,
-                pages: 512,
-                triangles: 120_000,
-                frustum: None,
-            },
-            |_| true,
-        );
+        cut.update(&catalog, View { eye, ..budget }, |_| true);
         println!(
             "Distance {d:.2}R, {} draws, {} triangles, {} resident pages, {:.2} px estimated error",
             cut.draw.len(),
@@ -224,10 +282,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             View {
                 eye: camera,
                 frustum: Some(&f),
-                focal_px: 720.,
-                threshold: 2.,
-                triangles: 120_000,
-                pages: 512,
+                ..budget
             },
             |_| true,
         );
@@ -236,8 +291,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     println!("Resident traversal over 1080 camera poses, {:.2} us per view, {} triangles and {} pages per view",
         t.elapsed().as_secs_f64()*1e6/1080.,count/1080,draws/1080);
+    if motion {
+        motion::check(&catalog);
+    }
     if let Some(full) = audit {
-        quality::check(&source, &catalog, &bytes, full)?;
+        quality::check(&source, &catalog, &bytes, full, graph, budget)?;
     }
     if let Some(path) = proxy {
         let proxy = proxy_data(catalog.mesh(0, &bytes)?, &path)?;

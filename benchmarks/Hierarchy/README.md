@@ -1,0 +1,70 @@
+# Graph hierarchy measurements
+
+The [graph cooker](../../docs/clusters.md#graph-partitions-for-textured-scans) changes the offline partition and reduction stages. This comparison keeps the archive codec, page cache, renderer and source attributes fixed. Its two questions are how much geometry must arrive before drawing the first frame and how closely a budgeted cut follows the source surface.
+
+## Reproduce
+
+From the repository root with Python 3.11+ and the project Rust toolchain, run either command. The first uses only the generated terrain and checked-in Windward archives. The second adds six coastal scans from a [local Cove workspace](../../examples/showcase/REBUILD.md#streamed-cliffs-in-smugglers-cove) with the near and cook stages complete.
+
+```sh
+python benchmarks/Hierarchy/run.py --all-samples
+python benchmarks/Hierarchy/run.py --all-samples --cove "$cove" --out dist/coast.json
+```
+
+Omit `--all-samples` for a faster sampled check. [Recorded measurements](results.json) include input hashes, both root and leaf errors, and a count for every parent comparison. The script runs the [Rust benchmark](../../examples/cluster_bench.rs) twice per asset. The spatial cooker is the default. The other run adds `--graph`. Cook times are single runs and will vary with machine load.
+
+## Equal budgets
+
+The eye is two root radii along +Z and raised by 0.05 radii. All patches are eligible. The focal length is 720 px, page budget 512 and error threshold zero, so both algorithms fill the same triangle allowance as whole splits permit. Mean distance covers every triangle corner and centroid in both directions, measured against the closest triangle on the other surface. Distances are in local mesh units. Raw startup bytes include the directory and root page.
+
+| Mesh | Triangle cap | Spatial startup | Graph startup | Spatial mean | Graph mean |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Generated 256² grid | 60,000 | 50,450 | 51,941 | 0.0148746 | 0.0136291 |
+| Windward Headland | 120,000 | 293,708 | 228,905 | 0.0051709 | 0.0041428 |
+| Windward Outcrop | 32,000 | 20,325 | 18,554 | 0.0004492 | 0.0004331 |
+| Cliff 05 | 40,000 | 268,210 | 93,850 | 0.0054659 | 0.0044234 |
+| Cliff 02 d | 40,000 | 239,375 | 111,126 | 0.0014574 | 0.0011184 |
+| Cliff 04 | 40,000 | 329,042 | 117,186 | 0.0061671 | 0.0045490 |
+| Rocks 03 | 40,000 | 642,534 | 129,297 | 0.0077823 | 0.0061059 |
+| Sand 01 | 40,000 | 1,019,166 | 174,394 | 0.0010645 | 0.0007212 |
+| Sand 04 | 65,536 | Page limit exceeded | 2,442,886 | — | 0.0012438 |
+
+The grid and Windward use the compact codec with 768 triangles per leaf. Windward input comes from decoding all leaves of its existing archives. Cove uses lossless attributes and a limit of 4,096 triangles per leaf. The four streamed Cove meshes total 291,996 unique source triangles. At the same cap, each has lower mean and 95th-percentile error. Peak error increased on cliffs 02 d and 04. Coarser roots also have a cost. On Rocks 03 the first page shrank from 17,719 to 3,637 triangles and its mean distance rose from 0.0311 to 0.0597. The graph took roughly twice as long to cook, and the synthetic grid’s first draw grew by 1,491 bytes.
+
+### Dense seams in sand
+
+Sand 04 has 106,000 triangles in 12,427 attribute charts. Of its edges, 43,538 are geometrically continuous yet have independent attributes on each side. Only 538 half edges lack an unambiguous opposite. The default simplifier pins every attribute seam, so its root would exceed the 65,536-triangle page limit. With 8,784 paired seam contractions and the ordinary interior reductions, the graph produces a valid 47,422-triangle root. Even that root costs more bytes than the other four streamed roots together. Both sand assets retain their conventional detail tiers in the tour.
+
+## Camera motion
+
+`--motion` tests the four streamed meshes individually with all pages resident. It uses 241 camera poses per run with frustum tests, a 720 px focal length, 1 px target, 512 pages and 120,000 triangles. Each camera sweeps through ±0.24 radians of azimuth while approaching from 16 root radii to one radius and returning. The table sums the four independent meshes at each elevation. Page entries count drawn pages absent from the previous draw list after the opening pose.
+
+| Elevation | Cooker | Far triangles | Mean triangles | Page entries |
+| --- | --- | ---: | ---: | ---: |
+| 5° | Spatial | 69,172 | 207,297 | 232 |
+| 5° | Graph | 40,456 | 191,081 | 220 |
+| 75° | Spatial | 69,172 | 206,740 | 233 |
+| 75° | Graph | 40,456 | 190,026 | 220 |
+
+Retaining the previous cut across frames trades a little more geometry for stability. To isolate threshold behavior, a second replay alternates projected root error between 1.04 and 0.96 px. Every mesh at both elevations toggles 40 times with a fresh cut and zero times with the existing 15% hysteresis band. The smooth approach still changes pages as detail becomes visible. No direction-specific quality multiplier was applied.
+
+## Hosted scene
+
+Cook the SDK with `--graph` and package the hosted scene with `--geometry` as in the [Cove recipe](../../examples/showcase/REBUILD.md#streamed-cliffs-in-smugglers-cove). Run the [Playwright check](../../tests/showcase/README.md#cove-geometry) on that generated site.
+
+```sh
+node tests/showcase/cove_geometry.mjs --hardware --site dist/site/scenes/smugglers-cove
+```
+
+The [spatial run](../Geometry/cove.json) uses 2.5 px Compact and 1.25 px Full. The [graph run](cove.json) spends some of the savings on a finer 2 px Compact and 1 px Full target. Both used the same SDK, textures and placements on WebGL 2 with AMD integrated graphics through ANGLE Vulkan. The test stops one second into each shot, waits for pages and counts all binary response bodies with HTTP caching disabled. HTML and HTTP headers are excluded. Image error is mean absolute RGB difference from the corresponding conventional profile across the entire 960 × 450 frame at the fort, nine seconds into the tour.
+
+| Profile | Opening bytes | Eight-view bytes | Fort RGB error / 255 |
+| --- | ---: | ---: | ---: |
+| Compact conventional | 60,849,470 | 60,849,470 | Reference |
+| Compact spatial | 62,048,497 | 70,126,657 | 2.1710 |
+| Compact graph | 61,239,946 | 68,329,943 | 2.1708 |
+| Full conventional | 146,144,675 | 146,144,675 | Reference |
+| Full spatial | 141,082,568 | 153,684,736 | 0.3090 |
+| Full graph | 140,274,017 | 151,167,028 | 0.2598 |
+
+The four compressed startup chunks fell from 1,199,027 to 390,476 bytes. All optional page bodies fell from 14,743,367 to 12,013,071 bytes. There were no repeated GETs on either eight-shot route. Full streaming opened with fewer bytes than conventional delivery, then exceeded it after the tour visited the whole island. Ordinary Compact omits the high-detail meshes altogether, so the two Compact comparisons measure a change in content as well as a change in delivery. The runs also test page pressure and damaged root and refinement responses. They do not establish a frame-time advantage.

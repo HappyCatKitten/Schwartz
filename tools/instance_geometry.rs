@@ -2,7 +2,7 @@
 //! remain ordinary SCWORLD levels. Selected slots also get a lossless SCMESH.
 //! See examples/showcase/geometry.py for the packager.
 use schwartz::{
-    cluster::{build_with, BuildOptions, Catalog},
+    cluster::{build_graph, build_with, BuildOptions, Catalog},
     level::Level,
     mesh::{Mesh, Vertex},
 };
@@ -32,7 +32,7 @@ fn triangles(m: &Mesh, set: &mut HashMap<[Attributes; 3], i32>, sign: i32) {
     }
 }
 
-fn archive(mesh: &Mesh, slot: usize, dir: &Path) -> Result<()> {
+fn archive(mesh: &Mesh, slot: usize, dir: &Path, graph: bool) -> Result<()> {
     // Instanced landscapes reserve the second UV for wind and cable width.
     // Culling a deformed mesh would require correspondingly enlarged bounds.
     if mesh
@@ -42,7 +42,8 @@ fn archive(mesh: &Mesh, slot: usize, dir: &Path) -> Result<()> {
     {
         return Err(format!("Slot {slot} is not a rigid UV landscape mesh").into());
     }
-    let bytes = build_with(
+    let cook = if graph { build_graph } else { build_with };
+    let bytes = cook(
         mesh,
         BuildOptions {
             // These scans contain many UV seams. Larger independent pages
@@ -76,9 +77,11 @@ fn archive(mesh: &Mesh, slot: usize, dir: &Path) -> Result<()> {
 
 fn main() -> Result<()> {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
-    let [input, output, first, slots @ ..] = args.as_slice() else {
+    let graph = args.first().is_some_and(|x| x == "--graph");
+    let [input, output, first, slots @ ..] = &args[usize::from(graph)..] else {
         return Err(
-            "Usage: instance_geometry near.scw output_dir first_slot virtual_slot ...".into(),
+            "Usage: instance_geometry [--graph] near.scw output_dir first_slot virtual_slot ..."
+                .into(),
         );
     };
     let dir = Path::new(output);
@@ -106,7 +109,7 @@ fn main() -> Result<()> {
         let slot = i + first;
         let streamed = selected.contains(&slot);
         if streamed {
-            archive(&mesh, slot, dir)?;
+            archive(&mesh, slot, dir, graph)?;
         }
         level.meshes.push(mesh);
         let next = slot + 1;

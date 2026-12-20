@@ -50,6 +50,105 @@ fn check_borders(catalog: &Catalog, blob: &[u8]) -> Result<(), Box<dyn std::erro
     Ok(())
 }
 
+// An internal seam may lose a vertex on both sides at once. Check the
+// actual exterior with full attributes, then count connected attribute
+// charts independently of how many segments each internal seam contains.
+#[derive(PartialEq, Eq)]
+struct Boundary {
+    outside: Vec<(Key, Key)>,
+    charts: usize,
+    seams: usize,
+}
+
+fn boundary(pages: &[Mesh]) -> Boundary {
+    fn find(ids: &mut [usize], mut i: usize) -> usize {
+        while ids[i] != i {
+            ids[i] = ids[ids[i]];
+            i = ids[i];
+        }
+        i
+    }
+    let mut keys = Vec::new();
+    let mut edges = Vec::new();
+    let mut components = Vec::new();
+    for m in pages {
+        let base = keys.len();
+        keys.extend(m.verts.iter().map(key));
+        let position = |i: usize| {
+            m.verts[i]
+                .p
+                .array()
+                .map(|x| if x == 0. { 0 } else { x.to_bits() })
+        };
+        for t in m.indices.as_chunks::<3>().0 {
+            let [a, b, c] = t.map(|x| x as usize);
+            let face = components.len();
+            components.push(face);
+            for (p, q) in [(a, b), (b, c), (c, a)] {
+                let (x, y) = (position(p), position(q));
+                edges.push(((x.min(y), x.max(y)), x < y, base + p, base + q, face));
+            }
+        }
+    }
+    edges.sort_unstable_by_key(|e| e.0);
+    let mut result = Boundary {
+        outside: Vec::new(),
+        charts: components.len(),
+        seams: 0,
+    };
+    for group in edges.chunk_by(|x, y| x.0 == y.0) {
+        if let [a, b] = group {
+            if a.1 != b.1 {
+                if keys[a.2] == keys[b.3] && keys[a.3] == keys[b.2] {
+                    let x = find(&mut components, a.4);
+                    let y = find(&mut components, b.4);
+                    if x != y {
+                        components[x] = y;
+                        result.charts -= 1;
+                    }
+                } else {
+                    result.seams += 1;
+                }
+                continue;
+            }
+        }
+        for e in group {
+            result.outside.push((keys[e.2], keys[e.3]));
+        }
+    }
+    result.outside.sort_unstable();
+    result
+}
+
+fn check_graph(catalog: &Catalog, blob: &[u8]) -> Result<(), Box<dyn std::error::Error>> {
+    let mut checks = 0;
+    let mut paired = 0;
+    for (id, n) in catalog.nodes.iter().enumerate() {
+        if n.is_leaf() {
+            continue;
+        }
+        let [a, b] = n.children;
+        let coarse = boundary(&[catalog.mesh(id as u32, blob)?]);
+        let fine = boundary(&[catalog.mesh(a, blob)?, catalog.mesh(b, blob)?]);
+        if coarse.outside != fine.outside {
+            return Err(format!("Page {id} changed an exterior edge or attribute").into());
+        }
+        if coarse.charts != fine.charts || coarse.seams > fine.seams {
+            return Err(format!(
+                "Page {id} changed chart topology, charts {} to {}, seam edges {} to {}",
+                fine.charts, coarse.charts, fine.seams, coarse.seams
+            )
+            .into());
+        }
+        paired += fine.seams - coarse.seams;
+        checks += 1;
+    }
+    println!(
+        "Passed {checks} complete exterior and chart checks with {paired} paired seam contractions"
+    );
+    Ok(())
+}
+
 type Face = [V3; 3];
 fn append(m: &Mesh, faces: &mut Vec<Face>) {
     faces.extend(
@@ -218,9 +317,22 @@ pub(super) fn check(
     catalog: &Catalog,
     bytes: &[u8],
     full: bool,
+    graph: bool,
+    budget: View<'_>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let start = Instant::now();
-    check_borders(catalog, bytes)?;
+    if graph {
+        let input = boundary(std::slice::from_ref(source));
+        println!(
+            "Source {} charts, {} internal seams, {} unmatched half edges",
+            input.charts,
+            input.seams,
+            input.outside.len()
+        );
+        check_graph(catalog, bytes)?;
+    } else {
+        check_borders(catalog, bytes)?;
+    }
     let mut faces = Vec::with_capacity(source.indices.len() / 3);
     append(source, &mut faces);
     let original = Index::new(faces);
@@ -236,18 +348,7 @@ pub(super) fn check(
         ("leaves", 1.),
     ] {
         let eye = root.center + Z * (root.radius * d) + Y * (root.radius * 0.05);
-        cut.update(
-            catalog,
-            View {
-                eye,
-                focal_px: 720.,
-                threshold: 2.,
-                pages: 512,
-                triangles: 120_000,
-                frustum: None,
-            },
-            |_| true,
-        );
+        cut.update(catalog, View { eye, ..budget }, |_| true);
         let mut pages = Vec::new();
         if label == "leaves" {
             pages.extend(
