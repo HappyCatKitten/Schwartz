@@ -26,6 +26,10 @@ The [Windward](../games/windward) scene uses higher-detail versions of Coastal C
 
 The processed files in [assets](../assets) are ready for deployment. Their high-resolution source files and conversion tools are unnecessary for a normal build.
 
+## Ocean Research
+
+The [ocean showcase](../examples/ocean_research/) uses map and simulation data from [OceanResearch by Avery Lanier](https://github.com/N3onNarwhal/OceanResearch/tree/f2e160d46368a577e07492c9dc72c70944b00018). The [MIT notice](../tools/agent/ocean-LICENSE.txt) travels with the browser build. Schwartz generates the public survey vessel, its materials, beach surface and audio. The public build excludes the original fishing boat and source character assets.
+
 ## Typography
 
 The browser player embeds [Inter](../web/inter-license.txt) and [IBM Plex Mono](../web/plex-license.txt). Their SIL Open Font License texts accompany the fonts in the source tree and in the self-contained player. The SDK and physics example do not load these fonts.

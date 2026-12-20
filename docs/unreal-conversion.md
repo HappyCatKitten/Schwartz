@@ -35,6 +35,26 @@ schwartz --project city-web inspect --camera scene --view normals --out checks/n
 | `--no-build` | Produce the editable project without compiling a release. Omit `--preview` too to avoid the web toolchain. |
 | `--json` | Print counts, loss summaries, output paths and warnings as one JSON object. The complete actor mapping stays in `conversion/report.json`. |
 
+## Import the OceanResearch simulation
+
+[Try the browser demo](https://happycatkitten.github.io/Schwartz/#run/ocean-research) or [rebuild both boats](../examples/ocean_research/README.md). For Avery Lanier’s [OceanResearch](https://github.com/N3onNarwhal/OceanResearch) project the bridge has an opt-in data adapter.
+
+```sh
+schwartz unreal convert OceanResearch/OceanResearch.uproject \
+    --ocean-research --size 1536 --out crossing --preview
+schwartz --project crossing playtest --json
+```
+
+The adapter defaults to `/Game/Maps/L_Dev_Ocean`. It reads wave parameters, weather graph literals and hull components, then links the boat, water grid and Landscape to a Schwartz simulation. Check the report for the wave, weather and buoyancy counts. Rebuilding the converted project does not need Unreal. Changes to Blueprint graph wiring can require an adapter update.
+
+Both `unreal export` and `unreal convert` accept these options.
+
+| CLI | MCP boolean | Scope |
+| --- | --- | --- |
+| `--content-only` | `content_only` | Stages asset packages in a temporary project with stock plugins and separate editor caches. Requires trusted assets. Omits source configuration, project code and custom plugins. |
+| `--landscapes` | `landscapes` | Exports supported single-layer Landscape heightfields as static meshes. Check the report for skipped terrain. |
+| `--ocean-research` | `ocean_research` | Enables both options above and extracts this project’s simulation data. |
+
 ## Separate extraction from conversion
 
 The editor step runs a [Python commandlet](https://dev.epicgames.com/documentation/en-us/unreal-engine/scripting-the-unreal-editor-using-python) with PythonScriptPlugin, EditorScriptingUtilities and GLTFExporter. The bridge requests these plugins for the launch. Build any project modules required by your editor version first. The bridge saves its export in a new directory. Unreal itself may populate its normal caches. The original source remains the reference for later exports.

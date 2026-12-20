@@ -39,6 +39,10 @@ The starter writes `playtest.json`. Its six steps check that the player lands, m
 
 ![Playtest timeline with six passing assertions, one pickup and the goal reached](media/toolkit-playtest.png)
 
+## Import an ocean and test the helm
+
+Use [the OceanResearch recipe](../examples/ocean_research/README.md) to extract the actual ocean map, weather presets and boat setup from a trusted source checkout. Pass `ocean_research: true` to `schwartz_unreal_convert` or `schwartz_unreal_export`. The converted project supports `schwartz_playtest` with `forward` for throttle and `right` for steering. The default script accelerates, turns and checks speed, movement and grounding. [Run the public crossing](https://happycatkitten.github.io/Schwartz/#run/ocean-research).
+
 ## Inspect an imported model
 
 From the engine directory, create an independent demo. The [demo script](../examples/agent/demo.py) calls the CLI to import [Orbiter](../examples/agent/orbiter.glb), place it and set its camera. It adds reusable hangar parts and a short camera path through the same editable scene format. No model download or Blender installation is needed for this GLB.
