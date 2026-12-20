@@ -25,15 +25,22 @@ Call `setRenderGraph(false)` to restore one allocation per logical target. On a 
 
 The host records the submitted passes from main lighting through presentation. Opaque geometry, directional shadow pages, mirrors, probes, card relighting and radiosity updates execute earlier as usual. The host snapshots the borrowed Wasm draw lists for glass. It encodes the retained passes in their original order in the existing command buffer, without a GPU readback or a second queue submission.
 
-The compiler walks backward from the final image, every persistent write, main lighting and any requested captures. For example, an actor-ID view needs neither three bloom passes nor atmospheric scattering or indirect light. An AO diagnostic still needs the indirect pass. A pin retains its requested producer and upstream dependencies. A pin on a disabled effect cannot cause the renderer to submit a missing pass.
+Each write creates a new version of its attachment. Sampled inputs and loads refer to their latest earlier producers. The compiler checks those edges before removing any pass, including inactive diagnostic work. A pin requests the final version and all its dependencies. Pinning an effect that Rust did not submit reserves storage without synthesizing a result.
 
-Only an explicit list of RGBA16F targets can share storage. Both dimensions must match. A sampled image remains live through its last consumer, so that consumer cannot write the same texture. Loading an attachment for blending is a separate dependency. Each transmissive layer also includes the copy from t19 to t45. Invalid self-reads and missing transient producers raise an error. An unfamiliar tail program or an unsupported history layout selects one allocation per logical target and replays all submitted work.
+The reverse walk starts at presentation, final HDR, main lighting, explicit captures and every temporal, exposure or probe history write. Main lighting can also drive shadow feedback. Glass copies, auxiliary depth, particle draws and geometry stay in submission order. Relighting and radiosity always finish their submitted work before the graph. The graph imports the selected completed bounce atlas. Filtered probe histories can be wider than raw input when adaptive probes store extra metadata.
+
+* Actor-ID and most other diagnostics use the exact lighting texel. If the sizes agree and no later blend writes HDR, WebGPU can expose t11 as read-only t19 and omit resolve. An explicit pin on either slot retains distinct images. Ambient occlusion and screen-space bounce still use resolve. The local radiance bounce view can use t11 directly.
+* In a build without screen effects the simple resolve can return its input at low quality or while temporal history is active. The graph preserves the spatial filter on other frames.
+* The diffuse, card coverage and relit-card diagnostics drop world gloss unless t58 is pinned. The reflection diagnostic keeps it. Every submitted probe history update survives the switch.
+* Underwater the reflection shader cannot run. The graph can release the private reflection hierarchy and skip the world gloss pass. Pinning t58 retains its producer.
+
+Only an explicit list of RGBA16F targets can share storage. Both dimensions must match. A sampled image remains live through its last consumer, so that consumer cannot write the same texture. Loading an attachment for blending is a separate dependency. Each transmissive layer also includes the copy from t19 to t45. Sampling the output, consuming a transient image before its first write or requesting stale exposure or filtered probes raises an error. Unfamiliar programs, unsupported flags and unknown history pairs select one allocation per logical target and replay all submitted work.
 
 | Target | Post-frame readback |
 | --- | --- |
 | G-buffer t6–9, optional material t39 | Dedicated. No pin needed. The SDK's ordinary texture usage flags still apply. t8 supports readback, and `visibility_buffer` enables copies of t6 and t7. |
 | Main lighting t11 | Pin for lighting comparisons. A nonzero debug view also retains t11. |
-| HDR t19 | Preserved through the end of the frame. |
+| HDR t19 | Preserved through the end of the frame. A read-only identity may share t11. |
 | Temporal history t17, t18 | Both preserved after drawing. Only the current frame's write destination may host earlier data. The previous history remains readable until temporal resolve. |
 | Indirect t10, fog t13, bloom t14–16, glass t45, meter t46, raw probes t55 and gloss t58 | Pin any that will be inspected. Unpinned slots may contain a later pass's result or a shared 1 × 1 placeholder. |
 | Persistent mirrors, shadows, atlas textures, exposure t47–48, filtered probes t56–57 and radiosity t59–61 | Dedicated. Never assigned as temporary storage. |
@@ -50,9 +57,24 @@ At display resolution, t11 and t45 can successively occupy the current temporal 
 | 384 × 216, same effects at 67% render scale | 3,337,360 | 3,021,712 | 315,648 |
 | 576 × 324, Lower Sector street, nine panels and radiosity | 65,043,328 | 61,959,432 | 3,083,896 |
 
-In one 128-pair run at 384 × 216 with four overlapping glass layers, median CPU submission went from 0.190 to 0.205 ms. Both p95 values were 0.255 ms. Forcing a fresh compilation every frame moved median CPU time from 0.175 to 0.275 ms and p95 from 0.210 to 0.375 ms. GPU timestamp medians in the steady run were 0.568 and 0.554 ms, respectively. Timing varies with workload and device. Enable the graph for memory savings.
+### Diagnostic and shaded frames
+
+The Lightwell fixture runs at 640 × 360 on High with temporal reconstruction, adaptive probes and two diffuse transfers. Each row gives the median of three AMD RDNA 2 browser runs. Each run warmed both renderers for 16 frames and alternated their order over 64 measured pairs. CPU times cover synchronous frame submission. GPU timestamps span the frame from the first render pass through presentation. The arrow shows separate targets followed by the enabled graph.
+
+| Lightwell view | Draws removed | Saved bytes | CPU ms | GPU ms |
+| --- | ---: | ---: | ---: | ---: |
+| Diffuse, gloss pinned for capture | 1 | 1,589,752 | 0.115 → 0.125 | 1.660 → 1.529 |
+| Diffuse | 2 | 2,050,552 | 0.115 → 0.125 | 1.662 → 1.353 |
+| Gloss | 1 | 1,589,752 | 0.130 → 0.135 | 1.664 → 1.531 |
+| Shaded | 0 | 2,972,152 | 0.125 → 0.130 | 1.969 → 1.968 |
+
+The diffuse diagnostic saved 18.6% GPU time in this scene. Pinning gloss restores its 320 × 180 RGBA16F image and its draw. The shaded view needed every pass. Its GPU time was effectively unchanged, with 0.005 ms additional median CPU time. Byte counts include allocated targets retained from the preceding glass fixture. The lean temporal test at 384 × 216 removed one resolve draw while preserving both temporal histories.
+
+The four-layer glass test at 384 × 216 used 128 pairs per run. Median CPU time went from 0.185 to 0.210 ms with cached layouts and from 0.185 to 0.320 ms when forcing recompilation every frame. Steady GPU medians were 0.581 and 0.572 ms. These timings depend on workload and hardware.
 
 `renderGraphStats()` also reports logical and physical target counts, `savedBytes`, compiled and reused plans, copied draw-list bytes, submitted tail `passes`, `pruned` passes, inactive slots and inclusive per-slot lifetimes. `physical` identifies the logical slot that owns a shared allocation in this plan. The main engine and profiler counters exclude pruned draws and passes.
+
+`dependencies` lists the validated nodes in execution order. Each node contains the submitted command index `i`, program number, output `out`, sampled slots `reads`, attachment `load`, predecessor node indices `deps` and whether the result is needed (`keep`). The implicit t19 → t45 copies have index −1 and a null program. The list includes dropped work, so it can also explain why a pinned producer ran. `forwarded` lists read-only aliases. These keep their logical result without issuing a draw and share one lifetime with the source.
 
 ## Repeat the checks
 
@@ -60,12 +82,13 @@ Use a Chromium installation with Playwright, Cargo and the Wasm target available
 
 ```sh
 node tests/render_graph.mjs
+node tests/render_graph.mjs --lean
 node tests/render_graph.mjs --hardware --timings --lightwell
 node tests/render_graph.mjs --hardware --extended
 node tests/local_lighting_webgpu.mjs --hardware --graph --sector /path/to/lower-sector
 ```
 
-The first command uses SwiftShader. The hardware run checks byte-identical presentation, HDR, exposure, temporal histories and pinned captures across moving views, debug modes, toggles, odd sizes, quality changes, render scales and fallback. It also checks alias hazards, deliberately invalid commands, resource release and browser allocation counts. Timings alternate renderer order and wait for each queue outside the CPU interval. The Lightwell option cooks and runs the [surface cache tests](card_gpu.md) with t11 and t55 pinned.
+The first command uses SwiftShader. The hardware run checks byte-identical presentation, HDR, exposure, temporal histories and pinned captures across moving views, debug modes, toggles, odd sizes, quality changes, render scales and fallback. It also checks alias hazards, deliberately invalid commands, resource release and browser allocation counts. Timings alternate renderer order and wait for each queue outside the CPU interval. The lean build switches temporal accumulation and quality to check the spatial filter. The Lightwell option verifies both filtered histories, adaptive layouts, radiosity, diagnostics, optional gloss captures and the underwater branch on the real room. It also runs the [surface cache tests](card_gpu.md) with t11 and t55 pinned.
 
 The extended run adds visibility-buffer rendering, radiosity, probes and other material and lighting modules. It switches hierarchical reflections and shadow feedback at a constant resolution to catch stale references to retired GPU buffers.
 

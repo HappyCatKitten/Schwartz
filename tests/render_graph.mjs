@@ -1,5 +1,5 @@
 // Compare byte-for-byte output and independent live WebGPU texture counts.
-//   node tests/render_graph.mjs [--hardware] [--timings] [--lightwell] [--extended] [path/to/sdk.mjs]
+//   node tests/render_graph.mjs [--hardware] [--timings] [--lightwell] [--extended] [--lean] [path/to/sdk.mjs]
 import {execFileSync} from "node:child_process";
 import {mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -11,10 +11,13 @@ const {chromium}=await import(SCHWARTZ_PLAYWRIGHT?
     pathToFileURL(resolve(SCHWARTZ_PLAYWRIGHT)).href:"playwright");
 const hardware=process.argv.includes("--hardware");
 const timings=process.argv.includes("--timings");
+const lightwell=process.argv.includes("--lightwell");
+const lean=process.argv.includes("--lean");
+if(lean&&(lightwell||process.argv.includes("--extended")))throw Error("--lean is a separate minimal build.");
 const supplied=process.argv.slice(2).find(arg=>!arg.startsWith("--"));
 const root=fileURLToPath(new URL("../",import.meta.url));
 
-async function graphTest({hardware,timings}){
+async function graphTest({hardware,timings,lightwell,lean}){
     const {createEngine}=await import("/sdk.mjs");
     const check=(ok,message)=>{if(!ok)throw new Error(message)};
     const canvas=()=>Object.assign(document.createElement("canvas"),{width:384,height:216});
@@ -82,10 +85,12 @@ async function graphTest({hardware,timings}){
             e.setProbe?.(false);
             e.setHierarchicalReflections?.(true);
             e.setExposure({strength:.75});
-            Object.assign(e.settings,settings);
-            e.updateSettings();
+            if(!lean){
+                Object.assign(e.settings,settings);
+                e.updateSettings();
+            }
             e.camera=[0,100,6,0,0,46];
-            scene(e);
+            scene(e,!lean);
             check(!e.renderGraphStats().enabled,"Expected opt-in graph");
         });
         // Include final presentation, both temporal histories, exposure and
@@ -130,6 +135,14 @@ async function graphTest({hardware,timings}){
                 check(allocated.has(h.textures[slot].tex),label+" stale allocation "+slot);
             check(s.savedBytes===s.logicalBytes-s.allocatedBytes&&s.savedBytes>=0,label+" byte total");
             if(!s.active)check(!s.savedBytes,label+" standalone resources shared storage");
+            for(const [i,n] of s.dependencies.entries())for(const dep of n.deps){
+                check(i>dep,label+" dependency cycle");
+                check(!n.keep||s.dependencies[dep].keep,label+" dropped a required producer");
+            }
+            for(const pair of s.forwarded){
+                check(h.textures[pair.target]===h.textures[pair.source],label+" missing read-only alias");
+                check(!s.pinned.includes(pair.target)&&!s.pinned.includes(pair.source),label+" forwarded pinned view");
+            }
             for(const a of s.lifetimes)for(const b of s.lifetimes){
                 if(a.slot>=b.slot)continue;
                 const same=h.textures[a.slot].tex===h.textures[b.slot].tex;
@@ -158,8 +171,26 @@ async function graphTest({hardware,timings}){
         const enable=(pins=[])=>trial.setRenderGraph(true,pins);
         const summary=s=>({logical:s.logicalBytes,physical:s.allocatedBytes,saved:s.savedBytes,
             aliases:s.lifetimes.filter(r=>r.slot!==r.physical).map(r=>[r.slot,r.physical]),
-            inactive:s.inactive,pruned:s.pruned});
+            inactive:s.inactive,pruned:s.pruned,forwarded:s.forwarded});
         enable();
+        if(lean){
+            // The same early-return decision must not accidentally remove
+            // the spatial filter on non-temporal frames.
+            both(e=>{e.taa=false});
+            const spatial=await compare("spatial filter");
+            check(!spatial.forwarded.length&&!spatial.pruned,"Skipped the spatial filter");
+            both(e=>{e.taa=true});
+            await compare("temporal startup");
+            const steady=await compare("temporal settled",[11]);
+            check(steady.forwarded.length&&steady.pruned===1,"Missed temporal identity");
+            report.checks.direct=summary(steady);
+            enable([19]);await compare("dedicated temporal input");
+            enable();both(e=>{e.taa=false;e.quality=0});
+            check((await compare("low quality",[11])).forwarded.length,"Missed low quality identity");
+            both(e=>{e.quality=2});
+            check(!(await compare("spatial again")).forwarded.length,"Stale identity plan");
+            return report;
+        }
         const first=await compare("cold");
         report.checks.cold=summary(first);
         check(first.active&&first.savedBytes>=384*216*16&&first.copiedBytes>=40,"Expected two recycled images and two glass layers");
@@ -188,12 +219,30 @@ async function graphTest({hardware,timings}){
         enable();
         both(e=>{e.debug=6});
         report.checks.debug=summary(await compare("debug visibility",[11]));
-        check(stats().pruned===5,"Expected unused indirect, atmosphere and bloom passes to be pruned");
-        enable([16]);
-        check((await compare("debug bloom pin",[11,14,15,16])).pruned===2,"Missing pinned bloom producers");
+        check(stats().pruned===6&&stats().forwarded.length===1,"Expected a read-only diagnostic");
+        for(const target of [11,19]){
+            enable([target]);
+            const s=await compare("pinned diagnostic "+target,[11]);
+            check(s.pruned===5&&!s.forwarded.length,"Explicit pin shared the forwarded image");
+        }
+        for(const last of [14,15,16]){
+            enable([last]);
+            const slots=[14,15,16].filter(i=>i<=last);
+            const s=await compare("debug bloom pin "+last,[11,...slots]);
+            check(s.pruned===6-slots.length,"Missing pinned bloom producers");
+        }
         enable();
         both(e=>{e.debug=3});
         check((await compare("ambient occlusion",[10,11])).pruned===4,"AO diagnostic lost its producer");
+        check(!stats().forwarded.length,"AO requires the resolve shader");
+        both(e=>{e.debug=4;e.setRadiance?.(false)});
+        check((await compare("screen bounce",[10,11])).pruned===4,"Screen bounce lost its producer");
+        if(trial.setRadiance){
+            both(e=>e.setRadiance(true));
+            const local=await compare("local bounce",[11]);
+            check(local.pruned===6&&local.forwarded.length,"Local radiance should bypass compose");
+            both(e=>e.setRadiance(false));
+        }
         both(e=>{e.debug=0;e.setRenderScale(67)});
         const reduced=await compare("lower resolution");
         report.checks.reduced=summary(reduced);
@@ -230,6 +279,22 @@ async function graphTest({hardware,timings}){
         };
         rejected([[3,11],[6,19],[8,14,0,14],[9,0,0,19]],/sample its attachment/);
         rejected([[3,11],[9,0,0,19]],/Missing transient producer/);
+        rejected([[3,11],[6,19],[4,10],[9,0,0,19]],/Missing transient producer/);
+        rejected([[3,11],[13,19,8],[9,0,0,19]],/Missing transient producer/);
+        rejected([[3,11],[6,19],[15,19,81],[9,0,0,19]],/Glass depth load/);
+        rejected([[3,11],[6,19],[17,47,0,48],[9,0,0,19,47]],/Missing transient producer/);
+        rejected([[3,11],[6,19],[9,0,0,19,47]],/stale exposure/);
+        rejected([[3,11],[6,19],[16,46,0,19],[17,47,0,48],[9,0,0,19,48]],/stale exposure/);
+        const versions=build([[3,11],[6,19],[6,19],[15,19,65],[15,19,81],[13,19,8],[9,0,0,19]]);
+        check(versions.order.join()==="0,2,3,4,5,6","Overwritten version incorrectly retained");
+        check(versions.nodes.filter(n=>n.keep&&n.i===-1).length===2,"Lost a required layer copy");
+        check(!build([[3,11],[6,19,16],[9,0,0,19]]),"Unsupported loads must fall back");
+        check(!build([[3,11],[6,19,0,0,0,1],[9,0,0,19]]),"New pass control must fall back");
+        if(trial.setAdaptiveProbes){
+            rejected([[3,11],[20,56,0,57],[6,19],[9,0,0,19]],/Missing transient producer/);
+            rejected([[3,11],[19,55],[20,56,0,57],[4,10,0,57],[6,19],[9,0,0,19]],/stale probes/);
+            check(!build([[3,11],[20,56,0,56],[6,19],[9,0,0,19]]),"Invalid probe history pair");
+        }
         check(!build([[3,11],[6,19],[7,17,0,17],[9,0,0,17]]),"Unsafe history read");
         check(!build([[3,11],[31,61],[6,19],[9,0,0,19]]),"Unrecognized command must use standalone targets");
         try{
@@ -239,15 +304,9 @@ async function graphTest({hardware,timings}){
         }finally{compiler.compile=original}
         check((await compare("resume compiled")).active,"Never resumed optimization");
 
-        if(timings){
-            both(e=>{
-                scene(e,4);
-                e.canvas.width=384;e.canvas.height=216;
-            });
-            await compare("four layers");
-            check(stats().copiedBytes>=80,"Expected all four glass layers");
-            // Alternate engine order, synchronizing outside the measured CPU
-            // submit interval. Cold runs intentionally miss the graph cache.
+        // Alternate engine order, synchronizing outside the measured CPU
+        // submit interval. Cold runs intentionally miss the graph cache.
+        async function profile(count,recompile=false){
             const frame=async i=>{
                 const order=(i&1)?[trial,reference]:engines;
                 for(const e of order){
@@ -256,19 +315,25 @@ async function graphTest({hardware,timings}){
                 }
             };
             for(let i=0;i<16;i++)await frame(i);
-            report.timings={};
-            for(const name of ["steady","recompile"]){
-                both(e=>e.startProfile({capacity:128}));
-                for(let i=0;i<128;i++){
-                    if(name==="recompile")graph.plans.clear();
-                    await frame(i);
-                }
-                report.timings[name]=engines.map(e=>{
-                    const {cpu_ms,gpu_ms}=e.stopProfile().metrics;
-                    return {enabled:e.renderGraphStats().enabled,cpu_ms,gpu_ms};
-                });
-                healthy();
+            both(e=>e.startProfile({capacity:count}));
+            for(let i=0;i<count;i++){
+                if(recompile)graph.plans.clear();
+                await frame(i);
             }
+            healthy();
+            return engines.map(e=>{
+                const {cpu_ms,gpu_ms}=e.stopProfile().metrics;
+                return {enabled:e.renderGraphStats().enabled,cpu_ms,gpu_ms};
+            });
+        }
+        if(timings){
+            both(e=>{
+                scene(e,4);
+                e.canvas.width=384;e.canvas.height=216;
+            });
+            await compare("four layers");
+            check(stats().copiedBytes>=80,"Expected all four glass layers");
+            report.timings={steady:await profile(128),recompile:await profile(128,true)};
             // One real 1080p allocation, independently accounted in each mode.
             // Avoid two simultaneous full-size swapchain and readback sets.
             trial.canvas.width=1920;trial.canvas.height=1080;
@@ -285,6 +350,66 @@ async function graphTest({hardware,timings}){
             healthy();
             accounting(trial,"full HD standalone");
             check(stats().allocatedBytes===hd.logicalBytes,"Inconsistent restored resources at 1080p");
+            // Restore the last glass-copy dimensions before any glass-free scene.
+            trial.canvas.width=384;trial.canvas.height=216;trial.draw(0);
+        }
+        if(lightwell){
+            const bytes=async path=>new Uint8Array(await(await fetch(path)).arrayBuffer());
+            const level=await bytes("/open.scw"),cards=await bytes("/open.bin");
+            both(e=>{
+                e.loadLevel(level);
+                e.api.rewind_effects();
+                e.canvas.width=640;e.canvas.height=360;
+                e.debug=0;e.quality=2;e.taa=true;e.setRenderScale(100);
+                e.setExposure({strength:.75});e.setRadiance(false);
+                e.setSurfaceCache(cards);e.setAdaptiveProbes(true,37);
+                e.setRadiosity(2,262144);
+            });
+            enable();
+            // The one-device HD allocation test may have advanced exposure
+            // independently. Fill both one-pixel histories on matched frames.
+            both(e=>{e.draw(0);e.draw(0);e.setExposure(null)});
+            const view=index=>both(e=>e.configureSurfaceCache({view:index}));
+            // Retain every ongoing solver update and both filtered probe
+            // histories. Switch diagnostics on the same command topology.
+            for(const i of [0,1,1,2,2,1,3,4,0]){
+                view(i);
+                const s=await compare("Lightwell view "+i);
+                check(s.active&&s.inactive.includes(58)===(i!==0&&i!==2),"Incorrect gloss dependency");
+                check(!s.inactive.includes(55),"Unobserved probe history was dropped");
+                if(i===1)report.checks.diffuse=summary(s);
+                if(i===2)report.checks.gloss=summary(s);
+            }
+            const h=trial.device;
+            check(h.textures[55].tex.width===66&&h.textures[56].tex.width===68,"Unexpected adaptive layout");
+            view(3);enable([58,55]);
+            const capture=await compare("Lightwell pinned unused gloss",[58,55]);
+            check(!capture.inactive.includes(58),"Lost explicit gloss capture");
+            enable();
+            both(e=>e.setAdaptiveProbes(false));
+            await compare("Lightwell compact probe history");
+            view(0);
+            for(const under of [true,true,false,true,false]){
+                both(e=>{
+                    e.settings[9]=under?4:-1;
+                    e.settings[38]=1;
+                    e.updateSettings();
+                });
+                const s=await compare("Lightwell water "+under);
+                check(s.inactive.includes(58)===under,"Wrong underwater reflection branch");
+                check(trial.hierarchicalReflectionStats().active!==under,"Stale reflection hierarchy");
+            }
+            both(e=>{e.settings[38]=0;e.updateSettings();e.setAdaptiveProbes(true,8192)});
+            view(1);
+            await compare("Lightwell warm diagnostic");
+            if(timings){
+                for(const [v,pins] of [[1,[58]],[1,[]],[2,[]],[0,[]]]){
+                    view(v);enable(pins);
+                    const label="Lightwell "+v+(pins.length?" pinned":"");
+                    const s=await compare(label,pins);
+                    report.timings[label]={...summary(s),runs:await profile(64)};
+                }
+            }
         }
         return report;
     }finally{
@@ -294,16 +419,18 @@ async function graphTest({hardware,timings}){
         GPUTexture.prototype.destroy=destroy;
     }
 }
-async function cardChecks(dir,browser){
+function cookCards(dir){
     const command=(name,...args)=>execFileSync(name,args,{cwd:root,stdio:"inherit"});
-    const room=join(dir,"card-room.mjs");
     command("cargo","run","--release","--example","card_room","--features","levels","--",dir);
     for(const name of ["open","closed"])
         command("cargo","run","--release","--example","surface_cards","--features","radiance,surfaces,levels",
             "--",join(dir,name+".scw"),"-",join(dir,name+".bin"),"--center","0","1.875",".875",
             "--dims","144","80","104","--pitch",".0625");
-    command(PYTHON||"python3","build.py","--modules","render_graph,surface_cache,reflections,upscale",
-        "--level",join(dir,"open.scw"),"--sdk-only","--compact","--sdk",room);
+}
+async function cardChecks(dir,browser){
+    const room=join(dir,"card-room.mjs");
+    execFileSync(PYTHON||"python3",["build.py","--modules","render_graph,surface_cache,reflections,upscale",
+        "--level",join(dir,"open.scw"),"--sdk-only","--compact","--sdk",room],{cwd:root,stdio:"inherit"});
     const page=await browser.newPage();
     await page.route("http://127.0.0.1/**",route=>{
         const path=new URL(route.request().url()).pathname;
@@ -344,7 +471,12 @@ async function main(dir){
     const file=supplied?resolve(supplied):join(dir,"graph.mjs");
     let modules="render_graph,transmission,cinematic,volumetrics,exposure,reflections,indirect,water,particles,profiling";
     if(process.argv.includes("--extended"))modules+=",visibility_buffer,geometry_traversal,radiosity,card_guides"+
-        ",shadow_feedback,rect_lights,reflection_maps,surfaces,card_occluders,hierarchical_reflections,probes";
+        ",adaptive_probes,shadow_feedback,rect_lights,reflection_maps,surfaces,card_occluders,hierarchical_reflections,probes";
+    if(lean)modules="render_graph,upscale,exposure,profiling";
+    if(lightwell){
+        cookCards(dir);
+        modules+=",levels,adaptive_probes,radiosity,hierarchical_reflections";
+    }
     if(!supplied)execFileSync(PYTHON||"python3",["build.py","--modules",modules,
         "--sdk-only","--compact","--sdk",file],{cwd:root,stdio:"inherit"});
     const browser=await chromium.launch({executablePath:CHROME_BIN,headless:true,
@@ -358,12 +490,14 @@ async function main(dir){
             if(path==="/")return route.fulfill({contentType:"text/html",body:"<html/>",
                 headers:{"Cross-Origin-Opener-Policy":"same-origin","Cross-Origin-Embedder-Policy":"require-corp"}});
             if(path==="/sdk.mjs")return route.fulfill({contentType:"text/javascript",path:file});
+            if(lightwell&&(path==="/open.bin"||path==="/open.scw"))
+                return route.fulfill({contentType:"application/octet-stream",path:join(dir,path)});
             return route.abort();
         });
         await page.goto("http://127.0.0.1/");
-        const report=await page.evaluate(graphTest,{hardware,timings});
+        const report=await page.evaluate(graphTest,{hardware,timings,lightwell,lean});
         await page.close();
-        if(process.argv.includes("--lightwell"))report.lightwell=await cardChecks(dir,browser);
+        if(lightwell)report.lightwell=await cardChecks(dir,browser);
         console.log(JSON.stringify(report));
     }finally{await browser.close()}
 }

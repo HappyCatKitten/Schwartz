@@ -293,6 +293,11 @@ pub(crate) struct State {
 }
 
 impl State {
+    #[cfg(feature = "render_graph")]
+    pub(super) fn diagnostic(&self) -> f32 {
+        self.config.view as f32
+    }
+
     pub(super) fn empty() -> Self {
         for slot in 49..=53 {
             gpu::upload_rgba8(slot, 1, 1, &[0; 4]);

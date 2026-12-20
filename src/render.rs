@@ -1074,10 +1074,22 @@ impl Renderer {
         }
         #[cfg(feature = "surface_cache")]
         if inspect {
-            self.screen(cache::INSPECT, 19, cards.write as f32, 0.);
+            // The graph uses the diagnostic to select the sampled image.
+            // Reuse a spare pass word, independent of optional Frame offsets.
+            #[cfg(feature = "render_graph")]
+            let view = self.cache.diagnostic();
+            #[cfg(not(feature = "render_graph"))]
+            let view = 0.;
+            self.screen(cache::INSPECT, 19, cards.write as f32, view);
         }
         if !inspect {
-            self.screen(COMPOSE, 19, 0., 0.);
+            // In the local-radiance diagnostic the lighting pass is already
+            // the final image (see screenLight in the WebGPU resolve).
+            #[cfg(all(feature = "render_graph", feature = "radiance"))]
+            let local = (o.debug == 4 && frame.radiance[3] > 0.) as u32 as f32;
+            #[cfg(not(all(feature = "render_graph", feature = "radiance")))]
+            let local = 0.;
+            self.screen(COMPOSE, 19, 0., local);
         }
         #[cfg(feature = "transmission")]
         if o.debug == 0 && !inspect {

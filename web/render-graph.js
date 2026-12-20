@@ -4,84 +4,143 @@
 class RenderGraph {
     static temporary=new Set([10,11,13,14,15,16,19,45,46,55,58]);
 
-    // Describe the *submitted* passes. Inputs of conditional shader branches
-    // are live only when the producer ran and the consuming branch is active.
-    // Unknown pass types must keep every target and all submitted commands.
-    static compile(commands,targets,debug,pins){
+    // Build a producer graph in submission order. A slot can have multiple
+    // versions (for example one per glass layer). A pin roots only the last
+    // version. A load, unlike a sampled read, consumes the previous version
+    // of the same attachment. Unknown effects retain the standalone path.
+    static compile(commands,targets,debug,pins,identity=false,submerged=false){
         const temporary=RenderGraph.temporary;
         if(commands[0]?.[0]!==3||commands[0][1]!==11||commands.at(-1)?.[0]!==9)return null;
         const produced=new Set(commands.map(c=>c[1]));
         const optional=slots=>slots.filter(s=>produced.has(s));
         const retained=new Set(pins);
         if(debug)retained.add(11);
-        const nodes=[];
-        let history=0;
+        const roots=new Set([0,11,19,...retained]); // presentation, feedback, HDR and captures
+        const nodes=[],latest=new Map();
+        const compatible=(a,b)=>targets[a]&&targets[b]&&targets[a].format===targets[b].format&&
+            targets[a].width===targets[b].width&&targets[a].height===targets[b].height;
+        const pair=(a,b,base)=>(a===base||a===base+1)&&b===base*2+1-a&&compatible(a,b);
+        const append=(i,out,reads,load=false)=>{
+            if(reads.includes(out))throw new Error("Render graph would sample its attachment "+out);
+            if(out&&!targets[out])throw new Error("Missing render target "+out);
+            const deps=[];
+            for(const input of load?[...reads,out]:reads){
+                const prior=latest.get(input);
+                if(prior!==undefined)deps.push(prior);
+                else if(temporary.has(input))throw new Error("Missing transient producer for "+input);
+                else if(produced.has(input))throw new Error("Read before producer for "+input);
+                else if(!targets[input])throw new Error("Missing imported target "+input);
+                // Other reads import a completed atlas or previous history.
+            }
+            latest.set(out,nodes.length);
+            const program=i<0?null:commands[i][0];
+            // Glass owns its copy and auxiliary depth. Particles and glass
+            // also submit geometry with their own triangle/draw accounting.
+            const keep=program===13||program===15;
+            nodes.push({i,program,out,reads,load,deps,keep});
+        };
+        // A read-only identity may share its source for the rest of the
+        // frame. Any later blend, explicit capture or incompatible size
+        // requires a separate target and the ordinary shader.
+        const immutable=!pins.has(11)&&!pins.has(19)&&compatible(11,19)&&
+            commands.filter(c=>c[1]===19).length===1;
+        let history=0,probes=0,exposure=0,forward=false;
         for(let i=0;i<commands.length;i++){
-            const [program,out,,x]=commands[i];
+            const [program,out,flags=0,x=0,y=0,z=0,w=0]=commands[i];
+            if(z||w||program!==13&&program!==15&&flags)return null;
             let reads=[],load=false;
             switch(program){
-                case 3:if(out!==11)return null;break; // lighting, also drives shadow feedback
-                case 4:reads=[11];break; // diffuse return
-                case 5:break; // atmosphere
-                case 6: // resolve
-                    reads=[11,...optional(debug===0?[10,13,58]:debug===3||debug===4?[10]:[])];
+                case 3:if(i||out!==11)return null;break;
+                case 4: // screen-space indirect, optionally filtered card probes
+                    if(out!==10||(x&&x!==56&&x!==57))return null;
+                    if(probes&&probes!==x)throw new Error("Indirect reads stale probes");
+                    reads=x?[11,x]:[11];break;
+                case 5:if(out!==13)return null;break;
+                case 6:{ // compose.wgsl and screen_light.wgsl early returns
+                    if(out!==19||x||!(y===0||y===1&&debug===4))return null;
+                    const copy=identity||y===1||(debug!==0&&debug!==3&&debug!==4);
+                    reads=[11,...optional(copy?[]:debug?[10]:submerged?[10,13]:[10,13,58])];
+                    forward=copy&&immutable;
                     break;
+                }
                 case 7: // Only the destination is available *before* this pass.
-                    if(history||!(out===17||out===18)||x!==35-out)return null;
+                    if(history||!pair(out,x,17))return null;
                     history=out;
-                    reads=[19,x];
+                    roots.add(out);
+                    reads=[19,x];break;
+                case 8:
+                    reads=[x];
+                    if(x===out)throw new Error("Render graph would sample its attachment "+out);
+                    if(y!==out-14||out<14||out>16||x!==(y?out-1:history||19))return null;
                     break;
-                case 8:case 16:reads=[x];break; // bloom or exposure meter
-                case 9: // Presentation. All three bloom inputs can be live together.
+                case 9:
+                    if(i!==commands.length-1||out||x!==(history||19))return null;
+                    if(y!==exposure)throw new Error("Presentation reads stale exposure");
                     reads=[x,...optional(debug?[]:[14,15,16])];
+                    if(y)reads.push(y);
                     break;
-                case 13:load=true;break; // particle blend loads the current HDR attachment
-                case 15: // The encoder copies 19 to 45 immediately before drawing glass.
-                    if(out!==19||!targets[45])return null;
-                    nodes.push({i:-1,out:45,reads:[19],load:false});
+                case 13:
+                    if(out!==19||flags!==8)return null;
+                    load=true;break;
+                case 15: // implicit copy before loading, blending and updating depth
+                    if(out!==19||!(flags===65||flags===81)||!compatible(19,45))return null;
+                    if((flags&16)&&!latest.has(45))throw new Error("Glass depth load before first layer");
+                    append(-1,45,[19]);
                     reads=[45];load=true;break;
-                case 17:reads=[46,x];break; // persistent adapted exposure
-                case 19:reads=[11];break; // raw probes
-                case 20:reads=[55,x];break; // persistent probe history
-                case 21:break; // world gloss
-                case 22:reads=optional([58]);break; // card inspection
+                case 16:
+                    if(out!==46||x!==(history||19))return null;
+                    reads=[x];break;
+                case 17:
+                    if(exposure||!pair(out,x,47))return null;
+                    exposure=out;
+                    roots.add(out);
+                    reads=[46,x];break;
+                case 19:case 21: // direct cards and optional completed radiosity atlas
+                    if(out!==(program===19?55:58)||(x&&x!==59&&x!==60))return null;
+                    reads=program===19?[11,54]:[54];
+                    if(x)reads.push(x);
+                    break;
+                case 20:
+                    if(probes||!pair(out,x,56))return null;
+                    probes=out;
+                    roots.add(out); // next frame needs this write even in a diagnostic
+                    reads=[55,x];break;
+                case 22:
+                    if(out!==19||debug!==9||!(x===56||x===57))return null;
+                    if(y===1){
+                        if(x!==probes)throw new Error("Card view reads stale probes");
+                        reads=[x];
+                    }else if(y===2)reads=[58];
+                    else if(y===3||y===4)reads=[54];
+                    else return null;
+                    break;
                 default:return null;
             }
-            if(reads.includes(out))throw new Error("Render graph would sample its attachment "+out);
-            nodes.push({i,out,reads,load});
+            append(i,out,reads,load);
         }
-
-        // Walk dependencies from presentation and all persistent writes.
-        // A load is a dependency on the previous version of that attachment,
-        // never a texture sample of the same view that is being rendered.
-        const needed=new Set();
+        // Every edge points to an earlier node, so one reverse walk reaches
+        // the complete dependency closure without changing command order.
+        for(const slot of roots)if(latest.has(slot))nodes[latest.get(slot)].keep=true;
         for(let j=nodes.length-1;j>=0;j--){
             const n=nodes[j];
-            if(temporary.has(n.out)&&n.out!==11&&!needed.has(n.out)&&!retained.has(n.out))continue;
-            n.keep=true;
-            if(n.load)needed.add(n.out);else needed.delete(n.out);
-            for(const input of n.reads)needed.add(input);
+            if(n.keep)for(const parent of n.deps)nodes[parent].keep=true;
         }
         const order=[],ranges=new Map();
         let writeAt=-1;
-        const touch=(slot,time,write)=>{
+        const touch=(slot,time)=>{
+            if(forward&&slot===19)slot=11;
             if(!temporary.has(slot))return;
             const prev=ranges.get(slot);
-            if(prev){prev.last=time;return}
-            if(!write||!targets[slot])throw new Error("Missing transient producer for "+slot);
-            ranges.set(slot,{slot,first:time,last:time});
+            if(prev)prev.last=time;
+            else ranges.set(slot,{slot,first:time,last:time});
         };
         for(let j=0;j<nodes.length;j++){
             const n=nodes[j];
             if(!n.keep)continue;
-            if(n.i>=0)order.push(n.i);
+            if(n.i>=0&&!(forward&&n.out===19))order.push(n.i);
             if(history&&n.out===history)writeAt=j;
-            for(const slot of n.reads){
-                if(history&&slot===history&&writeAt<0)throw new Error("History read before overwrite");
-                touch(slot,j,false);
-            }
-            if(n.load)touch(n.out,j,false);
-            touch(n.out,j,true);
+            for(const slot of n.reads)touch(slot,j);
+            touch(n.out,j);
         }
 
         // Inclusive intervals. A consumer and its output overlap even at
@@ -92,14 +151,14 @@ class RenderGraph {
             lanes.push({slot:history,until:writeAt,last:-1,slots:[]});
         }
         for(const slot of temporary){
-            if(!targets[slot])continue;
+            if(!targets[slot]||forward&&slot===19)continue;
             if(retained.has(slot)){
                 ranges.set(slot,{slot,first:-1,last:nodes.length});
             }else if(!ranges.has(slot))inactive.push(slot);
         }
         const intervals=[...ranges.values()].sort((a,b)=>a.first-b.first||a.slot-b.slot);
         for(const r of intervals){
-            if(r.slot===19)r.last=nodes.length; // Final HDR always remains inspectable.
+            if(r.slot===19||forward&&r.slot===11)r.last=nodes.length; // Final HDR always remains inspectable.
             const t=targets[r.slot];
             let lane=lanes.find(p=>p.last<r.first&&r.last<p.until&&
                 targets[p.slot].width===t.width&&targets[p.slot].height===t.height);
@@ -109,9 +168,10 @@ class RenderGraph {
             }
             lane.last=r.last;
             lane.slots.push(r.slot);
+            if(forward&&r.slot===11)lane.slots.push(19);
             r.physical=lane.slot;
         }
-        return {order,intervals,lanes,inactive,history,passes:commands.length};
+        return {order,intervals,lanes,inactive,history,forward,nodes,passes:commands.length};
     }
 
     constructor(host){
@@ -137,7 +197,7 @@ class RenderGraph {
     // Logical descriptors outlive the Rust target() calls, which only run
     // on configuration changes. Physical allocation waits for the pass list.
     target(id,width,height,format){
-        if(id===17||id===18)this.plans.clear();
+        if(id===17||id===18||id===47||id===48||id===56||id===57)this.plans.clear();
         if(format!==1||!RenderGraph.temporary.has(id))return false;
         this.plans.clear();
         const h=this.host,old=h.targets[id];
@@ -217,7 +277,25 @@ class RenderGraph {
 
     begin(uniforms){
         // Fixed Frame prefix, shared by every optional shader combination.
-        if(this.enabled)this.debug=new Float32Array(this.host.memory.buffer,uniforms+512,1)[0];
+        if(this.enabled){
+            const f=new Float32Array(this.host.memory.buffer,uniforms+320,49);
+            this.debug=f[48];
+            this.identity=false;
+            this.submerged=false;
+// @if screen_effects
+// @if reflections
+            // No reflectedLight invocation can occur from underwater.
+            this.submerged=f[22]>=0.5&&f[1]<=f[20];
+// @end
+// @else
+            // The simple resolve still spatially filters some frames. Only
+            // use the explicit identity exits in compose.wgsl.
+            this.identity=this.debug>0.5||f[44]<0.5;
+// @if taa
+            if(f[34]>0)this.identity=true;
+// @end
+// @end
+        }
         this.commands=null;
         this.copied=0;
     }
@@ -244,21 +322,27 @@ class RenderGraph {
         const h=this.host;
         // Reuse compiled topology across particle count and animation changes.
         // The target hook and pin changes invalidate dimension-dependent plans.
-        let key=this.debug+"";
-        for(const [id,out,,input] of commands){
-            key+="|"+id+","+out;
-            if(id===7||id===8||id===9||id===16||id===17||id===20)key+=","+input;
+        let key=this.debug+(this.identity?"i":this.submerged?"u":"");
+        for(const [id,out,flags,x,y,z,w] of commands){
+            key+="|"+id+","+out+","+flags;
+            if(id!==13)key+=","+x+","+y;
+            if(z||w)key+="!";
         }
         let plan=this.plans.get(key);
         if(plan){this.reused++}
         else{
-            plan=RenderGraph.compile(commands,h.targets,this.debug,this.pins);
+            plan=RenderGraph.compile(commands,h.targets,this.debug,this.pins,this.identity,this.submerged);
             this.compiled++;
             if(plan){
                 if(this.plans.size>=8)this.plans.delete(this.plans.keys().next().value);
                 this.plans.set(key,plan);
             }
         }
+// @if hierarchical_reflections
+        // The hierarchy is a private resolve input. Do not retire it if
+        // an unknown consumer forced standalone replay.
+        if(plan&&this.submerged&&!h.reflectionDepth.reason)h.reflectionDepth.release("below water");
+// @end
         this.provision(plan);
         this.last=plan;
         this.frames++;
@@ -326,6 +410,8 @@ class RenderGraph {
             savedBytes:logicalBytes-allocatedBytes,
             passes:plan?.passes??0,pruned:this.pruned,
             pinned:[...this.pins],inactive:plan?.inactive.slice()??[],
+            forwarded:plan?.forward?[{source:11,target:19}]:[],
+            dependencies:plan?.nodes.map(n=>({...n,reads:n.reads.slice(),deps:n.deps.slice()}))??[],
             lifetimes:plan?.intervals.map(i=>({...i}))??[]};
     }
     dispose(){
