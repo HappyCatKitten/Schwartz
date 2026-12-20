@@ -273,5 +273,26 @@
         "note": "Look for the two colours on the face of the globe. In the live view try one extra bounce, then four, to see how much each contributes."
       }
     ]
+  },
+  {
+    "id": 14,
+    "title": "Fine detail in reflections",
+    "caption": "The clock above the water stays the same. In the reflection, the second method searches six levels of depth to find narrow edges that the first skips.",
+    "slug": "afterimage",
+    "scene": "Afterimage",
+    "views": [
+      {
+        "key": "station",
+        "title": "Concourse",
+        "view": "1",
+        "note": "Watch the dial below the platform. Play the comparison to see the hands and lettering as the camera moves. Both views share one 60 fps recording."
+      },
+      {
+        "key": "clock",
+        "title": "Meridian",
+        "view": "3",
+        "note": "Follow the reflected minute marks around the rim. In the live scene press A and B on WebGPU to switch tracing methods at any point in the shot."
+      }
+    ]
   }
 ]

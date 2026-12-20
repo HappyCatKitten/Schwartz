@@ -26,7 +26,7 @@
     $("cards").style.setProperty("--count",scenes.length);
     const hasFilm=s=>!window.libraryData.films||window.libraryData.films.includes(s.slug);
     const others=extras.map(([slug,name,description,bytes])=>({slug,name,description,bytes,extra:true}));
-    const dualDemo=slug=>["lightwell","sundial"].includes(slug);
+    const dualDemo=slug=>["lightwell","sundial","afterimage"].includes(slug);
     const canSwitch=item=>item&&(item.mode==="run"||dualDemo(item.scene.slug));
     const two=i=>String(i).padStart(2,"0");
     const mb=bytes=>bytes>=1e6?Math.ceil(bytes/1e6)+" MB":Math.ceil(bytes/1e3)+" KB";
@@ -222,6 +222,9 @@
                 suffix="/"+options.view;
                 if(options.mode)suffix+="/"+options.mode;
             }
+            if(mode==="demo"&&slug==="afterimage"&&options.view){
+                suffix="/"+options.view+(options.trace==="standard"?"/standard":"");
+            }
             writeHash(mode+"/"+slug+(mode==="run"&&!scene.single?"/"+quality+suffix:suffix),replace);
         }
         $("problem").hidden=true;
@@ -321,6 +324,12 @@
                 }
                 break;
             }
+            case "schwartz:station":
+                if(item.scene.slug==="afterimage"){
+                    if([1,2,3,4].includes(e.data.view))item.options.view=String(e.data.view);
+                    if(["standard","hierarchical"].includes(e.data.trace))item.options.trace=e.data.trace;
+                }
+                break;
             case "schwartz:opening":
                 if(item.scene.slug==="lightwell"&&Number.isInteger(e.data.opening)&&e.data.opening>=0&&e.data.opening<=100){
                     item.options.opening=e.data.opening;
@@ -621,6 +630,10 @@
             if(id==="sundial"&&["aerial","pergola"].includes(detail)){
                 options.view=detail;
                 if(["coverage","cascades"].includes(cam))options.mode=cam;
+            }
+            if(id==="afterimage"&&/^[1-4]$/.test(detail)){
+                options.view=detail;
+                if(cam==="standard")options.trace=cam;
             }
             returnTo="demos";launch(others.find(s=>s.slug===id),view,options,false,false);
         }else if(["run","watch","demo"].includes(view)&&scenes.some(s=>s.slug===id)){

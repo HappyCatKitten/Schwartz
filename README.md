@@ -18,6 +18,8 @@ Choose [Lower Sector](https://happycatkitten.github.io/Schwartz/#lower-sector), 
 
 [Explore the rendering upgrades](https://happycatkitten.github.io/Schwartz/#upgrades/1) using the same camera before and after each change. [Temporal reconstruction](https://happycatkitten.github.io/Schwartz/#upgrades/7) includes synchronized footage so you can judge shimmer in motion.
 
+Watch the [clock reflection in Afterimage](https://happycatkitten.github.io/Schwartz/#upgrades/14) as the camera moves. [Run the station](https://happycatkitten.github.io/Schwartz/#demo/afterimage/1) and press **A** or **B** on WebGPU to compare the two traces from any of four angles. [Build the scene](examples/afterimage/).
+
 See how [visible surfaces guide shadow detail](https://happycatkitten.github.io/Schwartz/#upgrades/12) in Sundial. Compare [extra light bounces](https://happycatkitten.github.io/Schwartz/#upgrades/13) on an engraved globe, then [adjust the bounce count](https://happycatkitten.github.io/Schwartz/#demo/lightwell/100/globe/4) in Lightwell.
 
 Try [off-camera lighting](https://happycatkitten.github.io/Schwartz/#upgrades/9) in [Lightwell](https://happycatkitten.github.io/Schwartz/#demo/lightwell). Try the [half-open shutter](https://happycatkitten.github.io/Schwartz/#demo/lightwell/50), turn around to see the lights behind you, then [compare moving shadows and reflections](https://happycatkitten.github.io/Schwartz/#upgrades/11). In Smuggler’s Cove, [compare coarse and streamed cliffs](https://happycatkitten.github.io/Schwartz/#upgrades/10) or [inspect the individual pages](https://happycatkitten.github.io/Schwartz/#run/smugglers-cove/compact/pages/3/11.5).

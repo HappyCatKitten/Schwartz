@@ -191,6 +191,45 @@ try{
     await exhibitReady(detail,4);
     await back("upgrades/13/2");
 
+    await open("upgrades/14");
+    await compare("upgrades/14");
+    // Both halves travel in one stream. The player displays just one
+    // half-height crop and combines the images at the current slider.
+    await p.locator("#upgrade-play").click();
+    await p.waitForFunction(()=>{
+        const c=document.querySelector("#upgrade-motion");
+        return !c.hidden&&c.width===1280&&c.height===720;
+    });
+    await p.locator("#upgrade-play").click();
+    const station=await play("upgrades/14","view=1");
+    const platform=async(frame,n)=>{
+        await frame.waitForFunction(n=>document.querySelector("#wait")?.hidden&&
+            document.querySelector("#view").textContent==="0"+n,n);
+    };
+    await platform(station,1);
+    if(arg.renderers&&!arg.software){
+        const select=p.locator("#renderer");
+        const pressed=(frame,button)=>frame.locator("#"+button).getAttribute("aria-pressed");
+        assert.equal(await pressed(station,"hierarchical"),"true");
+        await station.locator("#standard").click();
+        assert.equal(await pressed(station,"standard"),"true");
+        await station.locator("#next").click();
+        await platform(station,2);
+        await select.selectOption("webgl2");
+        const gl=await screen("backend=webgl2");
+        await platform(gl,2);
+        assert.equal(await gl.locator("#hierarchical").isHidden(),true);
+        await select.selectOption("auto");
+        const auto=await screen("trace=standard");
+        await platform(auto,2);
+        assert.equal(await pressed(auto,"standard"),"true");
+        await auto.locator("#hierarchical").click();
+        assert.equal(await pressed(auto,"hierarchical"),"true");
+    }
+    await back("upgrades/14");
+    await platform(await play("upgrades/14/2","view=3"),3);
+    await back("upgrades/14/2");
+
     const street=await play("upgrades/9/2","camera=1");
     await street.waitForFunction(()=>window.film?.e.lightingStats().surfaceCache?.history);
     assert.deepEqual(await street.evaluate(()=>[film.mode,film.inputs.get("cache-view").value,

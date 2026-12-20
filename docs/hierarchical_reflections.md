@@ -19,6 +19,8 @@ Set `engine.setHierarchicalReflections(false)` to release the hierarchy and retu
 
 ## What changes
 
+Try [Afterimage](https://happycatkitten.github.io/Schwartz/#upgrades/14). The platform clock gives a visible reference directly above its reflection. [Rebuild the test](../examples/afterimage/) to replay the same camera path with each method.
+
 The [reduction shader](../web/gpu/reflection_depth.wgsl) reads the current opaque depth after geometry and material resolution. Two compute dispatches build six levels covering 2, 4, 8, 16, 32 and 64 pixels per side. Each cell stores the nearest depth of all its children. The independent [geometry occlusion test](gpu_geometry.md) uses earlier occluders and needs the farthest depth instead. Neither pyramid can substitute for the other.
 
 The [ray walk](../web/gpu/reflection_trace.wgsl) projects travel into pixels. At each cell it finds the first exit along either axis. When the ray stays closer to the camera than the nearest depth in that cell, it can advance to the exit and try a larger cell. Otherwise the search descends toward individual pixels. A hit requires a crossing in the original depth buffer. At a large depth jump, the visible surface's tangent plane bounds the acceptable penetration at the pixel edge. This helps keep a thin emitter from spreading to the next pixel.

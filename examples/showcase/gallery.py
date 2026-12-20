@@ -27,6 +27,7 @@ ORIGINALS=[
 ]
 EXTRAS=[
     ("lightwell","Lightwell","Off-camera lighting","Lightwell"),
+    ("afterimage","Afterimage","Fine reflections","Afterimage"),
     ("neon-run","Neon Run","Night drive film","Neon Run"),
     ("nightshift","Nightshift","Drive the circuit","Nightshift-Street"),
     ("meridian","Meridian","Stream a city","Meridian"),

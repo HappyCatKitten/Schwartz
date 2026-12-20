@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0c10">
+<title>Afterimage · Schwartz</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{color-scheme:dark;font:500 14px/1.35 system-ui,sans-serif;background:#0a0c10;color:#fff4e8}
+body{margin:0;overflow:hidden}
+canvas{display:block;width:100vw;height:100vh;height:100dvh}
+#wait{position:fixed;inset:0;display:grid;place-items:center;letter-spacing:.18em;text-transform:uppercase;
+    color:#ffd196;font-size:12px;background:#0a0c10;padding:2rem;text-align:center}
+#wait[data-failed]{text-transform:none;letter-spacing:normal;color:inherit}
+nav{position:fixed;inset:auto 0 0;display:flex;justify-content:space-between;align-items:end;gap:8px;
+    padding:max(18px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));
+    pointer-events:none;transition:opacity .32s ease}
+nav.idle:not(:focus-within):not(:hover){opacity:0}
+nav>div{display:flex;align-items:center;padding:4px;gap:2px;pointer-events:auto;
+    border-radius:12px;background:#090e16da;border:1px solid #fff2;box-shadow:0 6px 24px #02050840;backdrop-filter:blur(16px)}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:36px;height:36px;
+    border:0;border-radius:8px;color:#e3e7ed;background:transparent;cursor:pointer;font:inherit;touch-action:manipulation}
+button:hover{background:#ffffff1a;color:white}
+button:focus-visible{outline:2px solid #ffc981;outline-offset:3px}
+button:disabled{opacity:.5;cursor:default}
+button[aria-pressed=true]{color:#ffcf92;background:#ffb76225}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+#trace button{padding:0 12px;font-size:13px;font-weight:550}
+#trace button::before{content:"";border-radius:50%;width:5px;height:5px;box-shadow:0 0 0 1px currentColor}
+#trace button[aria-pressed=true]::before{background:#ffc074;box-shadow:0 0 8px #ffc074aa}
+#name{min-width:106px;text-align:center;font-size:13px}
+#view{font-size:11px;color:#ffca88;letter-spacing:.06em;font-variant-numeric:tabular-nums;margin-right:8px}
+#play{margin-right:4px}
+#play .pause,#play.playing .start{display:none}
+#play.playing .pause{display:block}
+#gl{padding:0 10px 0 6px;font-size:12px;color:#b9c9dd}
+@media(max-width:580px){
+    nav{padding:10px 10px max(12px,env(safe-area-inset-bottom));gap:4px}
+    #trace button{font-size:12px;padding:0 8px;gap:5px}
+    #title,#trace button::before{display:none}
+    #name{min-width:16px}
+    #view{margin:0}
+    #play{margin:0}
+}
+@media(max-width:388px){nav{flex-direction:column;align-items:center;gap:6px}}
+@media(prefers-reduced-motion:reduce){nav{transition:none}}
+</style>
+</head>
+<body>
+<canvas aria-label="Afterimage. A night train at Luna station and a clock reflected in the floor."></canvas>
+<nav hidden aria-label="Afterimage">
+    <div id="trace" role="group" aria-label="Reflection tracing">
+        <button id="standard" aria-keyshortcuts="A" title="Standard reflections (A)">Standard</button>
+        <button id="hierarchical" aria-keyshortcuts="B" title="Hierarchical reflections (B)">Hierarchical</button>
+        <span id="gl" hidden title="Hierarchical tracing requires WebGPU">WebGL 2</span>
+    </div>
+    <div role="group" aria-label="Camera">
+        <button id="play" aria-label="Play" aria-keyshortcuts="Space" title="Play or pause (space)">
+            <svg class="start" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 4 20 12 7 20Z"/></svg>
+            <svg class="pause" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5V19M16 5V19"/></svg>
+        </button>
+        <button id="prev" aria-label="Previous view" aria-keyshortcuts="ArrowLeft" title="Previous view (←)">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14.5 5 7.5 12 14.5 19"/></svg>
+        </button>
+        <span id="name" role="status"><span id="view"></span><span id="title"></span></span>
+        <button id="next" aria-label="Next view" aria-keyshortcuts="ArrowRight" title="Next view (→)">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9.5 5 16.5 12 9.5 19"/></svg>
+        </button>
+        <button id="full" aria-label="Fullscreen" aria-keyshortcuts="F" title="Fullscreen (F)">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg>
+        </button>
+    </div>
+</nav>
+<div id="wait" role="status">Afterimage</div>
+<script type="module">
+%PLAYER%
+</script>
+</body>
+</html>

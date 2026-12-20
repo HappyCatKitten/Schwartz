@@ -6,6 +6,8 @@
 // synchronous draw(deltaSeconds), and renderAudio() returning {left,right,rate}
 // or a promise for it. Supply the engine as e, or a canvas and WebGL context
 // as canvas and gl. Tours default to 32:15 unless film.aspect is specified.
+// For a silent matched shot, supply two extra query strings. The recorder
+// stacks two 16:9 WebGPU views in one video, in the order supplied.
 import {createServer} from "node:http";
 import {spawn} from "node:child_process";
 import {once} from "node:events";
@@ -15,7 +17,9 @@ import {resolve,join,dirname} from "node:path";
 import {tmpdir} from "node:os";
 import {randomUUID,createHash} from "node:crypto";
 
-const [page,output,width="2560",rate="30"]=process.argv.slice(2);
+const [page,output,width="2560",rate="30",...variants]=process.argv.slice(2);
+const pair=variants.length>0;
+if(pair&&variants.length!==2)throw Error("Supply two capture queries for a paired video.");
 const w=Number(width),fps=Number(rate);
 if(!page||!output||!existsSync(page)||existsSync(output)||!Number.isInteger(w)||w%2||w<480||w>4096||
    !Number.isInteger(fps)||fps<15||fps>60)throw Error("Choose an input file, a new output file, even width 480–4096 and 15–60 fps.");
@@ -31,23 +35,35 @@ const status=new Promise(resolve=>finish=resolve);
 const err=error=>finish({error:String(error)});
 process.once("SIGINT",()=>err("Interrupted"));
 process.once("SIGTERM",()=>err("Terminated"));
-const worker=(async function run(w,rate,root){
+const worker=(async function run(w,rate,root,pair){
     const send=async(path,data)=>{
         const res=await fetch(root+path,{method:"POST",body:data});
         if(!res.ok)throw Error(path+" "+res.status);
         return res.text();
     };
     try{
-        for(let i=0;i<1800&&!window.film;i++){
+        const views=pair?[...document.querySelectorAll("iframe")].map(f=>f.contentWindow):[window];
+        for(let i=0;i<1800&&views.some(v=>!v.film);i++){
             if(document.querySelector("#progress")?.hidden)throw Error(document.querySelector("#state").textContent);
+            for(const view of views){
+                const error=view.document.querySelector("#wait[data-failed]");
+                if(error)throw Error(error.textContent);
+            }
             await new Promise(resolve=>setTimeout(resolve,50));
         }
-        const f=window.film,e=f?.e;
+        const [f,other]=views.map(v=>v.film),e=f?.e;
         const canvas=e?.canvas??f?.canvas,gl=e?.device?.gl??f?.gl;
-        if(!canvas||(!gl&&e?.backend!=="webgpu")||!f.draw||!f.renderAudio)throw Error("Missing film capture interface");
-        const {duration,step=duration,aspect=32/15}=f;
+        if(!canvas||(!gl&&e?.backend!=="webgpu")||!f.draw||(!pair&&!f.renderAudio))throw Error("Missing film capture interface");
+        if(pair&&(e?.backend!=="webgpu"||other?.e?.backend!=="webgpu"||!other.draw||f.step!==other.step||
+            f.time!==other.time||f.trace===other.trace))throw Error("Expected matched WebGPU shots with distinct tracing modes");
+        const {duration,step=duration,aspect=32/15}=pair?{duration:f.step,aspect:8/9}:f;
         const total=Math.round(duration*rate);
         async function prepare(){
+            if(pair){
+                const height=await send("/setup",JSON.stringify({duration,step,aspect,sampleRate:48000}));
+                await send("/audio",new ArrayBuffer(0));
+                return Number(height);
+            }
             const {left,right,rate:sampleRate}=await f.renderAudio();
             if(left.length!==Math.round(duration*sampleRate)||right.length!==left.length)
                 throw Error("Incorrect audio length");
@@ -61,7 +77,14 @@ const worker=(async function run(w,rate,root){
             return Number(height);
         }
         const h=await prepare();
-        canvas.width=w;canvas.height=h;
+        const viewHeight=pair?h/2:h;
+        canvas.width=w;canvas.height=viewHeight;
+        if(pair){
+            other.e.canvas.width=w;other.e.canvas.height=viewHeight;
+            other.e.api.rewind_effects();
+            e.api.rewind_effects();
+            other.e.reset=true;
+        }
         if(e)e.reset=true;
         // Chromium can retain a separate fetch request body per frame.
         // Transfer one frame at a time through the same binary socket.
@@ -82,17 +105,28 @@ const worker=(async function run(w,rate,root){
         for(let i=0;i<total;i++){
             const shot=Math.floor((i/rate+1e-8)/step),cut=shot!==last;
             last=shot;
-            f.draw(i===0?0:1/rate);
+            const dt=i===0?0:1/rate;
+            f.draw(dt);
+            other?.draw(dt);
             // After a cut, fill temporal history with subpixel samples
             // of the exact same instant. This never advances the clock.
-            if(cut)for(let k=0;k<8;k++)f.draw(0);
-            if(canvas.width!==w||canvas.height!==h)throw Error("Unexpected canvas size");
+            if(cut)for(let k=0;k<(pair?23:8);k++){
+                f.draw(0);other?.draw(0);
+            }
+            if(canvas.width!==w||canvas.height!==viewHeight)throw Error("Unexpected canvas size");
+            if(pair){
+                if(other.e.device.error)throw other.e.device.error;
+                if(other.time!==f.time||!other.e.camera.every((x,j)=>x===e.camera[j])||
+                    other.e.canvas.width!==w||other.e.canvas.height!==viewHeight)
+                    throw Error("Paired cameras diverged at frame "+i);
+            }
             if(gl){
                 if(gl.drawingBufferWidth!==w||gl.drawingBufferHeight!==h)throw Error("Unexpected framebuffer size");
                 gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
                 if(gl.getError()!==0||gl.isContextLost())throw Error("Readback failed at "+i);
             }else{
                 readback.drawImage(canvas,0,0);
+                if(pair)readback.drawImage(other.e.canvas,0,viewHeight);
                 pixels=readback.getImageData(0,0,w,h).data;
                 if(e.device.error)throw e.device.error;
             }
@@ -119,10 +153,22 @@ const server=createServer(async(req,res)=>{
     try{
         if(req.method==="GET"&&path===route+"?capture"){
             res.setHeader("Content-Type","text/html; charset=utf-8");
+            const script="<script>("+worker+")("+[w,fps,JSON.stringify(route),pair].join(",")+")</script>";
+            if(pair){
+                const frames=variants.map((_,i)=>'<iframe src="'+route+'/'+i+'?capture&'+
+                    new URLSearchParams(variants[i])+'"></iframe>');
+                res.end('<!doctype html><meta charset="utf-8">'+frames.join("")+script);
+                return;
+            }
             const stream=createReadStream(page);
             stream.pipe(res,{end:false});
-            stream.on("end",()=>res.end("<script>("+worker+")("+[w,fps,JSON.stringify(route)].join(",")+")</script>"));
+            stream.on("end",()=>res.end(script));
             stream.on("error",err);
+            return;
+        }
+        if(pair&&req.method==="GET"&&[route+"/0",route+"/1"].includes(path.split("?")[0])){
+            res.setHeader("Content-Type","text/html; charset=utf-8");
+            createReadStream(page).on("error",err).pipe(res);
             return;
         }
         if(req.method!=="POST"||!path.startsWith(route+"/")){
@@ -133,20 +179,21 @@ const server=createServer(async(req,res)=>{
             const {duration,aspect}=config;
             ({sampleRate,step}=config);
             frames=Math.round(duration*fps);
-            h=Math.round(w/(2*aspect))*2;
-            audioBytes=Math.round(duration*sampleRate)*8;
+            const alignment=pair?4:2;
+            h=Math.round(w/(alignment*aspect))*alignment;
+            audioBytes=pair?0:Math.round(duration*sampleRate)*8;
             if(!Number.isFinite(duration)||frames<1||!Number.isFinite(step)||step<=0||
                !Number.isFinite(aspect)||h<16||h>4096||!Number.isInteger(sampleRate)||
                sampleRate<8000||sampleRate>192000||audioBytes>(128<<20))
                 throw Error("Invalid film timing, aspect or audio format");
         }else if(path===route+"/audio"&&frames&&!encoder&&Number(req.headers["content-length"])===audioBytes){
-            await pipeline(req,createWriteStream(audio,{flags:"wx"}));
+            if(!pair)await pipeline(req,createWriteStream(audio,{flags:"wx"}));
             encoder=spawn("ffmpeg",["-nostdin","-v","error","-f","rawvideo","-pix_fmt","rgba","-s",w+"x"+h,
-                "-r",String(fps),"-i","pipe:0","-f","f32le","-ar",String(sampleRate),"-ac","2","-i",audio,
+                "-r",String(fps),"-i","pipe:0",...(pair?[]:["-f","f32le","-ar",String(sampleRate),"-ac","2","-i",audio]),
                 "-filter_threads","2","-vf","vflip,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
                 "-colorspace","bt709","-color_primaries","bt709","-color_trc","bt709","-c:v","libx264",
                 "-threads:v","5","-preset","fast","-crf","15","-g",String(Math.max(1,Math.round(step*fps))),
-                "-force_key_frames","expr:gte(t,n_forced*"+step+")","-c:a","aac","-b:a","192k","-ar","48000",
+                "-force_key_frames","expr:gte(t,n_forced*"+step+")",...(pair?["-an"]:["-c:a","aac","-b:a","192k","-ar","48000"]),
                 "-movflags","+faststart",movie],{stdio:["pipe","ignore","inherit"]});
             encoder.stdin.on("error",err);
             encoder.on("error",err);
@@ -234,7 +281,7 @@ try{
         "--window-size="+w+","+(Math.round(w*15/64)*2+130)];
     if(process.env.SCHWARTZ_VULKAN)flags.push("--use-angle=vulkan","--enable-features=Vulkan",
         "--use-vulkan=native","--ignore-gpu-blocklist");
-    if(process.env.SCHWARTZ_WEBGPU)flags.push("--enable-unsafe-webgpu");
+    if(pair||process.env.SCHWARTZ_WEBGPU)flags.push("--enable-unsafe-webgpu");
     const url="http://127.0.0.1:"+server.address().port+route+"?capture";
     browser=spawn(process.env.CHROME_BIN||"chromium",[...flags,url],{stdio:["ignore","ignore","inherit"]});
     browser.on("error",err);
