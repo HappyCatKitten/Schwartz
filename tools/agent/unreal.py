@@ -98,12 +98,21 @@ def convert_scene(source, root, size=256, selected=None, extra_warnings=()):
     doc = project(root)
     doc.update(actors=[], terrain="void", unreal=dict(project=title, level=level))
     issues = list(extra_warnings) + list(data.get("warnings", []))
-    issues.append(
-        "Static map only. Port Blueprint and C++ behaviour, UI and gameplay systems separately."
-    )
-    issues.append(
-        "Lights are approximations. The imported level starts in free flight without Unreal collision."
-    )
+    if "ocean" in data:
+        from .unreal_ocean import validate
+
+        doc["unreal"]["ocean"] = validate(data["ocean"])
+        issues.append(
+            "OceanResearch uses the exported wave, weather and hull data with Schwartz water, "
+            "lighting, physics and controls. The original C++, UMG and Niagara do not run."
+        )
+    else:
+        issues.append(
+            "Static map only. Port Blueprint and C++ behaviour, UI and gameplay systems separately."
+        )
+        issues.append(
+            "Lights are approximations. The imported level starts in free flight without Unreal collision."
+        )
     meshes = {}
     failures = set()
     used = set()
@@ -245,6 +254,17 @@ def convert_scene(source, root, size=256, selected=None, extra_warnings=()):
         doc["camera"] = camera(spawn)
     if cameras:
         doc["unreal"]["cameras"] = cameras
+    if "ocean" in data:
+        roles = {}
+        for role, cls in (("hull", "BP_Boat_C"), ("grid", "BP_OceanSurface_C"), ("bed", "Landscape")):
+            names = [row["name"] for row in rows if row["cls"] == cls]
+            if len(names) != 1:
+                raise ValueError(f"Expected a single {cls} in the OceanResearch export. "
+                                 + " ".join(issues[-4:]))
+            roles[role] = names[0]
+        doc["unreal"]["oceanActors"] = roles
+        for cls in ("BP_OceanManager_C", "BP_WeatherManager_C"):
+            unsupported.pop(cls, None)
     if not texture_count:
         issues.append("No mapped textures were exported. The scene uses material factors only.")
     if skipped:
@@ -266,6 +286,9 @@ def convert_scene(source, root, size=256, selected=None, extra_warnings=()):
         spawns=spawns,
         skipped=sum(skipped.values()) + sum(unsupported.values()),
     )
+    if "ocean" in data:
+        stats.update(waves=2, weather_presets=len(data["ocean"]["weather"]),
+                     buoyancy_points=len(data["ocean"]["boat"]["points"]))
     return dict(
         project=title,
         level=level,
@@ -291,6 +314,9 @@ def unreal(root, opt, sandbox=None):
     if launch and (sandbox or not opt.build):
         raise ValueError("Use --open with a local CLI conversion and web build.")
     is_project = src.suffix.lower() == ".uproject"
+    flags = {k: True for k in ("content_only", "landscapes", "ocean_research") if getattr(opt, k, False)}
+    if flags and not is_project:
+        raise ValueError("Use export options with a .uproject. An existing scene.json includes its export settings.")
     if is_project and sandbox and os.getenv("SCHWARTZ_MCP_UE") != "1":
         raise ValueError(
             "Opening a project can execute project code. Use an exported scene.json or start the MCP server with SCHWARTZ_MCP_UE=1 for trusted projects."
@@ -311,7 +337,7 @@ def unreal(root, opt, sandbox=None):
         stage = tmp / "project"
         warnings = []
         if is_project:
-            exported = export_project(src, opt.map, tmp / "export")
+            exported = export_project(src, opt.map, tmp / "export", **flags)
             if opt.sub == "export":
                 (tmp / "export").rename(dest)
                 return dict(exported, directory=str(dest), scene=str(dest / "scene.json"))

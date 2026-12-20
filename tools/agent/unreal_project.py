@@ -196,7 +196,42 @@ def scan(source: Path) -> dict:
     )
 
 
-def _run_editor(editor, source, level, dest):
+def _stage_content(source, directory, plugins):
+    """Keep package paths stable, with no startup code/config from the project.
+
+    The editor still parses trusted binary assets. This is a compatibility
+    option for projects with unbuilt modules, not a sandbox.
+    """
+    descriptor = directory / source.name
+    supported = sorted(set(plugins) & {"Water", "PCG", "AudioModulation"})
+    descriptor.write_text(json.dumps(dict(
+        FileVersion=3, Plugins=[dict(Name=p, Enabled=True) for p in [*supported, *PLUGINS]],
+    )), encoding="utf-8")
+    (directory / "Config").mkdir()
+    (directory / "Config" / "DefaultEngine.ini").write_text(
+        "[/Script/Engine.RendererSettings]\nr.GenerateMeshDistanceFields=False\nr.RayTracing=False\n",
+        encoding="utf-8",
+    )
+    content = inside(source.parent, "Content")
+    packages = {".umap", ".uasset", ".uexp", ".ubulk", ".uptnl"}
+
+    def fail(error):
+        raise error
+
+    for path, folders, files in os.walk(content, onerror=fail):
+        root = Path(path)
+        folders[:] = [f for f in folders if not (root / f).is_symlink()]
+        for name in files:
+            asset = root / name
+            if asset.suffix.lower() not in packages or asset.is_symlink() or not asset.is_file():
+                continue
+            target = directory / "Content" / asset.relative_to(content)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(asset, target)
+    return descriptor
+
+
+def _run_editor(editor, source, level, dest, *, landscapes=False, ocean_research=False):
     if not SCRIPT.is_file():
         raise ValueError(
             f"Missing Schwartz editor script {SCRIPT.name}. Restore the toolkit installation."
@@ -219,7 +254,11 @@ def _run_editor(editor, source, level, dest):
         ):
             (tmp / sub).mkdir(exist_ok=True)
             env[key] = str(tmp / sub)
-        env.update(SCHWARTZ_MAP=level, SCHWARTZ_EXPORT=str(dest))
+        env.update(
+            SCHWARTZ_MAP=level, SCHWARTZ_EXPORT=str(dest),
+            SCHWARTZ_LANDSCAPES="1" if landscapes else "0",
+            SCHWARTZ_OCEAN_RESEARCH="1" if ocean_research else "0",
+        )
         # A local per-run store also works on headless 5.9 installations without Zen.
         (tmp / "ddc").mkdir()
         env["UE-LocalDataCachePath"] = str(tmp / "ddc")
@@ -294,10 +333,17 @@ def _run_editor(editor, source, level, dest):
                 )
 
 
-def export_project(source: Path, level: str | None, dest: Path) -> dict:
+def export_project(
+    source: Path, level: str | None, dest: Path, *,
+    content_only=False, landscapes=False, ocean_research=False,
+) -> dict:
     """Run only for a trusted source, after explicit permission to launch Unreal."""
     info = scan(source)
     source = Path(info["source"])
+    if ocean_research:
+        content_only = landscapes = True
+        if level is None:
+            level = "/Game/Maps/L_Dev_Ocean"
     selected = info["default_map"] if level is None else _package(level)
     if not selected or selected not in info["maps"]:
         choices = ", ".join(info["maps"][:6]) or "no unpacked .umap files in Content"
@@ -315,7 +361,17 @@ def export_project(source: Path, level: str | None, dest: Path) -> dict:
     if dest.exists() and (not dest.is_dir() or any(dest.iterdir())):
         raise ValueError(f"Use a new or empty export directory: {dest}")
     dest.mkdir(parents=True, exist_ok=True)
-    _run_editor(editor, source, selected, dest)
+    flags = dict(landscapes=landscapes, ocean_research=ocean_research)
+    if content_only:
+        with tempfile.TemporaryDirectory(prefix="schwartz-assets-", dir=dest.parent) as tmp:
+            staged = _stage_content(source, Path(tmp), info["plugins"])
+            _run_editor(editor, staged, selected, dest, **flags)
+        info["warnings"] = [s for s in info["warnings"] if not s.startswith("Project C++")]
+        info["warnings"].append(
+            "Staged content only. Project modules, custom plugins and project configuration were omitted."
+        )
+    else:
+        _run_editor(editor, source, selected, dest, **flags)
     scene = inside(dest, "scene.json")
     try:
         manifest = read(scene)

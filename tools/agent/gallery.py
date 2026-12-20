@@ -397,9 +397,17 @@ def playtest_page(directory: Path, result: dict, title: str):
         ("Checks passed", f"{checks - failures} <i>/ {checks}</i>"),
         ("Simulation", f"{result['frames'] / 60:.2f} <i>s</i>"),
         ("Steps", f"{len(steps):,}"),
-        ("Collected", f"{end['collected']} <i>/ {end['total']}</i>"),
-        ("Goal", "Reached" if end["won"] else ("Open" if end["goal"] else "None")),
     ]
+    if "depth" in end:
+        summary.extend([
+            ("Boat speed", f"{end['speed']:.2f} <i>m/s</i>"),
+            ("Water depth", f"{end['depth']:.2f} <i>m</i>"),
+        ])
+    else:
+        summary.extend([
+            ("Collected", f"{end['collected']} <i>/ {end['total']}</i>"),
+            ("Goal", "Reached" if end["won"] else ("Open" if end["goal"] else "None")),
+        ])
     track, rows = [], []
     previous = 0
     for i, step in enumerate(steps, 1):

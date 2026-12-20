@@ -12,6 +12,7 @@ import math
 import os
 from pathlib import Path
 import re
+import runpy
 import struct
 import zlib
 
@@ -203,13 +204,59 @@ class Materials:
                 image["texCoord"] = uv
         return image, channel, factor
 
+    def interchange(self, key, overrides, mat):
+        """Read glTF inputs from Interchange's MI_Default_* material instances.
+
+        The parent material wraps each pin in a material function. Its named
+        instance inputs carry the actual maps and multipliers in glTF space.
+        """
+        pbr = mat["pbrMetallicRoughness"]
+        for name, target, slot in (
+            ("BaseColor", pbr, "baseColorTexture"),
+            ("MetallicRoughness", pbr, "metallicRoughnessTexture"),
+            ("Normal", mat, "normalTexture"),
+            ("Occlusion", mat, "occlusionTexture"),
+            ("Emissive", mat, "emissiveTexture"),
+        ):
+            texture = overrides.get(("texture", name + "Texture"))
+            if texture is None:
+                continue
+            try:
+                ref = dict(uri=self.image(texture, name == "Normal"))
+                coord = overrides.get(("scalar", name + "TexCoord"), 0)
+                if coord:
+                    ref["texCoord"] = int(coord)
+                target[slot] = ref
+            except Exception as exc:
+                self.warnings.add(f"{key} omitted {name} texture: {exc}")
+        def colour(name, default):
+            v = overrides.get(("vector", name + "Factor"))
+            return rgba(v) if v is not None else default
+        def multiplier(name, default=1.0):
+            return float(overrides.get(("scalar", name), default))
+        pbr["baseColorFactor"] = colour("BaseColor", [1.0] * 4)
+        pbr["metallicFactor"] = multiplier("MetallicFactor")
+        pbr["roughnessFactor"] = multiplier("RoughnessFactor")
+        if "normalTexture" in mat:
+            mat["normalTexture"]["scale"] = multiplier("NormalScale")
+        if "occlusionTexture" in mat:
+            mat["occlusionTexture"]["strength"] = multiplier("OcclusionStrength")
+        glow = colour("Emissive", [float("emissiveTexture" in mat)] * 3)[:3]
+        if max(glow) > 0.0:
+            gain = max(1.0, *glow)
+            mat["emissiveFactor"] = [v / gain for v in glow]
+            if gain > 1:
+                mat["extensions"] = {"KHR_materials_emissive_strength": {"emissiveStrength": gain}}
+
     def convert(self, obj):
         key = asset(obj)
         if key in self.cache:
             return self.cache[key]
         overrides = {}
         root = obj
+        interchange = False
         while isinstance(root, u.MaterialInstance):
+            interchange |= asset(root).startswith("/InterchangeAssets/gltf/MaterialInstances/MI_Default_")
             for kind in ("scalar", "vector", "texture"):
                 for param in get(root, kind + "_parameter_values", []):
                     overrides.setdefault(
@@ -229,6 +276,9 @@ class Materials:
             self.warnings.add(f"{key} uses base image alpha as its cutout.")
         elif "OPAQUE" not in blend:
             self.warnings.add(f"{key} uses {blend}. Exported as opaque.")
+        if interchange:
+            self.interchange(key, overrides, mat)
+            return mat
         for prop in (
             "BASE_COLOR",
             "EMISSIVE_COLOR",
@@ -276,7 +326,7 @@ class Materials:
         return mat
 
 
-def patch_glb(path, materials, warnings):
+def patch_glb(path, materials, warnings, mesh=None):
     """Keep UE geometry and append image references. NullRHI suppresses glTF textures."""
     raw = path.read_bytes()
     magic, version, length, size, kind = struct.unpack_from("<4sIII4s", raw)
@@ -286,6 +336,24 @@ def patch_glb(path, materials, warnings):
     primitives = [p for mesh in doc["meshes"] for p in mesh["primitives"]]
     if not primitives:
         raise ValueError("empty GLB")
+    binary = raw[20 + size :]
+    if mesh is not None and mesh.get_num_sections(0) > len(primitives):
+        helpers = runpy.run_path(str(Path(__file__).with_name("unreal_sections.py")))
+        # NullRHI commandlets can omit the visual editor subsystem instance.
+        # Its read-only LOD query uses only mesh data.
+        subsystem = (u.get_editor_subsystem(u.StaticMeshEditorSubsystem)
+                     or u.get_default_object(u.StaticMeshEditorSubsystem))
+        slots = [subsystem.get_lod_material_slot(mesh, 0, i)
+                 for i in range(mesh.get_num_sections(0))]
+        def section(i):
+            return u.ProceduralMeshLibrary.get_section_from_static_mesh(mesh, 0, i)[:2]
+        if len(binary) < 8 or binary[4:8] != b"BIN\0":
+            raise ValueError("Expected a GLB binary chunk for section recovery")
+        body = bytearray(binary[8:])
+        repaired = helpers["restore_sections"](doc, primitives, body, slots, section)
+        binary = binary[:8] + body
+        if repaired:
+            warnings.add(f"{mesh.get_name()} rebuilt {repaired} index streams from LOD 0 sections.")
     images = {}
     extensions = set(doc.get("extensionsUsed", []))
 
@@ -323,7 +391,7 @@ def patch_glb(path, materials, warnings):
     path.write_bytes(
         struct.pack("<4sIII4s", magic, version, length + len(header) - size, len(header), kind)
         + header
-        + raw[20 + size :]
+        + binary
     )
     return sum(doc["accessors"][p["indices"]]["count"] // 3 for p in primitives)
 
@@ -447,6 +515,13 @@ class Scene:
         if get(actor, "hidden", False) and not isinstance(actor, u.CameraActor):
             self.skipped["hidden actor"] += 1
             return
+        if os.getenv("SCHWARTZ_LANDSCAPES") == "1" and isinstance(actor, u.Landscape):
+            try:
+                terrain = runpy.run_path(str(Path(__file__).with_name("unreal_landscape.py")))
+                terrain["export_landscape"](self, actor)
+                return
+            except Exception as exc:
+                self.warnings.add(f"Skipped Landscape {actor.get_actor_label()}: {exc}")
         found = False
         for comp in actor.get_components_by_class(u.SceneComponent):
             cls = next((name for t, name in KINDS if isinstance(comp, t)), None)
@@ -473,7 +548,7 @@ class Scene:
             path = self.folder / "glb" / (filename(mesh, key) + ".glb")
             try:
                 u.GLTFExporter.export_to_gltf(mesh, str(path), opt, set())
-                count = patch_glb(path, [self.materials.convert(m) for m in mats], self.warnings)
+                count = patch_glb(path, [self.materials.convert(m) for m in mats], self.warnings, mesh)
                 bounds = mesh.get_bounds()
                 self.meshes[key] = dict(
                     file=path.relative_to(self.folder).as_posix(),
@@ -523,6 +598,9 @@ def run():
         skipped=scene.skipped,
         warnings=sorted(scene.warnings),
     )
+    if os.getenv("SCHWARTZ_OCEAN_RESEARCH") == "1":
+        adapter = runpy.run_path(str(Path(__file__).with_name("unreal_ocean.py")))
+        result["ocean"] = adapter["collect"](actors)
     (folder / "scene.json").write_text(
         json.dumps(result, indent=2, allow_nan=False), encoding="utf-8"
     )

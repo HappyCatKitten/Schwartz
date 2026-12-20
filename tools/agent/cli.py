@@ -192,6 +192,19 @@ def command_tree():
         )
         p.add_argument("--out", required=True, help="New output directory")
         p.add_argument("--map", help="Unreal package path, for example /Game/Maps/City")
+        p.add_argument(
+            "--content-only", action="store_true",
+            help="Stage asset packages in a temporary project without project C++ or custom plugins.",
+        )
+        p.add_argument(
+            "--landscapes", action="store_true",
+            help="Export supported Landscape heightfields as static geometry.",
+        )
+        p.add_argument(
+            "--ocean-research", action="store_true",
+            help="Include OceanResearch waves, weather and hull data. Implies --content-only, "
+            "--landscapes and a default map of /Game/Maps/L_Dev_Ocean.",
+        )
         if action == "convert":
             p.add_argument("--camera", help="Camera label or name from the source map")
             p.add_argument("--size", type=int, default=256, help="Square texture edge in pixels")

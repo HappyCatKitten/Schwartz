@@ -30,6 +30,8 @@ def report_page(directory: Path, report: dict):
     level = escape(report["level"])
     engine = escape(report.get("engine") or "Unreal Engine")
     status = "Partial conversion" if stats.get("skipped") or classes else "Static scene"
+    if "waves" in stats:
+        status = "OceanResearch · Schwartz simulation"
     if not stats.get("actors"):
         status = "No actors imported"
     launch = (

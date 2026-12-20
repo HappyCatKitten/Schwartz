@@ -49,6 +49,36 @@ class UnrealProjectTests(unittest.TestCase):
         self.enterContext(patch.object(ue, "SCRIPT", self.script))
         self.enterContext(patch.dict(os.environ, {"UE_EDITOR": sys.executable}))
 
+    def test_ocean_stages_only_content(self):
+        (self.maps / "L_Dev_Ocean.umap").write_bytes(b"map")
+        (self.maps / "Payload.m.ubulk").write_bytes(b"bulk")
+        (self.maps / "init_unreal.py").write_text("raise RuntimeError")
+        (self.maps / "Unrelated.uasset").symlink_to(self.source)
+        marker = self.source.read_bytes()
+        opened = []
+
+        def export(editor, source, level, target, **flags):
+            self.assertNotEqual(source, self.source)
+            self.assertEqual(level, "/Game/Maps/L_Dev_Ocean")
+            self.assertEqual(flags, dict(landscapes=True, ocean_research=True))
+            self.assertNotIn("Modules", json.loads(source.read_text()))
+            content = source.parent / "Content" / "Maps"
+            self.assertEqual((content / "Payload.m.ubulk").read_bytes(), b"bulk")
+            self.assertEqual((content / "L_Dev_Ocean.umap").read_bytes(), b"map")
+            self.assertFalse((content / "init_unreal.py").exists())
+            self.assertFalse((content / "Unrelated.uasset").exists())
+            opened.append(source)
+            (target / "scene.json").write_text(json.dumps(dict(
+                version=1, actors=[], source=dict(map=level)
+            )))
+
+        with patch.object(ue, "_run_editor", side_effect=export):
+            result = ue.export_project(self.source, None, self.dest, ocean_research=True)
+        self.assertEqual(result["map"], "/Game/Maps/L_Dev_Ocean")
+        self.assertFalse(opened[0].exists())
+        self.assertEqual(self.source.read_bytes(), marker)
+        self.run.assert_not_called()
+
     def test_scan(self):
         info = ue.scan(self.source)
         json.dumps(info, allow_nan=False)

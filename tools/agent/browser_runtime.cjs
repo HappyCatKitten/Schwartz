@@ -4,6 +4,7 @@
 // a shipping build. Only public SDK methods are needed for normal captures.
 module.exports = function configure(r) {
     const {engine:e,scene} = window.schwartz;
+    const ocean=window.schwartz.ocean;
     const d = e.device, gl = d.gl;
     const modes = {beauty:0, albedo:1, normals:2, ao:3, indirect:4, depth:5, sun:6, material:7, wireframe:1};
     const check = (v,reason)=>{if(!v) throw Error(reason)};
@@ -109,6 +110,12 @@ module.exports = function configure(r) {
         const time=r.path && total>1 ? r.seconds*i/(total-1) : i/r.fps;
         e.camera=pose(time);
         const dt=i?1/r.fps:0;
+        // Keep a user-authored path in world coordinates. A default orbit
+        // tracks the boat as the simulation advances under engine power.
+        if(ocean) {
+            ocean.step(dt,1,0);
+            if(!r.path) for(let j=0;j<3;j++) e.camera[j]+=ocean.boat.position[j]-ocean.start[j];
+        }
         if(r.view==='wireframe') window.traceAgent.wireframe(dt);
         else e.draw(dt);
         if(!i && e.taa) for(let j=0;j<7;j++) e.draw(0);
@@ -127,6 +134,10 @@ module.exports = function configure(r) {
         // before GPU completion, so timing a JS loop alone overstates FPS.
         for(let i=0;i<r.frames;i++) {
             e.camera=orbit(i/r.frames);
+            if(ocean){
+                ocean.step(1/60,1,0);
+                for(let j=0;j<3;j++) e.camera[j]+=ocean.boat.position[j]-ocean.start[j];
+            }
             e.draw(1/60);
             if((i+1)%8===0 && i!==r.frames-1) {
                 sync();
@@ -151,6 +162,12 @@ module.exports = function configure(r) {
             resources:e.resources(),metrics,gpu,...costs};
     }
     function gameState() {
+        if(ocean) {
+            const b=ocean.boat,[x,y,z]=b.position;
+            return {x,y,z,yaw:b.heading,pitch:b.pitch,roll:b.roll,speed:b.speed,
+                elapsed:ocean.time,grounded:ocean.grounded,playing:true,
+                depth:ocean.sample(x,z).depth,weather:ocean.preset};
+        }
         const s=e.stats;
         return {x:s[8],y:s[9],z:s[10],yaw:s[11],pitch:s[12],playing:!!s[15],
             collected:s[48],total:s[49],won:!!s[50],nearSwitch:s[51],events:s[52],
@@ -179,19 +196,22 @@ module.exports = function configure(r) {
         return failed;
     }
     function playtest() {
-        check(typeof e.play==='function','Compile the gameplay module for a playtest.');
-        const axes=['right','forward','up','yaw','pitch'];
-        const buttons=['sprint','jump','throw','interact','flight','respawn'];
-        const steps=r.steps??[
+        check(ocean||typeof e.play==='function','Compile the gameplay module for a playtest.');
+        const axes=ocean?['right','forward']:['right','forward','up','yaw','pitch'];
+        const buttons=ocean?[]:['sprint','jump','throw','interact','flight','respawn'];
+        const steps=r.steps??(ocean?[
+            {frames:60,forward:1,expect:{speed:{min:.3},grounded:false}},
+            {frames:90,forward:1,right:1,expect:{distance:{min:.4},playing:true}}
+        ]:[
             {frames:18,expect:{playing:true}},
             {frames:32,forward:1},
             {frames:18,forward:1,jump:true},
             {frames:48,expect:{playing:true}}
-        ];
+        ]);
         check(Array.isArray(steps)&&steps.length>0&&steps.length<=1024,'Expected 1–1024 playtest steps.');
         let frames=0;
         const results=[];
-        e.play(1);
+        if(ocean)ocean.reset();else e.play(1);
         e.draw(0);
         const start=gameState();
         check(start.playing,'Could not start gameplay.');
@@ -207,10 +227,14 @@ module.exports = function configure(r) {
                 } else check(buttons.includes(key)&&typeof value==='boolean','Invalid playtest flag '+key);
             }
             const prior=gameState();
-            for(const [i,key] of axes.entries()) e.input[i]=step[key]??(i>=3?prior[key]:0);
+            if(!ocean) for(const [i,key] of axes.entries()) e.input[i]=step[key]??(i>=3?prior[key]:0);
             for(const [i,key] of buttons.entries()) e.input[i+5]=Number(step[key]??false);
             let peakContacts=0,peakFeet=-Infinity,eventMask=0;
             for(let f=0;f<n;f++) {
+                if(ocean){
+                    ocean.step(1/60,step.forward??0,step.right??0);
+                    ocean.camera('follow');
+                }
                 e.draw(1/60);
                 check(e.stats.every(Number.isFinite),'Invalid simulation at frame '+(frames+f));
                 peakContacts=Math.max(peakContacts,e.stats[59]);
@@ -220,7 +244,7 @@ module.exports = function configure(r) {
             frames+=n;
             const state=gameState();
             const distance=Math.hypot(state.x-prior.x,state.z-prior.z);
-            Object.assign(state,{distance,peakContacts,peakFeet,eventMask});
+            Object.assign(state,ocean?{distance}:{distance,peakContacts,peakFeet,eventMask});
             const failed=expectations(state,step.expect??{});
             const {expect={},frames:duration=1,...inputs}=step;
             results.push({step:index,frame:frames,duration,inputs,expect,state,failed});

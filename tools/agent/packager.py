@@ -28,7 +28,8 @@ def check_player(output):
 def bundle(folder, output, sdk, agent):
     pack = read(folder / "pack.json")
     scene = read(folder / "scene.json")
-    if not agent:
+    ocean = "ocean" in scene
+    if not agent and not ocean:
         scene = {key: scene[key] for key in ("title", "camera", "target")}
     files = {}
     for path in (
@@ -45,8 +46,16 @@ def bundle(folder, output, sdk, agent):
         separators=(",", ":"),
         allow_nan=False,
     ).replace("<", "\\u003c")
-    source = (HERE / "player.html").read_text()
-    if not agent:
+    if ocean:
+        source = (HERE / "ocean.html").read_text()
+        source = source.replace("%OCEAN%", (HERE / "ocean.js").read_text())
+        source = source.replace("%AUDIO%", (HERE / "ocean_audio.js").read_text())
+        source = source.replace("%PLAYER%", (HERE / "ocean_player.js").read_text())
+        source = source.replace("%AGENT%", "true" if agent else "false")
+        source = source.replace("%NOTICE%", (HERE / "ocean-LICENSE.txt").read_text())
+    else:
+        source = (HERE / "player.html").read_text()
+    if not agent and not ocean:
         source = re.sub(
             r"^    (?:window\.schwartz=|if\(new URLSearchParams).*\n", "", source, flags=re.M
         )
@@ -60,6 +69,9 @@ def scene_id(root, doc):
     key = hashlib.sha256(json.dumps(doc, sort_keys=True, allow_nan=False).encode())
     for module in ("scene.py", "lighting.py"):
         key.update((HERE / module).read_bytes())
+    if "ocean" in (doc.get("unreal") or {}):
+        for module in ("ocean_scene.py", "unreal_ocean.py"):
+            key.update((HERE / module).read_bytes())
     for material, field in [(False, "asset"), (True, "material")]:
         for label in sorted({a[field] for a in doc["actors"] if a.get(field)}):
             if label not in doc["materials" if material else "assets"]:
@@ -77,6 +89,12 @@ def cook(root, doc, temp, bake=None):
     from .scene import assemble
 
     world, pack, scene = assemble(root, doc, temp)
+    if isinstance(doc.get("unreal"), dict) and "ocean" in doc["unreal"]:
+        from .ocean_scene import prepare
+
+        if bake:
+            raise ValueError("OceanResearch uses dynamic lighting. Build directly without a static light bake.")
+        prepare(root, doc, world, scene, pack, temp)
     result = {}
     if bake:
         from .lighting import bake as trace
@@ -98,6 +116,11 @@ def compile_game(folder, dest, temp, agent, reflection=False):
     sdk = temp / "sdk.mjs"
     report = temp / "build.json"
     modules = ["surfaces", "gameplay", "shadows", "cinematic", "indirect", "reflections"]
+    scene = read(folder / "scene.json")
+    if "ocean" in scene:
+        modules.extend(("storm_sky", "buoyancy", "webgpu", "transmission"))
+        if not agent:
+            modules.remove("gameplay")
     if agent:
         modules.append("profiling")
     if reflection:
