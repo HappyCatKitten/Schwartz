@@ -502,4 +502,70 @@ mod tests {
         assert_eq!(c.draws[0].logical, 0);
         assert!(c.wanted.is_empty() && c.todo.is_empty() && c.stats.requested > 0);
     }
+
+    #[test]
+    fn a_teleport_with_one_sibling_evicts_detail_without_losing_the_cover() {
+        let (mut c, mut p) = fixture();
+        let data = model();
+        let [a, b] = c.models[&0].catalog.nodes[0].children;
+        let delta = {
+            let nodes = &c.models[&0].catalog.nodes;
+            nodes[a as usize].center - nodes[b as usize].center
+        };
+        let axis = if delta.x.abs() > delta.z.abs() { 0 } else { 2 };
+        let mut away = M4::IDENTITY;
+        away.0[12 + axis] = 1.15 * delta.array()[axis].signum();
+        let mut back = away;
+        back.0[12 + axis] *= -1.;
+        let mesh = c.models[&0].catalog.mesh(b, &data).unwrap();
+        c.upload((0, b), &mesh);
+
+        // These proposals all came from the first view. On reversal, the
+        // hinted-away page is necessary again but has not arrived.
+        for (pose, expected) in [(away, b), (back, 0), (M4::IDENTITY, 0), (away, b)] {
+            c.work[0].clip = pose;
+            c.draws.clear();
+            c.wanted.clear();
+            c.todo.clear();
+            assert!(p.prepare(&c));
+            p.answers[0] = [MOVED | 1, 0];
+            p.answers[1] = [0, 0];
+            p.answers[2] = [1 << 30, 1f32.to_bits()];
+            assert!(p.apply(&mut c));
+            assert_eq!(c.draws.len(), 1);
+            assert_eq!(c.draws[0].logical, expected);
+            assert_eq!(c.draws[0].geometry, c.models[&0].handles[expected as usize]);
+            assert_eq!(c.wanted.contains(&(0, a)), expected == 0);
+        }
+
+        // Force a single root while a stale deep answer is still in flight.
+        // The host truncates the previous priority list to the new quota.
+        c.set_budget(Budget {
+            pages: 1,
+            triangles: 1,
+            ..c.budget
+        })
+        .unwrap();
+        assert_eq!(c.models[&0].handles[b as usize], 0);
+        for pose in [back, away, M4::IDENTITY] {
+            c.work[0].clip = pose;
+            c.draws.clear();
+            c.wanted.clear();
+            c.todo.clear();
+            assert!(p.prepare(&c));
+            assert_eq!(p.inputs[0][2], 0);
+            p.answers[0] = [MOVED | PROVISIONAL, 0];
+            p.answers[1] = [0, 0];
+            assert!(p.apply(&mut c));
+            assert!(c.wanted.is_empty() && c.todo.is_empty());
+            assert_eq!(c.draws.len(), 1);
+            assert_eq!(c.draws[0].logical, 0);
+            assert_eq!(c.draws[0].geometry, c.models[&0].handles[0]);
+            let mut plan = Plan::default();
+            assert!(plan.build(&c.models, &c.work, &c.draws, 0, c.budget.error_px, false));
+            assert_eq!(plan.groups[0].handle, c.models[&0].handles[0]);
+            assert_eq!(plan.nodes[0].links[0], NONE);
+            assert!(plan.nodes[0].extent_threshold[3] < 0.);
+        }
+    }
 }

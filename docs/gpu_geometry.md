@@ -131,6 +131,47 @@ console.log(game.gpuGeometryStats().traversal)
 * A reset discards prior demand. An already resident pair can still contribute to the first temporal sample without causing stale reads. New placements start at their root. With depth culling off, an unchanged camera and placements can reuse a finished traversal across cache fills. With depth culling on, moving occluders may change demand every frame.
 * `traversal.proposed` counts candidate splits, `waiting` counts placements awaiting fresh results, `depth` reports use of opaque depth and `reused` indicates a stationary view. `catalogBytes` counts the 48-byte records, `uploadBytes` counts placement parameters, and `bytes` counts the current readback. The extra GPU workspace stays below 8 MiB, including up to 131,072 catalog nodes, 8,192 placements and 128 KiB per readback. Oversized catalogs, rejected proposals or stalled readbacks revert to the regular planner. WebGL and native builds keep CPU planning.
 
+### Grouped visibility and direction changes
+
+For the optional grouped path, build with `geometry_traversal` and call both methods.
+
+```js
+game.setGpuGeometry(true, true)
+game.setGeometryTraversal(true, true)
+```
+
+The second argument to `setGeometryTraversal` enables two kernels. It defaults to false. Calling `setGeometryTraversal(true)` keeps the original scalar assembly and page-by-page depth filter.
+
+* When a batch averages at least four placement candidates, one group of 32 lanes processes each indirect command. Lanes evaluate the entire resident ancestor chain. A shared mask and a population count give each survivor its original draw order. The command keeps a zero first-instance index. Smaller batches use scalar assembly.
+* With at least two candidates per placement on average and a current depth pyramid, one writer checks each expanded root against early opaque depth. The SCMESH decoder verifies nested child bounds. A fully hidden root can therefore reject its selected descendants together. Other pages still receive individual conservative depth tests. A clipped near plane, uncovered sample or ambiguous projection keeps the regular test.
+* The pass writes a fresh mask for every participating root. The [render graph](render_graph.md) orders this after current selection and depth generation, before compaction of unoccluded pages. A reused placement table never supplies a visibility result. The mask costs at most 32 KiB for 8,192 placements and is released on disabling grouping.
+* Old traversal proposals can guide detail streaming. They cannot hide a currently visible page. A changed view rechecks both siblings, and the closest complete resident parent covers missing children. When the budget holds only the attached roots, those roots remain drawable even below the triangle target.
+
+`gpuGeometryStats().traversal` reports `grouped`, `parallelAssembly`, `instanceDepth` and `rootMaskBytes`. The explicit `await readGpuGeometry()` adds `traversal.blockedInstances` and `traversal.skippedDepthTests`. The first counts placements with at least one selected descendant rejected by its root. The second counts individual page depth tests avoided. An open scene can have zero rejections and still pay for the extra dispatch. Measure before enabling it in a game.
+
+### Verify a full camera route
+
+See the [measured Cove and Windward comparisons](../benchmarks/Hierarchy/gpu-route.md) for per-profile results and the exact capture settings.
+
+Use an unpacked six-scan Smuggler’s Cove site with the `--sand` package. Include `geometry_traversal,geometry_residency,render_graph` in the WebGPU SDK. To run both profiles with the same samples, set `SITE` to the scene folder containing `index.html` and `chunks/`.
+
+```sh
+node tests/showcase/cove_route_unit.mjs
+node tests/render_graph_unit.mjs
+cargo test --lib --features geometry_residency,geometry_traversal,instancing virtual_geometry
+node tests/geometry_residency.mjs --groups --hardware
+node tests/showcase/cove_route.mjs --hardware --site "$SITE" --profile full \
+    --width 960 --hz 8 --out full.json --save full-frames
+node tests/showcase/cove_route.mjs --hardware --site "$SITE" --profile compact \
+    --width 960 --hz 8 --out compact.json --save compact-frames
+```
+
+The [route runner](../tests/showcase/cove_route.mjs) uses all eight authored shots, pans across the beach and reverses direction. It then jumps between four distant cameras with history intact and repeats the jumps with explicit cuts. Each pose has a single draw and no convergence delay. The first run allows only six roots. The second starts cold with the page, byte and projected-error limits the player selected from the hosted scene. `--hz` determines samples per tour second, up to 60. The two final PNG pairs use fixed root residency and equal camera and effect times.
+
+The [probe](../tests/showcase/cove_route_probe.mjs) replays the same primary solid list twice inside the frame encoder using private targets. Under root pressure the reference draws every admitted root, bypassing page visibility and relying on hardware clipping. With streaming it runs scalar assembly on the admitted LOD before occlusion. The candidate draws with the actual post-cull commands. A compute shader compares depth and every solid colour attachment at every pixel. The test also checks command masks, ancestor chains, generation keys and attachment dependencies. Frames with no admitted virtual objects are counted separately. The check covers the primary solid pass. It cannot detect an object omitted by both CPU admission lists or assess geometric similarity to the original full-resolution scans. Extra raster passes and readbacks make this unsuitable for frame-time measurements.
+
+The independent Windward challenge uses 151 repeated placements and shifts a wall into and out of view. It checks full and partial 32-lane groups, whole-root rejection, first-frame recovery, and two teleports with only two mounted roots in the cache.
+
 ### Traversal checks
 
 Run `node tests/geometry_feedback.mjs --traversal --hardware` or omit `--hardware` for SwiftShader. With the same Windward outcrop and wall, traversal avoided all 932,917 hidden bytes. On reveal, the GPU requested all 127 splits while only the root was resident. The 8-upload limit still applied. The final 128 pages matched ordinary rendering byte for byte after 36 frames. The test also covers stationary reuse, camera motion, full readback slots and replacing an archive.

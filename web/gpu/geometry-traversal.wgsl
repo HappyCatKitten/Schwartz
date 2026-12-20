@@ -126,3 +126,50 @@ fn traversePages(@builtin(global_invocation_id) invocation: vec3u) {
     proposals[start] = vec2u(written,bitcast<u32>(q.error));
     proposals[start+1u] = vec2u(q.tested,q.culled | (q.limited << 16u));
 }
+
+// One lane per candidate for dense placement batches. The mask is shared
+// only within this batch. The per-lane rank matches the scalar draw order,
+// including lane 31, partial batches and batches with no surviving pages.
+@compute @workgroup_size(32)
+fn assembleGroups(@builtin(workgroup_id) id: vec3u, @builtin(local_invocation_index) lane: u32) {
+    let batch = batches[id.x];
+    let bit = 1u << lane;
+    if lane < batch.w && chosen(batch.z + lane) {
+        atomicOr(&survivors, bit);
+    }
+    workgroupBarrier();
+    let mask = atomicLoad(&survivors);
+    if (mask & bit) != 0u {
+        writePage(batch.z + lane, batch.z + countOneBits(mask & (bit - 1u)));
+    }
+    if lane == 0u {
+        commands[id.x] = Indirect(batch.y, countOneBits(mask), 0u, 0, 0u, mask);
+    }
+}
+
+// A cover contains exactly one root per participating placement. Test
+// only expanded roots. Every selected page has a root writer this dispatch,
+// so an old bit cannot survive a camera cut or a reordered placement list.
+// SCMESH checks that child bounds nest inside their parent at every level.
+@group(0) @binding(113) var<storage, read_write> blockedRoots: array<u32>;
+
+@compute @workgroup_size(64)
+fn occludeInstances(@builtin(global_invocation_id) id: vec3u) {
+    if id.x >= arrayLength(&pages) { return; }
+    let root = pages[id.x];
+    if root.links.x != 0xffffffffu { return; }
+    let index = root.links.y;
+    let expandedRoot = (decisions[id.x].w & 3u) == 3u;
+    blockedRoots[index] = u32(expandedRoot && hidden(root, transforms[placements[index].ids.x]));
+}
+
+@compute @workgroup_size(32)
+fn occludeGroups(@builtin(workgroup_id) id: vec3u, @builtin(local_invocation_index) lane: u32) {
+    let mask = commands[id.x].selectedMask;
+    var blocked = false;
+    if (mask & (1u << lane)) != 0u {
+        let page = pages[batches[id.x].z + lane];
+        blocked = blockedRoots[page.links.y] != 0u;
+    }
+    filterBatch(id, lane, mask, blocked);
+}

@@ -131,7 +131,9 @@ async function switches(){
         input.dispatchEvent(new Event("change"));
         const g=e.gpuGeometryStats(),s=geometry.stats();
         check(film.time===5&&s.demand===expected&&selector.disabled===disabled,"Stale demand "+JSON.stringify(s));
-        check(g.feedback.enabled===(expected==="feedback")&&g.traversal.enabled===(expected==="traversal"),
+        check(g.feedback.enabled===(expected==="feedback")&&
+            g.traversal.enabled===(expected==="traversal"||expected==="grouped")&&
+            !!g.traversal.grouped===(expected==="grouped"),
             "Conflicting GPU request modes");
         check(!e.device.error&&!e.geometryStats().faults,"GPU or page failure");
     }
@@ -144,6 +146,17 @@ async function switches(){
     await choose("geometry-raster","combined","traversal");
     check(e.visibilityBufferStats().enabled,"Visibility buffer unavailable");
     await choose("geometry-raster","hiz","traversal");
+    if(e.gpuGeometryStats().traversal.grouped!==undefined){
+        await choose("geometry-demand","grouped","grouped");
+        if(e.setGeometryResidency){
+            await choose("geometry-retain",true,"grouped");
+            check(e.gpuGeometryStats().residency.enabled,"Page retention unavailable");
+            await choose("geometry-retain",false,"grouped");
+        }
+        await choose("geometry-raster","cpu","cpu",true);
+        await choose("geometry-raster","hiz","grouped");
+        await choose("geometry-demand","traversal","traversal");
+    }
     if(inputs.has("temporal")){
         const taa=e.taa;
         await choose("temporal",!taa,"traversal");

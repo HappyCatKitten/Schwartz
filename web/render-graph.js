@@ -115,7 +115,15 @@ class RenderPrefix {
             this.add("earlyDepth",[...this.mesh(true),...draws],[9],[],draws);
             this.add("hierarchicalZ",[9],["pyramid"],[],[9]);
             const changed=["commands","selection","compacted"];
-            this.add("occlusion",["frame","pyramid","nodes","batches"],changed,changed,["pyramid",...changed]);
+            const tests=["frame","pyramid","nodes","batches"];
+// @if geometry_traversal
+            if(job.instanceDepth){
+                this.add("instanceDepth",["frame","pyramid","nodes","views","instances","selection"],
+                    ["rootMask"],[],["pyramid","selection"]);
+                tests.push("rootMask");
+            }
+// @end
+            this.add("occlusion",tests,changed,changed,["pyramid",...changed]);
         }
 // @if visibility_buffer
         if(h.visibility?.active){

@@ -220,7 +220,11 @@ Each scene has its own `cook.py` and `film.js`. The driver selects only the foll
 | Smugglers Cove | `landscapes,instancing,shadows,cinematic,indirect,volumetrics,exposure,canopy,aerial,ocean` |
 | Smugglers Cove with `--geometry` | Same roots plus `virtual_geometry` |
 
-With `--webgpu`, Lower Sector adds `hierarchical_reflections,render_graph,transport_links`. Streaming builds of Cove add `visibility_buffer`, plus `geometry_traversal` for graph archives. Other tours add the WebGPU backend alone. These builds include the WebGL 2 fallback.
+With `--webgpu`, Lower Sector adds `hierarchical_reflections,render_graph,transport_links`. Streaming builds of Cove add `visibility_buffer`, plus `geometry_traversal,geometry_residency,render_graph` for graph archives. Other tours add the WebGPU backend alone. These builds include the WebGL 2 fallback.
+
+Open the [grouped Cove route](https://happycatkitten.github.io/Schwartz/scenes/smugglers-cove/?quality=full&geometry=stream&shot=2&pose=5&raster=hiz&demand=grouped) on a WebGPU device. Press **R**, select **GPU + Hi-Z** for the page renderer and **Grouped traversal** for page requests. The overlay shows how many instances were hidden. **Reuse page tables** is a separate switch. Standard requests and ordinary GPU draws remain the defaults. The [route test](../../benchmarks/Hierarchy/gpu-route.md) checks image correctness through rapid turns and teleports.
+
+To check offline delivery, run `node tests/showcase/sector_offline.mjs "$full" "$compact" --hardware --cove` on both six-scan geometry bundles. WebGPU uses grouped traversal and WebGL 2 checks the CPU fallback.
 
 The Lower Sector `sdk` stage uses the level and material table to produce `cards.bin` and registers it in `meta.json`. Both delivery profiles use the same capture. Rebuild `sdk` after a change to the imported geometry or surface table. See [the capture format](../../docs/card_cook.md) and [lighting controls](../../docs/surface_cache.md).
 

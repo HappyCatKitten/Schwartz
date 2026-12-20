@@ -92,7 +92,7 @@ function frame(update){
     graph.upload(35,64);
     graph.begin(0,512,80);
     const trace=graph.prefix;
-    const job=h.geometryJobs.current={views:2,candidates:32,batches:3,earlyCalls:1};
+    const job=h.geometryJobs.current={views:2,candidates:32,batches:3,earlyCalls:1,instanceDepth:update};
     h.visibility={active:true,upload:512,copied:48};
     trace.select(job);
     if(update)trace.record(2,43,3,0,1,32,-2);
@@ -104,6 +104,11 @@ function frame(update){
     return graph.stats();
 }
 const a=frame(true),b=frame(false);
+const rootStage=a.prefix.findIndex(n=>n.stage==="instanceDepth");
+assert(rootStage>=0&&a.prefix.find(n=>n.stage==="occlusion").deps.includes(rootStage));
+assert(a.prefix[rootStage].deps.some(i=>a.prefix[i].stage==="hierarchicalZ"));
+assert(a.prefix[rootStage].deps.some(i=>a.prefix[i].stage==="classify"));
+assert(!b.prefix.some(n=>n.stage==="instanceDepth"));
 assert.equal(a.prefix[0].bytes,512+80+128+64);
 assert.equal(a.prefix.find(n=>n.stage==="solid").inputs.find(u=>u.slot==="commands").version,2);
 assert.equal(a.prefix.find(n=>n.stage==="lighting").inputs.find(u=>u.slot===9).version,4);

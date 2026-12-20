@@ -7,9 +7,15 @@ class GeometryTraversal extends GeometryReadback {
         this.provisional=reuse?(this.latest??this.provisional):null;
         super.invalidate();
     }
-    setEnabled(enabled){
+    setEnabled(enabled,grouped=false){
         super.setEnabled(enabled);
         this.pending=null;
+        this.grouped=enabled&&grouped;
+        if(!this.grouped&&this.rootMask){
+            this.rootMask.destroy();
+            this.rootMask=null;
+            this.jobs.bindings=[];
+        }
         if(!enabled){
             for(const key of ["catalog","inputs","queue","emptyDepth"]){
                 this[key]?.destroy();
@@ -82,6 +88,9 @@ class GeometryTraversal extends GeometryReadback {
     ensure(name,bytes,flags=0){
         if(this[name]&&this[name].size>=bytes)return;
         this[name]?.destroy();
+        // Allocation can fail while a larger view replaces the mask. A
+        // smaller recovery frame must never reuse the destroyed buffer.
+        this[name]=null;
         this[name]=this.jobs.host.gpu.createBuffer({label:"hierarchy "+name,
             size:2**Math.ceil(Math.log2(bytes)),usage:GPUBufferUsage.STORAGE|flags});
     }
@@ -136,8 +145,10 @@ class GeometryTraversal extends GeometryReadback {
         const info=this.jobs.current?.traversal;
         const base=this.status(info),catalogBytes=this.catalog?.size??0;
         const workspaceBytes=base.workspaceBytes+catalogBytes+(this.inputs?.size??0)+
-            (this.queue?.size??0)+(this.emptyDepth?.size??0);
+            (this.queue?.size??0)+(this.emptyDepth?.size??0)+(this.rootMask?.size??0);
         return {...base,workspaceBytes,catalogBytes,views:info?.views??0,depth:info?.depth??false,
+            grouped:!!this.grouped,parallelAssembly:!!this.jobs.current?.parallelAssembly,
+            instanceDepth:!!this.jobs.current?.instanceDepth,rootMaskBytes:this.rootMask?.size??0,
             active:base.active||this.enabled&&!!info?.reused,reused:!!info?.reused,
             proposed:info?.proposed??0,uploadBytes:info?.bytes?info.views*32:0};
     }

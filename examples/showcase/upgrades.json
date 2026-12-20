@@ -803,5 +803,19 @@
         "note": "At the same 21-second view, both builds had a maximum channel difference of 2 out of 255 versus the full mesh. Zoom into the individual scans on the quality page to see where the extra geometry matters."
       }
     ]
+  },
+  {
+    "id": 35,
+    "title": "Recover hidden geometry on the next frame",
+    "scene": "Smuggler’s Cove",
+    "caption": "A GPU test crosses all eight shots, reverses direction and jumps between views. It repeats with only the coarsest six mesh pages available.",
+    "views": [
+      {
+        "key": "jetty",
+        "title": "Jetty",
+        "captureWidth": 960,
+        "note": "The reference submits every admitted root. The grouped path can reject hidden instances. At five seconds the two stills match exactly. Across four runs every one of the 32 jumps drew valid roots immediately."
+      }
+    ]
   }
 ]

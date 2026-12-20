@@ -85,9 +85,12 @@ async function mountTourGeometry(engine,geometry,compact,blobs,refresh,fine=1.25
     const planners={cpu:"Standard"};
     if(gpu&&engine.setGeometryFeedback)planners.feedback="Feedback";
     if(gpu&&engine.setGeometryTraversal)planners.traversal="Traversal";
+    if(planners.traversal&&engine.gpuGeometryStats()?.traversal?.grouped!==undefined)
+        planners.grouped="Grouped traversal";
     const initial=queryParams.get("demand");
     let preference=Object.hasOwn(planners,initial)?initial:"cpu",demand="cpu",selector=null;
-    const guide="Feedback filters CPU requests."+(planners.traversal?" Traversal searches the mesh hierarchy on the GPU.":"");
+    const guide="Feedback filters CPU requests."+(planners.traversal?" Traversal searches the mesh hierarchy on the GPU.":"")+
+        (planners.grouped?" Grouped traversal checks whole instances with Hi-Z.":"");
     function remember(key,value){
         if(!hosted)return;
         const url=new URL(location.href);
@@ -101,7 +104,7 @@ async function mountTourGeometry(engine,geometry,compact,blobs,refresh,fine=1.25
             // These are exclusive alternatives. Leave resident pages intact
             // when changing policy so the current cut stays drawable.
             engine.setGeometryFeedback?.(next==="feedback");
-            engine.setGeometryTraversal?.(next==="traversal");
+            engine.setGeometryTraversal?.(next==="traversal"||next==="grouped",next==="grouped");
             demand=next;
         }
         if(selector){
@@ -146,7 +149,7 @@ async function mountTourGeometry(engine,geometry,compact,blobs,refresh,fine=1.25
         if(mode==="resident"||panel.hidden)return;
         const s=engine.geometryStats();
         const job=engine.gpuGeometryStats?.(),visibility=engine.visibilityBufferStats?.();
-        const plan=job?.[demand],bytes=readback(job);
+        const plan=job?.[demand==="grouped"?"traversal":demand],bytes=readback(job);
         const text=s.resident+" pages in memory · "+s.calls+" page draws"+
             (hosted?" · "+(traffic.fetched/1e6).toFixed(2)+" MB mesh data":" · offline")+
             (bytes?" · "+(bytes/1000).toFixed(1)+" kB GPU readback":"")+
@@ -154,6 +157,7 @@ async function mountTourGeometry(engine,geometry,compact,blobs,refresh,fine=1.25
                 plan?.reused?" · Reusing GPU plan":plan?.active?" · "+planners[demand]+" active":"")+
             (s.faults||traffic.failures?" · missing detail, using fallback":"")+
             (job?.active?" · "+job.candidates+" candidates · "+job.indirectCalls+" indirect draws":"")+
+            (plan?.instanceDepth?" · "+plan.blockedInstances+" hidden instances":"")+
             (job?.depthActive?" · Hi-Z active":"")+(visibility?.active?" · ID resolve active":"")+
             (job?.reason?" · "+job.reason:"")+(job?.depthSkip?" · "+job.depthSkip:"");
         if(output.textContent!==text)output.textContent=text;
@@ -183,6 +187,9 @@ async function mountTourGeometry(engine,geometry,compact,blobs,refresh,fine=1.25
                 selector=tourUI("fx-geometry-demand");
                 selectDemand();
             }
+            if(gpu&&engine.setGeometryResidency)
+                option("geometry-retain","Reuse page tables","Upload only changed placement ranges when the same pages remain available.",
+                    false,enabled=>engine.setGeometryResidency(enabled));
             option("geometry-error","Page detail","Finer detail loads more pages.",String(errorPx),
                 value=>engine.setGeometryBudget({errorPx:Number(value)}),
                 {"0":"Maximum",[fine]:"Fine",[2*fine]:"Balanced",[4*fine]:"Light"});

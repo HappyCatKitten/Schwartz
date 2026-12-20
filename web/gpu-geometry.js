@@ -38,7 +38,9 @@ class GpuGeometryJobs {
         this.feedback.pipeline=await pipeline("requestPages");
 // @end
 // @if geometry_traversal
-        this.traversal.pipeline=await pipeline("traversePages");
+        [this.traversal.pipeline,this.assembleGroups,this.occludeInstances,this.occludeGroups]=await Promise.all([
+            pipeline("traversePages"),pipeline("assembleGroups"),pipeline("occludeInstances"),pipeline("occludeGroups")
+        ]);
 // @end
     }
 // @if geometry_feedback
@@ -189,7 +191,11 @@ class GpuGeometryJobs {
         const h=this.host,b=this.buffers;
         const {slot,state,old,oldCount,views,candidates,batches,sourceBytes}=p;
         const cached=this.bindings[slot];
-        if(cached&&cached.old===old&&cached.oldCount===oldCount&&cached.views===views&&
+        let assembly=this.assemble;
+// @if geometry_traversal
+        if(p.parallelAssembly)assembly=this.assembleGroups;
+// @end
+        if(cached&&cached.assembly===assembly&&cached.old===old&&cached.oldCount===oldCount&&cached.views===views&&
             cached.candidates===candidates&&cached.batches===batches&&cached.sourceBytes===sourceBytes&&
             cached.instances===h.instances&&cached.globals===h.globals)return cached;
         const group=(pipeline,items)=>h.gpu.createBindGroup({
@@ -201,7 +207,7 @@ class GpuGeometryJobs {
         return this.bindings[slot]={
             old,oldCount,views,candidates,batches,sourceBytes,instances:h.instances,globals:h.globals,
             classify:group(this.classify,[[0,h.globals],...shared,[4,old,oldCount*16]]),
-            assemble:group(this.assemble,[...shared,[3,b.batches,batches*16],
+            assembly,assemble:group(assembly,[...shared,[3,b.batches,batches*16],
                 [7,b.compacted,candidates*80],[8,b.commands,batches*24]])
         };
     }
@@ -211,6 +217,11 @@ class GpuGeometryJobs {
         if(!p)return;
         const h=this.host;
         p.frame=h.frames+1;
+// @if geometry_traversal
+        // Sparse cuts keep the scalar kernel. A group owns a shared page
+        // batch only when there are at least four placements on average.
+        p.parallelAssembly=this.traversal.grouped&&p.candidates>=4*p.batches;
+// @end
         const bindings=this.bind(p);
         const descriptor={label:"virtual geometry"};
 // @if profiling
@@ -222,9 +233,9 @@ class GpuGeometryJobs {
         pass.dispatchWorkgroups(Math.ceil(p.candidates/64));
         // A separate dispatch gives every invocation a complete immutable
         // classification, including parents in other workgroups.
-        pass.setPipeline(this.assemble);
+        pass.setPipeline(bindings.assembly);
         pass.setBindGroup(0,bindings.assemble);
-        pass.dispatchWorkgroups(Math.ceil(p.batches/64));
+        pass.dispatchWorkgroups(p.parallelAssembly?p.batches:Math.ceil(p.batches/64));
         pass.end();
     }
     releaseDepth(){
@@ -240,7 +251,7 @@ class GpuGeometryJobs {
         this.pyramid?.destroy();
 // @end
         this.pyramid=this.pyramidGroups=null;
-        for(const slot of this.bindings)if(slot)slot.filter=null;
+        for(const slot of this.bindings)if(slot)slot.filter=slot.tree=null;
     }
     depthBindings(p,target){
         const h=this.host,d=h.gpu,b=this.buffers;
@@ -273,7 +284,7 @@ class GpuGeometryJobs {
         const data={buffer:this.pyramid,size};
         let maps=this.pyramidGroups;
         if(!maps||maps.depth!==depth){
-            for(const slot of this.bindings)if(slot)slot.filter=null;
+            for(const slot of this.bindings)if(slot)slot.filter=slot.tree=null;
             const bindings=[[9,depth],[10,data]];
             maps=this.pyramidGroups={depth,x,y,cols,rows,tiles:group(this.tiles,bindings),
                 sectors:group(this.sectors,bindings)};
@@ -281,10 +292,27 @@ class GpuGeometryJobs {
         // The regular cache also checks all page counts, instance buffers
         // and globals. Its lifetime ends whenever a page buffer is replaced.
         const current=this.bind(p);
-        current.filter??=group(this.filter,[[0,{buffer:h.globals}],
+        if(current.filter&&!this.traversal?.grouped)
+            return {maps,filter:current.filter,early:h.group("earlyGeometry")};
+        const inputs=[[0,{buffer:h.globals}],
             [2,{buffer:b.nodes,size:p.candidates*48}],[3,{buffer:b.batches,size:p.batches*16}],
             [5,{buffer:p.state,size:p.candidates*16}],[7,{buffer:b.compacted,size:p.candidates*80}],
-            [8,{buffer:b.commands,size:p.batches*24}],[10,data]]);
+            [8,{buffer:b.commands,size:p.batches*24}],[10,data]];
+// @if geometry_traversal
+        if(this.traversal.grouped&&p.candidates>=2*p.views){
+            this.traversal.ensure("rootMask",p.views*4);
+            const buffer=this.traversal.rootMask;
+            if(current.tree?.buffer!==buffer){
+                const mask=[113,{buffer,size:p.views*4}];
+                current.tree={buffer,filter:group(this.occludeGroups,[...inputs,mask]),
+                    roots:group(this.occludeInstances,[[0,{buffer:h.globals}],[1,{buffer:b.views,size:p.views*32}],
+                        [2,{buffer:b.nodes,size:p.candidates*48}],[5,{buffer:p.state,size:p.candidates*16}],
+                        [6,{buffer:h.instances,size:p.sourceBytes}],[10,data],mask])};
+            }
+            return {maps,...current.tree,early:h.group("earlyGeometry")};
+        }
+// @end
+        current.filter??=group(this.filter,inputs);
         return {maps,filter:current.filter,early:h.group("earlyGeometry")};
     }
     // Draw only a bounded subset of this frame's actual opaque geometry.
@@ -349,6 +377,15 @@ class GpuGeometryJobs {
         compute.setPipeline(this.sectors);
         compute.setBindGroup(0,maps.sectors);
         compute.dispatchWorkgroups(maps.cols,maps.rows);
+// @if geometry_traversal
+        if(bindings.roots){
+            compute.setPipeline(this.occludeInstances);
+            compute.setBindGroup(0,bindings.roots);
+            compute.dispatchWorkgroups(Math.ceil(p.candidates/64));
+            compute.setPipeline(this.occludeGroups);
+            p.instanceDepth=true;
+        }else
+// @end
         compute.setPipeline(this.filter);
         compute.setBindGroup(0,filter);
         compute.dispatchWorkgroups(p.batches);
@@ -433,6 +470,10 @@ class GpuGeometryJobs {
             if(this.disposed)return null;
             const data=new Uint32Array(copy.getMappedRange());
             const commands=[],nodes=[];
+// @if geometry_traversal
+            const blocked=new Set();
+            let skippedDepthTests=0;
+// @end
             let pages=0,triangles=0,nonempty=0,culled=0,splits=0,occluded=0,occludedTriangles=0;
             for(let i=0;i<p.batches;i++){
                 const base=i*6;
@@ -451,10 +492,20 @@ class GpuGeometryJobs {
                     nodes.push({slot:key>>>18,page:key&0x3ffff,object:data[k+1],generation:data[k+2],
                         visible,split,terminal:!!(flags&4),prior:!!(flags&8),
                         depth:(flags>>>4)&63,parent:((flags>>>10)&0x3fff)-1,occluded:hidden,selected:!!((mask>>>j)&1)});
+// @if geometry_traversal
+                    if(flags&0x40000000){
+                        blocked.add((key>>>18)*4294967296+data[k+1]);
+                        skippedDepthTests++;
+                    }
+// @end
                     if(!visible)culled++;
                     if(split)splits++;
                 }
             }
+// @if geometry_traversal
+            summary.traversal.blockedInstances=blocked.size;
+            summary.traversal.skippedDepthTests=skippedDepthTests;
+// @end
             return {...summary,pages,triangles,nonempty,culled,splits,occluded,occludedTriangles,commands,nodes};
         }catch(error){
             if(this.disposed)return null;
@@ -480,6 +531,9 @@ class GpuGeometryJobs {
         this.groups=new Uint32Array(0);
         this.bindings=[];
         this.classify=this.assemble=this.tiles=this.sectors=this.filter=null;
+// @if geometry_traversal
+        this.assembleGroups=this.occludeInstances=this.occludeGroups=null;
+// @end
         this.bytes=0;
     }
 }

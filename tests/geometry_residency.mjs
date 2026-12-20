@@ -1,4 +1,4 @@
-// Run node tests/geometry_residency.mjs --hardware [--timings] [--cove path/to/hosted-scene] [SDK.mjs]
+// Run node tests/geometry_residency.mjs --hardware [--timings | --groups] [--cove path/to/hosted-scene] [SDK.mjs]
 import {chooseMode} from "./render_policy.mjs";
 import {execFileSync} from "node:child_process";
 import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
@@ -11,9 +11,9 @@ const {chromium}=await import(SCHWARTZ_PLAYWRIGHT?
     pathToFileURL(resolve(SCHWARTZ_PLAYWRIGHT)).href:"playwright");
 const root=fileURLToPath(new URL("../",import.meta.url));
 const {values:arg,positionals}=parseArgs({allowPositionals:true,options:{
-    hardware:{type:"boolean"},timings:{type:"boolean"},cove:{type:"string"},full:{type:"boolean"}}});
+    hardware:{type:"boolean"},groups:{type:"boolean"},timings:{type:"boolean"},cove:{type:"string"},full:{type:"boolean"}}});
 
-async function verify({hardware,timings,cove,evidence}){
+async function verify({hardware,timings,cove,groups,evidence}){
     const {readFrame}=await import("/frames.mjs");
     const width=640,height=360;
     const e=cove?film.e:await (await import("/sdk.mjs")).createEngine(
@@ -169,6 +169,11 @@ async function verify({hardware,timings,cove,evidence}){
             return report;
         }
         e.quality=2;e.taa=true;e.setRenderScale(100);
+        if(groups){
+            const {checkGroups}=await import("/probe.mjs");
+            report.cases.groups=await checkGroups(e,health);
+            return report;
+        }
         e.setGeometryBudget({pages:384,errorPx:1.75,uploads:16});
         await settle();
         await compare("windward",fixed);
@@ -264,6 +269,7 @@ async function verify({hardware,timings,cove,evidence}){
     }finally{e.dispose()}
 }
 
+if(arg.groups&&(arg.cove||arg.timings))throw Error("--groups is a separate Windward diagnostic");
 const scratch=mkdtempSync(join(tmpdir(),"schwartz-resident-"));
 try{
     const sdk=positionals.length?resolve(positionals[0]):join(scratch,"engine.mjs");
@@ -280,6 +286,7 @@ try{
             const name=new URL(r.request().url()).pathname;
             const file=name==="/sdk.mjs"?sdk:name==="/outcrop.scmesh"?join(root,"games/windward/outcrop.scmesh"):
                 name==="/frames.mjs"?join(root,"tests/webgpu_web.mjs"):
+                name==="/probe.mjs"?join(root,"tests/showcase/cove_route_probe.mjs"):
                 arg.cove&&/^\/chunks\/[a-f0-9]{64}\.bin$/.test(name)?join(arg.cove,name):
                 arg.cove&&name==="/"?join(arg.cove,"index.html"):null;
             return r.fulfill({...(file?{path:file}:{body:"<html/>"}),

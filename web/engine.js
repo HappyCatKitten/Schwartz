@@ -651,10 +651,11 @@ class Schwartz {
     }
 // @end
 // @if geometry_traversal
-    setGeometryTraversal(enabled=true){
+    setGeometryTraversal(enabled=true,grouped=false){
         this.assertActive();
-        if(typeof enabled!=="boolean")throw new TypeError("Expected a boolean traversal mode.");
-        this.device.geometryJobs?.traversal.setEnabled(enabled);
+        if(typeof enabled!=="boolean"||typeof grouped!=="boolean")
+            throw new TypeError("Expected boolean traversal and grouping modes.");
+        this.device.geometryJobs?.traversal.setEnabled(enabled,grouped);
     }
 // @end
     async readGpuGeometry(){

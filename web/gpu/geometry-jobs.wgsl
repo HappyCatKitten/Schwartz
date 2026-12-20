@@ -137,6 +137,14 @@ fn tintPage(t: Transform, page: Page) -> Transform {
                      vec4f(0.6, 0, 0.12, -1));
 }
 
+fn writePage(i: u32, destination: u32) {
+    let page = pages[i];
+    let place = placements[page.links.y];
+    var instance = transforms[place.ids.x];
+    if place.ids.w != 0u { instance = tintPage(instance, page); }
+    compacted[destination] = instance;
+}
+
 // One writer per unique page batch. Each owns a disjoint, bounded span of
 // up to 32 transforms. This preserves order without atomics or a global scan.
 @compute @workgroup_size(64)
@@ -149,11 +157,7 @@ fn assemblePages(@builtin(global_invocation_id) id: vec3u) {
     for (var j = 0u; j < batch.w; j++) {
         let i = batch.z + j;
         if !chosen(i) { continue; }
-        let page = pages[i];
-        let place = placements[page.links.y];
-        var transform = transforms[place.ids.x];
-        if place.ids.w != 0u { transform = tintPage(transform, page); }
-        compacted[batch.z + emitted] = transform;
+        writePage(i, batch.z + emitted);
         mask |= 1u << j;
         emitted++;
     }
@@ -290,18 +294,16 @@ fn hidden(page: Page, t: Transform) -> bool {
 // Bit 31 is separate from the 14-bit parent and LOD history fields.
 var<workgroup> survivors: atomic<u32>;
 
-@compute @workgroup_size(32)
-fn occludePages(@builtin(workgroup_id) id: vec3u, @builtin(local_invocation_index) lane: u32) {
+fn filterBatch(id: vec3u, lane: u32, mask: u32, whole: bool) {
     let batch = batches[id.x];
-    let mask = commands[id.x].selectedMask;
     let bit = 1u << lane;
     let rank = countOneBits(mask & (bit - 1u));
     var t: Transform;
     if (mask & bit) != 0u {
         let index = batch.z + lane;
         t = compacted[batch.z + rank];
-        if hidden(pages[index], t) {
-            decisions[index].w |= 0x80000000u;
+        if whole || hidden(pages[index], t) {
+            decisions[index].w |= select(0x80000000u, 0xc0000000u, whole);
         } else {
             atomicOr(&survivors, bit);
         }
@@ -317,6 +319,11 @@ fn occludePages(@builtin(workgroup_id) id: vec3u, @builtin(local_invocation_inde
         commands[id.x].instanceCount = countOneBits(keep);
         commands[id.x].selectedMask = keep;
     }
+}
+
+@compute @workgroup_size(32)
+fn occludePages(@builtin(workgroup_id) id: vec3u, @builtin(local_invocation_index) lane: u32) {
+    filterBatch(id, lane, commands[id.x].selectedMask, false);
 }
 
 // @if geometry_feedback
