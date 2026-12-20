@@ -20,6 +20,19 @@ void main() {
     if(depth>=.999999)return;
     if(uCardHi.w<1.5) {
         vec2 st=(uv*uSize.xy-.5)/(uCardFlags.z*vec2(textureSize(t30,0)));
+// @if adaptive_probes
+        if(uAdaptive.y>0.) {
+            st.x=min(st.x,(uAdaptive.x-.5)/float(textureSize(t30,0).x));
+            ivec2 cell=ivec2(floor(uv*uSize.xy/uCardFlags.z));
+            ivec2 slot=extraSlot(cell);
+            if(slot.x>=0) {
+                vec4 info=texelFetch(t30,slot+ivec2(int(uAdaptive.y),0),0);
+                if(info.x>0. && all(equal(ivec2(gl_FragCoord.xy),extraPixel(cell,info.x)))) {
+                    fragColor.rgb=vec3(1.,.72,.1);return;
+                }
+            }
+        }
+// @end
         vec4 tap=texture(t30,st);
         fragColor.rgb=displayLight(exp2(tap.rgb*4.)-1.);
         return;

@@ -9,9 +9,14 @@ fn probePoint(pixel: vec2i) -> vec3f {
 
 @fragment fn probeFilter(s: Screen) -> @location(0) vec4f {
     let pos = vec2i(s.pos.xy);
+// @if adaptive_probes
+    if pos.x >= i32(g.adaptive.x) { return filterExtra(pos); }
+    let size = vec2i(g.adaptive.xw);
+// @else
+    let size = vec2i(textureDimensions(probeRaw));
+// @end
     let raw = textureLoad(probeRaw, pos, 0);
     if raw.a == 0.0 { return raw; }
-    let size = vec2i(textureDimensions(probeRaw));
     let pixel = probePixel(pos);
     let n = unpackNormal(textureLoad(normalTex, pixel, 0).xy);
     let p = probePoint(pixel);
@@ -34,6 +39,12 @@ fn probePoint(pixel: vec2i) -> vec3f {
         let delta = probePoint(other) - p;
         var weight = square(square(saturate(dot(n, m))));
         weight /= 1.0 + square(dot(n, delta) / (0.046 + 0.008 * z));
+// @if adaptive_probes
+        if g.adaptive.y > 0.0 {
+            let mismatch = max(abs(dot(n,delta)),abs(dot(m,delta)));
+            weight *= 1.0 - smoothstep(0.026 + 0.008*z, 0.11 + 0.024*z, mismatch);
+        }
+// @end
         weight *= 0.84 / (1.0 + 0.55 * dot(vec2f(d), vec2f(d)));
         if weight < 0.019 { continue; }
         sum += v.rgb * weight;
@@ -42,6 +53,9 @@ fn probePoint(pixel: vec2i) -> vec3f {
         hi = max(hi, v.rgb);
     }
     var color = sum / total;
+// @if adaptive_probes
+    if g.adaptive.y > 0.0 { return vec4f(adaptiveHistory(p,n,color,lo,hi),raw.a); }
+// @end
     // Previous clip XY already uses the upwards Y of the probe grid.
     let old = g.previous * vec4f(p, 1);
     if g.cardFlags.w > 0.0 && old.w > 0.01 && all(abs(old.xy) < vec2f(old.w)) {

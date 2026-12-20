@@ -28,7 +28,7 @@ WEBGPU_MODULES = set(("webgpu render_graph gpu_geometry geometry_feedback geomet
                       "audio navigation multiplayer checkpoint constraints physics_api jobs "
                       "profiling partition clusters virtual_geometry occlusion spotlights "
                       "shadows bloom terrain skies textures scans animation radiance shadow_pages shadow_feedback indirect reflections hierarchical_reflections "
-                      "taa upscale texture_stream surface_cache card_occluders card_guides radiosity cinematic exposure rect_lights reflection_maps probes "
+                      "taa upscale texture_stream surface_cache card_occluders card_guides adaptive_probes radiosity cinematic exposure rect_lights reflection_maps probes "
                       "transmission particles weather surfaces instancing landscapes canopy water ocean stellar volumetrics aerial "
                       "contact_shadows finishes coatings flora worlds wildlife showcase").split())
 
@@ -628,6 +628,8 @@ def package(args, project, enabled, catalog, assets, wasm, report):
                     passes.append("card_occluders")
                 if "card_guides" in flags:
                     passes.append("card_guides")
+                if "adaptive_probes" in flags:
+                    passes.append("adaptive_probes")
                 if "radiosity" in flags:
                     passes.append("radiosity")
                 for name in passes:

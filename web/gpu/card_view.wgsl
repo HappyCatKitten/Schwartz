@@ -10,7 +10,20 @@ fn displayCardLight(light: vec3f) -> vec3f {
     let alpha = log2(1.0 + distance(p, g.eye.xyz)) / 13.0;
     if depth >= 0.999999 { return vec4f(0.002, 0.003, 0.006, alpha); }
     if g.cardHi.w < 1.5 {
-        let st = probeUV(s.uv) / vec2f(textureDimensions(probeHistory));
+        var st = probeUV(s.uv) / vec2f(textureDimensions(probeHistory));
+// @if adaptive_probes
+        if g.adaptive.y > 0.0 {
+            st.x = min(st.x,(g.adaptive.x-0.5)/f32(textureDimensions(probeHistory).x));
+            let cell = vec2i(floor(vec2f(s.uv.x,1.0-s.uv.y) * g.size.xy / g.cardFlags.z));
+            let slot = extraSlot(cell);
+            if slot.x >= 0 {
+                let info = extraMetadata(slot);
+                if info.x > 0.0 && all(vec2i(s.pos.xy) == extraPixel(cell, info.x)) {
+                    return vec4f(1,0.72,0.1,alpha);
+                }
+            }
+        }
+// @end
         let value = textureSampleLevel(probeHistory, linearFilter, st, 0);
         return vec4f(displayCardLight(exp2(value.rgb * 4.0) - 1.0), alpha);
     }

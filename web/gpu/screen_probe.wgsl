@@ -62,7 +62,20 @@ fn probeScreenHit(p: vec3f, n: vec3f, ray: vec3f, viewDepth: f32) -> vec4f {
 }
 
 @fragment fn screenProbe(s: Screen) -> @location(0) vec4f {
+// @if adaptive_probes
+    let pos = vec2i(s.pos.xy);
+    var pixel = probePixel(pos);
+    var address = 0.0;
+    if pos.x >= i32(g.adaptive.x) {
+        let cell = extraCell(pos);
+        if cell.x < 0 { return vec4f(0); }
+        address = chooseProbe(cell);
+        if address <= 0.0 { return vec4f(0); }
+        pixel = extraPixel(cell, address);
+    }
+// @else
     let pixel = probePixel(vec2i(s.pos.xy));
+// @end
     let st = (vec2f(pixel) + 0.5) * g.size.zw;
     let depth = textureLoad(depthTex, pixel, 0);
     let p = reconstruct(st, depth);
@@ -123,5 +136,9 @@ fn probeScreenHit(p: vec3f, n: vec3f, ray: vec3f, viewDepth: f32) -> vec4f {
 // @end
         sum += hit.rgb * (min(1.0, 4.0 / peak) * weight);
     }
-    return vec4f(log2(1.0 + sum / f32(rays)) * 0.25, log2(1.0 + z) / 12.0);
+    var tag = log2(1.0 + z) / 12.0;
+// @if adaptive_probes
+    if address > 0.0 { tag = address; }
+// @end
+    return vec4f(log2(1.0 + sum / f32(rays)) * 0.25, tag);
 }

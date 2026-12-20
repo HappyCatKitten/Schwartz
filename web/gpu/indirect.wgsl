@@ -7,7 +7,11 @@
 // to own a probe retains its original short-range estimate.
 fn probeIrradiance(uv: vec2f, p: vec3f, n: vec3f, dist: f32, fallback: vec3f) -> vec3f {
     let grid = probeUV(uv) - 0.5;
+// @if adaptive_probes
+    let size = vec2i(g.adaptive.xw);
+// @else
     let size = vec2i(textureDimensions(probeHistory));
+// @end
     let f = fract(grid);
     var sum = vec3f(0);
     var total = 0.0;
@@ -23,9 +27,23 @@ fn probeIrradiance(uv: vec2f, p: vec3f, n: vec3f, dist: f32, fallback: vec3f) ->
         let w = mix(1.0 - f, f, vec2f(delta));
         var weight = w.x * w.y * square(saturate(dot(n, m)));
         weight /= 1.0 + square(dot(n, q - p) / (0.03 + 0.006 * dist));
+// @if adaptive_probes
+        if g.adaptive.y > 0.0 {
+            let mismatch = max(abs(dot(n,q-p)),abs(dot(m,q-p)));
+            weight *= 1.0 - smoothstep(0.025 + 0.0075*dist, 0.090 + 0.022*dist, mismatch);
+        }
+// @end
         sum += (exp2(value.rgb * 4.0) - 1.0) * weight;
         total += weight;
     }
+// @if adaptive_probes
+    if g.adaptive.y > 0.0 && total < 0.62 {
+        let extra = gatherExtra(uv,p,n,dist,vec2i(floor(grid)));
+        let uncovered = 1.0 - smoothstep(0.20,0.62,total);
+        sum += extra.rgb * uncovered;
+        total += extra.a * uncovered;
+    }
+// @end
     let weight = g.cardFlags.x * smoothstep(0.02, 0.48, total);
     return mix(fallback, sum / max(0.0001, total), weight);
 }

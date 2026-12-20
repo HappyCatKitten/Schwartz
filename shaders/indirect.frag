@@ -7,12 +7,43 @@ uniform sampler2D t9;
 uniform sampler2D t11;
 // @if surface_cache
 uniform sampler2D t30;
+// @if adaptive_probes
+vec4 gatherExtra(vec3 p,vec3 n,float dist,ivec2 base) {
+    vec4 sum=vec4(0.);
+    vec3 field=(p-uCardOrigin.xyz)*uCardOrigin.w;
+    if(any(lessThan(field,vec3(0.)))||any(greaterThanEqual(field,uCardShape.xyz)))return sum;
+    for(int i=0;i<4;i++) {
+        ivec2 cell=base+ivec2(i&1,i>>1);
+        ivec2 slot=extraSlot(cell);
+        if(slot.x<0)continue;
+        vec4 info=texelFetch(t30,slot+ivec2(int(uAdaptive.y),0),0);
+        if(info.x<=0.)continue;
+        ivec2 at=extraPixel(cell,info.x);
+        vec2 offset=(vec2(at)+.5-uv*uSize.xy)/uCardFlags.z;
+        float radius=sat(1.-.62*dot(offset,offset));
+        vec3 q=reconstruct(extraUV(at),texelFetch(t9,at,0).x);
+        float weight=sq(radius)*probeAgreement(n,unpackNormal(info.yz),q-p,dist);
+        if(weight<.01)continue;
+        // A nearer silhouette can separate receivers on the same plane.
+        ivec2 mid=ivec2(floor((vec2(at)+.5+uv*uSize.xy)*.5));
+        vec3 halfway=reconstruct(extraUV(mid),texelFetch(t9,mid,0).x);
+        if(abs(dot(n,halfway-p))>.025+.005*dist)continue;
+        vec4 v=texelFetch(t30,slot,0);
+        sum+=vec4(exp2(v.rgb*4.)-1.,1.)*weight;
+    }
+    return sum;
+}
+// @end
 // Reconstruct from the probe plane with tangent-plane distance. A
 // foreground railing must not inherit the light on the wall behind it.
 vec3 probeIrradiance(vec3 p,vec3 n,float distanceToEye,vec3 fallback) {
     float spacing=uCardFlags.z;
     vec2 grid=(uv*uSize.xy-.5)/spacing-.5;
+// @if adaptive_probes
+    ivec2 size=ivec2(uAdaptive.xw);
+// @else
     ivec2 size=textureSize(t30,0);
+// @end
     vec2 f=fract(grid);
     vec3 sum=vec3(0.);
     float total=0.;
@@ -28,9 +59,23 @@ vec3 probeIrradiance(vec3 p,vec3 n,float distanceToEye,vec3 fallback) {
         vec2 w=mix(1.-f,f,vec2(delta));
         float weight=w.x*w.y*sq(sat(dot(n,m)));
         weight/=1.+sq(dot(n,q-p)/(.03+.006*distanceToEye));
+// @if adaptive_probes
+        if(uAdaptive.y>0.) {
+            float mismatch=max(abs(dot(n,q-p)),abs(dot(m,q-p)));
+            weight*=1.-smoothstep(.025+.0075*distanceToEye,.090+.022*distanceToEye,mismatch);
+        }
+// @end
         sum+=(exp2(tap.rgb*4.)-1.)*weight;
         total+=weight;
     }
+// @if adaptive_probes
+    if(uAdaptive.y>0. && total<.62) {
+        vec4 extra=gatherExtra(p,n,distanceToEye,ivec2(floor(grid)));
+        float uncovered=1.-smoothstep(.20,.62,total);
+        sum+=extra.rgb*uncovered;
+        total+=extra.a*uncovered;
+    }
+// @end
     float weight=uCardFlags.x*smoothstep(.02,.48,total);
     return mix(fallback,sum/max(.0001,total),weight);
 }

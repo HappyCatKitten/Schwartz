@@ -92,6 +92,9 @@ struct Frame {
 // @if radiosity
     cardBounce: vec4f,     // Completed transfers, rays per card, reserved
 // @end
+// @if adaptive_probes
+    adaptive: vec4f,       // Regular columns, side columns, capacity, rows
+// @end
 // @if stellar
     star: vec4f,
     plasma: vec4f,

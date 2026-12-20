@@ -1,6 +1,7 @@
 // End-to-end local lighting, comparing scene-linear HDR before and after SSR.
-//   node tests/local_lighting_webgpu.mjs [--hardware] [--sector path/to/lower-sector] [--graph]
+//   node tests/local_lighting_webgpu.mjs [--hardware] [--sector path/to/lower-sector] [--graph | --adaptive]
 // The optional directory is an unpacked showcase scene with index.html and chunks/.
+import {measureAdaptiveSector} from "./adaptive_sector.mjs";
 import {execFileSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
@@ -15,8 +16,9 @@ const {chromium}=await import(SCHWARTZ_PLAYWRIGHT?
 const args=process.argv.slice(2);
 const hardware=args.includes("--hardware");
 const sector=args.includes("--sector")?resolve(args[args.indexOf("--sector")+1]):null;
-const graph=args.includes("--graph");
-if(graph&&!sector)throw Error("--graph requires --sector path/to/lower-sector");
+const adaptive=args.includes("--adaptive");
+const graph=args.includes("--graph")||adaptive;
+if(graph&&!sector)throw Error("--graph and --adaptive require --sector path/to/lower-sector");
 const root=fileURLToPath(new URL("../",import.meta.url));
 const dir=mkdtempSync(join(tmpdir(),"schwartz-panels-"));
 
@@ -312,7 +314,7 @@ async function exercise({name,sector,hardware,graph}){
 }
 async function main(){
     const resources=new Map();
-    const modules="webgpu,rect_lights,reflection_maps,upscale";
+    const modules="webgpu,rect_lights,reflection_maps,upscale"+(adaptive?",adaptive_probes":"");
     const build=(name,features,extra=[])=>{
         const file=join(dir,name+".mjs");
         execFileSync(PYTHON||"python3",["build.py","--modules",features,...extra,
@@ -340,7 +342,7 @@ async function main(){
         });
         await page.goto("http://127.0.0.1/");
         for(const name of graph?["city"]:sector?["test","city"]:["test"]){
-            const result=await page.evaluate(exercise,{name,sector:name==="city",hardware,graph});
+            const result=await page.evaluate(adaptive?measureAdaptiveSector:exercise,{name,sector:name==="city",hardware,graph});
             console.log(name,JSON.stringify(result));
         }
     }finally{await browser.close()}

@@ -61,6 +61,9 @@ layout(std140) uniform Globals {
 // @if radiosity
     vec4 uCardBounce;
 // @end
+// @if adaptive_probes
+    vec4 uAdaptive;
+// @end
 // @if stellar
     vec4 uStar, uPlasma;
     vec4 uStellarCycle;

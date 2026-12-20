@@ -38,6 +38,7 @@ fn planes_and_uniforms_are_disjoint_and_aligned() {
     assert_eq!(
         size_of::<Uniforms>(),
         80 + 16 * usize::from(cfg!(feature = "radiosity"))
+            + 16 * usize::from(cfg!(feature = "adaptive_probes"))
     );
 }
 

@@ -364,6 +364,14 @@ class Schwartz {
             throw new RangeError("Install a capture and use unique, opaque, untextured box actors.");
     }
 // @end
+// @if adaptive_probes
+    setAdaptiveProbes(enabled,limit=32768){
+        this.assertActive();
+        if(typeof enabled!=="boolean")throw new TypeError("Expected a boolean.");
+        if(!Number.isInteger(limit)||limit<1||limit>262144||!this.api.set_adaptive_probes(enabled?limit:0))
+            throw new RangeError("Expected a limit of 1–262144 extra probes.");
+    }
+// @end
 // @if radiosity
     setRadiosity(bounces,rayBudget=196608){
         this.assertActive();
@@ -463,6 +471,9 @@ class Schwartz {
             reflectionMaps:{count:b[28],edge:b[29],gain:b[30],width:b[31],height:b[32],allocatedBytes:b[33]},
 // @end
 // @if surface_cache
+// @if adaptive_probes
+            adaptiveProbes:{active:!!b[61],capacity:b[61],rayLimit:b[62],extraBytes:b[63]},
+// @end
             surfaceCache:{cells:[b[34],b[35],b[36]],cards:b[37],pitch:b[38],staticBytes:b[39],
                 updates:b[40],relit:!!b[41],probeWidth:b[42],probeHeight:b[43],history:!!b[44],reflections:!!b[45]},
 // @if radiosity

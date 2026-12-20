@@ -72,6 +72,7 @@ const exportsByModule = {
     weather: ["weather_control", "weather_state"], probes: ["set_probe", "probe_stats"],
     rect_lights: ["set_rect_lights"], reflection_maps: ["set_reflection_maps"],
     surface_cache: ["set_surface_cache", "configure_surface_cache"],
+    adaptive_probes: ["set_adaptive_probes"],
     card_occluders: ["set_surface_occluders"],
     radiosity: ["set_radiosity"],
     exposure: ["set_exposure"], canopy: ["set_canopy"], aerial: ["set_aerial"],
@@ -635,6 +636,7 @@ async function checkRenderer() {
         assert.equal(engine.microTriangleStats().workspaceBytes, 0);
         assert.equal(await engine.readMicroTriangles(), null);
     }
+    assert.equal(sdk.includes("fn chooseProbe("), wgsl && has("adaptive_probes"));
     for (const stage of ["cardLight","screenProbe","probeFilter","cardView","worldGloss"]) {
         const present=wgsl && has("surface_cache") && (stage!=="worldGloss" || has("reflections"));
         assert.equal(sdk.includes("@fragment fn "+stage+"("), present, "WebGPU surface stage "+stage);
@@ -708,6 +710,7 @@ async function checkRenderer() {
         setProbe: "probes", probeStats: "probes", setContactShadows: "contact_shadows",
         setRectLights: "rect_lights", setReflectionMaps: "reflection_maps",
         setSurfaceCache: "surface_cache", configureSurfaceCache: "surface_cache",
+        setAdaptiveProbes: "adaptive_probes",
         setSurfaceOccluders: "card_occluders",
         setRadiosity: "radiosity",
         setHierarchicalReflections: "hierarchical_reflections", hierarchicalReflectionStats: "hierarchical_reflections",
@@ -754,6 +757,7 @@ async function checkRenderer() {
         weather: "float pool=", probes: "sampler2D t31;", contact_shadows: "float contactVisibility(", coatings: "void coatSurface(", spotlights: "float coneGain(",
         rect_lights: "sampler2D t43;", reflection_maps: "sampler2D t44;",
         transmission: "sampler2D t45;", exposure: "sampler2D t46;",
+        adaptive_probes: "float chooseProbe(",
         surface_cache: "vec4 traceSurface(",
         radiosity: "vec4 uCardBounce;",
         canopy: "vec4 uCanopy;", aerial: "vec4 uAerial, uAerialWind;",
@@ -875,7 +879,11 @@ async function checkRenderer() {
                 if (field.cards) {
                     if(id===54)expected=[1024,Math.ceil(field.cards/512)*2];
                     else if(id===58)expected=internal.map(n=>n/2);
-                    else expected=[field.probeWidth,field.probeHeight];
+                    else {
+                        const p=engine.lightingStats().adaptiveProbes;
+                        const extra=p?.active?Math.ceil(p.capacity/field.probeHeight):0;
+                        expected=[field.probeWidth+(id===55?extra:2*extra),field.probeHeight];
+                    }
                 }
                 assert.equal(format,id===54?4:1,"Surface cache attachment format");
                 assert.deepEqual([width,height],expected,"Surface cache attachment "+id);
@@ -1005,6 +1013,25 @@ async function checkRenderer() {
         frame();
         assert.equal(stats().history,true);
         assert.equal(grid.uploadCount,1);
+        if(has("adaptive_probes")){
+            const adaptive=()=>engine.lightingStats().adaptiveProbes;
+            assert.equal(adaptive().active,false);
+            assert.throws(()=>engine.setAdaptiveProbes(1),TypeError);
+            for(const max of [0,2.5,NaN,262145])assert.throws(()=>engine.setAdaptiveProbes(true,max),RangeError);
+            engine.setAdaptiveProbes(true,23);
+            frame();
+            assert.equal(adaptive().capacity,23);
+            assert.equal(adaptive().rayLimit,23*12);
+            assert.equal(stats().history,false);
+            frame();
+            assert.equal(adaptive().rayLimit,23*6);
+            assert.equal(stats().history,true);
+            assert.equal(adaptive().extraBytes,40*stats().probeHeight*Math.ceil(23/stats().probeHeight));
+            engine.setAdaptiveProbes(false);
+            frame();
+            assert.equal(adaptive().extraBytes,0);
+            assert.equal(stats().updates,1);
+        }
         if(has("radiosity")){
             const energy=()=>engine.lightingStats().radiosity;
             assert.equal(energy().bytes,0);

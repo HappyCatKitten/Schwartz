@@ -74,6 +74,7 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `surface_cache` | radiance, indirect | [GPU screen probes, relit surface cards and off-camera reflection rays](surface_cache.md) |
 | `card_occluders` | surface_cache | [Trace moving opaque boxes against the captured world](card_occluders.md) |
 | `card_guides` | surface_cache | [Importance sample compact emitters](card_guides.md) |
+| `adaptive_probes` | surface_cache | [Add extra diffuse samples on thin surfaces missed by regular probes](adaptive_probes.md) |
 | `radiosity` | surface_cache | [One to four extra diffuse transfers between captured surfaces](radiosity.md) |
 | `shadow_pages` | shadows | [Cached fine shadows in tiles](shadow_pages.md) |
 | `shadow_feedback` | webgpu, shadow_pages | [Use visible surfaces to choose shadow tiles](shadow_pages.md) |

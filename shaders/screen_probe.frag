@@ -57,8 +57,73 @@ vec4 screenLight(vec3 p,vec3 n,vec3 ray,float viewDepth) {
     }
     return vec4(0.);
 }
+// @if adaptive_probes
+float chooseProbe(ivec2 cell) {
+    int span=int(uCardFlags.z);
+    ivec2 centre=min(cell*span+span/2,ivec2(uSize.xy)-1);
+    float d0=texelFetch(t9,centre,0).x;
+    vec3 p0=reconstruct(extraUV(centre),d0);
+    vec3 n0=unpackNormal(texelFetch(t7,centre,0).xy);
+    int stride=span==12?5:3;
+    float score=0.,best=0.;
+    // Every row and column is visited twice. Thin horizontal and vertical
+    // features remain eligible even if all the regular centres miss them.
+    for(int i=0;i<24;i++) {
+        if(i>=span*2)break;
+        int x=i%span;
+        int y=(x*stride+(i/span)*(span/2))%span;
+        ivec2 px=cell*span+ivec2(x,y);
+        if(any(greaterThanEqual(px,ivec2(uSize.xy))))continue;
+        float d=texelFetch(t9,px,0).x;
+        if(d>=.999999)continue;
+        vec3 p=reconstruct(extraUV(px),d);
+        vec3 n=unpackNormal(texelFetch(t7,px,0).xy);
+        float z=1./((2.*min(d,d0)-1.)*uWorld[2].w+uWorld[3].w);
+        float agreement=probeAgreement(n,n0,p-p0,z);
+        if(d0<.999999 && agreement>=.55)continue;
+        if(!insideField((p-uCardOrigin.xyz)*uCardOrigin.w))continue;
+        vec2 shift=vec2(px-centre)/uCardFlags.z;
+        float rank=(1.-agreement)*(d<d0?1.65:1.)/(1.+dot(shift,shift));
+        if(rank>score) {
+            score=rank;
+            best=float(1+x+16*y)/255.;
+        }
+    }
+    if(best<=0.)return 0.;
+
+    // Avoid tracing when the four regular donors already cover this face.
+    ivec2 px=extraPixel(cell,best);
+    vec3 p=reconstruct(extraUV(px),texelFetch(t9,px,0).x);
+    vec3 n=unpackNormal(texelFetch(t7,px,0).xy);
+    float z=distance(p,uEye.xyz);
+    vec2 grid=vec2(px)/uCardFlags.z-.5;
+    vec2 f=fract(grid);
+    float support=0.;
+    for(int i=0;i<4;i++) {
+        ivec2 offset=ivec2(i&1,i>>1);
+        ivec2 other=ivec2(floor(grid))+offset;
+        if(any(lessThan(other,ivec2(0)))||any(greaterThanEqual(other,ivec2(uAdaptive.xw))))continue;
+        ivec2 at=min(other*span+span/2,ivec2(uSize.xy)-1);
+        vec3 m=unpackNormal(texelFetch(t7,at,0).xy);
+        vec3 q=reconstruct(extraUV(at),texelFetch(t9,at,0).x);
+        vec2 w=mix(1.-f,f,vec2(offset));
+        support+=w.x*w.y*probeAgreement(n,m,q-p,z);
+    }
+    return support>=.48?0.:best;
+}
+// @end
 void main() {
     vec2 st=min(floor(gl_FragCoord.xy*uCardFlags.z)+.5,uSize.xy-.5)*uSize.zw;
+// @if adaptive_probes
+    float address=0.;
+    if(gl_FragCoord.x>=uAdaptive.x) {
+        ivec2 cell=extraCell(ivec2(gl_FragCoord.xy));
+        if(cell.x<0){fragColor=vec4(0.);return;}
+        address=chooseProbe(cell);
+        if(address<=0.){fragColor=vec4(0.);return;}
+        st=extraUV(extraPixel(cell,address));
+    }
+// @end
     float depth=textureLod(t9,st,0.).r;
     vec3 p=reconstruct(st,depth);
     vec3 grid=(p-uCardOrigin.xyz)*uCardOrigin.w;
@@ -121,4 +186,7 @@ void main() {
         sum+=sampleLight.rgb*(min(1.,4./energy)*weight);
     }
     fragColor=vec4(log2(1.+sum/float(rays))*.25,log2(1.+z)/12.);
+// @if adaptive_probes
+    if(address>0.)fragColor.a=address;
+// @end
 }

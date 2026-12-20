@@ -178,6 +178,18 @@ fn setup_programs() {
     let gather = gather.as_str();
     #[cfg(all(feature = "surface_cache", not(feature = "card_guides")))]
     let gather = trace.as_str();
+    #[cfg(feature = "adaptive_probes")]
+    let extra_probes = shader!("adaptive_probes.glsl");
+    #[cfg(all(feature = "indirect", not(feature = "adaptive_probes")))]
+    let extra_probes = "";
+    #[cfg(feature = "adaptive_probes")]
+    let adaptive_gather = [gather, "\n", extra_probes].concat();
+    #[cfg(feature = "adaptive_probes")]
+    let gather = adaptive_gather.as_str();
+    #[cfg(feature = "adaptive_probes")]
+    let adaptive_field = [field, "\n", extra_probes].concat();
+    #[cfg(feature = "adaptive_probes")]
+    let field = adaptive_field.as_str();
     for (id, extra, src) in [
         #[cfg(feature = "surface_cache")]
         (cache::RELIGHT, direct, shader!("card_light.frag")),
@@ -188,12 +200,12 @@ fn setup_programs() {
         #[cfg(feature = "surface_cache")]
         (cache::INSPECT, field, shader!("card_view.frag")),
         #[cfg(feature = "surface_cache")]
-        (cache::FILTER, "", shader!("probe_filter.frag")),
+        (cache::FILTER, extra_probes, shader!("probe_filter.frag")),
         #[cfg(all(feature = "surface_cache", feature = "reflections"))]
         (cache::REFLECT, trace.as_str(), shader!("world_gloss.frag")),
         (LIGHTING, lighting, shader!("lighting.frag")),
         #[cfg(feature = "indirect")]
-        (INDIRECT, "", shader!("indirect.frag")),
+        (INDIRECT, extra_probes, shader!("indirect.frag")),
         #[cfg(feature = "volumetrics")]
         (SCATTER, environment, shader!("scatter.frag")),
         (COMPOSE, compose, shader!("composite.frag")),

@@ -8,6 +8,8 @@ use crate::{
     scene::MAX_LIGHTS,
 };
 
+#[cfg(feature = "adaptive_probes")]
+mod adaptive;
 #[cfg(feature = "card_guides")]
 mod guides;
 #[cfg(feature = "card_occluders")]
@@ -45,6 +47,8 @@ pub struct Uniforms {
     hi: [f32; 4],
     #[cfg(feature = "radiosity")]
     bounce: [f32; 4],
+    #[cfg(feature = "adaptive_probes")]
+    adaptive: [f32; 4],
 }
 
 /// Mix weights for replacing the short-range diffuse and reflection estimates.
@@ -275,6 +279,8 @@ pub(super) struct Plan {
 
 #[derive(Default)]
 pub(crate) struct State {
+    #[cfg(feature = "adaptive_probes")]
+    adaptive: adaptive::Planner,
     #[cfg(feature = "radiosity")]
     solver: radiosity::Solver,
     #[cfg(feature = "card_occluders")]
@@ -320,6 +326,8 @@ impl State {
         #[cfg(feature = "radiosity")]
         self.solver.idle();
         if self.stats.cards == 0 || q == 0 {
+            #[cfg(feature = "adaptive_probes")]
+            self.adaptive.idle();
             self.phase = 0;
             return plan;
         }
@@ -331,6 +339,10 @@ impl State {
             plan.reflect =
                 (settings.specular > 0. && q >= 2) || (plan.inspect && settings.view == 2);
             self.stats.reflections = plan.reflect;
+        }
+        #[cfg(feature = "adaptive_probes")]
+        if !plan.gather {
+            self.adaptive.idle();
         }
         if !plan.gather && !self.stats.reflections && !plan.inspect {
             self.phase = 0;
@@ -369,6 +381,7 @@ impl State {
         let [w, h] = [frame.size[0] as u32, frame.size[1] as u32];
         if plan.gather {
             let size = [w.div_ceil(step), h.div_ceil(step)];
+            #[cfg(not(feature = "adaptive_probes"))]
             if size != prev_size {
                 for id in RAW..=HISTORY + 1 {
                     gpu::target(id, size[0], size[1], gpu::COLOR);
@@ -376,6 +389,15 @@ impl State {
             }
             self.stats.probe_size = size;
             self.stats.history = !reset && prev_size == size && self.phase != 0;
+            #[cfg(feature = "adaptive_probes")]
+            {
+                u.adaptive = self.adaptive.layout(
+                    size,
+                    size != prev_size,
+                    q,
+                    self.stats.history && !plan.relight,
+                );
+            }
             self.phase = self.phase.wrapping_add(1);
         } else {
             self.phase = 0;
@@ -430,6 +452,8 @@ impl Engine {
         self.renderer.cache = State {
             #[cfg(feature = "radiosity")]
             solver: self.renderer.cache.solver.detached(),
+            #[cfg(feature = "adaptive_probes")]
+            adaptive: self.renderer.cache.adaptive.detached(),
             uniforms: input.uniforms,
             stats: input.stats,
             config: self.renderer.cache.config,
@@ -461,7 +485,13 @@ impl Engine {
         if self.renderer.cache.stats.cards > 0 {
             #[cfg(feature = "radiosity")]
             let solver = self.renderer.cache.solver.detached();
+            #[cfg(feature = "adaptive_probes")]
+            let adaptive = self.renderer.cache.adaptive.detached();
             self.renderer.cache = State::empty();
+            #[cfg(feature = "adaptive_probes")]
+            {
+                self.renderer.cache.adaptive = adaptive;
+            }
             #[cfg(feature = "radiosity")]
             {
                 self.renderer.cache.solver = solver;
