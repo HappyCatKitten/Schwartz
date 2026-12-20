@@ -1,4 +1,7 @@
 const pairs=@@PAIRS@@, pairBox=one('.compare-frame'), split=one('.compare-frame input');
+const [methods,credit]=all('#pair .links a:not(#download-reel)');
+const stillHelp=one('#pair > .hint');
+const defaultLinks={methods:methods.href,credit:credit.href,author:credit.textContent,help:stillHelp.textContent};
 let selected=0,request=0;
 const reel=one('#reel'), movie=one('.stereo video'), seek=one('#seek');
 const filmFrames=1200,filmRate=60;
@@ -107,6 +110,11 @@ function divide(pos){
 async function selectPair(id){
   const turn=++request, row=pairs[id];
   selected=id;
+  methods.href=row.methods||defaultLinks.methods;
+  credit.href=row.credit||defaultLinks.credit;
+  credit.textContent=row.author||defaultLinks.author;
+  stillHelp.textContent=row.help||defaultLinks.help;
+  one('#pair .head a').textContent=row.linkLabel||'Run scene ↗';
   all('#views button').forEach((el,k)=>{
     el.hidden=pairs[k].group!==row.group;
     el.setAttribute('aria-pressed',String(k===id));

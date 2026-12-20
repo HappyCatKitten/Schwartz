@@ -1,0 +1,210 @@
+{
+  "schema": 1,
+  "source": {
+    "map": "/Game/Maps/L_Dev_Ocean",
+    "engine": "5.9.0-61469031+++UE5+Release-5.9"
+  },
+  "packages": {
+    "Maps/L_Dev_Ocean.umap": "76da4ef4ac11fa59d76637f39cf91264dec0c5e65fb349f3070503bc8acc44fd",
+    "Meshes/boat_fishing/StaticMeshes/SM_Boat.uasset": "c5cbbe550101d705686e64d548f11beaf798c88e6cd87c375495e5a387323d68"
+  },
+  "rawDigests": {
+    "scene.json": "d3a4e3fdeb174d1fed7ea3634599921470c7c633b9af5b96db16c7c2da2c9871",
+    "sections.json": "a243d055d114abb37b3b7446e2a1fe7f9422bfba11629c8f971e32c3958e944a",
+    "native.glb": "59c2ed1f443902e73dbb359e45db110f7031fa1ac73cc7724c55ddf10526a3f3",
+    "landscape.r16": "f394b7e9ab9d4ee3f4c1b48a89c5a0e8893bb01cbaf2385653aa632e0ef9ffb0"
+  },
+  "hull": {
+    "glbSha256": "d7b94e1fd145d29794661995043a600038f4220ba0820201d09ad723a15a2b29",
+    "indices": 9312,
+    "vertices": 4360,
+    "primitives": [
+      {
+        "slot": 0,
+        "name": "Screen",
+        "sections": [
+          0,
+          2,
+          4
+        ],
+        "vertices": 138,
+        "indices": 342,
+        "nativeMismatches": 342,
+        "nativeOutOfRange": 39,
+        "repairedMismatches": 0,
+        "cookedMismatches": 0,
+        "uv0Splits": 16,
+        "trianglesOpposingMeanNormal": 0,
+        "negativeSigns": 26,
+        "proceduralFlagDifferences": 26,
+        "peakPositionM": 2.861022947442393e-07,
+        "peakWorldM": 2.8610229563241774e-07,
+        "peakBitangentError": 2.0009993512148938e-07
+      },
+      {
+        "slot": 1,
+        "name": "ind_glass_01_mt",
+        "sections": [
+          1
+        ],
+        "vertices": 142,
+        "indices": 318,
+        "nativeMismatches": 0,
+        "nativeOutOfRange": 0,
+        "repairedMismatches": 0,
+        "cookedMismatches": 0,
+        "uv0Splits": 0,
+        "trianglesOpposingMeanNormal": 0,
+        "negativeSigns": 0,
+        "proceduralFlagDifferences": 0,
+        "peakPositionM": 3.051757815342171e-07,
+        "peakWorldM": 3.051757815342171e-07,
+        "peakBitangentError": 2.2085038112185096e-07
+      },
+      {
+        "slot": 2,
+        "name": "Main_Boat",
+        "sections": [
+          3
+        ],
+        "vertices": 4080,
+        "indices": 8652,
+        "nativeMismatches": 0,
+        "nativeOutOfRange": 0,
+        "repairedMismatches": 0,
+        "cookedMismatches": 0,
+        "uv0Splits": 1726,
+        "trianglesOpposingMeanNormal": 17,
+        "negativeSigns": 244,
+        "proceduralFlagDifferences": 244,
+        "peakPositionM": 6.866455084519885e-07,
+        "peakWorldM": 6.866455084519885e-07,
+        "peakBitangentError": 2.385568697721441e-07
+      }
+    ],
+    "collision": {
+      "simple": 0,
+      "convex": 5,
+      "complexity": "<CollisionTraceFlag.CTF_USE_DEFAULT: 0>",
+      "elements": {
+        "sphere_elems": 0,
+        "box_elems": 0,
+        "sphyl_elems": 0,
+        "convex_elems": 5
+      }
+    },
+    "slotOrder": [
+      0,
+      1,
+      0,
+      2,
+      0
+    ],
+    "boundsCm": [
+      [
+        -0.03411865234375,
+        -57.60247802734375,
+        486.3856563568115
+      ],
+      [
+        784.9463500976562,
+        605.0133666992188,
+        520.5927982330322
+      ]
+    ],
+    "pivotM": [
+      -16.2,
+      4.0,
+      23.8
+    ],
+    "glbUV": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "residentUV": [
+      0,
+      1
+    ]
+  },
+  "terrain": {
+    "glbSha256": "1f31a5fcbf4c737479a5d46f4c37e467b7a8146796e8d58bc20f8ac5390c510b",
+    "samples": 1018081,
+    "repeatedSamples": 14985,
+    "mismatches": 0,
+    "peakErrorM": 0.0,
+    "quantumM": 0.0078125,
+    "boundaryEdges": 4,
+    "sharedEdges": 8401,
+    "projectedCells": 1016064,
+    "cellsPerComponent": [
+      126,
+      126
+    ],
+    "components": 64,
+    "vertices": 2804,
+    "triangles": 5602,
+    "nonBaseSamples": 1805,
+    "peakWorldM": 0.0,
+    "worldBoundsM": [
+      [
+        -504.0,
+        0.0,
+        -504.0
+      ],
+      [
+        504.0,
+        5.34375,
+        504.0
+      ]
+    ],
+    "expectedSourceBoundsCm": [
+      [
+        50400.0,
+        50400.0,
+        267.1875
+      ],
+      [
+        50400.0,
+        50400.0,
+        267.1875
+      ]
+    ],
+    "legacyBoundsDetected": false,
+    "writerBoundsMatch": true,
+    "writerGLBByteIdentical": true,
+    "collisionSamples": 1018081,
+    "collisionPatch": [
+      56,
+      50
+    ],
+    "collisionCentroids": 5602,
+    "peakCentroidErrorM": 1.5894571969710114e-07
+  },
+  "stage": {
+    "sha256": "48308853492d68d41922751a7ee562f7dbc1064b27cfac5234666f430df77694",
+    "bytes": 1179004,
+    "actors": 6,
+    "meshes": 5,
+    "hull": {
+      "vertices": 4360,
+      "indices": 9312,
+      "peakWorldM": 1.1634826684314703e-06,
+      "materialSlots": [
+        0,
+        1,
+        2
+      ]
+    },
+    "shorelineSpanM": 64,
+    "bed": {
+      "vertices": 2804,
+      "indices": 16806,
+      "peakWorldM": 0.0,
+      "materialSlots": [
+        4
+      ]
+    }
+  }
+}

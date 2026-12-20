@@ -1,0 +1,44 @@
+{
+  "map": "/Game/ThirdPerson/Lvl_ThirdPerson",
+  "editor": "5.9.0-61469031+++UE5+Release-5.9",
+  "regionCM": [
+    1300.0,
+    -1400.0,
+    -100.0,
+    1700.0,
+    -1000.0,
+    600.0
+  ],
+  "full": {
+    "descriptors": 65,
+    "runtime": 64,
+    "requested": 64,
+    "observed": 63,
+    "absent": 1,
+    "outside": 0,
+    "missing": [
+      "ChaosDebugDrawActor"
+    ],
+    "placements": 57,
+    "meshes": 8,
+    "instances": 54,
+    "triangles": 5724
+  },
+  "region": {
+    "descriptors": 65,
+    "runtime": 64,
+    "requested": 13,
+    "observed": 12,
+    "absent": 1,
+    "outside": 51,
+    "missing": [
+      "ChaosDebugDrawActor"
+    ],
+    "placements": 6,
+    "meshes": 4,
+    "instances": 4,
+    "triangles": 368
+  },
+  "omittedIntersections": 0,
+  "maximumRetainedPositionErrorM": 0.0
+}

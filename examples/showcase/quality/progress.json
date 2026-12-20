@@ -1,6 +1,6 @@
 {
   "lede": "Two cameras, two real-time renderers. Inspect the first 1080p reference frames and track 65 tests for lighting, geometry, materials and frame delivery.",
-  "latest": "Watch the same 20-second Street drive from both renderers. Jump to the lamp switch or camera cut and step through the frames.",
+  "latest": "Street and Bridge now have matched films. Under Imports, compare the full map with a regional selection and inspect the boat and terrain checks.",
   "items": {
     "01.1": {
       "state": "Verified",
@@ -27,8 +27,9 @@
       "pair": "truck"
     },
     "02.2": {
-      "state": "Local",
-      "note": "The OceanResearch importer recovered the vessel sections and terrain height samples."
+      "state": "Verified",
+      "note": "All 9,312 indices and 1,018,081 heights matched editor readback. The writer now fixes terrain axes and samples right and bottom edges. Eight scale signs, seams and box proxies passed. The boat uses support points. Equivalence to its five original hulls remains untested.",
+      "path": "benchmarks/Import/ocean-geometry.md"
     },
     "03.1": {
       "state": "Local",
@@ -51,15 +52,21 @@
       "note": "Wave sampling, weather and hull motion have been tested locally."
     },
     "01.5": {
-      "state": "Testing",
-      "note": "Street and Bridge repeat checks matched all 120 selected browser frames. Unreal Street aligned at nine control frames, but its opening draw varied by 12.19 RGB codes across runs. The paired Bridge film is still recording.",
+      "state": "Verified",
+      "note": "Both 1,200-frame films align at all 18 control points. First draws in Unreal varied by 12.19 and 5.73 RGB codes. Every later control varied by less than 0.6. Both 60-frame browser repeat runs matched exactly. The reference report documents remaining lighting and calibration differences.",
       "path": "benchmarks/Parity/paired.md",
-      "pair": "reel-street"
+      "pair": "reel-bridge"
     },
     "02.3": {
       "state": "Testing",
       "note": "The shared opaque material path now separates paint colour and glow. Independent panels preserved their base colours exactly. Multiple UV sets and full import coverage remain open.",
       "path": "benchmarks/Parity/emission.md"
+    },
+    "02.1": {
+      "state": "Verified",
+      "note": "Independent CLI and agent runs preserved 538 source entries and produced matching geometry. A separate World Partition selection omitted 51 outside descriptors and reported a missing debug actor. Coverage measures editor descriptors. Runtime cell IDs remain unavailable.",
+      "path": "benchmarks/Import/README.md",
+      "pair": "region"
     }
   },
   "pairs": [
@@ -192,6 +199,36 @@
       "lamp": 431,
       "run": "https://happycatkitten.github.io/Schwartz/#run/lower-sector/full/1/day",
       "note": "Each source ran at 1920 × 1080 with a fixed simulation step. This is a reduced-size offline capture at 60 ticks per second. See Performance for actual frame intervals."
+    },
+    {
+      "id": "reel-bridge",
+      "group": "Films",
+      "title": "Bridge",
+      "description": "The same 20-second path, rendered independently and packed into a single video. Choose Both or switch renderers without losing your place.",
+      "scene": "Lower Sector · matched films",
+      "film": "quality-01-bridge",
+      "cut": 600,
+      "lamp": 734,
+      "run": "https://happycatkitten.github.io/Schwartz/#run/lower-sector/full/2/day",
+      "note": "Each source ran at 1920 × 1080 with a fixed simulation step. This is a reduced-size offline capture at 60 ticks per second. See Performance for actual frame intervals."
+    },
+    {
+      "id": "region",
+      "group": "Imports",
+      "title": "Region",
+      "scene": "World Partition · selection",
+      "description": "The box selects a small part of an independent map. The original exporter kept every mesh because runtime streaming was disabled. The revised exporter checks mesh bounds as well.",
+      "left": "Whole map",
+      "right": "Selected region",
+      "a": "quality-02-region-before",
+      "b": "quality-02-region-after",
+      "note": "The selection keeps the floor and three orange objects. Mesh instances fall from 54 to 4, with no change in their vertex positions. The editor still loaded 64 actors.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Import/README.md",
+      "credit": "https://github.com/N3onNarwhal/OceanResearch",
+      "author": "Source project · OceanResearch",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/tree/main/benchmarks/Import",
+      "help": "This orthographic diagnostic shows the measured triangles and the requested box. The commandlet still stages the full content directory."
     }
   ]
 }
