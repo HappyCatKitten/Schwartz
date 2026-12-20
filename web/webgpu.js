@@ -10,13 +10,19 @@ class WebGpuDevice {
         if(cancelled())throw new Error("WebGPU startup cancelled.");
         if(!allowSoftware&&(adapter.info?.isFallbackAdapter??adapter.isFallbackAdapter))
             throw new Error("No hardware WebGPU adapter.");
+// @if optional_gpu_features
+        const requiredFeatures=[];
 // @if profiling
-        const requiredFeatures=adapter.features.has("timestamp-query")?["timestamp-query"]:[];
+        if(adapter.features.has("timestamp-query"))requiredFeatures.push("timestamp-query");
+// @end
+// @if material_tiles
+        if(adapter.features.has("texture-compression-bc"))requiredFeatures.push("texture-compression-bc");
+// @end
         let gpu;
         try{
             gpu=await adapter.requestDevice({label:"Schwartz",requiredFeatures});
         }catch(error){
-            // Some browsers advertise timestamps but deny the optional feature
+            // Some browsers advertise features but deny them
             // during device creation. A consumed adapter cannot be requested twice.
             if(!requiredFeatures.length||cancelled())throw error;
             adapter=await api.requestAdapter({powerPreference:"high-performance"});
@@ -113,6 +119,10 @@ class WebGpuDevice {
             this.imports[name]=this[name].bind(this);
 // @if texture_stream
         this.imports.tile_field=this.tile_field.bind(this);
+// @if material_tiles
+        this.imports.tile_bc3=()=>Number(this.gpu.features.has("texture-compression-bc"));
+        this.imports.tile_field_bc3=(w,h,l)=>this.tile_field(w,h,l,"bc3-rgba-unorm");
+// @end
         this.imports.tile_upload=this.tile_upload.bind(this);
 // @end
 // @if rgba_upload
@@ -519,20 +529,25 @@ class WebGpuDevice {
     }
 // @end
 // @if texture_stream
-    tile_field(width,height,layers){
+    tile_field(width,height,layers,format="rgba8unorm"){
         this.textures[29]?.tex.destroy();
-        const tex=this.gpu.createTexture({label:"texture tiles",size:[width,height,layers],format:"rgba8unorm",
+        const tex=this.gpu.createTexture({label:"texture tiles",size:[width,height,layers],format,
             usage:GPUTextureUsage.COPY_DST|GPUTextureUsage.TEXTURE_BINDING});
         this.textures[29]={tex,view:tex.createView({dimension:"2d-array"})};
         this.bindings=Object.create(null);
     }
     tile_upload(x,y,layer,data){
         const edge=132;
+        let length=edge*edge*4;
+// @if material_tiles
+        // BC3 takes 16 bytes per 4×4 block. Both formats use 528 bytes per row.
+        if(this.textures[29].tex.format==="bc3-rgba-unorm")length/=4;
+// @end
 // @if render_graph
-        this.renderGraph.upload(29,edge*edge*4);
+        this.renderGraph.upload(29,length);
 // @end
         this.gpu.queue.writeTexture({texture:this.textures[29].tex,origin:[x,y,layer]},
-            this.bytes(data,edge*edge*4),{bytesPerRow:edge*4},[edge,edge,1]);
+            this.bytes(data,length),{bytesPerRow:edge*4},[edge,edge,1]);
     }
 // @end
 // @if rgba_upload

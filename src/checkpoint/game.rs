@@ -26,7 +26,7 @@ fn check_actor(a: &Actor) -> Result<()> {
             && (0.0..=1.).contains(&a.mat.rough)
             && (0.0..=1.).contains(&a.mat.metal)
             && (0.0..=65_536.).contains(&a.mat.glow)
-            && (-6..=255).contains(&a.mat.texture)
+            && (crate::scene::finish::MIN_TEXTURE..=255).contains(&a.mat.texture)
             && (0.0..=65_536.).contains(&a.range)
             && a.flags & !(0x1ff | RECT_LIGHT | GLASS) == 0
             && (a.flags & GLASS == 0

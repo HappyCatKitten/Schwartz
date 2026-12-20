@@ -14,10 +14,14 @@ use crate::{
 pub(super) struct State {
     cache: Option<Cache>,
     allocated: [u32; 3],
+    #[cfg(feature = "material_tiles")]
+    compressed: bool,
+    #[cfg(feature = "material_tiles")]
+    decoded: Vec<u8>,
     demand: Vec<Demand>,
 }
 impl Engine {
-    /// Replace the single streamed base-colour channel. Slot zero is ready
+    /// Replace the streamed colour or material archive. Slot zero is ready
     /// immediately. A failure leaves the previous texture and tickets live.
     pub fn mount_texture(&mut self, asset: Asset, budget: Budget) -> Result<u32, String> {
         let cache = Cache::with_budget(asset, budget)?;
@@ -70,10 +74,29 @@ impl State {
             .as_ref()
             .map_or(0, |c| c.effective_budget().slots.min(c.catalog().pages));
         let size = atlas(slots);
-        let moved = size != self.allocated;
+        #[cfg(feature = "material_tiles")]
+        let full = self
+            .cache
+            .as_ref()
+            .is_some_and(|c| c.catalog().materials != 0);
+        #[cfg(feature = "material_tiles")]
+        let (physical, compressed, changed_format) = {
+            let compressed = full && gpu::tile_bc3();
+            let changed = compressed != self.compressed;
+            self.compressed = compressed;
+            let [w, h, layers] = size;
+            (
+                if full { [2 * w, 2 * h, layers] } else { size },
+                compressed,
+                changed,
+            )
+        };
+        #[cfg(not(feature = "material_tiles"))]
+        let (physical, compressed, changed_format) = (size, false, false);
+        let moved = physical != self.allocated || changed_format;
         if moved {
-            gpu::tile_field(size);
-            self.allocated = size;
+            gpu::tile_field(physical, compressed);
+            self.allocated = physical;
         }
         let Some(cache) = self.cache.as_mut() else {
             // Complete samplers even if the material hasn't been mounted.
@@ -93,6 +116,15 @@ impl State {
             c.max_mip as f32,
             (u32::from(c.repeat) + 2 * u32::from(c.srgb)) as f32,
         ];
+        #[cfg(feature = "material_tiles")]
+        let image = if full {
+            // The shader and CPU both estimate derivatives in material UVs.
+            // Upper flag bits carry the number of cells per axis and sets.
+            frame.tiled[3] += (4 * c.material_grid() + 64 * c.materials) as f32;
+            image.map(|v| v / c.material_grid() as f32)
+        } else {
+            image
+        };
         self.demand.clear();
         let mut view = View {
             clip,
@@ -105,6 +137,17 @@ impl State {
         for draw in &list.calls {
             let start = draw.first as usize;
             for instance in &v.instances[start..start + draw.count as usize] {
+                #[cfg(feature = "material_tiles")]
+                let (material, first) = {
+                    let Some(id) = finish::STREAMED.checked_sub(instance.material[3] as i32) else {
+                        continue;
+                    };
+                    if id < 0 || id as u32 >= c.materials.max(1) {
+                        continue;
+                    }
+                    (id as u32, view.output.len())
+                };
+                #[cfg(not(feature = "material_tiles"))]
                 if instance.material[3] != finish::STREAMED as f32 {
                     continue;
                 }
@@ -119,16 +162,54 @@ impl State {
                         mip: view.max_mip.saturating_sub(1),
                     });
                 }
+                #[cfg(feature = "material_tiles")]
+                if full {
+                    remap(&mut view.output[first..], material, c.material_grid());
+                }
             }
         }
         let changed = cache.update(&self.demand);
         // Upload backing stores before exposing the new slot mappings.
         for write in cache.take_uploads() {
-            gpu::tile_upload(offset(write.slot, size), write.bytes);
+            let at = offset(write.slot, size);
+            #[cfg(feature = "material_tiles")]
+            if full {
+                use crate::texture_stream::{decode_plane, PAGE_BYTES, PLANE_BYTES};
+                for (i, payload) in write.bytes.chunks_exact(PLANE_BYTES).enumerate() {
+                    let [x, y, z] = at;
+                    let coord = [
+                        x + (i as u32 % 2) * size[0],
+                        y + (i as u32 / 2) * size[1],
+                        z,
+                    ];
+                    if compressed {
+                        gpu::tile_upload(coord, payload);
+                    } else {
+                        self.decoded.resize(PAGE_BYTES, 0);
+                        decode_plane(payload, &mut self.decoded).expect("fixed SCTILE plane");
+                        gpu::tile_upload(coord, &self.decoded);
+                    }
+                }
+                continue;
+            }
+            gpu::tile_upload(at, write.bytes);
         }
         if changed {
             let [w, h] = cache.table_size();
             gpu::upload_rgba8(28, w, h, cache.page_table());
+        }
+    }
+}
+
+/// Keep exact UVs of 1 in the assigned region after adding the cell
+/// offset. 1/2^20 is well below a texel even at 16K.
+#[cfg(feature = "material_tiles")]
+fn remap(demand: &mut [Demand], id: u32, grid: u32) {
+    for d in demand {
+        for (i, origin) in [id % grid, id / grid].iter().enumerate() {
+            let map = |v: f32| (*origin as f32 + v.clamp(0., 0.999999)) / grid as f32;
+            d.min[i] = map(d.min[i]);
+            d.max[i] = map(d.max[i]);
         }
     }
 }
@@ -329,6 +410,29 @@ impl View<'_> {
 mod tests {
     use super::*;
     use crate::math::v;
+    #[cfg(feature = "material_tiles")]
+    #[test]
+    fn all_material_ids_stay_inside_their_own_cell_even_at_uv_one() {
+        for grid in [1, 2, 4, 8] {
+            for id in 0..grid * grid {
+                let mut demand = [Demand {
+                    min: [-0.01, 0.],
+                    max: [1., 1.02],
+                    mip: 2,
+                }];
+                remap(&mut demand, id, grid);
+                for (i, origin) in [id % grid, id / grid].into_iter().enumerate() {
+                    let d = demand[0];
+                    assert_eq!((d.min[i] * grid as f32).floor() as u32, origin);
+                    assert_eq!((d.max[i] * grid as f32).floor() as u32, origin);
+                    assert_eq!(d.mip, 2);
+                }
+            }
+        }
+        assert_eq!(finish::streamed(63), Some(-69));
+        assert_eq!(finish::streamed(64), None);
+    }
+
     #[test]
     fn address_all_slots_on_minimum_webgl2_limits() {
         assert_eq!(atlas(0), [1; 3]);

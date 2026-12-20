@@ -78,6 +78,40 @@ class TexturePackaging(unittest.TestCase):
         self.assertEqual(stream["texture"], metadata)
         self.assertNotIn("texture_stream", self.plan("--modules", "")["modules"])
 
+    def test_synchronized_material_archive_selects_only_its_dependencies(self):
+        data = texture(256, 256, flags=2)
+        data[7] = 2
+        def seal(count):
+            struct.pack_into("<I", data, 52, count)
+            prefix, = struct.unpack_from("<I", data, 8)
+            struct.pack_into("<I", data, 48, zlib.crc32(data[:48] + data[52:prefix]))
+            self.image.write_bytes(data)
+        for count in (0, 5, 65):
+            seal(count)
+            with self.assertRaisesRegex(ValueError, "material grid"):
+                paged.scan_texture(self.image)
+        seal(3)
+        plan = self.plan(*self.cli)
+        self.assertEqual(plan["modules"], ["culling", "geometry", "material_tiles",
+                                                "renderer", "scene", "texture_stream"])
+        self.assertEqual(plan["dependency_paths"]["material_tiles"], ["texture", "material_tiles"])
+        self.assertEqual(plan["texture"]["format"], "bc3x4")
+        self.assertEqual(plan["texture"]["materials"], 3)
+        self.assertEqual(plan["texture"]["page_bytes"], PAGE)
+        world = self.root / "world.scpart"
+        part = partition_test.partition()
+        part[244+7] = 248  # -8, material 2
+        world.write_bytes(partition_test.seal(part))
+        paged.scan_partition(world, materials=3)
+        with self.assertRaisesRegex(ValueError, "Invalid SCPART actor"):
+            paged.scan_partition(world)
+        for plane in range(4):
+            damage = data.copy()
+            damage[-PAGE + plane*(PAGE//4)] ^= 1
+            self.image.write_bytes(damage)
+            with self.assertRaisesRegex(ValueError, "Invalid SCTILE page"):
+                paged.scan_texture(self.image)
+
     def test_manifest_and_cli_errors(self):
         self.plan(*self.cli, "--texture", self.image, error="single texture")
         self.plan(*self.cli, "--report", self.image, error="Output collision")

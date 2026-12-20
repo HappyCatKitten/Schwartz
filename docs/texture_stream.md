@@ -122,3 +122,63 @@ All integer fields are little-endian u32. The 64-byte header starts with `SCTILE
 Pages follow immediately as contiguous uncompressed 132 × 132 RGBA8 tiles. Page zero is the coarsest level. Subsequent levels descend toward mip zero in row-major order per level. Page `p` starts at `directory_bytes + p * 69696`. The fixed layout permits direct reads without an offset table. CRC checks detect accidental damage. They do not authenticate the publisher.
 
 Run `cargo test --release --no-default-features --lib --features texture_stream texture_stream` for the cooker, directory validation, gutter, fallback, LRU, retry, cancellation, resize and replay tests.
+
+## Synchronized material tiles
+
+Enable `material_tiles` for SCTILE v2. The builder selects it from the archive
+header when you pass `--texture`. A v1 image still selects only
+`texture_stream`. Both cookers also work without a renderer.
+
+```rust
+use schwartz::texture_stream::{cook_materials, Material};
+
+fn pack_maps(sets: &[Material<'_>]) -> Result<Vec<u8>, String> {
+    cook_materials(1024, sets)
+}
+```
+
+Pass 1–64 sets of equally sized square RGBA8 maps. Each edge must be a power
+of two, at least 128. Use row zero for v = 0. Set the surface texture to
+`scene::finish::streamed(index)`, unwrapping the checked zero-based ID after
+confirming it exists in the archive. The first material still uses `-6`.
+The shader uses mesh UVs and multiplies colour by the actor and vertex tint.
+
+| Input | Meaning | Stored BC3 channels |
+| --- | --- | --- |
+| `color` | sRGB base colour | RGB |
+| `normal` | Tangent XYZ in [0,255], positive Z | X in A, Y in G, reconstruct Z |
+| `mask` | Linear occlusion, roughness and metallic in RGB | R, A and B respectively |
+| `emissive` | sRGB tint, linear intensity in A | RGBA |
+
+The current G-buffer stores scalar emission times surface colour. The
+shader mixes base colour toward the emission tint using A and adds 8 × A to
+the actor's glow. This path supports opaque maps. It does not store a separate
+HDR emission vector, opacity or independent UV transforms.
+
+The cooker arranges sets in row-major order on a square power-of-two grid.
+The packed edge cannot exceed 16,384. Every region remains aligned while
+building mips down to the shared 128 × 128 pinned root. Colour and emission
+are filtered in linear light and tangent vectors are normalized before
+packing. UVs clamp within each region. Sampling skips the two outer texels
+at each material edge to avoid BC3 blocks shared with an unrelated set.
+The 128-texel interior tile spacing preserves identical 4 × 4 blocks in
+the overlapping gutters. Adjacent resident pages can resolve at different
+levels under pressure. All four maps at a shading point always share one
+resident mip and bilinear coordinate.
+
+SCTILE v2 uses magic `SCTILE\0\x02`, flags 2, the material count at offset
+52 and zeros at offsets 56–63. Each 69,696-byte page contains four 17,424-byte
+BC3 planes in the order above. One range request, CRC, ticket, cache slot and
+page-table entry cover the group. A bad plane rejects the full group.
+The renderer uploads every plane before exposing its new mapping.
+
+WebGPU requests `texture-compression-bc` when available. It keeps one
+compressed group in 69,696 GPU bytes. Other WebGPU devices, WebGL 2 and
+desktop GL use the Rust decoder with a reusable one-plane scratch buffer
+and 278,784 GPU bytes per group. `stream_budget` charges the selected GPU
+size, while resident CPU payloads and transfer ranges remain compressed.
+In material-enabled browser builds, inspect `engine.textureStats().image`
+for `materials`, `format`, `gpuFormat` and `gpuPageBytes`.
+
+See the [paired zoom test](../benchmarks/Materials/streaming.md) for a
+runnable sign, masonry wall and wet road.

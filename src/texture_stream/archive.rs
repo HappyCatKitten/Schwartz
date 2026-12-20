@@ -4,6 +4,8 @@ use super::{GUTTER, HEADER_BYTES, PAGE_BYTES, TILE};
 use std::ops::Range;
 
 const MAGIC: &[u8; 8] = b"SCTILE\0\x01";
+#[cfg(feature = "material_tiles")]
+const MATERIALS: &[u8; 8] = b"SCTILE\0\x02";
 const CHECKSUM: usize = 48;
 const MAX_AXIS: u32 = TILE * 128;
 const MAX_LEVELS: usize = 8;
@@ -80,6 +82,9 @@ impl Default for Options {
 
 #[derive(Debug, Clone)]
 pub struct Catalog {
+    /// Zero for legacy colour pages, otherwise the number of synchronized materials.
+    #[cfg(feature = "material_tiles")]
+    pub materials: u32,
     pub width: u32,
     pub height: u32,
     pub max_mip: u32,
@@ -93,6 +98,12 @@ pub struct Catalog {
 }
 
 impl Catalog {
+    /// Number of material cells across a square archive, including spare cells.
+    #[cfg(feature = "material_tiles")]
+    pub fn material_grid(&self) -> u32 {
+        1 << self.materials.next_power_of_two().ilog2().div_ceil(2)
+    }
+
     pub(super) fn layout(width: u32, height: u32, options: Options) -> Result<Self, String> {
         if ![width, height]
             .iter()
@@ -114,6 +125,8 @@ impl Catalog {
         let directory_bytes = HEADER_BYTES + pages as usize * 4;
         let file_len = directory_bytes + pages as usize * PAGE_BYTES;
         Ok(Self {
+            #[cfg(feature = "material_tiles")]
+            materials: 0,
             width,
             height,
             max_mip,
@@ -127,7 +140,15 @@ impl Catalog {
         })
     }
     fn header(b: &[u8]) -> Result<Self, String> {
-        if b.len() < HEADER_BYTES || &b[..8] != MAGIC {
+        if b.len() < HEADER_BYTES {
+            return Err("Missing SCTILE header".into());
+        }
+        let legacy = &b[..8] == MAGIC;
+        #[cfg(feature = "material_tiles")]
+        let valid = legacy || &b[..8] == MATERIALS;
+        #[cfg(not(feature = "material_tiles"))]
+        let valid = legacy;
+        if !valid {
             return Err("Invalid SCTILE header".into());
         }
         let flags = read(b, 28);
@@ -139,6 +160,21 @@ impl Catalog {
                 srgb: flags & 2 != 0,
             },
         )?;
+        #[cfg(feature = "material_tiles")]
+        let c = {
+            let mut c = c;
+            if !legacy {
+                c.materials = read(b, 52);
+                if !(1..=super::MAX_MATERIALS).contains(&c.materials)
+                    || c.width != c.height
+                    || c.width < TILE * c.material_grid()
+                    || flags != 2
+                {
+                    return Err("Invalid SCTILE material grid".into());
+                }
+            }
+            c
+        };
         if read(b, 8) as usize != c.directory_bytes
             || read(b, 12) as usize != c.file_len
             || read(b, 24) != c.max_mip
@@ -147,7 +183,8 @@ impl Catalog {
             || read(b, 36) != TILE
             || read(b, 40) != GUTTER
             || read(b, 44) as usize != PAGE_BYTES
-            || b[52..HEADER_BYTES].iter().any(|&v| v != 0)
+            || (legacy && read(b, 52) != 0)
+            || b[56..HEADER_BYTES].iter().any(|&v| v != 0)
         {
             return Err("Inconsistent SCTILE header fields".into());
         }
@@ -179,6 +216,11 @@ impl Catalog {
     pub(super) fn write_directory(&self, b: &mut [u8]) {
         let d = &mut b[..self.directory_bytes];
         d[..8].copy_from_slice(MAGIC);
+        #[cfg(feature = "material_tiles")]
+        if self.materials != 0 {
+            d[..8].copy_from_slice(MATERIALS);
+            d[52..56].copy_from_slice(&self.materials.to_le_bytes());
+        }
         let flags = u32::from(self.repeat) | (u32::from(self.srgb) << 1);
         for (row, value) in d[8..].as_chunks_mut::<4>().0.iter_mut().zip([
             self.directory_bytes as u32,

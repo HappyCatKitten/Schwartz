@@ -27,6 +27,10 @@ mod host {
         ) -> u32;
         #[cfg(feature = "texture_stream")]
         pub fn tile_field(w: u32, h: u32, layers: u32);
+        #[cfg(feature = "material_tiles")]
+        pub fn tile_bc3() -> u32;
+        #[cfg(feature = "material_tiles")]
+        pub fn tile_field_bc3(w: u32, h: u32, layers: u32);
         #[cfg(feature = "texture_stream")]
         pub fn tile_upload(x: u32, y: u32, layer: u32, data: *const u8);
         #[cfg(any(feature = "reflection_maps", feature = "surface_cache"))]
@@ -258,13 +262,35 @@ pub fn target(id: u32, w: u32, h: u32, format: u32) {
     unsafe { host::target(id, w.max(1), h.max(1), format) }
 }
 #[cfg(feature = "texture_stream")]
-pub(crate) fn tile_field([w, h, layers]: [u32; 3]) {
-    assert!((1..=264).contains(&w) && (1..=264).contains(&h) && (1..=256).contains(&layers));
+pub(crate) fn tile_field([w, h, layers]: [u32; 3], compressed: bool) {
+    #[cfg(all(feature = "material_tiles", target_arch = "wasm32"))]
+    if compressed {
+        unsafe { host::tile_field_bc3(w, h, layers) }
+        return;
+    }
+    debug_assert!(!compressed);
+    assert!((1..=528).contains(&w) && (1..=528).contains(&h) && (1..=256).contains(&layers));
     unsafe { host::tile_field(w, h, layers) }
+}
+#[cfg(feature = "material_tiles")]
+pub(crate) fn tile_bc3() -> bool {
+    #[cfg(target_arch = "wasm32")]
+    unsafe {
+        host::tile_bc3() != 0
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        false
+    }
 }
 #[cfg(feature = "texture_stream")]
 pub(crate) fn tile_upload([x, y, layer]: [u32; 3], bytes: &[u8]) {
-    assert_eq!(bytes.len(), crate::texture_stream::PAGE_BYTES);
+    #[cfg(all(feature = "material_tiles", target_arch = "wasm32"))]
+    let valid = bytes.len() == crate::texture_stream::PLANE_BYTES
+        || bytes.len() == crate::texture_stream::PAGE_BYTES;
+    #[cfg(not(all(feature = "material_tiles", target_arch = "wasm32")))]
+    let valid = bytes.len() == crate::texture_stream::PAGE_BYTES;
+    assert!(valid);
     unsafe { host::tile_upload(x, y, layer, bytes.as_ptr()) }
 }
 #[cfg(any(feature = "reflection_maps", feature = "surface_cache"))]

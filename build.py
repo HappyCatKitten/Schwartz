@@ -29,7 +29,7 @@ WEBGPU_MODULES = set(("webgpu render_graph horizon_ao gpu_geometry geometry_resi
                       "profiling partition clusters virtual_geometry occlusion spotlights "
                       "shadows bloom terrain skies textures scans animation radiance shadow_pages shadow_feedback indirect reflections hierarchical_reflections "
                       "stream_budget "
-                      "taa upscale texture_stream surface_cache card_occluders card_guides layered_cards adaptive_probes radiosity transport_links cinematic exposure rect_lights reflection_maps probes "
+                      "taa upscale texture_stream material_tiles surface_cache card_occluders card_guides layered_cards adaptive_probes radiosity transport_links cinematic exposure rect_lights reflection_maps probes "
                       "transmission particles weather storm_sky surfaces instancing geometry_views landscapes canopy water ocean swell buoyancy stellar volumetrics aerial "
                       "contact_shadows finishes coatings material_layers flora worlds wildlife showcase").split())
 
@@ -155,7 +155,7 @@ def explain(requested, required, project, enabled, from_partition=()):
     paths = {name: ["selected", name] for name in sorted(requested)}
     for name in sorted(required - requested):
         source = {"renderer": "player", "physics_api": "physics SDK", "models": "model",
-                  "virtual_geometry": "geometry", "texture_stream": "texture"}
+                  "virtual_geometry": "geometry", "texture_stream": "texture", "material_tiles": "texture"}
         if name in from_partition:
             source[name] = "world pack" if name == "partition" else "partition"
         paths[name] = [source.get(name, "level" if "level" in project else "host"), name]
@@ -258,7 +258,7 @@ def configuration(args):
     required = set() if headless else {"renderer"}
     if args.texture:
         args.texture_info = paged.scan_texture(args.texture)
-        required.add("texture_stream")
+        required.add("material_tiles" if args.texture_info.get("materials") else "texture_stream")
     from_partition = set()
     if args.sdk and {"physics", "constraints"} & requested:
         required.add("physics_api")
@@ -268,7 +268,9 @@ def configuration(args):
         if "level" in project:
             shared = {}
             if args.partition:
-                args.partition_info, shared = paged.scan_partition(args.partition)
+                materials = args.texture_info.get("materials", 1) if args.texture else (
+                    64 if "material_tiles" in requested else 1)
+                args.partition_info, shared = paged.scan_partition(args.partition, materials)
                 from_partition.add("partition")
                 mask = args.partition_info["primitive_mask"]
                 if mask & ((1 << 5) | (1 << 6) | (1 << 7)):
@@ -470,6 +472,8 @@ def write(path, data, quiet=False):
 
 def package(args, project, enabled, catalog, assets, wasm, report):
     flags = enabled.copy()
+    if {"profiling", "material_tiles"} & enabled:
+        flags.add("optional_gpu_features")
     if catalog:
         flags.add("catalog")
     if {"radiance", "upscale", "shadow_pages", "rect_lights", "reflection_maps"} & enabled:
@@ -525,7 +529,7 @@ def package(args, project, enabled, catalog, assets, wasm, report):
         if enabled & {"particles", "surfaces", "stellar", "volumetrics", "water", "coatings", "finishes",
                       "flora", "worlds", "terrain", "textures"}:
             flags.add("value_noise")
-        if enabled & {"surfaces", "textures", "stellar", "coatings", "finishes", "flora", "material_layers"}:
+        if enabled & {"surfaces", "textures", "stellar", "coatings", "finishes", "flora", "material_layers", "material_tiles"}:
             flags.add("mesh_dx")
         if "surfaces" in flags:
             scripts.append("gpu-surfaces.js")

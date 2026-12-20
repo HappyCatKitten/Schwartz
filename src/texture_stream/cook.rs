@@ -2,6 +2,9 @@
 //! neighbours from the same level, so bilinear samples agree across seams.
 use super::{archive::checksum, Catalog, Options, GUTTER, PAGE_BYTES, STRIDE, TILE};
 use std::borrow::Cow;
+#[cfg(feature = "material_tiles")]
+#[path = "materials.rs"]
+pub(super) mod materials;
 
 pub fn cook(width: u32, height: u32, rgba: &[u8]) -> Result<Vec<u8>, String> {
     cook_with(width, height, rgba, Options::default())

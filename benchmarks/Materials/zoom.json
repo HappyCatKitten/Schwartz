@@ -1,0 +1,748 @@
+{
+  "schema": 1,
+  "size": [
+    1280,
+    720
+  ],
+  "hardware": true,
+  "variants": {
+    "webgpu": {
+      "before": {
+        "backend": "webgpu",
+        "adapter": "WebGPU amd rdna-2",
+        "format": "rgba8unorm",
+        "frames": 59,
+        "groups": 102,
+        "fallbackFrames": 53,
+        "limitedFrames": 37,
+        "zoom": {
+          "sampled": 36,
+          "minCoverage": 718806,
+          "maxBlack": 0,
+          "maxBackground": 0
+        },
+        "evictions": 51,
+        "requests": 70,
+        "faults": 0,
+        "received": 4948820,
+        "meta": {
+          "generation": 1,
+          "slot": 0,
+          "width": 1024,
+          "height": 1024,
+          "mips": 4,
+          "repeat": false,
+          "srgb": true,
+          "pages": 85,
+          "tile": 128,
+          "gutter": 2,
+          "pageBytes": 69696,
+          "bytes": 5924564,
+          "directoryBytes": 404,
+          "initialBytes": 70100
+        },
+        "captures": [
+          {
+            "name": "root-sign",
+            "id": 1,
+            "pixels": 400701,
+            "dark": 0,
+            "min": 17.5,
+            "max": 210.5,
+            "sha256": "75a84f888076a6ee53b665845ea8a735c019965a96aeae5f55dbe5e96695a39c",
+            "camera": [
+              -2.08,
+              1.66,
+              2.38,
+              0.29226848261129856,
+              0.0845407342202162,
+              44
+            ],
+            "resident": 1,
+            "received": 70100,
+            "fallbacks": 25
+          },
+          {
+            "name": "sign",
+            "id": 1,
+            "pixels": 400701,
+            "dark": 0,
+            "min": 14.25,
+            "max": 212.75,
+            "sha256": "c509dae2b824467ef48bb1bd6db28dd002a49a421042ffb361e580abc1f6654a",
+            "camera": [
+              -2.08,
+              1.66,
+              2.38,
+              0.29226848261129856,
+              0.0845407342202162,
+              44
+            ],
+            "resident": 32,
+            "received": 2370068,
+            "fallbacks": 0
+          },
+          {
+            "name": "wall",
+            "id": 2,
+            "pixels": 762681,
+            "dark": 0,
+            "min": 18.25,
+            "max": 163.75,
+            "sha256": "9153f5d9cb4258956c76f30c6a1ddfd93bffd833ea38fc2e505f9c8dac7a549e",
+            "camera": [
+              0.39,
+              1.41,
+              1.85,
+              0.42172957310999254,
+              0.06402572203230804,
+              49
+            ],
+            "resident": 19,
+            "received": 3415508,
+            "fallbacks": 0
+          },
+          {
+            "name": "road",
+            "id": 3,
+            "pixels": 784369,
+            "dark": 0,
+            "min": 16.5,
+            "max": 159,
+            "sha256": "9482c6c4e506ae1b250486a3f688d3969984cdc30ac0b8a6e130ebbc09a1a286",
+            "camera": [
+              -0.21,
+              1.14,
+              4.8,
+              0.016041404646643782,
+              -0.5316678384137015,
+              45
+            ],
+            "resident": 15,
+            "received": 4948820,
+            "fallbacks": 0
+          }
+        ],
+        "ranges": 47,
+        "sdkSha256": "6f4a481da9786bc6f6140368b0da30ad75221ab4a33d8f88634f398f0fe03862",
+        "archiveSha256": "b259790a011e972e0168781d7f1a511e44afa958617ae86c6ec0b41853048197"
+      },
+      "after": {
+        "backend": "webgpu",
+        "adapter": "WebGPU amd rdna-2",
+        "format": "bc3-rgba-unorm",
+        "frames": 60,
+        "groups": 102,
+        "fallbackFrames": 54,
+        "limitedFrames": 37,
+        "zoom": {
+          "sampled": 36,
+          "minCoverage": 718806,
+          "maxBlack": 0,
+          "maxBackground": 0
+        },
+        "evictions": 51,
+        "requests": 70,
+        "faults": 0,
+        "received": 4948820,
+        "meta": {
+          "generation": 1,
+          "slot": 0,
+          "width": 1024,
+          "height": 1024,
+          "mips": 4,
+          "repeat": false,
+          "srgb": true,
+          "pages": 85,
+          "tile": 128,
+          "gutter": 2,
+          "materials": 3,
+          "format": "bc3x4",
+          "gpuFormat": "bc3-rgba-unorm",
+          "gpuPageBytes": 69696,
+          "pageBytes": 69696,
+          "bytes": 5924564,
+          "directoryBytes": 404,
+          "initialBytes": 70100
+        },
+        "captures": [
+          {
+            "name": "root-sign",
+            "id": 1,
+            "pixels": 400701,
+            "dark": 0,
+            "min": 11.75,
+            "max": 247.25,
+            "sha256": "305523150614f29efee4d538e5435fd58abcdf6a7b192288d4e37c286c65a766",
+            "camera": [
+              -2.08,
+              1.66,
+              2.38,
+              0.29226848261129856,
+              0.0845407342202162,
+              44
+            ],
+            "resident": 1,
+            "received": 70100,
+            "fallbacks": 25
+          },
+          {
+            "name": "sign",
+            "id": 1,
+            "pixels": 400701,
+            "dark": 0,
+            "min": 8.75,
+            "max": 252.75,
+            "sha256": "12f3c48bee3781c8748136ac1e0831d89c704885ba8d4d1a5181a5fc1c3e55d0",
+            "camera": [
+              -2.08,
+              1.66,
+              2.38,
+              0.29226848261129856,
+              0.0845407342202162,
+              44
+            ],
+            "resident": 32,
+            "received": 2370068,
+            "fallbacks": 0
+          },
+          {
+            "name": "wall",
+            "id": 2,
+            "pixels": 762681,
+            "dark": 0,
+            "min": 6.75,
+            "max": 173.75,
+            "sha256": "52078a4bb6295974efcdcfa11355acfd95eb973bf2787dca4d615da53a5b702f",
+            "camera": [
+              0.39,
+              1.41,
+              1.85,
+              0.42172957310999254,
+              0.06402572203230804,
+              49
+            ],
+            "resident": 19,
+            "received": 3415508,
+            "fallbacks": 0
+          },
+          {
+            "name": "road",
+            "id": 3,
+            "pixels": 784369,
+            "dark": 0,
+            "min": 12,
+            "max": 248,
+            "sha256": "61cd1fcf2261dfc8cf1315cf842c9da82ea9ba1fd73ba94f19020f872dfd6781",
+            "camera": [
+              -0.21,
+              1.14,
+              4.8,
+              0.016041404646643782,
+              -0.5316678384137015,
+              45
+            ],
+            "resident": 15,
+            "received": 4948820,
+            "fallbacks": 0
+          }
+        ],
+        "ranges": 47,
+        "sdkSha256": "073e4de5e02654417341690e842271d21254101b5beb726ecf9da3e25547e9eb",
+        "archiveSha256": "48a18b322b33561e6d087fe04b3da10f3167ba3b13cd4184fe34b9ea82d602f1"
+      }
+    },
+    "webgl2": {
+      "before": {
+        "backend": "webgl2",
+        "adapter": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+        "format": "rgba8unorm",
+        "frames": 64,
+        "groups": 102,
+        "fallbackFrames": 58,
+        "limitedFrames": 37,
+        "zoom": {
+          "sampled": 36,
+          "minCoverage": 718807,
+          "maxBlack": 0,
+          "maxBackground": 0
+        },
+        "evictions": 51,
+        "requests": 70,
+        "faults": 0,
+        "received": 4948820,
+        "meta": {
+          "generation": 1,
+          "slot": 0,
+          "width": 1024,
+          "height": 1024,
+          "mips": 4,
+          "repeat": false,
+          "srgb": true,
+          "pages": 85,
+          "tile": 128,
+          "gutter": 2,
+          "pageBytes": 69696,
+          "bytes": 5924564,
+          "directoryBytes": 404,
+          "initialBytes": 70100
+        },
+        "captures": [
+          {
+            "name": "root-sign",
+            "id": 1,
+            "pixels": 400701,
+            "dark": 0,
+            "min": 17.5,
+            "max": 210.5,
+            "sha256": "c1c30f1eee09fbd0ccb99da257b3386edf61f72668f0fa92c3058d859162bf75",
+            "camera": [
+              -2.08,
+              1.66,
+              2.38,
+              0.29226848261129856,
+              0.0845407342202162,
+              44
+            ],
+            "resident": 1,
+            "received": 70100,
+            "fallbacks": 25
+          },
+          {
+            "name": "sign",
+            "id": 1,
+            "pixels": 400701,
+            "dark": 0,
+            "min": 14.25,
+            "max": 212.75,
+            "sha256": "552dd442997e268dd7c67cb0e5e1e5569aec8602969e33ce3088c82d477581e6",
+            "camera": [
+              -2.08,
+              1.66,
+              2.38,
+              0.29226848261129856,
+              0.0845407342202162,
+              44
+            ],
+            "resident": 32,
+            "received": 2370068,
+            "fallbacks": 0
+          },
+          {
+            "name": "wall",
+            "id": 2,
+            "pixels": 762681,
+            "dark": 0,
+            "min": 18.25,
+            "max": 163.75,
+            "sha256": "2503c5ba0307deb7a2cacbc465cc74d1088f301a9599f7b882e8df62eda68670",
+            "camera": [
+              0.39,
+              1.41,
+              1.85,
+              0.42172957310999254,
+              0.06402572203230804,
+              49
+            ],
+            "resident": 19,
+            "received": 3415508,
+            "fallbacks": 0
+          },
+          {
+            "name": "road",
+            "id": 3,
+            "pixels": 784370,
+            "dark": 0,
+            "min": 16.5,
+            "max": 159,
+            "sha256": "acb01c2b542ac0d973b7eddb07c97f3a5b4a334fed75ce8e38601e0a92f26105",
+            "camera": [
+              -0.21,
+              1.14,
+              4.8,
+              0.016041404646643782,
+              -0.5316678384137015,
+              45
+            ],
+            "resident": 15,
+            "received": 4948820,
+            "fallbacks": 0
+          }
+        ],
+        "ranges": 49,
+        "sdkSha256": "6f4a481da9786bc6f6140368b0da30ad75221ab4a33d8f88634f398f0fe03862",
+        "archiveSha256": "b259790a011e972e0168781d7f1a511e44afa958617ae86c6ec0b41853048197"
+      },
+      "after": {
+        "backend": "webgl2",
+        "adapter": "ANGLE (AMD, Vulkan 1.4.335 (AMD Radeon Graphics (RADV REMBRANDT) (0x00001681)), radv)",
+        "format": "rgba8unorm",
+        "frames": 62,
+        "groups": 102,
+        "fallbackFrames": 56,
+        "limitedFrames": 37,
+        "zoom": {
+          "sampled": 36,
+          "minCoverage": 718807,
+          "maxBlack": 0,
+          "maxBackground": 0
+        },
+        "evictions": 51,
+        "requests": 70,
+        "faults": 0,
+        "received": 4879124,
+        "meta": {
+          "generation": 1,
+          "slot": 0,
+          "width": 1024,
+          "height": 1024,
+          "mips": 4,
+          "repeat": false,
+          "srgb": true,
+          "pages": 85,
+          "tile": 128,
+          "gutter": 2,
+          "materials": 3,
+          "format": "bc3x4",
+          "gpuFormat": "rgba8unorm",
+          "gpuPageBytes": 278784,
+          "pageBytes": 69696,
+          "bytes": 5924564,
+          "directoryBytes": 404,
+          "initialBytes": 70100
+        },
+        "captures": [
+          {
+            "name": "root-sign",
+            "id": 1,
+            "pixels": 400701,
+            "dark": 0,
+            "min": 11.75,
+            "max": 247.25,
+            "sha256": "99303834a7e75f8646f64066747a53709fcc8ffab1814476d4f41ce5dafc2396",
+            "camera": [
+              -2.08,
+              1.66,
+              2.38,
+              0.29226848261129856,
+              0.0845407342202162,
+              44
+            ],
+            "resident": 1,
+            "received": 70100,
+            "fallbacks": 25
+          },
+          {
+            "name": "sign",
+            "id": 1,
+            "pixels": 400701,
+            "dark": 0,
+            "min": 8.25,
+            "max": 252.5,
+            "sha256": "0bf8b24e81764c70b9ffd594d1c1f125730416d63f5b85e554387f630ce551ce",
+            "camera": [
+              -2.08,
+              1.66,
+              2.38,
+              0.29226848261129856,
+              0.0845407342202162,
+              44
+            ],
+            "resident": 32,
+            "received": 2370068,
+            "fallbacks": 0
+          },
+          {
+            "name": "wall",
+            "id": 2,
+            "pixels": 762681,
+            "dark": 0,
+            "min": 6.75,
+            "max": 173.75,
+            "sha256": "07626434c22986ca5016c48d980854ec95f5001475bb8b72d2b6c099370f8be8",
+            "camera": [
+              0.39,
+              1.41,
+              1.85,
+              0.42172957310999254,
+              0.06402572203230804,
+              49
+            ],
+            "resident": 19,
+            "received": 3415508,
+            "fallbacks": 0
+          },
+          {
+            "name": "road",
+            "id": 3,
+            "pixels": 784370,
+            "dark": 0,
+            "min": 12,
+            "max": 248.5,
+            "sha256": "2f46d9fc066244fe63fe3c4c04458c220e874cc7f159ba7b00376a7171785ba5",
+            "camera": [
+              -0.21,
+              1.14,
+              4.8,
+              0.016041404646643782,
+              -0.5316678384137015,
+              45
+            ],
+            "resident": 15,
+            "received": 4879124,
+            "fallbacks": 0
+          }
+        ],
+        "ranges": 47,
+        "sdkSha256": "073e4de5e02654417341690e842271d21254101b5beb726ecf9da3e25547e9eb",
+        "archiveSha256": "48a18b322b33561e6d087fe04b3da10f3167ba3b13cd4184fe34b9ea82d602f1"
+      }
+    },
+    "rgba": {
+      "before": {
+        "backend": "webgpu",
+        "adapter": "WebGPU amd rdna-2",
+        "format": "rgba8unorm",
+        "frames": 65,
+        "groups": 102,
+        "fallbackFrames": 59,
+        "limitedFrames": 37,
+        "zoom": {
+          "sampled": 36,
+          "minCoverage": 718806,
+          "maxBlack": 0,
+          "maxBackground": 0
+        },
+        "evictions": 51,
+        "requests": 70,
+        "faults": 0,
+        "received": 4948820,
+        "meta": {
+          "generation": 1,
+          "slot": 0,
+          "width": 1024,
+          "height": 1024,
+          "mips": 4,
+          "repeat": false,
+          "srgb": true,
+          "pages": 85,
+          "tile": 128,
+          "gutter": 2,
+          "pageBytes": 69696,
+          "bytes": 5924564,
+          "directoryBytes": 404,
+          "initialBytes": 70100
+        },
+        "captures": [
+          {
+            "name": "root-sign",
+            "id": 1,
+            "pixels": 400701,
+            "dark": 0,
+            "min": 17.5,
+            "max": 210.5,
+            "sha256": "75a84f888076a6ee53b665845ea8a735c019965a96aeae5f55dbe5e96695a39c",
+            "camera": [
+              -2.08,
+              1.66,
+              2.38,
+              0.29226848261129856,
+              0.0845407342202162,
+              44
+            ],
+            "resident": 1,
+            "received": 70100,
+            "fallbacks": 25
+          },
+          {
+            "name": "sign",
+            "id": 1,
+            "pixels": 400701,
+            "dark": 0,
+            "min": 14.25,
+            "max": 212.75,
+            "sha256": "c509dae2b824467ef48bb1bd6db28dd002a49a421042ffb361e580abc1f6654a",
+            "camera": [
+              -2.08,
+              1.66,
+              2.38,
+              0.29226848261129856,
+              0.0845407342202162,
+              44
+            ],
+            "resident": 32,
+            "received": 2370068,
+            "fallbacks": 0
+          },
+          {
+            "name": "wall",
+            "id": 2,
+            "pixels": 762681,
+            "dark": 0,
+            "min": 18.25,
+            "max": 163.75,
+            "sha256": "9153f5d9cb4258956c76f30c6a1ddfd93bffd833ea38fc2e505f9c8dac7a549e",
+            "camera": [
+              0.39,
+              1.41,
+              1.85,
+              0.42172957310999254,
+              0.06402572203230804,
+              49
+            ],
+            "resident": 19,
+            "received": 3415508,
+            "fallbacks": 0
+          },
+          {
+            "name": "road",
+            "id": 3,
+            "pixels": 784369,
+            "dark": 0,
+            "min": 16.5,
+            "max": 159,
+            "sha256": "9482c6c4e506ae1b250486a3f688d3969984cdc30ac0b8a6e130ebbc09a1a286",
+            "camera": [
+              -0.21,
+              1.14,
+              4.8,
+              0.016041404646643782,
+              -0.5316678384137015,
+              45
+            ],
+            "resident": 15,
+            "received": 4948820,
+            "fallbacks": 0
+          }
+        ],
+        "ranges": 49,
+        "sdkSha256": "6f4a481da9786bc6f6140368b0da30ad75221ab4a33d8f88634f398f0fe03862",
+        "archiveSha256": "b259790a011e972e0168781d7f1a511e44afa958617ae86c6ec0b41853048197"
+      },
+      "after": {
+        "backend": "webgpu",
+        "adapter": "WebGPU amd rdna-2",
+        "format": "rgba8unorm",
+        "frames": 67,
+        "groups": 102,
+        "fallbackFrames": 61,
+        "limitedFrames": 37,
+        "zoom": {
+          "sampled": 36,
+          "minCoverage": 718806,
+          "maxBlack": 0,
+          "maxBackground": 0
+        },
+        "evictions": 51,
+        "requests": 70,
+        "faults": 0,
+        "received": 4948820,
+        "meta": {
+          "generation": 1,
+          "slot": 0,
+          "width": 1024,
+          "height": 1024,
+          "mips": 4,
+          "repeat": false,
+          "srgb": true,
+          "pages": 85,
+          "tile": 128,
+          "gutter": 2,
+          "materials": 3,
+          "format": "bc3x4",
+          "gpuFormat": "rgba8unorm",
+          "gpuPageBytes": 278784,
+          "pageBytes": 69696,
+          "bytes": 5924564,
+          "directoryBytes": 404,
+          "initialBytes": 70100
+        },
+        "captures": [
+          {
+            "name": "root-sign",
+            "id": 1,
+            "pixels": 400701,
+            "dark": 0,
+            "min": 11.75,
+            "max": 247.25,
+            "sha256": "0ba1264e46d7da2afb9c049bb92357af6fb573e0fbdc4c07d6b7f9affa606ba9",
+            "camera": [
+              -2.08,
+              1.66,
+              2.38,
+              0.29226848261129856,
+              0.0845407342202162,
+              44
+            ],
+            "resident": 1,
+            "received": 70100,
+            "fallbacks": 25
+          },
+          {
+            "name": "sign",
+            "id": 1,
+            "pixels": 400701,
+            "dark": 0,
+            "min": 8.25,
+            "max": 252.5,
+            "sha256": "4dec375ccfea5249af4231a1f7169d8cda14cea19f5a7752324e8172d34a7758",
+            "camera": [
+              -2.08,
+              1.66,
+              2.38,
+              0.29226848261129856,
+              0.0845407342202162,
+              44
+            ],
+            "resident": 32,
+            "received": 2370068,
+            "fallbacks": 0
+          },
+          {
+            "name": "wall",
+            "id": 2,
+            "pixels": 762681,
+            "dark": 0,
+            "min": 6.75,
+            "max": 173.75,
+            "sha256": "30a9a88c97489ef3ee88d5ea100517103a4eb034459e876e28213cfa9581a812",
+            "camera": [
+              0.39,
+              1.41,
+              1.85,
+              0.42172957310999254,
+              0.06402572203230804,
+              49
+            ],
+            "resident": 19,
+            "received": 3415508,
+            "fallbacks": 0
+          },
+          {
+            "name": "road",
+            "id": 3,
+            "pixels": 784369,
+            "dark": 0,
+            "min": 12,
+            "max": 248.5,
+            "sha256": "99f6bb92377738cfb647cec88eec33f65a557f8bb1e8d8e4621c82bd7545d281",
+            "camera": [
+              -0.21,
+              1.14,
+              4.8,
+              0.016041404646643782,
+              -0.5316678384137015,
+              45
+            ],
+            "resident": 15,
+            "received": 4948820,
+            "fallbacks": 0
+          }
+        ],
+        "ranges": 49,
+        "sdkSha256": "073e4de5e02654417341690e842271d21254101b5beb726ecf9da3e25547e9eb",
+        "archiveSha256": "48a18b322b33561e6d087fe04b3da10f3167ba3b13cd4184fe34b9ea82d602f1"
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 {
   "lede": "Two cameras, two real-time renderers. Inspect the first 1080p reference frames and track 65 tests for lighting, geometry, materials and frame delivery.",
-  "latest": "Try a tighter streaming budget on Meridian’s waterfront and see which details change in the close-up.",
+  "latest": "Slide between colour-only textures and complete materials on the sign, brick wall and wet street in Sector 07.",
   "items": {
     "01.1": {
       "state": "Verified",
@@ -162,6 +162,12 @@
       "note": "Both 144-frame routes passed at 540p and 1080p. The tighter policy cut peak streamed GPU data from 23.38 to 6.15 MB at 1080p. All five caches stayed within budget. Fine marks soften and small range requests increase.",
       "path": "docs/stream_budget.md",
       "pair": "clock"
+    },
+    "06.2": {
+      "state": "Verified",
+      "note": "Three materials streamed together across WebGPU, WebGL 2 and a forced RGBA fallback. Six 36-frame passes had no gaps or page faults. The 24 capture hashes repeated exactly. BC3 kept GPU bytes per page unchanged. The RGBA fallback took four times as much.",
+      "path": "benchmarks/Materials/streaming.md",
+      "pair": "tiles-sign"
     }
   },
   "pairs": [
@@ -1495,6 +1501,88 @@
           ]
         }
       ]
+    },
+    {
+      "id": "tiles-sign",
+      "title": "Neon sign",
+      "group": "Streaming",
+      "scene": "Sector 07",
+      "description": "One camera passes a neon sign, a brick wall and a rain-slick street. Three separate materials load colour, normal, mask and emission maps together. Each uses the same base colours as the single-atlas build.",
+      "left": "Colour only",
+      "right": "Four maps",
+      "a": "upgrade-39-sign-before",
+      "b": "upgrade-39-sign-after",
+      "note": "The illuminated letters now carry emission, while the frame picks up the blue light. Each detailed page still transfers 69,696 bytes. The new path divides those bytes across four compressed maps.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Materials/streaming.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Materials/zoom.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Materials/zoom.mjs",
+      "author": "Test harness ↗",
+      "help": "These settled views use WebGPU on AMD RDNA 2. Both archives total 5.92 MB. Hardware BC3 fits the four maps into one page of uncompressed colour data. The RGBA fallback needs four times as much GPU space.",
+      "stats": [
+        {
+          "name": "Material maps",
+          "unit": "",
+          "values": [
+            1,
+            4
+          ]
+        },
+        {
+          "name": "Archive",
+          "unit": "MB",
+          "digits": 2,
+          "values": [
+            5.924564,
+            5.924564
+          ]
+        },
+        {
+          "name": "GPU per page",
+          "unit": "kB",
+          "digits": 1,
+          "values": [
+            69.696,
+            69.696
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tiles-wall",
+      "title": "Brick and mortar",
+      "group": "Streaming",
+      "scene": "Sector 07",
+      "description": "One camera passes a neon sign, a brick wall and a rain-slick street. Three separate materials load colour, normal, mask and emission maps together. Each uses the same base colours as the single-atlas build.",
+      "left": "Colour only",
+      "right": "Four maps",
+      "a": "upgrade-39-wall-before",
+      "b": "upgrade-39-wall-after",
+      "note": "Look beside the drainpipe. Tangent-space normals and material masks make the joints catch light differently. The geometry and source colours are the same in both views.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Materials/streaming.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Materials/zoom.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Materials/zoom.mjs",
+      "author": "Test harness ↗",
+      "help": "These settled views use WebGPU on AMD RDNA 2. Both archives total 5.92 MB. Hardware BC3 fits the four maps into one page of uncompressed colour data. The RGBA fallback needs four times as much GPU space."
+    },
+    {
+      "id": "tiles-road",
+      "title": "Wet asphalt",
+      "group": "Streaming",
+      "scene": "Sector 07",
+      "description": "One camera passes a neon sign, a brick wall and a rain-slick street. Three separate materials load colour, normal, mask and emission maps together. Each uses the same base colours as the single-atlas build.",
+      "left": "Colour only",
+      "right": "Four maps",
+      "a": "upgrade-39-road-before",
+      "b": "upgrade-39-road-after",
+      "note": "The two lamps reflect in the damp road. All four maps choose the same mip for each sample. Under memory pressure, adjacent parts of a surface may still resolve at different levels.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Materials/streaming.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Materials/zoom.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Materials/zoom.mjs",
+      "author": "Test harness ↗",
+      "help": "These settled views use WebGPU on AMD RDNA 2. Both archives total 5.92 MB. Hardware BC3 fits the four maps into one page of uncompressed colour data. The RGBA fallback needs four times as much GPU space."
     }
   ]
 }

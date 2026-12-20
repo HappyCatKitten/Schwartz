@@ -43,6 +43,51 @@ vec3 streamedColor(vec2 uv,vec2 dx,vec2 dy) {
     // The lighting pass decodes the base attachment as sRGB.
     return mix(12.92*rgb,1.055*pow(rgb,vec3(1./2.4))-.055,step(vec3(.0031308),rgb));
 }
+// @if material_tiles
+// Keep the lookup and packed BC3 channels in sync with texture_stream.wgsl.
+void streamedMaterial(int id, vec2 uv, vec2 stx, vec2 sty, vec3 dx, vec3 dy,
+        inout vec3 base, inout vec3 n, inout float rough, inout float metal,
+        inout float glow, inout float ao) {
+    int flags=int(uTiled.w);
+    if(id >= (flags>>6))return;
+    int grid=(flags>>2)&15;
+    vec2 origin=vec2(id%grid,id/grid);
+    vec2 image=uTiled.xy/float(grid);
+    float rho=max(length(stx*image),length(sty*image));
+    int mip=int(min(uTiled.z,log2(max(rho,1.))));
+    ivec2 tiles=ivec2(uTiled.xy)/128;
+    vec2 coord=(origin+clamp(uv,vec2(0),vec2(.999999)))/float(grid);
+    ivec2 index=ivec2(coord*vec2(tiles>>mip))+ivec2(0,mip*tiles.y);
+    ivec4 page=ivec4(texelFetch(t28,index,0)*255.+.5);
+    int slot=page.x+256*page.y;
+    ivec2 size=textureSize(t29,0).xy/2;
+    ivec2 packing=size/132;
+    ivec2 cell=ivec2(slot%packing.x,(slot/packing.x)%packing.y);
+    float layer=float(slot/(packing.x*packing.y));
+    vec2 resident=vec2(tiles>>page.z);
+    vec2 inset=vec2(2.5*float(grid))/(128.*resident);
+    vec2 safeUV=(origin+clamp(uv,inset,vec2(1)-inset))/float(grid);
+    vec2 local=fract(safeUV*resident);
+    vec2 at=(vec2(cell*132)+2.+128.*local)/(vec2(size)*2.);
+    vec3 color=textureLod(t29,vec3(at,layer),0.).rgb;
+    vec2 bump=textureLod(t29,vec3(at+vec2(.5,0),layer),0.).ag*2.-1.;
+    vec4 mask=textureLod(t29,vec3(at+vec2(0,.5),layer),0.);
+    vec4 emit=textureLod(t29,vec3(at+vec2(.5),layer),0.);
+    base*=mix(color,emit.rgb,emit.a);
+    glow+=emit.a*8.;
+    ao*=mask.r;
+    rough=max(.025,mask.a);
+    metal=mask.b;
+    float det=stx.x*sty.y-stx.y*sty.x;
+    if(abs(det)>1e-14) {
+        vec3 t=sign(det)*(dx*sty.y-dy*stx.y);
+        vec3 b=sign(det)*(dy*stx.x-dx*sty.x);
+        vec3 tangent=unit(t-n*dot(n,t));
+        vec3 bitangent=cross(n,tangent)*sign(dot(cross(n,tangent),b));
+        n=unit(tangent*bump.x+bitangent*bump.y+n*sqrt(max(0.,1.-dot(bump,bump))));
+    }
+}
+// @end
 // @end
 layout(location=0) out vec4 baseColor;
 layout(location=1) out vec4 normalMaterial;
@@ -331,6 +376,11 @@ void main() {
     if(style==0. || style==8. || style==9.) {
         if(style!=0.)glow=0.;
 // @if texture_stream
+// @if material_tiles
+        if(surface.w<=-6. && uTiled.w>=4.)
+            streamedMaterial(int(-6.-surface.w),st,stx,sty,dx,dy,base,n,rough,metal,glow,ao);
+        else
+// @end
         if(surface.w == -6. && uTiled.x>0.)
             base*=streamedColor(st,stx,sty);
 // @end

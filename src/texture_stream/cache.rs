@@ -217,6 +217,10 @@ impl Cache {
     }
     #[cfg(feature = "stream_budget")]
     pub fn gpu_page_bytes(&self) -> u32 {
+        #[cfg(feature = "material_tiles")]
+        if self.catalog().materials != 0 && !crate::gpu::tile_bc3() {
+            return 4 * PAGE_BYTES as u32;
+        }
         PAGE_BYTES as u32
     }
     #[cfg(feature = "stream_budget")]

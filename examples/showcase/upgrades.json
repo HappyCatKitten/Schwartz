@@ -883,5 +883,31 @@
         "note": "The thin ticks lose contrast with fewer tiles in memory. The tighter policy fetched less detail in five more range responses. Startup data was the same in both runs."
       }
     ]
+  },
+  {
+    "id": 39,
+    "title": "Streaming the whole material",
+    "scene": "Sector 07",
+    "caption": "One camera passes a neon sign, a brick wall and a rain-slick street. Three separate materials load colour, normal, mask and emission maps together. Each uses the same base colours as the single-atlas build.",
+    "views": [
+      {
+        "key": "sign",
+        "title": "Neon sign",
+        "captureWidth": 1280,
+        "note": "The illuminated letters now carry emission, while the frame picks up the blue light. Each detailed page still transfers 69,696 bytes. The new path divides those bytes across four compressed maps."
+      },
+      {
+        "key": "wall",
+        "title": "Brick and mortar",
+        "captureWidth": 1280,
+        "note": "Look beside the drainpipe. Tangent-space normals and material masks make the joints catch light differently. The geometry and source colours are the same in both views."
+      },
+      {
+        "key": "road",
+        "title": "Wet asphalt",
+        "captureWidth": 1280,
+        "note": "The two lamps reflect in the damp road. All four maps choose the same mip for each sample. Under memory pressure, adjacent parts of a surface may still resolve at different levels."
+      }
+    ]
   }
 ]

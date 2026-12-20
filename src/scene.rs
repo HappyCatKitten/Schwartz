@@ -106,6 +106,15 @@ pub mod finish {
     pub const SANDSTONE: i32 = -5;
     /// Sample the mounted tiled texture using the mesh's primary UVs.
     pub const STREAMED: i32 = -6;
+    /// Select a zero-based SCTILE v2 material on this actor.
+    #[cfg(feature = "material_tiles")]
+    pub fn streamed(index: u32) -> Option<i32> {
+        (index < crate::texture_stream::MAX_MATERIALS).then(|| STREAMED - index as i32)
+    }
+    #[cfg(feature = "material_tiles")]
+    pub const MIN_TEXTURE: i32 = STREAMED + 1 - crate::texture_stream::MAX_MATERIALS as i32;
+    #[cfg(not(feature = "material_tiles"))]
+    pub const MIN_TEXTURE: i32 = STREAMED;
 }
 impl Surface {
     pub fn texture(texture: i32) -> Self {
@@ -326,7 +335,7 @@ impl Actor {
                 rough: s[15].clamp(0.025, 1.),
                 metal: saturate(s[16]),
                 glow: s[17].clamp(0., 250.),
-                texture: (s[18] as i32).clamp(finish::STREAMED, 6),
+                texture: (s[18] as i32).clamp(finish::MIN_TEXTURE, 6),
             },
             body: (s[19] as u32).min(DYNAMIC),
             mass: s[20].clamp(0.01, 10000.),

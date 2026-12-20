@@ -82,15 +82,22 @@ def check_mesh(slot, vertices, indices, manifest):
 
 
 def scan_texture(path):
-    """Validate SCTILE v1 without materializing the full image or mip pyramid."""
+    """Validate SCTILE v1/v2 without materializing the full image or mip pyramid."""
     with path.open("rb") as f:
         header = f.read(64)
-        if len(header) != 64 or header[:8] != b"SCTILE\x00\x01":
+        if len(header) != 64 or header[:7] != b"SCTILE\x00" or header[7] not in (1, 2):
             raise ValueError(f"Invalid SCTILE header in {path}")
         prefix, size, width, height, mip, flags, pages, tile, gutter, stride, crc = struct.unpack_from("<11I", header, 8)
         if (any(not 128 <= dim <= 16384 or dim & (dim-1) for dim in (width, height))
                 or (tile, gutter, stride) != (128, 2, 132*132*4)
-                or mip != max(width, height).bit_length()-8 or flags & ~3 or any(header[52:])):
+                or mip != max(width, height).bit_length()-8 or flags & ~3 or any(header[56:])):
+            raise ValueError(f"Invalid SCTILE header fields in {path}")
+        materials, = struct.unpack_from("<I", header, 52)
+        if header[7] == 2:
+            grid = 1 << (((materials - 1).bit_length() + 1) // 2)
+            if not (1 <= materials <= 64 and width == height >= 128*grid and flags == 2):
+                raise ValueError(f"Invalid SCTILE material grid in {path}")
+        elif materials:
             raise ValueError(f"Invalid SCTILE header fields in {path}")
         count = sum(max(1, width >> (7+i)) * max(1, height >> (7+i)) for i in range(mip+1))
         if (pages != count or prefix != 64+4*pages or size != prefix+pages*stride
@@ -108,7 +115,8 @@ def scan_texture(path):
         if f.read(1):
             raise ValueError(f"Trailing data in {path}")
     key = digest.hexdigest()
-    return dict(kind="texture", slot=0, width=width, height=height, mips=mip+1,
+    extra = dict(materials=materials, format="bc3x4") if materials else {}
+    return dict(**extra, kind="texture", slot=0, width=width, height=height, mips=mip+1,
                 repeat=bool(flags & 1), srgb=bool(flags & 2), tile=tile, gutter=gutter, pages=pages,
                 page_bytes=stride, bytes=size, directory_bytes=prefix, initial_bytes=prefix+stride,
                 sha256=key, filename=f"texture-{key[:20]}.sctex")
@@ -139,7 +147,7 @@ def _inside(cell, local, pos, rotation, scale):
     return True
 
 
-def _check_actors(data, count, proxies, mask, meshes, cell, context):
+def _check_actors(data, count, proxies, mask, meshes, cell, context, materials):
     for i, record in enumerate(_RECORD.iter_unpack(data), start=1):
         local, kind, flags, body, shape, texture = record[:6]
         if proxies:
@@ -149,7 +157,7 @@ def _check_actors(data, count, proxies, mask, meshes, cell, context):
             raise ValueError(f"Invalid SCPART local ID {local} in {context}")
         declared = bool(mask & (1 << kind)) if kind < 23 else kind - 100 in meshes
         x, y, z, rx, ry, rz, sx, sy, sz, r, g, b, rough, metal, glow, radius, friction, bounce = record[6:-1]
-        if (not declared or body > 1 or shape > 2 or flags & ~7 or not -6 <= texture <= 6
+        if (not declared or body > 1 or shape > 2 or flags & ~7 or not -5 - materials <= texture <= 6
                 or not all(map(math.isfinite, record[6:-1]))
                 or max(abs(x), abs(y), abs(z)) > 1_000_000 or max(abs(rx), abs(ry), abs(rz)) > 36000
                 or min(sx, sy, sz) < _MIN_SIZE or max(sx, sy, sz) > 1000
@@ -168,7 +176,7 @@ def _check_actors(data, count, proxies, mask, meshes, cell, context):
             raise ValueError(f"Invalid SCPART bounds for actor {i} in {context}")
 
 
-def scan_partition(path):
+def scan_partition(path, materials=1):
     """Check all ranges using only the resident prefix and one cell at a time."""
     with path.open("rb") as f:
         header = f.read(64)
@@ -210,11 +218,11 @@ def scan_partition(path):
                 raise ValueError(f"Invalid SCPART cell {i} range or bounds in {path}")
             previous, cursor = (z, x), first+n
             context = f"cell {i} of {path}"
-            _check_actors(directory[base+first*stride:base+cursor*stride], count, True, mask, manifest, bounds, context)
+            _check_actors(directory[base+first*stride:base+cursor*stride], count, True, mask, manifest, bounds, context, materials)
             payload = f.read(length)
             if len(payload) != length or zlib.crc32(payload) != checksum:
                 raise ValueError(f"Invalid SCPART payload in {context}")
-            _check_actors(payload, count, False, mask, manifest, bounds, context)
+            _check_actors(payload, count, False, mask, manifest, bounds, context, materials)
             digest.update(payload)
         if f.tell() != size or cursor != proxies:
             raise ValueError(f"Unclaimed SCPART data in {path}")

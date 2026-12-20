@@ -90,6 +90,11 @@ class TexturePages {
             this.source=source;
             this.image=Object.freeze({generation,slot:0,width:field(16),height:field(20),mips:field(24)+1,
                 repeat:!!(field(28)&1),srgb:!!(field(28)&2),pages:field(32),tile:field(36),gutter:field(40),
+// @if material_tiles
+                materials:field(52),format:field(52)?"bc3x4":"rgba8",
+                gpuFormat:field(52)&&e.device.imports.tile_bc3()?"bc3-rgba-unorm":"rgba8unorm",
+                gpuPageBytes:field(52)&&!e.device.imports.tile_bc3()?field(44)*4:field(44),
+// @end
                 pageBytes:field(44),bytes:size,directoryBytes:prefix,initialBytes});
             e.reset=true;
             return this.image;

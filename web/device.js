@@ -54,6 +54,11 @@ class WebDevice {
         }
 // @if texture_stream
         this.imports.tile_field=this.tile_field.bind(this);
+// @if material_tiles
+        // Core WebGL2 offers no guaranteed BC3 array texture format.
+        this.imports.tile_bc3=()=>0;
+        this.imports.tile_field_bc3=()=>{throw new Error("BC3 unavailable.");};
+// @end
         this.imports.tile_upload=this.tile_upload.bind(this);
 // @end
 // @if rgba_upload

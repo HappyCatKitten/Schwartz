@@ -17,6 +17,7 @@ culling = []
 clusters = ["geometry", "culling"]
 occlusion = ["renderer"]
 texture_stream = []
+material_tiles = ["texture_stream"]
 stream_budget = ["renderer"]
 partition = ["scene"]
 virtual_geometry = ["renderer", "clusters"]
@@ -212,3 +213,7 @@ required-features = ["levels"]
 [[example]]
 name = "dynamo"
 required-features = ["levels"]
+
+[[example]]
+name = "material_tiles"
+required-features = ["levels", "material_tiles"]

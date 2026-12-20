@@ -5,6 +5,12 @@
 //! [Cache::page_table] in that order. External hosts service [Request] ranges
 //! asynchronously. The root tile always lives in atlas slot zero.
 mod archive;
+#[cfg(feature = "material_tiles")]
+mod bc3;
+#[cfg(feature = "material_tiles")]
+pub use bc3::{decode_plane, PLANE_BYTES};
+#[cfg(feature = "material_tiles")]
+pub use cook::materials::{cook_materials, Material, MAX_MATERIALS};
 mod cache;
 mod cook;
 mod plan;

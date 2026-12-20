@@ -287,6 +287,11 @@ fn shadeMaterial(v: Varyings,
     var layerData = vec4f(0);
 // @end
 // @if texture_stream
+// @if material_tiles
+    if (v.style==0.0 || v.style==8.0 || v.style==9.0) && v.surface.w <= -6.0 && g.tiled.w>=4.0 {
+        streamedMaterial(u32(-6.0-v.surface.w),v.uv,stx,sty,dx,dy,&base,&n,&rough,&metal,&glow,&ao);
+    } else
+// @end
     if (v.style==0.0 || v.style==8.0 || v.style==9.0) && v.surface.w == -6.0 && g.tiled.x>0.0 {
         base *= streamedColor(v.uv,stx,sty);
     }

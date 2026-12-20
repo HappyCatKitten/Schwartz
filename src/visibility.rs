@@ -270,7 +270,7 @@ impl Visibility {
         let geometry_id = slot(kind, 0);
         let (center, extent) = mesh.bounds();
         #[cfg(feature = "texture_stream")]
-        if material.texture == crate::scene::finish::STREAMED {
+        if material.texture <= crate::scene::finish::STREAMED {
             self.footprints.insert(
                 geometry_id,
                 crate::render::tiles::Footprint::new(mesh, center, extent),

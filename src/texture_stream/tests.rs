@@ -578,3 +578,7 @@ fn crc32_matches_standard_vectors_and_partial_words() {
     assert_eq!(checksum(b"123456789"), 0xcbf43926);
     assert_eq!(checksum(&(0..=255).collect::<Vec<_>>()), 0x29058c73);
 }
+
+#[cfg(feature = "material_tiles")]
+#[path = "material_tests.rs"]
+mod material_tests;
