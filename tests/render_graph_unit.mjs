@@ -7,7 +7,7 @@ import {runInNewContext} from "node:vm";
 
 const source=name=>readFileSync(new URL("../web/"+name+".js",import.meta.url),"utf8");
 const {RenderPrefix,RenderGraph}=runInNewContext(source("render-graph")+
-    "\n({RenderPrefix,RenderGraph})",{GPUTextureUsage:{RENDER_ATTACHMENT:1,TEXTURE_BINDING:2,COPY_SRC:4,COPY_DST:8}});
+    "\n({RenderPrefix,RenderGraph})",{GPUBufferUsage:{STORAGE:128},GPUTextureUsage:{RENDER_ATTACHMENT:1,TEXTURE_BINDING:2,COPY_SRC:4,COPY_DST:8}});
 let failures=0;
 function reject(fn,message){ assert.throws(fn,message); failures++ }
 function host(){
@@ -122,3 +122,120 @@ reject(()=>alias(19,17),/Overwriting persistent/);
 reject(()=>alias(11,19),/Overlapping graph/);
 graph.dispose();
 console.log(JSON.stringify({injectedFailures:failures,stages:a.prefix.map(n=>n.stage),cacheHits:b.reused}));
+
+// Exercise the actual geometry and reflection buffer owners with a simulated
+// device. Enable every optional branch, skipping corresponding @else clauses.
+function full(script){
+    const stack=[];
+    let active=true;
+    return source(script).split("\n").filter(line=>{
+        if(line.startsWith("// @if "))stack.push(active);
+        else if(line==="// @else")active=stack.at(-1)&&!active;
+        else if(line==="// @end")active=stack.pop();
+        else return active;
+        return false;
+    }).join("\n");
+}
+const usage={STORAGE:128,COPY_SRC:4};
+const classes=runInNewContext(full("gpu-geometry")+"\n"+full("reflection-depth")+
+    "\n({GpuGeometryJobs,ReflectionDepth})",{GPUBufferUsage:usage});
+const test=host(),pool=new RenderGraph(test),live=new Set(),sizes=[];
+const pipeline={getBindGroupLayout:()=>({})};
+test.gpu.limits={maxBufferSize:2**24,maxStorageBufferBindingSize:2**24};
+test.gpu.createBuffer=({label,size,usage})=>{
+    const buffer={label,size,usage,destroy(){assert(live.delete(this),"Double buffer release")}};
+    live.add(buffer);
+    return buffer;
+};
+test.gpu.createBindGroup=({entries})=>{
+    for(const entry of entries)if(entry.binding===10){
+        const {buffer,size}=entry.resource;
+        assert(live.has(buffer)&&size<=buffer.size);
+        sizes.push(size);
+    }
+    return {};
+};
+test.group=()=>({});
+test.renderGraph=pool;
+const ref=test.reflectionDepth=new classes.ReflectionDepth(test);
+Object.assign(ref,{fine:pipeline,coarse:pipeline,enabled:true,reason:null});
+const geom=test.geometryJobs=Object.assign(Object.create(classes.GpuGeometryJobs.prototype),{
+    host:test,bindings:[],buffers:{},tiles:pipeline,sectors:pipeline,filter:pipeline,
+    bind:()=>({filter:{}}),traversal:{enabled:false}});
+const checkBuffer=(shared,size)=>{
+    const target=test.targets[6];
+    target.depth={};
+    geom.depthBindings({},target);
+    assert.equal(geom.pyramid===ref.reserve().buffer,shared);
+    assert.equal(sizes.at(-1),size);
+    const m=pool.memory(0).buffers;
+    assert.equal(m.shared,shared);
+    assert.equal(m.savedBytes,shared?size:0);
+    assert.equal([...live].reduce((n,b)=>n+b.size,0),m.allocatedBytes+4);
+};
+pool.set(true,[]);
+pool.begin(0);
+checkBuffer(true,1020);
+assert.equal(live.size,2); // fallback and one shared workspace
+geom.traversal.enabled=true;
+checkBuffer(false,1020);
+assert.equal(live.size,3);
+geom.traversal.enabled=false;
+checkBuffer(true,1020);
+pool.set(true,["pyramid"]);
+pool.begin(0);
+checkBuffer(false,1020);
+pool.set(true,[]);
+pool.begin(0);
+checkBuffer(true,1020);
+const previous=geom.pyramid;
+Object.assign(test.targets[6],{width:128,height:96});
+test.textures[9]={tex:{width:128,height:96}};
+checkBuffer(true,4420);
+assert(!live.has(previous));
+ref.release("diagnostic");
+assert(!geom.pyramid&&!geom.sharedDepth,"Stale borrowed geometry bindings");
+ref.reason=null;
+pool.set(false,[]);
+pool.begin(0);
+checkBuffer(false,4420);
+geom.releaseDepth();ref.dispose();pool.dispose();
+assert.equal(live.size,0);
+
+
+// Exhaustive combinations of ping-pong destination, explicit pins, duplicate
+// writes, four glass copies, post effects and histories across cached frames.
+const virtual=host(),runtime=new RenderGraph(virtual),history=[17,18,47,48,56,57];
+const originals=history.map(i=>virtual.textures[i]);
+new Float32Array(virtual.memory.buffer,320,49)[44]=1;
+for(let mask=0;mask<128;mask++){
+    runtime.set(true,mask&64?[11,45]:[]);
+    runtime.begin(0,512,80);
+    runtime.prefix.record(11,6,1);
+    const ops=[light],ping=mask&1,hdr=17+ping;
+    if(mask&2)ops.push([19,55,0,59],[20,56+ping,0,57-ping],[4,10,0,56+ping]);
+    if(mask&4)ops.push([5,13]);
+    if(mask&8)ops.push(resolve);
+    ops.push(resolve);
+    if(mask&16)ops.push(glass,layer,layer,layer);
+    ops.push([7,hdr,0,35-hdr]);
+    if(mask&32)ops.push([8,14,0,hdr,0],[8,15,0,14,1],[8,16,0,15,2]);
+    ops.push([16,46,0,hdr],[17,47+ping,0,48-ping],[9,0,0,hdr,47+ping]);
+    for(const cmd of ops)runtime.record(...cmd);
+    runtime.execute();
+    const s=runtime.stats(),m=s.memory;
+    assert.equal(s.pruned,mask&8?1:0);
+    assert.equal(m.measuredDeviceBytes,null);
+    assert.equal(m.culled.length,s.pruned);
+    assert.equal(m.passes[m.peakPass].liveBytes,m.peakLiveBytes);
+    assert.equal(Math.max(...m.passes.map(p=>p.liveBytes)),m.peakLiveBytes);
+    assert(m.peakLiveBytes<=m.allocatedBytes);
+    assert(s.dependencies.every(n=>n.keep||n.program===6));
+    for(const item of s.lifetimes)if(item.slot===11&&mask&64)assert.equal(item.physical,11);
+    for(const [i,id] of history.entries()){
+        assert.equal(virtual.textures[id],originals[i]);
+        assert(!virtual.textures[id].tex.dead);
+    }
+}
+runtime.dispose();
+console.log(JSON.stringify({topologies:128,disposal:"clean",lateTraversal:"isolated"}));

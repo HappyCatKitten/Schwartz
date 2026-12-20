@@ -47,6 +47,20 @@ async function graphTest({hardware,timings,lightwell,lean,prefix,evidence}){
         live.get(owners.get(this))?.delete(this);
         return destroy.call(this);
     };
+    const owned=new Map(),storage=new WeakMap();
+    const make=GPUDevice.prototype.createBuffer,release=GPUBuffer.prototype.destroy;
+    GPUDevice.prototype.createBuffer=function(desc){
+        const buffer=make.call(this,desc);
+        if(desc.label==="geometry max depth"||desc.label==="reflection minima"){
+            if(!owned.has(this))owned.set(this,new Set());
+            owned.get(this).add(buffer);storage.set(buffer,this);
+        }
+        return buffer;
+    };
+    GPUBuffer.prototype.destroy=function(){
+        owned.get(storage.get(this))?.delete(this);
+        return release.call(this);
+    };
     const reference=await createEngine(canvas(),0,{backend:"webgpu"});
     const trial=await createEngine(canvas(),0,{backend:"webgpu"});
     const engines=[reference,trial],gpu=trial.device.gpu,errors=[];
@@ -138,6 +152,17 @@ async function graphTest({hardware,timings,lightwell,lean,prefix,evidence}){
                 check(allocated.has(h.textures[slot].tex),label+" stale allocation "+slot);
             check(s.savedBytes===s.logicalBytes-s.allocatedBytes&&s.savedBytes>=0,label+" byte total");
             if(!s.active)check(!s.savedBytes,label+" standalone resources shared storage");
+            let scratch=0;
+            for(const buffer of owned.get(h.gpu)??[])scratch+=buffer.size;
+            const m=s.memory;
+            check(m.measuredDeviceBytes===null&&m.targetBytes===sum&&m.buffers.allocatedBytes===scratch&&
+                m.allocatedBytes===sum+scratch,label+" scratch or target byte mismatch");
+            if(s.active){
+                check(m.peakLiveBytes===Math.max(...m.passes.map(p=>p.liveBytes))&&
+                    m.passes[m.peakPass]?.liveBytes===m.peakLiveBytes&&m.peakLiveBytes<=m.allocatedBytes,
+                    label+" live byte accounting");
+                check(m.culled.length===s.pruned,label+" skipped commands");
+            }
             for(const [i,n] of s.dependencies.entries())for(const dep of n.deps){
                 check(i>dep,label+" dependency cycle");
                 check(!n.keep||s.dependencies[dep].keep,label+" dropped a required producer");
@@ -196,7 +221,9 @@ async function graphTest({hardware,timings,lightwell,lean,prefix,evidence}){
         const enable=(pins=[])=>trial.setRenderGraph(true,pins);
         const summary=s=>({logical:s.logicalBytes,physical:s.allocatedBytes,saved:s.savedBytes,
             aliases:s.lifetimes.filter(r=>r.slot!==r.physical).map(r=>[r.slot,r.physical]),
-            inactive:s.inactive,pruned:s.pruned,forwarded:s.forwarded});
+            inactive:s.inactive,pruned:s.pruned,forwarded:s.forwarded,
+            buffers:s.memory.buffers,peakLiveBytes:s.memory.peakLiveBytes,
+            peak:s.memory.passes[s.memory.peakPass]?.stage??null});
         enable();
         if(prefix){
             const {verifyPrefix}=await import("/prefix.mjs");
@@ -334,6 +361,25 @@ async function graphTest({hardware,timings,lightwell,lean,prefix,evidence}){
         }finally{compiler.compile=original}
         check((await compare("resume compiled")).active,"Never resumed optimization");
 
+        both(e=>{
+            e.canvas.width=384;e.canvas.height=216;
+            e.quality=2;e.taa=true;e.camera=[0,100,6,0,0,46];e.reset=true;
+            scene(e,4);
+        });
+        enable([45]);
+        const glass=await compare("four glass layers",[45]);
+        check(glass.copiedBytes>=80&&glass.dependencies.filter(n=>n.program===15).length===4,
+            "Expected four ordered glass layers");
+        report.checks.glass=summary(glass);
+        enable();
+        both(e=>{e.camera=[1.35,100,6,-.18,.06,46];e.reset=true});
+        const cut=await compare("camera cut");
+        check(cut.dependencies.some(n=>n.program===7&&n.keep),"Camera cut lost temporal output");
+        report.checks.cut=summary(cut);
+        await compare("camera cut alternate history");
+        both(e=>{e.camera=[0,100,6,0,0,46];e.reset=true});
+        await compare("recovered camera");
+
         // Alternate engine order, synchronizing outside the measured CPU
         // submit interval. Cold runs intentionally miss the graph cache.
         async function profile(count,recompile=false){
@@ -445,6 +491,9 @@ async function graphTest({hardware,timings,lightwell,lean,prefix,evidence}){
     }finally{
         both(e=>e.dispose());
         for(const textures of live.values())check(!textures.size,"Render targets survived disposal");
+        for(const pool of owned.values())check(!pool.size,"Scratch buffers survived disposal");
+        GPUDevice.prototype.createBuffer=make;
+        GPUBuffer.prototype.destroy=release;
         GPUDevice.prototype.createTexture=create;
         GPUTexture.prototype.destroy=destroy;
     }

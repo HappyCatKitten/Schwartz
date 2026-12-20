@@ -30,11 +30,17 @@ class ReflectionDepth {
     release(reason){
         this.reason=reason;
         if(!this.table)return;
+// @if render_graph
+// @if gpu_geometry
+        const jobs=this.host.geometryJobs;
+        if(jobs?.pyramid===this.table.buffer)jobs.releaseDepth();
+// @end
+// @end
         this.table.buffer.destroy();
         this.table=null;
         delete this.host.bindings.resolve;
     }
-    encode(){
+    reserve(){
         if(this.reason)return;
         const h=this.host,depth=h.textures[9],{width,height}=depth.tex;
         if(this.table?.depth!==depth){
@@ -55,8 +61,12 @@ class ReflectionDepth {
             this.table={depth,buffer,size,tilesX,tilesY,width,height,fine:group(this.fine),coarse:group(this.coarse)};
             delete h.bindings.resolve;
         }
-        const t=this.table;
-        const pass=h.encoder.beginComputePass({label:"reflection depth"});
+        return this.table;
+    }
+    encode(){
+        const t=this.reserve();
+        if(!t)return;
+        const pass=this.host.encoder.beginComputePass({label:"reflection depth"});
         pass.setPipeline(this.fine);
         pass.setBindGroup(0,t.fine);
         pass.dispatchWorkgroups(t.tilesX*4,t.tilesY*4);

@@ -167,7 +167,17 @@ class GpuGeometryJobs {
         pass.end();
     }
     releaseDepth(){
+// @if render_graph
+// @if hierarchical_reflections
+        if(!this.sharedDepth)this.pyramid?.destroy();
+        this.sharedDepth=false;
+        this.pyramidBytes=0;
+// @else
         this.pyramid?.destroy();
+// @end
+// @else
+        this.pyramid?.destroy();
+// @end
         this.pyramid=this.pyramidGroups=null;
         for(const slot of this.bindings)if(slot)slot.filter=null;
     }
@@ -177,6 +187,17 @@ class GpuGeometryJobs {
         const cols=Math.ceil(x/8),rows=Math.ceil(y/8);
         const size=(x*y+cols*rows)*85*4;
         if(size>d.limits.maxStorageBufferBindingSize||size>d.limits.maxBufferSize)return null;
+// @if render_graph
+// @if hierarchical_reflections
+        const lane=h.renderGraph.depthBuffer(size);
+        if(lane!==this.pyramid&&(lane||this.sharedDepth)){
+            this.releaseDepth();
+            this.pyramid=lane;
+            this.sharedDepth=!!lane;
+        }
+        this.pyramidBytes=size;
+// @end
+// @end
         if(!this.pyramid||this.pyramid.size<size){
             this.releaseDepth();
             this.pyramid=d.createBuffer({label:"geometry max depth",size,usage:GPUBufferUsage.STORAGE});
@@ -186,9 +207,12 @@ class GpuGeometryJobs {
             entries:entries.map(([binding,resource])=>({binding,resource}))
         });
         const depth=target.depth;
-        const data={buffer:this.pyramid};
+        // The shader uses arrayLength for bounds checks. Always bind the
+        // exact pyramid span even when borrowing a larger physical buffer.
+        const data={buffer:this.pyramid,size};
         let maps=this.pyramidGroups;
         if(!maps||maps.depth!==depth){
+            for(const slot of this.bindings)if(slot)slot.filter=null;
             const bindings=[[9,depth],[10,data]];
             maps=this.pyramidGroups={depth,x,y,cols,rows,tiles:group(this.tiles,bindings),
                 sectors:group(this.sectors,bindings)};
@@ -299,7 +323,8 @@ class GpuGeometryJobs {
     }
     stats(){
         const p=this.current;
-        let workspaceBytes=this.bytes+(this.pyramid?.size??0);
+        // A shared workspace is owned by the reflection hierarchy.
+        let workspaceBytes=this.bytes+(this.sharedDepth?0:this.pyramid?.size??0);
 // @if geometry_feedback
         const feedback=this.feedback.stats();
         workspaceBytes+=feedback.workspaceBytes;
@@ -319,7 +344,7 @@ class GpuGeometryJobs {
             uploadBytes:p?p.views*32+p.candidates*48+p.batches*16:0,
             hierarchicalZ:this.hierarchicalZ,depthActive:!!p?.earlyCalls,depthSkip:p?.depthSkip??null,
             earlyCalls:p?.earlyCalls??0,earlyTriangleLimit:p?.earlyTriangleLimit??0,
-            depthBytes:this.pyramid?.size??0,workspaceBytes,
+            depthBytes:this.sharedDepth?this.pyramidBytes:this.pyramid?.size??0,workspaceBytes,
             rejected:this.rejected,reason:this.reason};
     }
     async read(){

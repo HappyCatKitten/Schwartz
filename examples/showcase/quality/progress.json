@@ -1,6 +1,6 @@
 {
   "lede": "Two cameras, two real-time renderers. Inspect the first 1080p reference frames and track 65 tests for lighting, geometry, materials and frame delivery.",
-  "latest": "Trace a real WebGPU frame. Select any of the 48 early stages to see which resources it reads and writes.",
+  "latest": "Explore the early passes in a recorded frame and check the same glass scene before and after temporary storage is reused.",
   "items": {
     "01.1": {
       "state": "Verified",
@@ -106,6 +106,12 @@
       "note": "Fixed-level builds matched the full builds on both APIs in four tests. The browser SDK shrank by 88% on Highline with the test palette, 44% on the sparse pair and 0% on Beacon Pier. No new WebGPU pipelines appeared on the second tour. GPU frame cost still varies.",
       "path": "benchmarks/Surface/variants.md",
       "pair": "fixed-highline"
+    },
+    "04.2": {
+      "state": "Verified",
+      "note": "Across four WebGPU runs, 550,699,204 bytes matched exactly over 112 frames. The glass frame reused 705,032 target bytes. Two disjoint jobs shared a buffer and saved 29,240 bytes. Physical GPU usage is unavailable.",
+      "path": "benchmarks/Frame/lifetimes.md",
+      "pair": "pool-glass"
     }
   },
   "pairs": [
@@ -717,6 +723,62 @@
             9,
             9
           ]
+        }
+      ]
+    },
+    {
+      "id": "pool-glass",
+      "title": "Four panes",
+      "group": "Frame graph",
+      "scene": "WebGPU · Four panes",
+      "description": "These diagnostics stress glass layers and camera history. The bars show render-target allocation sizes from their descriptors, separate from the driver’s physical memory usage.",
+      "left": "Graph off",
+      "right": "Graph on",
+      "a": "upgrade-29-glass-before",
+      "b": "upgrade-29-glass-after",
+      "note": "The glass and its reflections stay identical. Reusing the temporary textures in this 384 × 216 frame saves 705,032 nominal bytes. Driver memory use is unavailable.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Frame/lifetimes.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Frame/lifetimes.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/tests/render_graph.mjs",
+      "author": "Test harness ↗",
+      "help": "The preview shows the same pose on both sides. The settings change how the engine schedules work, so a correct result keeps the pixels identical.",
+      "stats": [
+        {
+          "name": "Render targets",
+          "values": [
+            60751472,
+            60046440
+          ],
+          "unit": "B"
+        }
+      ]
+    },
+    {
+      "id": "pool-cut",
+      "title": "Camera cut",
+      "group": "Frame graph",
+      "scene": "WebGPU · Camera cut",
+      "description": "These diagnostics stress glass layers and camera history. The bars show render-target allocation sizes from their descriptors, separate from the driver’s physical memory usage.",
+      "left": "Graph off",
+      "right": "Graph on",
+      "a": "upgrade-29-cut-before",
+      "b": "upgrade-29-cut-after",
+      "note": "Watch the red strip through the glass. With the new camera, the two outputs still match byte for byte. Here 1,368,584 bytes of target storage can be reused.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Frame/lifetimes.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Frame/lifetimes.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/tests/render_graph.mjs",
+      "author": "Test harness ↗",
+      "help": "The preview shows the same pose on both sides. The settings change how the engine schedules work, so a correct result keeps the pixels identical.",
+      "stats": [
+        {
+          "name": "Render targets",
+          "values": [
+            60751472,
+            59382888
+          ],
+          "unit": "B"
         }
       ]
     }

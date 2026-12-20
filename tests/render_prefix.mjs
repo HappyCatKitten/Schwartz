@@ -92,6 +92,9 @@ export async function verifyPrefix({trial,reference,both,compare,check,timings,h
     try{
         const s=await compare("shadow tiles, probes and primary geometry");
         result.stages=s.prefix.map(n=>n.stage);
+        result.scratch=s.memory.buffers;
+        check(result.scratch.shared&&result.scratch.savedBytes>0,
+            "Expected storage reuse between early depth and reflections "+JSON.stringify(result.scratch));
         result.labels=labels;
         check(s.active&&labels.filter(k=>k==="panelDepth").length===18,"Expected separate atlas draws");
         check(s.prefix.filter(n=>n.stage==="panel").length===9,"Lost panel draws");
@@ -119,6 +122,14 @@ export async function verifyPrefix({trial,reference,both,compare,check,timings,h
         });
         const partial=await compare("visible pages without ID resolve");
         check(partial.prefix.filter(n=>n.stage==="probe").length===2,"Partial probe update lost");
+        trial.setRenderGraph(true,["pyramid"]);
+        const pinned=await compare("pinned early depth");
+        result.pinned=pinned.memory.buffers;
+        check(!result.pinned.shared&&result.pinned.pyramidBytes>0&&result.pinned.reflectionBytes>0,
+            "Overwrote pinned geometry workspace");
+        trial.setRenderGraph(true);
+        const resumed=await compare("release early depth pin");
+        check(resumed.memory.buffers.shared,"Failed to pool unpinned storage");
         both(e=>{e.setHorizonAO({full:true});e.setRenderScale(67)});
         await compare("resized full AO");
         both(e=>{

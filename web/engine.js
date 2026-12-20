@@ -527,8 +527,8 @@ class Schwartz {
     setRenderGraph(enabled,pins=[]){
         this.assertActive();
         if(typeof enabled!=="boolean"||!Array.isArray(pins))throw new TypeError("Expected boolean and slot list.");
-        for(const slot of pins)if(!Number.isInteger(slot)||slot<1||slot>127)
-            throw new RangeError("Expected render target slots 1..127.");
+        for(const slot of pins)if(slot!=="pyramid"&&(!Number.isInteger(slot)||slot<1||slot>127))
+            throw new RangeError("Expected render target slots 1..127 or pyramid.");
         this.device.renderGraph?.set(enabled,pins);
     }
     renderGraphStats(){
@@ -536,7 +536,7 @@ class Schwartz {
         return this.device.renderGraph?.stats()??{supported:false,enabled:false,active:false,
             reason:"WebGPU required",frames:0,compiled:0,reused:0,copiedBytes:0,logicalTargets:0,
             physicalTargets:0,logicalBytes:0,allocatedBytes:0,savedBytes:0,passes:0,pruned:0,
-            pinned:[],inactive:[],lifetimes:[],forwarded:[],dependencies:[],prefix:[]};
+            pinned:[],inactive:[],lifetimes:[],forwarded:[],dependencies:[],prefix:[],memory:null};
     }
 // @end
 // @if hierarchical_reflections

@@ -464,7 +464,11 @@ class RenderGraph {
             if(forward&&r.slot===11)lane.slots.push(19);
             r.physical=lane.slot;
         }
-        return {order,intervals,lanes,inactive,history,forward,nodes,passes:commands.length};
+        return {order,intervals,lanes,inactive,history,forward,nodes,passes:commands.length,
+// @if hierarchical_reflections
+            resolve:order.some(i=>commands[i][0]===6),
+// @end
+        };
     }
 
     constructor(host){
@@ -488,6 +492,11 @@ class RenderGraph {
         this.plans.clear();
         this.last=null;
         this.prefix=null;
+// @if gpu_geometry
+// @if hierarchical_reflections
+        if((!enabled||next.has("pyramid"))&&this.host.geometryJobs.sharedDepth)this.host.geometryJobs.releaseDepth();
+// @end
+// @end
         if(!enabled)this.provision(null);
     }
     // Logical descriptors outlive the Rust target() calls, which only run
@@ -646,7 +655,10 @@ class RenderGraph {
 // @if hierarchical_reflections
         // The hierarchy is a private resolve input. Do not retire it if
         // an unknown consumer forced standalone replay.
-        if(plan&&this.submerged&&!h.reflectionDepth.reason)h.reflectionDepth.release("below water");
+        if(plan&&!h.reflectionDepth.reason){
+            if(this.submerged)h.reflectionDepth.release("below water");
+            else if(!plan.resolve)h.reflectionDepth.release("no reflection consumer");
+        }
 // @end
         this.provision(plan);
         if(plan&&(!plan.bindings||plan.validated!==h.bindings)){
@@ -691,6 +703,93 @@ class RenderGraph {
             this.executing=false;
         }
     }
+// @if gpu_geometry
+// @if hierarchical_reflections
+    // Early occlusion writes maxima and consumes them immediately. Reflections
+    // write new minima from final opaque depth later in the same submission.
+    // Only the allocation is shared. A late traversal may still need maxima.
+    depthBuffer(size){
+        const h=this.host,ref=h.reflectionDepth;
+        if(!this.enabled||!this.prefix?.supported||this.pins.has("pyramid")||
+            this.debug||this.submerged||!ref.enabled||ref.reason)return null;
+// @if geometry_traversal
+        if(h.geometryJobs.traversal.enabled)return null;
+// @end
+        const buffer=ref.reserve()?.buffer;
+        return buffer&&buffer.size>=size&&(buffer.usage&GPUBufferUsage.STORAGE)?buffer:null;
+    }
+// @end
+// @end
+    // Count actual descriptors separately from logically live storage. This
+    // derives the per-pass curve on inspection, outside the draw path. No
+    // browser API reports driver residency of these individual allocations.
+    memory(targetBytes){
+        const h=this.host,plan=this.last,early=h.geometryJobs,table=h.reflectionDepth?.table;
+        const pyramid=early?.pyramid,reflection=table?.buffer;
+        const shared=!!pyramid&&pyramid===reflection;
+        const pyramidBytes=shared?early.pyramidBytes:pyramid?.size??0;
+        const reflectionBytes=reflection?.size??0;
+        const logicalBytes=pyramidBytes+reflectionBytes;
+        const allocatedBytes=reflectionBytes+(shared?0:pyramidBytes);
+        const buffers={pyramidBytes,reflectionBytes,logicalBytes,allocatedBytes,
+            shared,savedBytes:logicalBytes-allocatedBytes};
+        const passes=[],culled=[];
+        const report={targetBytes,buffers,allocatedBytes:targetBytes+allocatedBytes,
+            measuredDeviceBytes:null,peakLiveBytes:0,peakPass:null,passes,culled};
+        if(!plan)return report;
+        const size=t=>t.width*t.height*(t.format==="rgba16float"?8:4);
+        const retained=new Set();
+        let base=0;
+        for(const target of h.targets)if(target){
+            for(const slot of target.slots){
+                const tex=h.textures[slot]?.tex;
+                if(tex&&!RenderGraph.temporary.has(slot)&&!retained.has(tex)){
+                    retained.add(tex);
+                    base+=size(tex);
+                }
+            }
+        }
+        const glass=h.targets[19]?.glassDepth;
+        const first=plan.nodes.findIndex(n=>n.keep&&n.program===15);
+        const last=plan.nodes.findLastIndex(n=>n.keep&&n.program===15);
+        const late=early?.traversal?.enabled||this.pins.has("pyramid");
+        const prefix=this.prefix.nodes;
+        const depth=prefix.findIndex(n=>n.stage==="hierarchicalZ");
+        const done=prefix.findIndex(n=>n.stage==="occlusion");
+        const emit=(stage,index,at)=>{
+            const live=new Set();
+            let textures=base,scratch=0;
+            for(const r of plan.intervals)if(at>=r.first&&at<=r.last){
+                const tex=h.textures[r.slot].tex;
+                if(!retained.has(tex)&&!live.has(tex)){
+                    live.add(tex);
+                    textures+=size(tex);
+                }
+            }
+            if(glass&&first>=0&&at>=first&&at<=last)textures+=size(glass);
+            if(depth>=0&&index>=depth&&(late||index<=done))scratch+=pyramid?.size??0;
+            if(at>=0&&plan.nodes[at].program===6)scratch+=reflectionBytes;
+            const liveBytes=textures+scratch;
+            if(liveBytes>report.allocatedBytes)throw Error("Graph lifetime overlaps a shared workspace");
+            if(liveBytes>report.peakLiveBytes){
+                report.peakLiveBytes=liveBytes;
+                report.peakPass=passes.length;
+            }
+            passes.push({stage,textures,scratch,liveBytes});
+        };
+        // The last prefix entry describes the first delayed command.
+        for(let i=0;i<prefix.length-1;i++)emit(prefix[i].stage,i,-1);
+        for(let i=0;i<plan.nodes.length;i++){
+            const n=plan.nodes[i];
+            if(!n.keep||plan.forward&&n.out===19){
+                culled.push({command:n.i,program:n.program,out:n.out,reason:n.keep?"forwarded":"no consumer"});
+                continue;
+            }
+            emit(n.program===3?"lighting":n.program===null?"copy":("program "+n.program),prefix.length+i,i);
+        }
+        return report;
+    }
+
     stats(){
         const h=this.host,seen=new Set(),plan=this.last;
         let logicalBytes=0,allocatedBytes=0,logicalTargets=0;
@@ -716,7 +815,7 @@ class RenderGraph {
             reason:!this.enabled?"disabled":plan?null:this.frames?"standalone targets":"waiting for a frame",
             frames:this.frames,compiled:this.compiled,reused:this.reused,copiedBytes:this.copied,
             logicalTargets,physicalTargets:seen.size,logicalBytes,allocatedBytes,
-            savedBytes:logicalBytes-allocatedBytes,
+            savedBytes:logicalBytes-allocatedBytes,memory:this.memory(allocatedBytes),
             passes:plan?.passes??0,pruned:this.pruned,
             prefix:RenderPrefix.inspect(this.prefix?.nodes??[]),
             pinned:[...this.pins],inactive:plan?.inactive.slice()??[],

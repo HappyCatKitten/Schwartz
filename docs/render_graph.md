@@ -57,6 +57,21 @@ Only an explicit list of RGBA16F targets can share storage. Both dimensions must
 
 At display resolution, t11 and t45 can successively occupy the current temporal destination. At reduced internal resolution they can share with each other while both display histories remain separate. The first bloom pass can use the completed fog texture. Up to eight compiled layouts retain compatible views and bind groups. Resizes, pin changes and host resource replacement invalidate affected state.
 
+## Shared depth storage and per-pass memory
+
+When virtual geometry occlusion and hierarchical reflections run together, they can use the same storage buffer. Occlusion builds maximum depths and consumes them before the opaque pass. Reflections then replace the contents with minima of the completed opaque depth. The bound geometry range has its exact byte length, even when the allocation is larger. A late hierarchy traversal can read the original maxima after presentation, so enabling that traversal keeps the buffers separate. A diagnostic can also request `setRenderGraph(true, ["pyramid"])` to retain the early workspace through the frame.
+
+Disabling either feature, changing resolution or adding a pin releases the corresponding borrowed references. The reflection workspace has one owner. Only that owner destroys it. No reflection workspace is needed when the frame omits its consumer. Temporal, exposure and filtered probe pairs remain separate. Selected write destinations can still hold an earlier temporary value before the first history write. This reuse never extends across that write.
+
+Read `renderGraphStats().memory` after a draw. The scope is render targets and these two depth workspaces only.
+
+* `targetBytes` is the established deduplicated nominal render-target count. `buffers` lists the geometry and reflection workspace sizes, the allocation total, the savings and whether they shared storage.
+* `allocatedBytes` combines target and workspace descriptors. `measuredDeviceBytes` is null. The host cannot measure the driver's private heaps or physical memory pressure from those descriptors.
+* Each entry in `passes` lists the retained target bytes plus the physical sizes of active workspaces. Logical intervals include both endpoints. Persistent targets count throughout the frame. The first matching maximum is `peakPass`, with byte count `peakLiveBytes`. This peak describes simultaneous use. Allocations can survive after their contents expire.
+* `culled` reports each omitted command and indicates whether it had no consumer or forwarded an earlier result. The browser test independently tracks buffer and texture creation and destruction.
+
+Use `node tests/render_graph_unit.mjs` to test 128 combinations of histories, pins, glass and unused work, plus a simulated late traversal, resize and disposal. Run `node tests/render_graph.mjs --hardware --prefix` to compare pinned and pooled depth on hardware. Run `node tests/render_graph.mjs --hardware --extended` for four glass layers and a camera cut. Both runs can write matched PNGs and a per-pass report under `SCHWARTZ_GRAPH_EVIDENCE`. The timing, readback and memory instrumentation in the browser fixture is separate from the renderer.
+
 ## Measurements
 
 `logicalBytes` counts target descriptors at their requested dimensions. `allocatedBytes` counts each distinct live target texture once, including private glass depth. The accounting uses 8 bytes per RGBA16F pixel and 4 for RGBA8 and nominal Depth24Plus. The totals exclude driver padding, pending destruction, swapchain, streamed textures, separate compute buffers and heaps. The browser test independently tracks `createTexture` and `destroy` calls.

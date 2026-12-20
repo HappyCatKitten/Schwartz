@@ -683,5 +683,25 @@
         "note": "The image should stay identical. This test combines a rock, small plants, probes, directional shadows and nine local shadow updates. The frame trace in the quality report shows the 48 recorded steps."
       }
     ]
+  },
+  {
+    "id": 29,
+    "title": "Reuse temporary GPU memory",
+    "caption": "A four-pane glass test and a camera cut. The graph reuses storage after the final reader and retains the history that later frames need.",
+    "scene": "Renderer test",
+    "views": [
+      {
+        "key": "glass",
+        "title": "Four panes",
+        "captureWidth": 384,
+        "note": "The glass and its reflections stay identical. Reusing the temporary textures in this 384 × 216 frame saves 705,032 nominal bytes. Driver memory use is unavailable."
+      },
+      {
+        "key": "cut",
+        "title": "Camera cut",
+        "captureWidth": 384,
+        "note": "Watch the red strip through the glass. With the new camera, the two outputs still match byte for byte. Here 1,368,584 bytes of target storage can be reused."
+      }
+    ]
   }
 ]
