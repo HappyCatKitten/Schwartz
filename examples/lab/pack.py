@@ -20,6 +20,8 @@ def pack(study, sdk, out):
     idx, title, caption = STUDIES[study]
     text = (HERE / "shell.html").read_text()
     style = (HERE / "lab.css").read_text()
+    if study == "shadow":
+        style += "\n" + (HERE / "shadow.css").read_text()
     for name in ("inter", "plex"):
         data = (WEB / (name + ".woff2")).read_bytes()
         style = style.replace("@" + name, base64.b64encode(data).decode())

@@ -134,6 +134,27 @@ try{
     }
     await back("upgrades/11");
 
+    const sun=await play("upgrades/12","view=aerial");
+    const aerial=async(f,mode)=>{
+        await f.waitForFunction(()=>window.lab&&document.querySelector("#boot").hidden);
+        assert.deepEqual(await f.evaluate(()=>[lab.index,lab.mode,lab.engine.quality]),[5,mode,1]);
+    };
+    await aerial(sun,0);
+    if(arg.renderers&&!arg.software){
+        const select=p.locator("#renderer");
+        await sun.waitForFunction(()=>lab.engine.lightingStats().shadowFeedback?.active);
+        await select.selectOption("webgl2");
+        const fallback=await screen("backend=webgl2");
+        await aerial(fallback,0);
+        assert.equal(await fallback.locator("#feedback").isDisabled(),true);
+        await select.selectOption("auto");
+        const auto=await screen((arg.offline?"Sundial":"sundial")+".html?view=aerial");
+        await auto.waitForFunction(()=>window.lab?.engine.backend==="webgpu");
+    }
+    await back("upgrades/12");
+    await aerial(await play("upgrades/12/2","mode=coverage"),2);
+    await back("upgrades/12/2");
+
     const street=await play("upgrades/9/2","camera=1");
     await street.waitForFunction(()=>window.film?.e.lightingStats().surfaceCache?.history);
     assert.deepEqual(await street.evaluate(()=>[film.mode,film.inputs.get("cache-view").value,
@@ -170,8 +191,23 @@ try{
     await back("upgrades/10/2");
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),390);
 
-    await open("run/smugglers-cove/compact/pages/3/11.5");
-    await ready(await screen("geometry=pages"),"pages",11.5);
+    await open("run/smugglers-cove/compact/pages/3/11.5/traversal");
+    const streamed=await screen("demand=traversal");
+    await ready(streamed,"pages",11.5);
+    if(arg.renderers&&!arg.software){
+        await streamed.waitForFunction(()=>film.geometry.stats().demand==="traversal"&&
+            film.e.gpuGeometryStats().traversal?.active);
+        await open("run/lower-sector/compact/1/rain/hierarchical");
+        const street=await screen("rays=hierarchical");
+        await street.waitForFunction(()=>window.film?.e.hierarchicalReflectionStats?.().active);
+        assert.equal(await street.evaluate(()=>film.inputs.get("hierarchical").checked),true);
+        await street.evaluate(()=>{
+            const control=film.inputs.get("hierarchical");
+            control.click();
+            film.draw(0);
+        });
+        assert.equal(await street.evaluate(()=>film.e.hierarchicalReflectionStats().enabled),false);
+    }
     await open("run/lower-sector/compact/2/day/coverage");
     const lower=await screen("lighting=coverage");
     await lower.waitForFunction(()=>window.film?.inputs.get("cache-view").value==="coverage");

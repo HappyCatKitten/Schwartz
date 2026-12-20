@@ -47,12 +47,14 @@ function inspector(show){
     $('toggle').setAttribute('aria-expanded',String(show));
 }
 function fail(error){
+    makeStudy.failed?.(error);
     $('ui').hidden=true;$('boot').hidden=false;
     textAt('message',error.message||error);
     console.error(error);
 }
 async function startLab(){
-    const engine=await createEngine(canvas);
+    const engine=await (makeStudy.open?.(canvas)??createEngine(canvas));
+    if(engine.disposed)return;
     const scene=makeStudy(engine);
     if(scene.className)document.body.classList.add(scene.className);
     let mode=0,index=0,playing=false,elapsed=0;
@@ -209,6 +211,7 @@ async function startLab(){
         if(!ready){
             ready=true;
             $('boot').hidden=true;
+            scene.ready?.();
         }
         requestAnimationFrame(frame);
     }
@@ -219,6 +222,7 @@ async function startLab(){
     // Inspectable from the console for teaching, profiling and regression tests.
     window.lab=Object.freeze({engine,preset,setMode,play,get mode(){return mode},
         get index(){return index},get playing(){return playing},get time(){return elapsed}});
+    scene.start?.(window.lab);
     requestAnimationFrame(frame);
 }
 startLab().catch(fail);

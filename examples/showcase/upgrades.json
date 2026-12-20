@@ -225,5 +225,27 @@
         "note": "Watch the cyan reflection disappear and the right wall lose its blue light. Open the live scene to slide the shutter yourself."
       }
     ]
+  },
+  {
+    "id": 12,
+    "title": "Sharper distant shadows",
+    "caption": "Both views spend 32 shadow tiles on the same courtyard. The first predicts where detail is needed from the camera alone. The second uses the surfaces the GPU actually sees.",
+    "slug": "sundial",
+    "scene": "Sundial",
+    "views": [
+      {
+        "key": "slats",
+        "title": "Roof slats",
+        "view": "aerial",
+        "note": "Look at the stripes on the paving. Feedback separates all 24 tested shadows from the gaps between them. Open the scene on WebGPU to switch between the two methods."
+      },
+      {
+        "key": "tiles",
+        "title": "Coverage",
+        "view": "aerial",
+        "mode": "coverage",
+        "note": "Teal marks pixels covered by fine shadow tiles. From this high angle, the teal area rises from 38% to nearly 100%. The tile count stays the same."
+      }
+    ]
   }
 ]

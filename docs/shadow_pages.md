@@ -4,17 +4,30 @@ Add `shadow_pages` to a game to keep fine shadows near the viewer. Thin railing 
 
 ## Try it
 
-In [Sundial](https://github.com/HappyCatKitten/Schwartz/releases/download/v0.1.0/Sundial.html), select the **Pergola** camera. Compare **Fine tiles** and **Cascades**. The first preserves separate slat shadows. Open **Coverage** to locate the cached areas in teal, with amber showing the fallback. Change the sun elevation or refill the atlas to see it recover over several frames. **Turn dial** exercises the separate moving shadow pass.
+Open [Sundial](https://happycatkitten.github.io/Schwartz/#demo/sundial) or [download the standalone HTML](https://happycatkitten.github.io/Schwartz/extras/sundial.html). The same courtyard illustrates two different decisions about shadows.
+
+- **Which resolution?** Select the **Pergola** camera and compare **Fine tiles** with **Cascades**. Look for individual slat shadows on the stone. Both WebGL 2 and WebGPU support this comparison.
+- **Where should the fine tiles go?** Press **Aerial test**. On WebGPU, alternate **Prediction** and **Feedback** while watching the same stripes from above. Feedback uses the previous view's visible surfaces to help spend the same tile budget. With the inspector closed, the button beside the title switches between the two planners.
+
+Open **Coverage** to locate fine tiles in teal and the fallback in amber. Change sun elevation or press **Refill** to see the atlas recover over several frames. **Turn dial** exercises the moving shadow pass separately. **Receiver samples** lists the sample count and age in frames. The fine shadow weight includes the blend near tile and cascade edges. Both readouts show a dash when feedback is off.
+
+Build the [Rust scene](../examples/sundial.rs), WebAssembly runtime and [lab controls](../examples/lab/shadow.js) together from the Schwartz directory.
 
 ```sh
 mkdir -p dist
 cargo run --release --example sundial --features levels -- dist/court.scw
-python3 build.py --compact --modules finishes,shadow_pages,indirect,taa,bloom,skies,reflections \
+python3 build.py --compact --modules shadow_feedback,finishes,indirect,taa,bloom,skies,reflections \
     --level dist/court.scw --sdk-only --sdk dist/court.mjs
 python3 examples/lab/pack.py shadow dist/court.mjs dist/Sundial.html
 ```
 
-Run from the Schwartz directory. The first command builds the existing Highline level with the additional shadow feature.
+The standalone file chooses an available backend automatically. Sundial opts into receiver feedback on WebGPU. The SDK itself defaults to prediction. For a smaller WebGL 2 build, replace `shadow_feedback` with `shadow_pages`.
+
+Open `Sundial.html?view=aerial&feedback=0` for prediction or `Sundial.html?view=aerial` for feedback where available. Other options include `view=pergola`, `mode=coverage` and `mode=cascades`. Append `&backend=webgpu` or `&backend=webgl2` to require that backend.
+
+### Other games
+
+The first command builds the existing Highline level with the additional shadow feature.
 
 ```sh
 python3 build.py --game games/highline/game.toml --modules gameplay,shadow_pages --compact --out dist/roof.html
@@ -125,6 +138,33 @@ Use `engine.renderer.pages.stats` in Rust or `engine.lightingStats().shadowPages
 | `refreshed` | Already resident wind-sensitive tiles redrawn, at most one |
 
 ## Verification
+
+### Reproduce the Sundial comparison
+
+With the standalone file above and Playwright installed, run the [packaged lab test](../tests/sundial_web.mjs). Set `SCHWARTZ_PLAYWRIGHT` to the Playwright module and `CHROME_BIN` to a Chromium browser if they are installed separately.
+
+```sh
+node tests/sundial_web.mjs dist/Sundial.html --hardware --capture dist/results
+```
+
+The test saves two unmodified 1920 × 1080 canvas PNGs, the corresponding shadow-only and coverage views, and `sundial.json`. Omit `--capture dist/results` for a 512 × 288 check without files. Omit `--hardware` to use SwiftShader. Only the test waits for feedback delivery. The interactive lab never waits for the GPU to finish a measurement.
+
+**Aerial** is deliberately difficult for prediction. The camera at (−8, 29, −9) looks down at (−1.7, 0.35, 0.55) through a 15° vertical field of view. Most camera samples fall in empty air before reaching the courtyard. Both captures use a 44° sun elevation, Medium quality, a 1,536 × 1,536 atlas and 48 stationary frames of temporal antialiasing. A Brave run on AMD RDNA 2 produced these results.
+
+| WebGPU measurement | Prediction | With feedback |
+| --- | ---: | ---: |
+| Requested tiles | 32 | 32 |
+| Tiles drawn on the first frame | 2 | 2 |
+| Tiles drawn once settled | 0 | 0 |
+| Pixels shaded teal in Coverage | 38.29% | 100.00% |
+| Distinct roof slat shadows in a 24-slat floor patch | 0 | 24 |
+| Mean gap minus shadow brightness in the lit image | −0.08% | 18.13% |
+
+The test projects each 36 mm slat centre onto the floor along the sun direction from the 4.95 m roof. It samples 13 points per slat and repeats halfway to the next centre, 63 mm away. A slat counts if the gap is brighter by more than 30% of full scale on average in **Shadows only**, with temporal filtering disabled. Lit brightness uses the displayed RGB values weighted 1:2:1. The slight negative result means the predicted gaps were indistinguishable from shadow at these sample positions.
+
+Feedback measured 129,600 samples over 26 cells one frame earlier. All had a fine tile. Blending gave those tiles a mean contribution of 96.78%. The extra work includes a GPU pass, 8 KiB of buffers and a 2 KiB asynchronous read per capture. The close **Pergola** view already resolves 17 bright–dark–bright cycles with prediction at High quality on both backends. Cascades alone resolve zero there. The benefit of feedback depends on the view.
+
+### Test moving casters
 
 The [browser test](../tests/shadows_web.mjs) compares the centre of a moving block's shadow with the calculated intersection of the sun ray and the floor. In the [recorded run](../benchmarks/Geometry/shadows-browser.json) the red channel in two 11 × 11 pixel patches changed from 0 and 255 to 255 and 0 as the block moved. All 21 movement frames reused the 44 warm tiles. A fixed caster edit forced new pages. Teleporting 100 m and returning yielded an identical image once the cache settled.
 

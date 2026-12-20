@@ -26,6 +26,8 @@
     $("cards").style.setProperty("--count",scenes.length);
     const hasFilm=s=>!window.libraryData.films||window.libraryData.films.includes(s.slug);
     const others=extras.map(([slug,name,description,bytes])=>({slug,name,description,bytes,extra:true}));
+    const dualDemo=slug=>["lightwell","sundial"].includes(slug);
+    const canSwitch=item=>item&&(item.mode==="run"||dualDemo(item.scene.slug));
     const two=i=>String(i).padStart(2,"0");
     const mb=bytes=>bytes>=1e6?Math.ceil(bytes/1e6)+" MB":Math.ceil(bytes/1e3)+" KB";
     const icon=(id,cls="")=>'<svg class="'+cls+'" aria-hidden="true"><use href="#'+id+'"/></svg>';
@@ -202,12 +204,18 @@
             let suffix="";
             if(options.camera)suffix+="/"+options.camera+"/"+options.light;
             if(options.lighting)suffix+="/"+options.lighting;
+            if(options.rays)suffix+="/"+options.rays;
             if(options.geometry){
                 suffix+="/"+options.geometry;
                 if(options.shot)suffix+="/"+options.shot;
                 if(options.pose!=null)suffix+="/"+options.pose;
+                if(options.demand)suffix+="/"+options.demand;
             }
             if(mode==="demo"&&slug==="lightwell"&&options.opening!=null)suffix="/"+options.opening;
+            if(mode==="demo"&&slug==="sundial"&&options.view){
+                suffix="/"+options.view;
+                if(options.mode)suffix+="/"+options.mode;
+            }
             writeHash(mode+"/"+slug+(mode==="run"&&!scene.single?"/"+quality+suffix:suffix),replace);
         }
         $("problem").hidden=true;
@@ -247,10 +255,9 @@
                 }catch{}
             };
             let path=scene.url||(extra?(offline?"../"+name+".html":"extras/"+slug+".html"):livePath(scene,quality,options));
-            if(extra&&slug==="lightwell"){
-                const params=new URLSearchParams();
+            if(extra&&dualDemo(slug)){
+                const params=new URLSearchParams(options);
                 if(renderer.value!=="auto")params.set("backend",renderer.value);
-                if(options.opening!=null)params.set("opening",options.opening);
                 if(params.size)path+="?"+params;
             }
             el.src=path;
@@ -275,7 +282,7 @@
     $("playerNext").onclick=()=>advance(1);
     $("playerPrev").onclick=()=>advance(-1);
     renderer.onchange=()=>{
-        if(active?.mode==="run"||active?.scene.slug==="lightwell")
+        if(canSwitch(active))
             launch(active.scene,active.mode,active.options,true,false);
     };
     $("retry").onclick=()=>{
@@ -302,7 +309,7 @@
             case "schwartz:ready":{
                 clearTimeout(item.startup);item.ready=true;
                 const backend=e.data.backend;
-                if((item.mode==="run"||item.scene.slug==="lightwell")&&(backend==="webgpu"||backend==="webgl2")){
+                if(canSwitch(item)&&(backend==="webgpu"||backend==="webgl2")){
                     renderer.options[0].textContent="Auto · "+(backend==="webgpu"?"WebGPU":"WebGL 2");
                     renderer.hidden=false;
                 }
@@ -313,7 +320,7 @@
                     item.options.opening=e.data.opening;
                 break;
             case "schwartz:error":
-                if((item.mode==="run"||item.scene.slug==="lightwell")&&renderer.value!=="auto")renderer.hidden=false;
+                if(canSwitch(item)&&renderer.value!=="auto")renderer.hidden=false;
                 problem(e.data.message);break;
             case "schwartz:loop":if($("auto").checked)advance(1);break;
             case "schwartz:back":back();break;
@@ -524,9 +531,15 @@
         run.hidden=!scene;
         run.onclick=scene?()=>{
             returnTo="upgrades/"+step.id+(index?"/"+(index+1):"");
-            if(scene.extra)return launch(scene,"demo",view.opening!=null?{opening:view.opening}:{});
             const options={};
+            if(scene.extra){
+                if(view.opening!=null)options.opening=view.opening;
+                if(view.view)options.view=view.view;
+                if(view.mode)options.mode=view.mode;
+                return launch(scene,"demo",options);
+            }
             if(view.camera)Object.assign(options,{camera:view.camera,light:view.light||"day"});
+            if(view.rays)options.rays=view.rays;
             if(view.shot)Object.assign(options,{geometry:"stream",shot:view.shot,pose:view.pose});
             select(scenes.indexOf(scene));
             launch(scene,"run",options);
@@ -567,7 +580,7 @@
         if(view==="demo"&&demos.some(g=>g.slug===id)||view==="demos"&&!$("library").open)route();
     }).catch(()=>{});
     function route(){
-        const [view,id,detail,cam,lighting,option]=hash();
+        const [view,id,detail,cam,lighting,option,demand]=hash();
         returnTo="";
         if(view==="compare"){
             stop();
@@ -586,6 +599,10 @@
         }else if(view==="demo"&&others.some(s=>s.slug===id)){
             const options={};
             if(id==="lightwell"&&/^\d{1,3}$/.test(detail)&&Number(detail)<=100)options.opening=Number(detail);
+            if(id==="sundial"&&["aerial","pergola"].includes(detail)){
+                options.view=detail;
+                if(["coverage","cascades"].includes(cam))options.mode=cam;
+            }
             returnTo="demos";launch(others.find(s=>s.slug===id),view,options,false,false);
         }else if(["run","watch","demo"].includes(view)&&scenes.some(s=>s.slug===id)){
             const at=scenes.findIndex(s=>s.slug===id);
@@ -598,11 +615,13 @@
             const diagnostic=opts.camera?option:cam;
             if(id==="lower-sector"&&["classic","cards","probes","gloss","coverage"].includes(diagnostic))
                 opts.lighting=diagnostic;
+            if(id==="lower-sector"&&diagnostic==="hierarchical")opts.rays=diagnostic;
             if(id==="smugglers-cove"&&["stream","roots","pages","resident"].includes(cam)){
                 opts.geometry=cam;
                 if(/^[1-8]$/.test(lighting)){
                     opts.shot=lighting;
                     if(/^\d{1,2}(\.\d{1,3})?$/.test(option))opts.pose=option;
+                    if(opts.pose!=null&&["traversal","feedback"].includes(demand))opts.demand=demand;
                 }
             }
             launch(scenes[at],view==="demo"?"run":view,opts,false,false);
