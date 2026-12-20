@@ -129,7 +129,7 @@ pub struct Frame {
     pub lights: [Light; MAX_LIGHTS],
     pub splashes: [[f32; 4]; crate::scene::SPLASH_COUNT],
     pub light_mask: [[[u32; 16]; 8]; 2],
-    #[cfg(feature = "upscale")]
+    #[cfg(feature = "taa")]
     pub resolve: [f32; 4],
     #[cfg(feature = "upscale")]
     pub motion: crate::motion::Matrices,

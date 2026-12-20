@@ -19,8 +19,10 @@ layout(std140) uniform Globals {
     PointLight lights[32];
     vec4 uSplashes[8];
     uvec4 uTileLights[64];
-// @if upscale
+// @if taa
     vec4 uResolve;
+// @end
+// @if upscale
     vec4 uMotion[576];
 // @end
 // @if radiance

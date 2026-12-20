@@ -129,7 +129,7 @@ vec4 weatherRain(int id,vec2 corner,vec3 rnd,out vec4 energy,out float depth) {
         vec4 old=uPrevious*vec4(tailOff,0.);
         if(old.w>.16) {
             vec2 rotation=old.xy/old.w-b;
-// @if upscale
+// @if taa
             rotation-=2.*uResolve.zw;
 // @end
             // A shot change must not paint a streak across the screen.

@@ -17,6 +17,8 @@ mod lights;
 pub mod probes;
 #[cfg(feature = "rect_lights")]
 mod rect;
+#[cfg(any(feature = "taa", feature = "exposure"))]
+pub(crate) mod temporal;
 #[cfg(feature = "texture_stream")]
 pub(crate) mod tiles;
 
@@ -144,10 +146,8 @@ fn setup_programs() {
         #[cfg(feature = "volumetrics")]
         (SCATTER, environment, shader!("scatter.frag")),
         (COMPOSE, compose, shader!("composite.frag")),
-        #[cfg(all(feature = "taa", not(feature = "upscale")))]
+        #[cfg(feature = "taa")]
         (TEMPORAL, "", shader!("temporal.frag")),
-        #[cfg(feature = "upscale")]
-        (TEMPORAL, "", shader!("upscale.frag")),
         #[cfg(feature = "bloom")]
         (BLUR, "", shader!("bloom.frag")),
         (PRESENT, "", shader!("present.frag")),
@@ -240,6 +240,10 @@ pub struct Renderer {
     pub display: [u32; 2],
     #[cfg(feature = "upscale")]
     pub motion: crate::motion::History,
+    #[cfg(all(any(feature = "taa", feature = "exposure"), not(feature = "upscale")))]
+    view: temporal::ViewHistory,
+    #[cfg(feature = "taa")]
+    sequence: temporal::Sequence,
     pub aurora: bool,
     #[cfg(feature = "wildlife")]
     flock: Option<crate::animation::Flock>,
@@ -414,6 +418,10 @@ impl Renderer {
             display: [0, 0],
             #[cfg(feature = "upscale")]
             motion: Default::default(),
+            #[cfg(all(any(feature = "taa", feature = "exposure"), not(feature = "upscale")))]
+            view: Default::default(),
+            #[cfg(feature = "taa")]
+            sequence: Default::default(),
             visibility,
             #[cfg(feature = "weather")]
             weather: crate::weather::Weather::from_settings(&scene.settings),
@@ -632,36 +640,18 @@ impl Renderer {
         let (w, h) = (width as f32, height as f32);
         let sun = sunlight(s);
         let eye = camera.pos;
-        #[cfg(not(feature = "upscale"))]
-        let jitters = [
-            [0., -0.166667],
-            [-0.25, 0.166667],
-            [0.25, -0.388889],
-            [-0.375, -0.055556],
-            [0.125, 0.277778],
-            [-0.125, -0.277778],
-            [0.375, 0.055556],
-            [-0.4375, 0.388889],
-        ];
-        // Eight equally spaced strata on each axis, paired with a coprime
-        // stride and ordered so consecutive jitter samples are separated.
         #[cfg(feature = "upscale")]
-        let jitters = [
-            [0.0625, -0.1875],
-            [-0.3125, 0.4375],
-            [0.3125, -0.4375],
-            [-0.0625, 0.1875],
-            [0.4375, 0.0625],
-            [-0.1875, -0.3125],
-            [0.1875, 0.3125],
-            [-0.4375, -0.0625],
-        ];
-        let j = jitters[self.index as usize % jitters.len()];
-        let jitter = if cfg!(feature = "taa") && o.taa {
-            [j[0] * 2. / w, j[1] * 2. / h]
-        } else {
-            [0., 0.]
-        };
+        if self.motion.camera(*camera, o.taa) {
+            self.reset = true;
+        }
+        #[cfg(all(any(feature = "taa", feature = "exposure"), not(feature = "upscale")))]
+        if self.view.camera(*camera, cfg!(feature = "taa") && o.taa) {
+            self.reset = true;
+        }
+        #[cfg(feature = "taa")]
+        let (jitter, history) = self.sequence.next(w, h, self.reset, o.taa);
+        #[cfg(not(feature = "taa"))]
+        let (jitter, history) = ([0.; 2], 0.);
         #[cfg(feature = "upscale")]
         let aspect = self.display[0] as f32 / self.display[1] as f32;
         #[cfg(not(feature = "upscale"))]
@@ -678,10 +668,6 @@ impl Renderer {
         } else {
             M4::IDENTITY
         };
-        #[cfg(feature = "upscale")]
-        if self.motion.camera(*camera, o.taa) {
-            self.reset = true;
-        }
         #[cfg(feature = "weather")]
         let weather = self.weather.sample(s, time, eye, q, self.reset);
         #[cfg(feature = "weather")]
@@ -693,7 +679,6 @@ impl Renderer {
             0.
         };
         let reflect = water > 0.5 && q > 0 && eye.y > s[WATER] && ahead.y < 0.82;
-        let history = if self.reset || !o.taa { 0. } else { 0.875 };
         let mut frame = Frame {
             clip,
             world,
@@ -715,6 +700,8 @@ impl Renderer {
             lens: [s[BLOOM], s[SHARPEN], history, 0.],
             effects: [s[AO], s[BOUNCE], s[SHAFTS], s[SNOW]],
             size: [w, h, 1. / w, 1. / h],
+            #[cfg(all(feature = "taa", not(feature = "upscale")))]
+            resolve: [1. / w, 1. / h, jitter[0] * 0.5, jitter[1] * 0.5],
             #[cfg(feature = "upscale")]
             resolve: [
                 1. / self.display[0] as f32,
@@ -990,16 +977,12 @@ impl Renderer {
         let meter = 0.;
         self.screen(PRESENT, 0, current as f32, meter);
         gpu::finish();
-        // Upscaled histories live in a stable output grid. The classic TAA
-        // path instead stores the previous jittered projection.
-        #[cfg(feature = "upscale")]
-        {
-            self.prev = camera.matrices(aspect, [0., 0.]).0;
-        }
-        #[cfg(not(feature = "upscale"))]
-        {
-            self.prev = clip;
-        }
+        // Both temporal paths store history on the fixed display grid.
+        self.prev = if cfg!(feature = "taa") && o.taa {
+            camera.matrices(aspect, [0., 0.]).0
+        } else {
+            clip
+        };
         self.reset = false;
         self.invalidate_sun = false;
         self.index = self.index.wrapping_add(1);

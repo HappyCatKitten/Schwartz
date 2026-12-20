@@ -37,15 +37,37 @@ dist/circuit/game --headless --quality 2 --scale 75 --size 1440x900 --frames 45 
 
 ## What the shader does
 
-1. Jitter the camera in input pixels using eight positions centred on zero. The display grid remains fixed.
-2. Reconstruct the present sample using a 3 × 3 neighbourhood. Track the nearest surface near silhouettes and estimate local colour variance in luminance and chroma.
-3. Reproject the point using the previous camera. A moving actor also supplies its previous pose times its inverse current pose. This covers translation, rotation, scaling and shear. The identifier buffer holds a one-byte key into 192 affine transforms in the frame uniform. The original 16-bit actor ID remains available for picking.
-4. Sample the previous full-resolution image with a five-fetch cubic approximation. Test its depth against the projected surface and account for nearby foreground coverage. Clip the result to the local colour envelope and lower its weight for mismatches and rapid motion.
+1. Both `taa` and `upscale` use a fixed display grid. Each 16-frame cycle places one jitter sample in every cell of a 4 × 4 input grid and in every sixteenth of each axis. A cut resets the cycle, starting near the pixel centre and building history over eight frames.
+2. Reconstruct the present sample using a 3 × 3 neighbourhood. Track the nearest surface, detect overlapping layers and estimate local colour variance in luminance and chroma. The filter broadens in motion to reduce high-frequency aliasing.
+3. Reproject the point using the previous camera. With `upscale` a moving actor also supplies its previous pose times its inverse current pose. This covers translation, rotation, scaling and shear. The identifier buffer holds a one-byte key into 192 affine transforms in the frame uniform. The original 16-bit actor ID remains available for picking.
+4. Read the history pixel directly when stationary. In motion, use five taps to approximate a cubic filter, with depth from the central footprint. Clip the result to local colour bounds. For thin edges that momentarily vanish, test four more neighbours on the same surface. Reject history on uncovered background behind a moving silhouette.
 5. Present at the display resolution. The optional sharpening filter measures neighbours on this grid.
 
 The transform table adds 9 KiB to the frame uniform when enabled. Instances beyond capacity, singular poses and newly visible actors skip reuse where their pixels are identified. The renderer tracks camera motion on terrain, procedural foliage and water. Animated vertex deformation, particles, specular changes and water ripples can still shimmer or leave short trails. This system does not generate intermediate frames.
 
 ## Verification
+
+The [motion comparison](https://happycatkitten.github.io/Schwartz/#upgrades/7) records the previous and current shaders at 60 samples per second. It holds each view for 80 frames, then pans and returns. **Play** starts both views from a single video decoder. You can pause, drag the divider or switch sides. Each source is a 320 × 180 crop of a 768 × 432 display. On the rooftop, geometry is rendered at 514 × 290. The flowers use the full 768 × 432. Auto exposure and aperture blur are off, and the simulation clock is frozen. Playback speed does not measure real-time rendering speed.
+
+For a reproducible synthetic check, run `node tests/temporal_host.mjs --hardware` with the [browser environment](../tests/showcase/README.md). Add `--webgpu` to test WGSL and `--taa` to test the single-resolution path. The fixture measures narrow bars, slanted edges, moving actors and illumination changes in the HDR buffers.
+
+To re-record the gallery comparison, serve the two gallery builds on local ports and run the [capture tool](../examples/showcase/temporal.mjs). Both servers must include the complete scene chunks. Use the same device for both builds.
+
+```sh
+node examples/showcase/temporal.mjs http://localhost:8000/ http://localhost:8001/ ./Upgrades
+```
+
+### Measurements on imported scenes
+
+These six-view averages compare the [preceding build](https://github.com/HappyCatKitten/Schwartz/commit/ab545ea) with the 16-phase resolve. Tests ran in WebGL 2 on AMD Radeon integrated graphics. The camera samples were Lower Sector at 1.6 and 9.6 seconds in daylight and rain, plus Namaqualand at 1.6 and 17.6 seconds. Each view was rendered at 768 × 432 with 32 warm-up frames, 16 stationary frames and 16 moving frames.
+
+| Render scale | Stationary RMS before | Stationary RMS after | Moving RMS error change |
+| --- | ---: | ---: | ---: |
+| 100% | 3.14 | 1.14 | −2.4% |
+| 67% | 3.83 | 1.49 | +1.6% |
+| 50% | 4.82 | 1.92 | +1.7% |
+
+Stationary RMS measures changes in display luma between consecutive frames, in levels out of 255. Moving RMS compares each frame to an independently rendered reference at three times the width and height, averaged down to the display grid. Lower is better in both tests. At the two lower scales the still view is steadier, but the error during movement increases slightly. This comparison covers a particular set of cameras and one GPU.
 
 The [paired browser fixture](../tests/upscale_web.mjs) moves a red object four metres across a blue wall, checks identity and motion encoding, reads the newly exposed and covered regions, tests history invalidation and exercises 100%, 75%, 60%, 50% and 100% in sequence. Both renderers returned the expected actor and motion key with zero mean patch colour error in [this run](../benchmarks/WebGPU/temporal.json). This measurement covers the flat-colour patches, not all edges of the frame.
 

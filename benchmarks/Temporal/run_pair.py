@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Measure the bundled and current temporal renderer without editing Schwartz."""
+"""Reproduce the two bundled temporal renderer revisions without editing Schwartz."""
 import argparse
 from datetime import datetime, timezone
 from hashlib import sha256
+from io import BytesIO
 import os
 from pathlib import Path
 import platform
@@ -10,11 +11,15 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from zipfile import ZipFile
 
 import summarize
 
 ROOT = Path(__file__).resolve().parent
 ENGINE = ROOT.parent.parent
+# The two stored render.rs files use the frame layout from this study.
+# Always pair them with that engine, even after its shader interfaces evolve.
+REVISION = "1a77b38565fa204795a710ef43c829fd99f2728a"
 RUNS = ("Baseline", "Results")
 STUDY = ("bench.rs", "quality.rs", "png.rs", "Cargo.toml", "Cargo.lock")
 
@@ -37,22 +42,21 @@ def prepare(work):
     work.mkdir(parents=True, exist_ok=False)
     engine = work / "Schwartz"
     study = engine / "benchmarks" / "Temporal"
-    study.mkdir(parents=True)
-    for folder in ("assets", "examples", "native", "shaders", "src"):
-        shutil.copytree(ENGINE / folder, engine / folder, ignore=shutil.ignore_patterns("target", "__pycache__"))
-    for name in ("Cargo.toml", "Cargo.lock", "build.rs"):
-        shutil.copyfile(ENGINE / name, engine / name)
-    for name in STUDY:
-        shutil.copyfile(ROOT / name, study / name)
-    shutil.copyfile(ROOT / "Sundial.scw", work / "Sundial.scw")
+    paths = ["assets", "examples", "native", "shaders", "src", "Cargo.toml", "Cargo.lock", "build.rs"]
+    paths += [f"benchmarks/Temporal/{name}" for name in (*STUDY, "Sundial.scw")]
+    paths += [f"benchmarks/Temporal/{label}/{name}" for label in RUNS for name in ("upscale.frag", "render.rs")]
+    try:
+        archived = subprocess.check_output(["git", "archive", "--format=zip", REVISION, "--", *paths], cwd=ENGINE)
+    except subprocess.CalledProcessError as error:
+        raise ValueError(f"Run the historical comparison in a Git clone containing {REVISION}.") from error
+    with ZipFile(BytesIO(archived)) as snapshot:
+        snapshot.extractall(engine)
+    shutil.copyfile(study / "Sundial.scw", work / "Sundial.scw")
     shader = engine / "shaders" / "upscale.frag"
     renderer = engine / "src" / "render.rs"
-    previous = ROOT / "Baseline"
-    version = {"Results": (shader.read_bytes(), renderer.read_bytes()),
-               "Baseline": ((previous / "upscale.frag").read_bytes(), (previous / "render.rs").read_bytes())}
     for label in RUNS:
-        shader.write_bytes(version[label][0])
-        renderer.write_bytes(version[label][1])
+        shutil.copyfile(study / label / "upscale.frag", shader)
+        shutil.copyfile(study / label / "render.rs", renderer)
         target = work / ("build-" + label)
         env = dict(os.environ, CARGO_TARGET_DIR=str(target))
         subprocess.run(["cargo", "build", "--release", "--offline", "--locked"], cwd=study, env=env, check=True)
@@ -87,7 +91,7 @@ def measure(work, out):
             log = subprocess.check_output(command, cwd=work, text=True)
             if phase == "timing":
                 header = "\n".join(line for line in log.splitlines() if line.startswith(("Renderer", "Modules", "Output")))
-                metadata = [stamp, platform.platform(), cpu(), subprocess.check_output(["rustc", "--version"], text=True).strip(),
+                metadata = [stamp, f"Engine revision {REVISION}", platform.platform(), cpu(), subprocess.check_output(["rustc", "--version"], text=True).strip(),
                             "Release profile, optimization level 3, thin LTO, one codegen unit",
                             header, "", "SHA-256", (work / label / "hashes").read_text()]
                 (destination / "environment.txt").write_text("\n".join(metadata))
@@ -106,8 +110,9 @@ def measure(work, out):
     summarize.compare(out / "Results", out / "Baseline", current)
     shutil.copyfile(ROOT / "compare.html", out / "compare.html")
     (out / "README.md").write_text(
-        "# Sundial rerun\n\n[Compare captures](compare.html) · [Current summary](Results/summary.csv) · "
+        "# Sundial rerun\n\n[Compare captures](compare.html) · [Study results](Results/summary.csv) · "
         "[Baseline summary](Baseline/summary.csv) · [Changes](Results/comparison.csv)\n\n"
+        f"Both variants used the engine at `{REVISION}`. "
         "The baseline ran first. All poses and reference frame checksums matched. "
         "See the Temporal study README in the source checkout for the measurement method.\n")
 

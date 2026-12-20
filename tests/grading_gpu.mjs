@@ -18,7 +18,7 @@ def shader(name, features):
 print(json.dumps(dict(
     legacy=shader("present", set()),
     film=shader("present", {"exposure"}),
-    cinema=shader("present", {"exposure","cinematic","upscale","bloom"}),
+    cinema=shader("present", {"exposure","cinematic","upscale","taa","bloom"}),
     bloom=shader("bloom", {"bloom"}))))
 `],{cwd:fileURLToPath(new URL("../",import.meta.url)),encoding:"utf8"}));
 

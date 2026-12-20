@@ -31,8 +31,10 @@ struct Frame {
     lights: array<Light, 32>, // 560
     splashes: array<vec4f, 8>,
     tileLights: array<vec4u, 64>,
-// @if upscale
+// @if taa
     outputGrid: vec4f,
+// @end
+// @if upscale
     motion: array<vec4f, 576>,
 // @end
 // @if radiance

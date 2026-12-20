@@ -227,7 +227,12 @@ dialog::backdrop{background:#020408c9;backdrop-filter:blur(15px)}
 #upgrade-views{justify-self:end;overflow:auto;max-width:100%}
 #upgrade-views button{min-height:30px;padding:7px 12px}
 #upgrade-stage{overflow:hidden;user-select:none}
-#upgrade-images,#upgrade-images img{position:absolute;inset:0;width:100%;height:100%}
+#upgrade-images,#upgrade-images img,#upgrade-motion{position:absolute;inset:0;width:100%;height:100%}
+#upgrade-motion{pointer-events:none}
+#upgrade-error{font-size:12px;color:#ffaf82}
+#upgrade-play{color:var(--hot);font-weight:650}
+#upgrade-play[aria-pressed=true]{color:white;background:#323740}
+@media(max-width:390px){#upgrade-play{padding-inline:6px}#upgrade-play svg{display:none}}
 #upgrade-images img+img{clip-path:inset(0 0 0 var(--pos))}
 #upgrade-stage .split span{background:var(--hot);color:#110e0d;width:40px;height:40px;box-shadow:0 0 0 2px #12131633,0 3px 14px #0006}
 #upgrade-stage .split svg{stroke-width:2.25}

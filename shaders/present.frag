@@ -85,15 +85,18 @@ float gridLine(vec2 p,float stepSize) {
 vec3 shutter(vec4 current, float dist, vec2 px) {
     vec2 spread=vec2(0.);
     if(uLens.z>0.) {
-        vec3 p=uEye.xyz+viewRay(uv)*dist;
-        int label=int(texture(t8,uv).a*255.+.5);
+        // Resolved depth and position live on a stable display grid,
+        // but the actor labels and inverse clip are still jittered.
+        vec2 sceneUV=uv-uResolve.zw;
+        vec3 p=uEye.xyz+viewRay(sceneUV)*dist;
+        int label=int(texture(t8,sceneUV).a*255.+.5);
         if(label>=3 && label<=194 && (uLake.z<.5||abs(p.y-uLake.x)>.02)){
             int i=3*(label-3);
             vec4 r=vec4(p,1.);
             p=vec3(dot(uMotion[i],r),dot(uMotion[i+1],r),dot(uMotion[i+2],r));
         }
         vec4 old=uPrevious*vec4(p,1.);
-        if(old.w>0.)spread=(.5*old.xy/old.w+.5-uv-uResolve.zw)*.44;
+        if(old.w>0.)spread=(.5*old.xy/old.w+.5-uv)*.44;
     }
     float travel=length(spread/px);
     spread*=min(1.,.026/max(1.e-6,length(spread)));

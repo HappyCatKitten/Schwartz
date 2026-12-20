@@ -65,6 +65,16 @@ def comparisons(captures,dest,media):
                 if output.is_file():
                     urls[side]=output.relative_to(dest).as_posix()
             if len(urls)==2:
+                # Top and bottom halves of a single video always represent
+                # the same instant, even if a browser drops a decoded frame.
+                name=f'{step["id"]}-{view["key"]}.mp4'
+                source=captures/"Upgrades"/name
+                output=source if captures==dest else dest/"films"/("upgrade-"+name)
+                if media and source!=output and source.is_file() and changed(source,output):
+                    output.parent.mkdir(parents=True,exist_ok=True)
+                    shutil.copy2(source,output)
+                if output.is_file():
+                    urls["motion"]=output.relative_to(dest).as_posix()
                 views.append({**view,**urls})
         if views:
             yield {**step,"views":views}

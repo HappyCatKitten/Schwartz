@@ -131,7 +131,7 @@ async function startTour(){
             engine.reset=true;
             // Refill temporal history and the sliced GI cache while the
             // clock is stopped. Do not advance the tour or the soundtrack.
-            settle=14;
+            settle=24;
             if(captureMode)draw();
         };
         row.append(title,input);tourUI("options").append(row);
@@ -216,6 +216,7 @@ async function startTour(){
     }
     function refresh(){
         engine.reset=true;
+        if(paused)settle=24;
         if(paused || !mode)draw();
         controls();reveal();
     }
@@ -232,6 +233,7 @@ async function startTour(){
     }
     function pause(){
         paused=!paused;previous=0;
+        if(paused)settle=24;
         score.set(sound&&!paused,at);
         controls();reveal();
     }
@@ -278,6 +280,14 @@ async function startTour(){
         option("grade","Film colour","Adjust shadow tones and highlight roll-off.",grade,on=>{
             grade=on;apply();
         });
+    }
+    if(engine.setRenderScale){
+        option("scale","Render scale","Shading resolution per axis. The display stays full size.","100",
+            value=>engine.setRenderScale(Number(value)),{"100":"100%","75":"75%","67":"67%","50":"50%"});
+    }
+    if(engine.modules.includes("taa")){
+        option("temporal","Temporal AA","Combine samples across frames to steady thin detail.",engine.taa,
+            enabled=>{engine.taa=enabled});
     }
     effects.onclick=()=>inspect(panel.hidden);
     tourUI("panel-close").onclick=()=>{inspect(false);effects.focus()};
@@ -390,6 +400,6 @@ async function startTour(){
         seek(t){at=((t%duration)+duration)%duration;last=-1;draw()},go,change,inputs};
     galleryMessage("ready",{title:meta.title,compact,duration});
     if(captureMode)document.body.classList.add("idle");
-    else{controls();reveal();requestAnimationFrame(tick)}
+    else{if(paused)settle=18;controls();reveal();requestAnimationFrame(tick)}
 }
 startTour().catch(showFailure);

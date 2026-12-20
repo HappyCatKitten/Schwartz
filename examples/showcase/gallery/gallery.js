@@ -299,8 +299,69 @@
         picker.disabled=upgrades.length===1;
         $("step-prev").hidden=$("step-next").hidden=picker.disabled;
     }
+    // One decoder keeps the two renders in lockstep. Each encoded frame
+    // has the before view on top and the after view at the bottom.
+    const motion=$("upgrade-motion"),playPair=$("upgrade-play");
+    let clip=null,loop=0;
+    function pairLabel(playing){
+        playPair.setAttribute("aria-pressed",playing);
+        playPair.querySelector("span").textContent=playing?"Pause":"Play";
+        playPair.title=playing?"Pause both cameras":"Play both cameras";
+    }
+    function stopPair(){
+        ++loop;
+        const old=clip;
+        clip=null;
+        if(old){
+            old.pause();
+            old.removeAttribute("src");
+            old.load();
+        }
+        motion.hidden=true;
+        motion.width=motion.height=0;
+        pairLabel(false);
+    }
+    function paintPair(){
+        if(!clip||clip.readyState<2)return;
+        const w=clip.videoWidth,h=clip.videoHeight/2;
+        if(motion.width!==w||motion.height!==h){motion.width=w;motion.height=h}
+        const ctx=motion.getContext("2d",{alpha:false});
+        const x=Math.round(w*Number(divider.value)/100);
+        if(x)ctx.drawImage(clip,0,0,x,h,0,0,x,h);
+        if(x<w)ctx.drawImage(clip,x,h,w-x,h,x,0,w-x,h);
+        motion.hidden=false;
+    }
+    playPair.onclick=()=>{
+        const url=step.views[viewIndex].motion;
+        if(!url)return;
+        const id=++loop;
+        if(clip&&!clip.paused){clip.pause();pairLabel(false);return}
+        const v=clip||document.createElement("video");
+        const failed=()=>{
+            if(clip!==v)return;
+            stopPair();
+            $("upgrade-error").textContent="Video unavailable. You can still compare the frames.";
+            $("upgrade-error").hidden=false;
+        };
+        if(!clip){
+            clip=v;
+            v.playsInline=true;v.muted=true;v.loop=true;
+            v.onerror=failed;
+            v.src=url;
+        }
+        $("upgrade-error").hidden=true;
+        pairLabel(true);
+        const tick=()=>{
+            if(clip!==v||id!==loop||v.paused)return;
+            paintPair();
+            if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(tick);
+            else requestAnimationFrame(tick);
+        };
+        v.play().then(tick).catch(e=>{if(e.name!=="AbortError")failed()});
+    };
     function split(value){
         divider.value=value;
+        if(clip)paintPair();
         const pos=Number(divider.value);
         $("upgrade-stage").style.setProperty("--pos",pos+"%");
         divider.setAttribute("aria-valuetext",pos+"% before, "+(100-pos)+"% after");
@@ -332,7 +393,10 @@
     }
     async function readFrames(){
         const ticket=++request;
-        const view=step.views[viewIndex],label=step.scene+" · "+view.title+" · "+step.title;
+        const view=step.views[viewIndex],label=(view.scene||step.scene)+" · "+view.title+" · "+step.title;
+        stopPair();
+        playPair.hidden=!view.motion;
+        $("upgrade-error").hidden=true;
         $("upgrade-stage").hidden=true;
         $("upgrade-wait").hidden=false;
         $("upgrade-retry").hidden=true;
@@ -352,6 +416,7 @@
     $("upgrade-retry").onclick=readFrames;
     $("upgrades").addEventListener("close",()=>{
         if($("upgrades").open)return;
+        stopPair();
         ++request;
         $("upgrade-images").replaceChildren();
     });
@@ -375,7 +440,7 @@
         const view=step.views[index];
         Array.from($("upgrade-views").children).forEach((b,i)=>b.setAttribute("aria-pressed",i===index));
         $("upgrade-note").textContent=view.note||"";
-        $("upgrade-scene").textContent=step.scene+" · "+view.title;
+        $("upgrade-scene").textContent=(view.scene||step.scene)+" · "+view.title;
         document.title=step.title+" · Upgrades · Schwartz";
         writeHash("upgrades/"+step.id+(index?"/"+(index+1):""),true);
         split(50);readFrames();

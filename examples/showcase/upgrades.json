@@ -112,5 +112,25 @@
         "note": "The dark truck bed separates from the alley. Tail lamps hold their red colour and reflections fade into the rain."
       }
     ]
+  },
+  {
+    "id": 7,
+    "title": "Temporal reconstruction",
+    "caption": "Press Play to compare the same camera movement. Each magnified crop shows how the renderer combines subpixel samples to steady thin edges.",
+    "slug": "lower-sector",
+    "scene": "Lower Sector",
+    "views": [
+      {
+        "key": "rail",
+        "title": "Rooftop",
+        "note": "Watch the railing and neon sign at 67% render scale. The output is 768 × 432."
+      },
+      {
+        "key": "petals",
+        "title": "Wildflowers",
+        "note": "Follow the fine stems against the sand at 100% render scale. The output is 768 × 432.",
+        "scene": "Namaqualand"
+      }
+    ]
   }
 ]

@@ -23,23 +23,24 @@ fn clipToBox(center: vec3f, diff: vec3f, radius: vec3f) -> vec3f {
 }
 // @if upscale
 @group(0) @binding(4) var labels: texture_2d<f32>;
+// @end
+// Gentle HDR compression keeps the energy of subpixel emitters.
 fn compressColor(rgb: vec3f) -> vec3f {
-    let c = rgb/(1.0+dot(rgb,vec3f(0.25,0.5,0.25)));
+    let c = rgb/(1.0+0.36*dot(rgb,vec3f(0.25,0.5,0.25)));
     return vec3f(dot(c,vec3f(0.25,0.5,0.25)),0.5*(c.r-c.b),0.25*(2.0*c.g-c.r-c.b));
 }
 fn expandColor(v: vec3f) -> vec3f {
     let x = v.x-v.z;
-    return max(vec3f(0),vec3f(x+v.y,v.x+v.z,x-v.y))/max(1.0-v.x,0.004);
+    return max(vec3f(0),vec3f(x+v.y,v.x+v.z,x-v.y))/max(1.0-0.36*v.x,0.0001);
 }
-// Approximate a cubic history lookup with five bilinear taps. Use the
-// nearest neighbour depth at disocclusions to avoid dragging silhouettes.
+// Cubic history color with five bilinear taps. Negative lobes never vote for depth.
 fn sampleHistory(uv: vec2f) -> vec4f {
     let px = g.outputGrid.xy;
     let p = uv/px-0.5;
     let f = fract(p);
-    let w0 = -0.5*f*(1.0-f)*(1.0-f);
-    let w3 = -0.5*f*f*(1.0-f);
-    let w2 = f*(0.5+f*(2.0-1.5*f));
+    let w0 = -0.67*f*(1.0-f)*(1.0-f);
+    let w3 = -0.67*f*f*(1.0-f);
+    let w2 = f*(0.67+f*(1.66-1.33*f));
     let w = 1.0-w0-w3;
     let p0 = (floor(p)-0.5)*px;
     let p3 = p0+3.0*px;
@@ -50,8 +51,7 @@ fn sampleHistory(uv: vec2f) -> vec4f {
     let d = oldSample(vec2f(pivot.x,p0.y));
     let e = oldSample(vec2f(pivot.x,p3.y));
     let rgb = w.x*w.y*c.rgb + w.y*(w0.x*a.rgb+w3.x*b.rgb) + w.x*(w0.y*d.rgb+w3.y*e.rgb);
-    let depth = min(c.a,min(min(a.a,b.a),min(d.a,e.a)));
-    return vec4f(max(rgb/(w.x+w.y-w.x*w.y),vec3f(0)),mix(c.a,depth,0.7));
+    return vec4f(max(rgb/(w.x+w.y-w.x*w.y),vec3f(0)),c.a);
 }
 @fragment fn temporal(s: Screen) -> @location(0) vec4f {
     let texel = g.outputGrid.xy;
@@ -67,9 +67,16 @@ fn sampleHistory(uv: vec2f) -> vec4f {
     var total=vec3f(0);
     var moment=vec3f(0);
     var sum=vec3f(0);
-    var lo=vec3f(2);
-    var hi=vec3f(-2);
+    var lo=vec3f(16);
+    var hi=vec3f(-16);
+    var nearZ=center.a;
+    var farZ=center.a;
     var weight=0.0;
+    var wide=vec3f(0);
+    var wideWeight=0.0;
+// @if upscale
+    var nearestLayer=nearest;
+// @end
     var front=vec3f(nearest,center.a);
     // Walk rows in bottom-up order to preserve previous-frame motion
     // references when equally distant foreground samples are available.
@@ -77,11 +84,19 @@ fn sampleHistory(uv: vec2f) -> vec4f {
         for(var x=-1;x<=1;x++){
             let shift=vec2f(f32(x),f32(y));
             let tap=sceneSample((nearest+shift)*g.size.zw);
+// @if upscale
+            if tap.a<nearZ {nearestLayer=nearest+shift;}
+// @end
+            nearZ=min(nearZ,tap.a);
+            farZ=max(farZ,tap.a);
             let cc=compressColor(tap.rgb);
             let d=shift-delta;
-            let r=max(0.0,1.0-select(0.87,0.96,g.lens.z>0.0)*dot(d,d));
-            let w=r*r*(1.0-0.24*smoothstep(0.002,0.06,abs(tap.a-center.a)));
+            let r=max(0.0,1.0-select(0.87,1.34,g.lens.z>0.0)*dot(d,d));
+            let w=r*r*(1.0-0.12*smoothstep(0.002,0.06,abs(tap.a-center.a)));
             if dot(d,d)<0.85 && tap.a<front.z-0.002 {front=vec3f(nearest+shift,tap.a);}
+            let broad=max(0.0,1.0-0.92*dot(d,d));
+            wide+=cc*(broad*broad);
+            wideWeight+=broad*broad;
             sum+=cc*w;
             weight+=w;
             total+=cc;
@@ -90,64 +105,81 @@ fn sampleHistory(uv: vec2f) -> vec4f {
             hi=max(hi,cc);
         }
     }
-    let now=sum/max(weight,1.e-5);
+    var now=sum/max(weight,1.e-5);
     let spatial=vec4f(expandColor(now),center.a);
     if g.lens.z<=0.0 {return spatial;}
     var point=cameraPoint(lookup,front.z);
+    var reactive=0.0;
+    var rigid=false;
+// @if upscale
     let coord=clamp(vec2i(front.xy),vec2i(0),vec2i(g.size.xy)-1);
-    let record=u32(textureLoad(labels,coord,0).a*255.0+0.5);
+    let label=textureLoad(labels,coord,0);
+    let record=u32(label.a*255.0+0.5);
+    reactive=smoothstep(0.04,0.40,label.b);
+    // Reject newly uncovered pixels near a moving silhouette.
+    let layer=clamp(vec2i(nearestLayer),vec2i(0),vec2i(g.size.xy)-1);
+    if nearZ<front.z-0.004 && textureLoad(labels,layer,0).a>2.5/255.0 {return spatial;}
     if record>=3u && (g.lake.z<0.5 || abs(point.y-g.lake.x)>0.02) {
-        if record>194u {return spatial;}
+        if record>194u || center.a>front.z+0.002 {return spatial;}
+        rigid=true;
         let idx=3u*(record-3u);
         let p=vec4f(point,1);
         point=vec3f(dot(g.motion[idx],p),dot(g.motion[idx+1u],p),dot(g.motion[idx+2u],p));
     }
+// @end
     let prev=g.previous*vec4f(point,1);
     if prev.w<=0.0 {return spatial;}
     let q=previousUV(prev);
     if any(abs(q-0.5)>vec2f(0.5)-0.5*texel) {return spatial;}
-    let old=sampleHistory(q);
     let motion=length((s.uv-q)/texel);
+    var old: vec4f;
+    if motion<0.025 {
+        old=textureLoad(history,vec2i(s.uv/texel),0);
+    } else {
+        old=sampleHistory(q);
+    }
     let slope=(q*2.0-1.0)*vec2f(texel.y/texel.x,1);
     let invFov=length(vec3f(g.previous[0].y,g.previous[1].y,g.previous[2].y));
     let expected=log2(1.0+prev.w*sqrt(1.0+dot(slope,slope)/max(0.001,invFov*invFov)))/13.0;
-    let reject=smoothstep(0.001,0.009,max(expected-old.a,0.009*(old.a-expected)));
+    // A jittering silhouette can alternate between two valid layers.
+    let layered=smoothstep(0.008,0.04,farZ-nearZ);
+    let speed=mix(smoothstep(0.05,1.4,motion),smoothstep(0.15,4.0,motion),layered);
+    let gap=max(nearZ-old.a,old.a-farZ);
+    let absent=smoothstep(0.001,0.007,gap);
+    let reject=smoothstep(0.0015,0.008,abs(expected-old.a))*select(mix(absent,1.0,speed),1.0,rigid);
+    now=mix(now,wide/wideWeight,0.60*smoothstep(0.16,1.3,motion));
     let prior=compressColor(old.rgb);
     let mean=total/9.0;
     let sigma=sqrt(abs(moment/9.0-mean*mean));
-    let radius=sigma*mix(1.93,1.68,smoothstep(0.5,24.0,motion))+0.002;
+    let radius=sigma*mix(2.42,1.55,speed)+0.002;
     let lower=max(lo-0.001,mean-radius);
     let upper=min(hi+0.001,mean+radius);
     let mid=0.5*(upper+lower);
-    let clipped=clipToBox(mid,prior-mid,0.5*(upper-lower));
-    let reactive=smoothstep(0.022,0.23,abs(prior.x-now.x)-sigma.x);
-    let confidence=(1.0-reject)*(1.0-0.74*reactive)*mix(1.0,0.51,smoothstep(0.35,14.0,motion));
-    let keep=clamp(g.lens.z+0.72*(dot(delta,delta)-0.146),0.55,0.96)*confidence;
+    var clipped=clipToBox(mid,prior-mid,0.5*(upper-lower));
+    var change=smoothstep(0.024,0.23,abs(prior.x-now.x)-sigma.x*mix(2.32,1.23,speed));
+    // A subpixel bar can miss an entire 3x3 between phases. Consult
+    // four more taps only for outliers on a continuous layer.
+    if any(abs(prior-mid)>max(0.5*(upper-lower),vec3f(0.001))) && motion<1.6 && reject<0.95 && gap<0.005 {
+        let tx=vec2f(2,0);
+        let a=sceneSample((nearest+tx)*g.size.zw);
+        let b=sceneSample((nearest-tx)*g.size.zw);
+        let c=sceneSample((nearest+tx.yx)*g.size.zw);
+        let d=sceneSample((nearest-tx.yx)*g.size.zw);
+        let l=compressColor(min(min(a,b),min(c,d)).rgb);
+        let h=compressColor(max(max(a,b),max(c,d)).rgb);
+        let spread=max(h.x-lo.x,hi.x-l.x);
+        let outside=max(center.a-min(min(a.a,b.a),min(c.a,d.a)),max(max(a.a,b.a),max(c.a,d.a))-center.a);
+        let support=smoothstep(0.04,0.25,spread/(0.025+abs(prior.x-now.x)))*
+            (1.0-smoothstep(0.15,1.6,motion))*(1.0-smoothstep(0.004,0.007,outside));
+        clipped=mix(clipped,prior,support);
+        change*=1.0-support;
+    }
+    var confidence=(1.0-reject)*(1.0-(0.60+0.25*reactive)*change);
+    let surfaceKeep=mix(1.0,0.65,smoothstep(0.05,0.95,motion));
+    let layeredKeep=mix(1.0,0.91,smoothstep(0.3,5.0,motion));
+    confidence*=mix(surfaceKeep,layeredKeep,layered)*mix(1.0,0.65,smoothstep(3.0,16.0,motion));
+    let scale=texel.x*g.size.x;
+    let phase=dot(delta,delta)-0.155;
+    let keep=clamp(g.lens.z+0.053+mix(0.51,0.19,scale)*phase,0.6,0.974)*confidence;
     return vec4f(expandColor(mix(now,clipped,keep)),center.a);
 }
-// @else
-@fragment fn temporal(s: Screen) -> @location(0) vec4f {
-    let now=sceneSample(s.uv);
-    if g.lens.z<0.01 {return now;}
-    let prev=g.previous*vec4f(cameraPoint(s.uv,now.a),1);
-    if prev.w<=0.0 {return now;}
-    let q=previousUV(prev);
-    if any(abs(q-0.5)>vec2f(0.5)) {return now;}
-    let old=oldSample(q);
-    let motion=length((s.uv-q)*g.size.xy);
-    let reject=smoothstep(0.003,0.038,abs(now.a-old.a));
-    var lo=now.rgb;
-    var hi=now.rgb;
-    for(var i=0;i<8;i++){
-        let k=i+i/4;
-        let delta=vec2f(f32(k%3-1),f32(k/3-1));
-        let color=sceneSample(s.uv+delta*g.size.zw).rgb;
-        lo=min(lo,color);
-        hi=max(hi,color);
-    }
-    let mid=(lo+hi)*0.5;
-    let clipped=clipToBox(mid,old.rgb-mid,0.56*(hi-lo)+0.005);
-    let keep=(1.0-0.85*reject)*g.lens.z*mix(1.0,0.57,smoothstep(1.0,29.0,motion));
-    return vec4f(mix(now.rgb,clipped,keep),now.a);
-}
-// @end

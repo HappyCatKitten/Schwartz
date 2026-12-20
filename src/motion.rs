@@ -60,8 +60,7 @@ struct Pose {
 }
 #[derive(Default)]
 pub struct History {
-    last: Option<Camera>,
-    temporal: bool,
+    view: crate::render::temporal::ViewHistory,
     epoch: u64,
     poses: BTreeMap<u32, Pose>,
     pub stats: Stats,
@@ -70,14 +69,7 @@ impl History {
     /// Detect large discontinuities, including a change from spatial-only
     /// output. Smaller camera moves are compensated by the projection.
     pub fn camera(&mut self, camera: Camera, taa: bool) -> bool {
-        let cut = self.temporal != taa
-            || self.last.is_none_or(|last| {
-                (camera.pos - last.pos).len2() > 36.
-                    || camera.axes()[2].dot(last.axes()[2]) < 0.92
-                    || (camera.fov - last.fov).abs() > 10.
-            });
-        self.temporal = taa;
-        self.last = Some(camera);
+        let cut = self.view.camera(camera, taa);
         self.stats = Stats {
             cut: taa && cut,
             ..Default::default()

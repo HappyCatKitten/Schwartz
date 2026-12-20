@@ -2,6 +2,8 @@
 
 [Compare the captures](compare.html) · [Full Sundial frame](Results/Images/Sundial.png) · [Measurements](Results/summary.csv) · [Machine and build](Results/environment.txt) · [Earlier renderer](Baseline/summary.csv)
 
+This study compares two renderer revisions from [the original benchmark commit](https://github.com/HappyCatKitten/Schwartz/tree/1a77b38565fa204795a710ef43c829fd99f2728a). The current engine uses a [shared resolve shader](../../shaders/temporal.frag) and a [16-phase sampling sequence](../../src/render/temporal.rs).
+
 **Temporal reconstruction at 75% took 2.46 ms** at the median, 32% less than temporal at 100%. The 75% temporal result had lower mean absolute image error than 75% spatial reconstruction on all five paths. It cost about 0.13 ms more per frame than 75% spatial. Full-scale temporal reconstruction still had the lowest average error.
 
 To use the interactive comparison, open `compare.html` in a browser from your local checkout. The viewer reads its images and measurements from the two included result directories and works offline.
@@ -47,7 +49,7 @@ In the cuts test, four abrupt camera changes occur at frames 0, 8, 16 and 24. Th
 
 ## What changed from the earlier renderer
 
-The earlier build used the [original resolve shader](Baseline/upscale.frag) and [original subpixel offsets](Baseline/render.rs). The current build uses [centered offsets](Results/render.rs) and a [new resolve shader](Results/upscale.frag) that samples history with a cubic filter and uses nearby foreground motion at silhouettes. This test measures their combined effect. Both variants use the same scene, motion tracking, camera path and resolution settings.
+The earlier build used the [original resolve shader](Baseline/upscale.frag) and [original subpixel offsets](Baseline/render.rs). The second build used [centered offsets](Results/render.rs) and a [new resolve shader](Results/upscale.frag) that samples history with a cubic filter and uses nearby foreground motion at silhouettes. This test measures their combined effect. Both variants use the same scene, motion tracking, camera path and resolution settings.
 
 At 75% temporal, pooled image MAE fell from **3.599 to 3.176**. Frame-change error fell from 3.103 to 2.521 and wheel error fell from 19.020 to 14.568. PSNR rose from 29.61 to 31.24 dB. Median frame times were close at 2.468 ms before and 2.457 ms after. At 50% the new temporal path took 1.711 ms versus 1.633 ms before.
 
@@ -55,17 +57,17 @@ All 192 reference checksums matched across revisions. The [full change table](Re
 
 ## Reproduce
 
-From this directory, use stable Rust on Linux with EGL, OpenGL, X11, WebP and zlib. The engine is built directly from the [repository root](../../Cargo.toml). There are no external Cargo dependencies. Use Python 3.10 or later for reporting. Choose a fresh output directory for each run and keep other GPU workloads idle during timing.
+From this directory, use stable Rust on Linux with EGL, OpenGL, X11, WebP and zlib. There are no external Cargo dependencies. Use Python 3.10 or later for reporting. Choose a fresh output directory for each run and keep other GPU workloads idle during timing.
 
-The bundled measurements and hashes describe the original runs. Those builds used a different checkout layout, so the recorded hashes of the benchmark sources and executables may differ from a fresh build. The engine files labelled `Schwartz/` are relative to the repository root.
+The bundled measurements and hashes describe the original runs. The archived benchmark sources, Sundial generator and compiled executables can have different hashes from the original run. The runner reads the saved `Sundial.scw` level directly. Its hash and the renderer and shader hashes match the published inputs. The engine files labelled `Schwartz/` are relative to the repository root.
 
-The [pair runner](run_pair.py) snapshots the engine in a temporary directory, substitutes [the previous jitter pattern](Baseline/render.rs) and [resolve shader](Baseline/upscale.frag) for one variant, and benchmarks both without changing your checkout. The baseline runs first. Both timing passes finish before either quality pass begins.
+The [pair runner](run_pair.py) requires a Git clone containing commit `1a77b38`. It extracts that revision into a temporary directory and builds each variant with its archived renderer and resolve shader. Both builds use the frame layout and shading code from the study. Your checkout stays unchanged. The baseline runs first. Both timing passes finish before either quality pass begins.
 
 ```sh
 python3 run_pair.py paired-trial
 ```
 
-For the current renderer alone, use the following commands.
+To measure the current renderer, run the benchmark directly against the [repository root](../../Cargo.toml). Later rendering changes can alter reference checksums, so compare modes within that run.
 
 ```sh
 cargo test --release --offline --locked
