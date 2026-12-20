@@ -10,6 +10,43 @@ fn screenGrain(position: vec2f, height: f32) -> f32 {
     return fract(52.982 * fract(dot(point, vec2f(0.06711056, 0.00583715))));
 }
 
+// Apply extinction once, after reflections, indirect light and water.
+fn atmosphere(s: Screen, inputColor: vec3f, ray: vec3f, dist: f32, sky: bool, water: bool) -> vec3f {
+    var color = inputColor;
+    if !sky {
+// @if aerial
+        if g.aerial.x<=0.0 {
+// @end
+            var trans = transmission(g.eye.y+ray.y*dist,dist,g.eye.y);
+// @if ocean
+            if water && g.lake.z>2.5 { trans=max(trans,0.58); }
+// @end
+            color = mix(fogColor(ray),color,trans);
+// @if aerial
+        }
+// @end
+// @if water
+        if g.lake.z>0.5 && g.eye.y<g.lake.x {
+            color = mix(linearize(g.water.rgb),color,exp(-dist*0.266));
+        }
+// @end
+    }
+// @if volumetrics
+// @if aerial
+    if g.aerial.x>0.0 {
+        if g.lake.z<0.5 || g.eye.y>=g.lake.x {
+            color = aerialPerspective(s.uv,color,ray,dist,sky);
+        }
+    } else
+// @end
+    if g.effects.z>0.0 || g.air.w>0.0 {
+        let air = textureSampleLevel(scatterTex,linearFilter,s.uv,0);
+        color = mix(color,fogColor(ray),air.a)+air.rgb;
+    }
+// @end
+    return color;
+}
+
 fn screenLight(s: Screen, center: vec4f) -> vec4f {
     let mode = u32(g.debug.x + 0.5);
     if mode != 0u && mode != 3u && mode != 4u { return center; }
@@ -18,27 +55,38 @@ fn screenLight(s: Screen, center: vec4f) -> vec4f {
     if mode == 4u && g.radiance.w > 0.0 { return center; }
 // @end
     let depth = textureLoad(depthTex, vec2i(s.pos.xy), 0);
+    var sky = depth >= 0.9999999;
+    if sky && mode != 0u { return center; }
+    let point = reconstruct(s.uv, depth);
+    let ray = safeUnit(point - g.eye.xyz);
+    var dist = distance(point, g.eye.xyz);
+    var color = center.rgb;
+    var alpha = center.a;
 // @if stellar
     if g.star.w>0.0 {
-        let ray = safeUnit(reconstruct(s.uv,0.98)-g.eye.xyz);
-        let entry = starEntry(g.eye.xyz,ray);
-        if entry>0.0 && entry<distance(g.eye.xyz,reconstruct(s.uv,depth)) {
-            return vec4f(center.rgb,log2(1.0+entry)/13.0);
+        let entry = starEntry(g.eye.xyz,safeUnit(reconstruct(s.uv,0.98)-g.eye.xyz));
+        if entry>0.0 && entry<dist {
+            dist=entry;
+            sky=true;
+            alpha=log2(1.0+entry)/13.0;
         }
     }
 // @end
-    if depth >= 0.9999999 { return center; }
-    let point = reconstruct(s.uv, depth);
-    let dist = distance(point, g.eye.xyz);
-    var color = center.rgb;
+// @if water
+    let hit = waterDistance(ray, dist);
+    let water = hit < dist;
+// @else
+    let water = false;
+// @end
 // @if reflections
-    if mode == 0u && g.options.x >= 2.0 && dist < 70.0 {
+    if !sky && !water && mode == 0u && g.options.x >= 2.0 && dist < 70.0 &&
+       (g.lake.z < 0.5 || g.eye.y > g.lake.x) {
         color = reflectedLight(s, color, point, dist, depth);
     }
 // @end
 // @if indirect
     var ambient = vec4f(0);
-    if g.effects.x > 0.0 || g.effects.y > 0.0 {
+    if !sky && (!water || mode != 0u) && (g.effects.x > 0.0 || g.effects.y > 0.0) {
         ambient = filterIndirect(s.uv, dist);
         color *= 1.0 - min(0.86, ambient.a * g.effects.x);
         if g.effects.y > 0.0 {
@@ -58,8 +106,14 @@ fn screenLight(s: Screen, center: vec4f) -> vec4f {
     if mode == 3u { return vec4f(vec3f(1), center.a); }
     if mode == 4u { return vec4f(vec3f(0), center.a); }
 // @end
-    // Fog is integrated once, after compositing the two local effects.
-    let fog = fogColor(safeUnit(point - g.eye.xyz));
-    let lit = mix(fog, color, transmission(point.y, dist, g.eye.y));
-    return vec4f(max(vec3f(0), lit), center.a);
+// @if water
+    if water {
+        color = lakeColor(s.uv, ray, hit, dist - hit, center.a);
+        dist = hit;
+        sky = false;
+        alpha = log2(1.0 + hit) / 13.0;
+    }
+// @end
+    let lit = atmosphere(s, color, ray, dist, sky, water);
+    return vec4f(max(vec3f(0), lit), alpha);
 }

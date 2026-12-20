@@ -171,18 +171,6 @@ struct Imported {
     baked: vec4f,
     cover: Coverage,
 }
-fn surfaceHash(p: vec2f) -> f32 {
-    let a = fract(p.xyx*vec3f(0.1031,0.1030,0.0973));
-    let b = a+dot(a,a.yzx+33.33);
-    return fract((b.x+b.y)*b.z);
-}
-fn surfaceNoise(p: vec2f) -> f32 {
-    let i = floor(p);
-    let f = fract(p);
-    let t = f*f*(3.0-2.0*f);
-    return mix(mix(surfaceHash(i),surfaceHash(i+vec2f(1,0)),t.x),
-               mix(surfaceHash(i+vec2f(0,1)),surfaceHash(i+1.0),t.x),t.y);
-}
 fn applyPaint(s: ptr<function,Imported>, first: i32, count: i32, p: vec3f, dx: vec3f, dy: vec3f) {
     for(var i=0;i<count;i++){
         let at = i32(surfaceRow(first+(i >> 2u))[i & 3]);
@@ -238,7 +226,7 @@ fn groundLayers(s: ptr<function,Imported>, v: Varyings, dx: vec2f, dy: vec2f, ax
     }
     let inv = 1.0/max(sum,0.0001);
     let q = v.world.xz;
-    let grain = surfaceNoise(0.021*q)*0.9+surfaceNoise(0.163*q)*0.65+surfaceNoise(q*0.811)*0.31;
+    let grain = valueNoise(0.021*q)*0.9+valueNoise(0.163*q)*0.65+valueNoise(q*0.811)*0.31;
     (*s).albedo = base.rgb*(inv*(0.78+0.23*grain));
     (*s).rough = props.x*inv;
     (*s).metal = props.y*inv;
@@ -369,8 +357,8 @@ fn importSurface(v: Varyings, ux: vec2f, uy: vec2f, dx: vec3f, dy: vec3f,
     }
     if (mode & 16)!=0 && header.w>0.0 {
         let q = v.world.xz;
-        let warp = vec2f(surfaceNoise(q*0.71),surfaceNoise(q*0.47+19.0));
-        let puddle = surfaceNoise(q*0.53+warp*0.85)*0.65+0.24*surfaceNoise(q*1.52)+0.11*surfaceNoise(q*6.51);
+        let warp = vec2f(valueNoise(q*0.71),valueNoise(q*0.47+19.0));
+        let puddle = valueNoise(q*0.53+warp*0.85)*0.65+0.24*valueNoise(q*1.52)+0.11*valueNoise(q*6.51);
         let wet = saturate(header.w)*smoothstep(0.2,0.8,s.n.y);
         let still = smoothstep(0.45,0.56,puddle)*wet;
         s.rough = mix(s.rough,mix(0.32,0.08,still),wet);

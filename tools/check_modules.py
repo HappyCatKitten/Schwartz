@@ -105,11 +105,11 @@ def check_plans(path):
     cache = {"webgpu", "surface_cache"}
     equal(plan(["--modules", "webgpu,surface_cache"], cache)["webgpu_unsupported"], [], "WebGPU surface cache")
     equal(plan(["--modules", "webgpu,water"], {"webgpu", "water"})["webgpu_unsupported"],
-          ["water"], "WebGPU fallback for a water pass")
+          [], "WebGPU planar water pass")
     equal(plan(["--modules", "webgpu,reflection_maps"], {"webgpu", "reflection_maps"})["webgpu_unsupported"],
           ["reflection_maps"], "WebGPU fallback for reflection maps")
     equal(plan(["--modules", "webgpu,canopy,aerial"], {"webgpu", "canopy", "aerial"})["webgpu_unsupported"],
-          ["aerial", "volumetrics"], "WebGPU fallback for aerial")
+          [], "WebGPU aerial and canopy")
     materials = {"webgpu", "stellar", "canopy", "instancing"}
     equal(plan(["--modules", ",".join(sorted(materials))], materials)["webgpu_unsupported"], [], "WebGPU materials")
     equal(plan(["--modules", ""], set())["modules"], sorted(BASE), "Bare renderer")
@@ -323,6 +323,9 @@ def check_packages(path, args):
         "webgpu-cinematic": "webgpu,cinematic,exposure,shadows,reflections,indirect",
         "webgpu-stellar": "webgpu,stellar,shadows,cinematic,reflections,indirect",
         "webgpu-surfaces": "webgpu,surfaces",
+        "webgpu-ocean": "webgpu,landscapes,instancing,shadows,cinematic,indirect,exposure,canopy,aerial,ocean",
+        "webgpu-volume": "webgpu,volumetrics",
+        "webgpu-water": "webgpu,water",
         "webgpu-landscape": "visibility_buffer,landscapes,instancing,canopy,shadow_pages,reflections,surface_cache",
         "webgpu-cache": "webgpu,surface_cache,reflections,upscale,visibility_buffer,shadow_pages,texture_stream",
         "webgpu-shading": "webgpu,upscale,shadow_pages,indirect,reflections,radiance,texture_stream",

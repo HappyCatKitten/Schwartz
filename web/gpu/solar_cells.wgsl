@@ -1,12 +1,5 @@
 // Material filtering is shared by the direct and visibility-buffer paths.
 // In the latter the derivatives come from the hit triangle, even at its edges.
-fn solarNoise(p: vec2f) -> f32 {
-    let i = floor(p);
-    let f = fract(p);
-    let t = f*f*(3.0-2.0*f);
-    return mix(mix(solarHash(i),solarHash(i+vec2f(1,0)),t.x),
-               mix(solarHash(i+vec2f(0,1)),solarHash(i+vec2f(1)),t.x),t.y);
-}
 fn conductor(phase: f32, span: f32, thickness: f32) -> f32 {
     let x = abs(fract(phase+0.5)-0.5);
     let h = max(0.00001,0.5*span);
@@ -36,7 +29,7 @@ fn solarFinish(kind: f32, point: vec3f, width: vec3f, st: vec2f, footprint: vec2
         let at = abs(fract(xy)-0.5);
         let fine = 1.0-smoothstep(0.15,0.83,max(w.x,w.y));
         let corner = 1.0-smoothstep(0.86,0.95,at.x+at.y);
-        let wafer = (solarHash(floor(xy))-0.5)*fine;
+        let wafer = (hash2D(floor(xy))-0.5)*fine;
         let seam = max(conductor(xy.x,w.x,0.011),conductor(xy.y,w.y,0.011));
         let contact = max(conductor(xy.x*3.0+0.5,w.x*3.0,0.012),conductor(xy.y*28.0,w.y*28.0,0.038)*0.19);
         let oxide = mix(vec3f(0.12,0.219,0.329),vec3f(0.159,0.276,0.482),0.5+0.5*cos(nv*9.0));
@@ -68,12 +61,12 @@ fn solarFinish(kind: f32, point: vec3f, width: vec3f, st: vec2f, footprint: vec2
     if kind<8.0 || kind>=10.0 {
         let plane = vec2f(dot(point,vec3f(0.376,0.881,-0.276)),dot(point,vec3f(0.91,-0.251,0.33)));
         let size = length(width);
-        let wear = (solarNoise(plane*41.0)-0.5)*(1.0-smoothstep(0.009,0.051,size));
-        let grain = (solarNoise(plane*vec2f(46,1704))-0.5)*(1.0-smoothstep(0.0012,0.0048,size));
-        let stain = (solarNoise(plane*4.8)-0.5)*(1.0-smoothstep(0.043,0.39,size));
+        let wear = (valueNoise(plane*41.0)-0.5)*(1.0-smoothstep(0.009,0.051,size));
+        let grain = (valueNoise(plane*vec2f(46,1704))-0.5)*(1.0-smoothstep(0.0012,0.0048,size));
+        let stain = (valueNoise(plane*4.8)-0.5)*(1.0-smoothstep(0.043,0.39,size));
         var etch = 0.0;
         if size<0.012 {
-            let marks = solarNoise(plane*vec2f(13,364)+42.0);
+            let marks = valueNoise(plane*vec2f(13,364)+42.0);
             etch = smoothstep(0.78,0.94,marks)*(1.0-smoothstep(0.003,0.012,size));
         }
         *base *= 1.0+0.093*wear+0.17*grain+0.12*stain;

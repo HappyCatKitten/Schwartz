@@ -220,11 +220,11 @@ fn directLight(m: Surface, light: vec3f) -> vec3f {
     }
     return lighted;
 }
-fn localLighting(m: Surface, point: vec3f, uv: vec2f) -> vec3f {
+fn localLighting(m: Surface, point: vec3f, uv: vec2f, mirror: bool) -> vec3f {
     // CPU binning enumerates 16 x 8 tiles from the bottom of the view.
     let coord = vec2f(uv.x, 1.0 - uv.y) * vec2f(16, 8);
     let tile = vec2u(clamp(coord, vec2f(0), vec2f(15, 7)));
-    let cell = tile.x + 16u * tile.y;
+    let cell = tile.x + 16u * tile.y + select(0u, 128u, mirror);
     var bits = g.tileLights[cell / 4u][cell % 4u];
     var result = vec3f(0.0);
     while (bits != 0u) {
@@ -314,31 +314,75 @@ fn environment(m: Surface, roughness: f32, metal: f32, point: vec3f, ao: f32) ->
 }
 
 @fragment fn lighting(s: Screen) -> @location(0) vec4f {
+// @if water
+    return lightScene(s, false);
+}
+@fragment fn mirrorLighting(s: Screen) -> @location(0) vec4f {
+    return lightScene(s, true);
+}
+fn lightScene(s: Screen, mirror: bool) -> vec4f {
+// @else
+    let mirror = false;
+// @end
     let pixel = vec2i(s.pos.xy);
     let depth = textureLoad(depthTex, pixel, 0);
-    let point = reconstruct(s.uv, depth);
-    let dist = distance(g.eye.xyz, point);
-    let alpha = log2(1.0 + dist) / 13.0;
-    let mode = u32(g.debug.x + 0.5);
+    var point = reconstruct(s.uv, depth);
+    var eye = g.eye.xyz;
+    let dist = distance(eye, point);
+    var alpha = log2(1.0 + dist) / 13.0;
+    let mode = select(u32(g.debug.x + 0.5), 0u, mirror);
 // @if stellar
-    // Take derivatives across the unoccluded ray field. Metal silhouettes
-    // must not change the footprint of stars seen between the solar arrays.
-    let starRay = safeUnit(reconstruct(s.uv,0.98)-g.eye.xyz);
+    // Take derivatives across the unoccluded ray field before any debug exits.
+    var starRay = safeUnit(reconstruct(s.uv,0.98)-g.eye.xyz);
+    if mirror { starRay.y = -starRay.y; }
     let beamWidth = length(fwidth(starRay))*0.65;
+// @end
+// @if water
+    if mirror {
+        point.y = 2.0 * g.lake.x - point.y;
+        eye.y = 2.0 * g.lake.x - eye.y;
+    } else if g.lake.z > 0.5 {
+        let ray = safeUnit(point - eye);
+        let hit = waterDistance(ray, dist);
+        if hit < dist {
+            let at = eye + ray * hit;
+            let sun = shadowVisibility(at, vec3f(0, 1, 0));
+            let hitDepth = log2(1.0 + hit) / 13.0;
+            // Underwater bed color is still required for refraction.
+            // Reuse its depth channel until the resolve writes hitDepth.
+            alpha = select(hitDepth, sun, mode == 0u);
+            if mode == 5u { return vec4f(vec3f(1.0 - exp(-hit * 0.023)), hitDepth); }
+            if mode == 6u { return vec4f(vec3f(sun), hitDepth); }
+// @if shadow_pages
+            if mode == 8u { return vec4f(pageDebug(at, sun), hitDepth); }
+// @end
+        }
+    }
+// @end
+// @if stellar
     var envelope = vec3f(0);
     if g.star.w>0.0 && mode==0u {
         let sky = depth>=0.9999999;
-        let backdrop = stellarSky(vec2f(s.pos.x,g.size.y-s.pos.y),g.eye.xyz,starRay,select(dist,1e15,sky),sky,beamWidth);
+        let backdrop = stellarSky(vec2f(s.pos.x,g.size.y-s.pos.y),eye,starRay,select(dist,1e15,sky),sky,beamWidth);
         if backdrop.covered { return vec4f(min(backdrop.light,vec3f(120)),alpha); }
         envelope = backdrop.light;
     }
 // @end
     if (depth >= 0.9999999) {
         if (mode != 0u) { return vec4f(vec3f(0.027), alpha); }
-        let ray = safeUnit(reconstruct(s.uv, 0.98) - g.eye.xyz);
+        var ray = safeUnit(reconstruct(s.uv, 0.98) - g.eye.xyz);
+        if mirror { ray.y = -ray.y; }
         let air = max(0.0, 1.0 - max(0.0, ray.y) * 9.0);
-        let haze = 0.29 * square(air) * saturate(g.air.x * 300.0);
-        return vec4f(mix(skyColor(ray, 0.0), fogColor(ray), haze), alpha);
+        var haze = 0.29 * square(air) * saturate(g.air.x * 300.0);
+// @if water
+        if g.lake.z > 0.5 && eye.y > g.lake.x {
+            haze = max(haze, (1.0 - smoothstep(0.0, 0.107, ray.y)) * saturate(g.air.x * 1400.0));
+        }
+// @if ocean
+        if g.lake.z > 2.5 { haze = 0.28 * (1.0 - smoothstep(0.0, 0.065, ray.y)); }
+// @end
+// @end
+        return vec4f(mix(skyColor(ray, select(0.0, 1.65, mirror)), fogColor(ray), haze), alpha);
     }
     let base = textureLoad(baseTex, pixel, 0);
     let packed = textureLoad(normalTex, pixel, 0);
@@ -385,7 +429,7 @@ fn environment(m: Surface, roughness: f32, metal: f32, point: vec3f, ao: f32) ->
 // @end
         default: {}
     }
-    let view = safeUnit(g.eye.xyz - point);
+    let view = safeUnit(eye - point);
     let nv = clamp(dot(n, view), 0.023, 1.0);
     let f0 = mix(vec3f(0.04), color, metal);
     let energy = ggxEnergy(f0, roughness, nv);
@@ -418,8 +462,11 @@ fn environment(m: Surface, roughness: f32, metal: f32, point: vec3f, ao: f32) ->
         lit = collectorLighting(surface,point,roughness,base.a,envelope,shadowVisibility(point,n));
     }
 // @end
-    lit += localLighting(surface, point, s.uv);
+    lit += localLighting(surface, point, s.uv, mirror);
     lit += color * (exp2(8.0 * properties.b) - 1.0);
+// @if water
+    if mirror { lit = mix(fogColor(-view), lit, transmission(point.y, dist, eye.y)); }
+// @end
 // @if screen_effects
     return vec4f(clamp(lit,vec3f(0),vec3f(120)),alpha);
 // @else

@@ -82,13 +82,13 @@ fn fieldFractal(p: vec3f) -> f32 {
 fn pinStars(point:vec2f, scale:f32, width:f32, chance:f32) -> vec3f {
     let tile=point*scale;
     let key=floor(tile);
-    if solarHash(key+12.0)>=chance {return vec3f(0);}
-    let offset=fract(tile)-0.5-(vec2f(solarHash(key+168.0),solarHash(key-71.0))-0.5)*0.64;
-    let power=solarHash(key-527.0);
+    if hash2D(key+12.0)>=chance {return vec3f(0);}
+    let offset=fract(tile)-0.5-(vec2f(hash2D(key+168.0),hash2D(key-71.0))-0.5)*0.64;
+    let power=hash2D(key-527.0);
     let variance=0.00021+0.00045*power+0.093*square(scale*width);
     let falloff=exp(-dot(offset,offset)/variance);
     let brightness=(0.18+3.1*fifthPower(power))*min(1.2,0.0055/variance);
-    return mix(vec3f(0.478,0.695,1),vec3f(1,0.817,0.563),solarHash(key+28.0))*brightness*falloff;
+    return mix(vec3f(0.478,0.695,1),vec3f(1,0.817,0.563),hash2D(key+28.0))*brightness*falloff;
 }
 
 fn deepSpace(ray: vec3f, width:f32) -> vec3f {
@@ -206,7 +206,7 @@ fn stellarSky(pixel:vec2f,eye:vec3f,direction:vec3f,opaque:f32,sky:bool,width:f3
         let glow=exp(-0.05-edge*1.9)*0.181+exp(-0.78-edge*7.1)*fan;
         var corona=vec3f(0.89,0.185,0.029)*glow*smoothstep(t-1.42,t-0.18,end);
         if b>0.74 && b<1.3 {
-            corona+=magnetosphere(origin,ray,t,b,end,clock,solarHash(pixel+g.options.w));
+            corona+=magnetosphere(origin,ray,t,b,end,clock,hash2D(pixel+g.options.w));
         }
         color+=g.plasma.y*g.plasma.x*corona;
     }

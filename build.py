@@ -29,7 +29,7 @@ WEBGPU_MODULES = set(("webgpu gpu_geometry visibility_buffer microtriangles rend
                       "profiling partition clusters virtual_geometry occlusion spotlights "
                       "shadows bloom terrain skies textures scans animation radiance shadow_pages indirect reflections "
                       "taa upscale texture_stream surface_cache cinematic exposure "
-                      "surfaces instancing landscapes canopy stellar").split())
+                      "surfaces instancing landscapes canopy water ocean stellar volumetrics aerial").split())
 
 
 def resolve(roots):
@@ -466,6 +466,8 @@ def package(args, project, enabled, catalog, assets, wasm, report):
         flags.add("wgsl")
         if enabled & {"surfaces", "texture_stream", "stellar"}:
             flags.add("mesh_uv")
+        if enabled & {"surfaces", "stellar", "volumetrics", "water"}:
+            flags.add("value_noise")
         if enabled & {"surfaces", "textures", "stellar"}:
             flags.add("mesh_dx")
         if "surfaces" in flags:
@@ -551,8 +553,10 @@ def package(args, project, enabled, catalog, assets, wasm, report):
                 code["lighting"] = specialize(WEB / "gpu" / "radiance.wgsl", flags) + code["lighting"]
             if "shadow_pages" in flags:
                 code["lighting"] += specialize(WEB / "gpu" / "shadow_pages.wgsl", flags)
+            if "water" in flags:
+                code["geometry"] += specialize(WEB / "gpu" / "water_mesh.wgsl", flags)
             if "screen_effects" in flags:
-                for effect in ("indirect", "reflections", "screen_light"):
+                for effect in ("indirect", "reflections", "water", "ocean", "volumetrics", "screen_light"):
                     if effect == "screen_light" or effect in flags:
                         code["lighting"] += specialize(WEB / "gpu" / (effect + ".wgsl"), flags)
                 code["lighting"] += code.pop("compose")

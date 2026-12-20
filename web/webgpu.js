@@ -134,12 +134,18 @@ class WebGpuDevice {
             if(!depthOnly)descriptor.fragment={module,entryPoint:"material",
                 targets:Array.from({length:3},()=>({format:"rgba8unorm"}))};
 // @end
+// @if water
+            if(entryPoint==="mirrorMesh")descriptor.fragment.entryPoint="mirrorMaterial";
+// @end
             pipeline(entryPoint,descriptor);
         };
 // @if surfaces
         work.push(this.surfaces.prepare(src));
 // @end
         geometry("mesh",false);
+// @if water
+        geometry("mirrorMesh",false);
+// @end
 // @if terrain
         geometry("ground",false);
 // @end
@@ -163,6 +169,12 @@ class WebGpuDevice {
             fragment:{module,entryPoint,targets:[{format}]}
         });
         screen(src.lighting,"lighting");
+// @if volumetrics
+        screen(src.lighting,"scatter");
+// @end
+// @if water
+        screen(src.lighting,"mirrorLighting");
+// @end
 // @if surface_cache
         screen(src.lighting,"cardLight","rgba8unorm");
         for(const name of ["screenProbe","probeFilter","cardView"])screen(src.lighting,name);
@@ -210,6 +222,12 @@ class WebGpuDevice {
 
     program(id){
         const name=({2:"nearDepth",3:"lighting",4:"indirect",6:"resolve",7:"temporal",8:"brightPass",9:"present",10:"ground",11:"mesh",
+// @if volumetrics
+            5:"scatter",
+// @end
+// @if water
+            1:"mirrorMesh",
+// @end
 // @if exposure
             16:"meter",17:"adapt",
 // @end
@@ -347,6 +365,9 @@ class WebGpuDevice {
         const storage=(slot,fmt)=>{
             const tex=this.gpu.createTexture({label:"target "+slot,size:[width,height],format:fmt,
                 usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.TEXTURE_BINDING|
+// @if water
+                    (slot===21?GPUTextureUsage.COPY_SRC:0)|
+// @end
 // @if visibility_buffer
                     (slot===6||slot===7?GPUTextureUsage.COPY_SRC:0)|
 // @end
@@ -367,11 +388,12 @@ class WebGpuDevice {
             return view;
         };
         if(format===3){
-            for(const slot of [6,7,8])t.colors.push(storage(slot,"rgba8unorm"));
+            // Primary and mirrored attachments live in separate contiguous runs.
+            for(let i=0;i<3;i++)t.colors.push(storage(id+i,"rgba8unorm"));
 // @if surfaces
-            t.colors.push(storage(39,"rgba8unorm"));
+            t.colors.push(storage(id===6?39:40,"rgba8unorm"));
 // @end
-            t.depth=storage(9,"depth24plus");
+            t.depth=storage(id+3,"depth24plus");
         }else if(format===2)t.depth=storage(id,"depth24plus");
 // @if surface_cache
         else if(format===4)t.colors.push(storage(id,"rgba8unorm"));
@@ -419,9 +441,20 @@ class WebGpuDevice {
         const image=slot=>{bind(1,view(slot));bind(2,this.linear);};
         const source=slot=>{bind(13,view(slot));bind(14,this.linear);};
         switch(key){
+// @if volumetrics
+            case "scatter":
+                frame();bind(4,view(9));
+// @if shadows
+                bind(5,view(4));bind(6,view(5));bind(7,view(20));bind(8,this.compare);
+// @end
+                break;
+// @end
+// @if water
+            case "mirrorLighting":
+// @end
             case "lighting":
                 frame();
-                for(let i=0;i<4;i++)bind(1+i,view(6+i));
+                for(let i=0;i<4;i++)bind(1+i,view((key==="lighting"?6:22)+i));
 // @if shadows
                 bind(5,view(4));bind(6,view(5));bind(7,view(20));bind(8,this.compare);
 // @end
@@ -475,11 +508,17 @@ class WebGpuDevice {
 // @end
 // @if screen_effects
                 bind(4,view(9));
+// @if water
+                bind(21,view(21));
+// @end
 // @if screen_materials
                 bind(1,view(6));bind(2,view(7));
 // @end
 // @if indirect
                 bind(15,view(10));
+// @end
+// @if volumetrics
+                bind(16,view(13));
 // @end
 // @if resolve_sky
                 bind(9,view(2));bind(10,this.sky);
@@ -532,6 +571,9 @@ class WebGpuDevice {
             case "visibilityMaterial":
                 this.visibility.bind(bind,true);
                 // Fall through and share all material bindings with direct draws.
+// @end
+// @if water
+            case "mirrorMesh":
 // @end
             case "mesh":case "ground":
                 frame();
@@ -588,8 +630,16 @@ class WebGpuDevice {
         let key;
         switch(id){
             case 2:key=x<0.5?"nearDepth":"farDepth";break;
+// @if water
+            case 1:key="mirrorMesh";break;
+            case 3:key=(flags&4)?"mirrorLighting":"lighting";break;
+// @else
             case 3:key="lighting";break;
+// @end
             case 4:key="indirect";break;
+// @if volumetrics
+            case 5:key="scatter";break;
+// @end
             case 6:key="resolve";break;
             case 7:key="temporal";break;
             case 8:key=y===0?"brightPass":y===1?"blurX":"blurY";break;

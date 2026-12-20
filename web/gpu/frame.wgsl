@@ -74,6 +74,10 @@ struct Frame {
 // @if canopy
     canopy: vec4f,
 // @end
+// @if aerial
+    aerial: vec4f,
+    aerialWind: vec4f,
+// @end
 }
 @group(0) @binding(0) var<uniform> g: Frame;
 
@@ -89,11 +93,18 @@ fn specularVisibility(baked: vec4f) -> f32 {
 fn skyLight() -> vec3f { return vec3f(g.sunlight.w); }
 // @end
 
-// @if stellar
-fn solarHash(p: vec2f) -> f32 {
+// @if value_noise
+fn hash2D(p: vec2f) -> f32 {
     var u = fract(p.xyx*vec3f(0.1031,0.1030,0.0973));
     u += dot(u,u.yzx+33.33);
     return fract((u.x+u.y)*u.z);
+}
+fn valueNoise(p: vec2f) -> f32 {
+    let i = floor(p);
+    let f = fract(p);
+    let t = f*f*(3.0-2.0*f);
+    return mix(mix(hash2D(i),hash2D(i+vec2f(1,0)),t.x),
+               mix(hash2D(i+vec2f(0,1)),hash2D(i+1.0),t.x),t.y);
 }
 // @end
 
