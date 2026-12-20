@@ -1,5 +1,5 @@
 // Primary virtual geometry. The planner supplies a complete resident cover
-// and its ancestors. Classification never requests or dereferences a mesh.
+// and its ancestors. Classification never dereferences nonresident data.
 struct Placement {
     eyeFocal: vec4f,
     ids: vec4u, // original instance, object, mount generation, debug colors
@@ -7,7 +7,7 @@ struct Placement {
 struct Page {
     centerError: vec4f,
     extentThreshold: vec4f, // negative threshold indicates a terminal page
-    links: vec4u, // parent, placement, (slot << 18) | page, depth
+    links: vec4u, // parent, placement, (slot << 18) | page, (feedback row << 6) | depth
 }
 struct Transform {
     r0: vec4f,
@@ -112,7 +112,7 @@ fn classifyPages(@builtin(global_invocation_id) id: vec3u) {
     let split = visible && !terminal &&
         (threshold == 0.0 || projected > threshold * select(1.0, 0.85, prior));
     let flags = u32(visible) | (u32(split) << 1u) | (u32(terminal) << 2u) |
-                (u32(prior) << 3u) | (page.links.w << 4u) | ((page.links.x + 1u) << 10u);
+                (u32(prior) << 3u) | ((page.links.w & 63u) << 4u) | ((page.links.x + 1u) << 10u);
     decisions[i] = vec4u(key, flags);
 }
 
@@ -132,7 +132,7 @@ fn chosen(i: u32) -> bool {
 fn tintPage(t: Transform, page: Page) -> Transform {
     let hash = (page.links.z & 0x3ffffu) * 0x9e3779b9u + 0x7f4a7c15u;
     let color = vec3f((vec3u(hash) >> vec3u(0, 8, 16)) & vec3u(255));
-    let light = 0.74 + 0.021 * f32(min(page.links.w, 12u));
+    let light = 0.74 + 0.021 * f32(min(page.links.w & 63u, 12u));
     return Transform(t.r0, t.r1, t.r2, vec4f((0.24 + color * 0.00296) * light, t.colorID.w),
                      vec4f(0.6, 0, 0.12, -1));
 }
@@ -318,3 +318,31 @@ fn occludePages(@builtin(workgroup_id) id: vec3u, @builtin(local_invocation_inde
         commands[id.x].selectedMask = keep;
     }
 }
+
+// @if geometry_feedback
+// One word per budget-admissible but incomplete child set. A parent is
+// always drawable while waiting for its children. Only its final winning
+// placements may promote a request, after frustum, LOD and depth decisions.
+@group(0) @binding(96) var<storage, read_write> refinements: array<atomic<u32>>;
+@compute @workgroup_size(64)
+fn requestPages(@builtin(global_invocation_id) id: vec3u) {
+    let i = id.x;
+    if i >= arrayLength(&pages) { return; }
+    let page = pages[i];
+    let row = page.links.w >> 6u;
+    if row == 0u || (decisions[i].w & 0x80000000u) != 0u || !chosen(i) { return; }
+    let eyeFocal = placements[page.links.y].eyeFocal;
+    let extent = page.extentThreshold.xyz;
+    let nearest = max(abs(eyeFocal.xyz - page.centerError.xyz) - extent, vec3f(0));
+    let px = eyeFocal.w / max(length(nearest), 0.000001);
+    let error = page.centerError.w * px;
+    let threshold = -1.0 - page.extentThreshold.w;
+    if threshold > 0.0 && error <= threshold { return; }
+    // Linear error, weighted by apparent size. Keep zero-error leaves
+    // requestable at an explicit full-detail threshold. Positive floats
+    // have the same ordering as their unsigned bit patterns.
+    let footprint = clamp(length(extent) * px, 1.0, 4096.0);
+    let priority = (0.001 + min(error, 1e9)) * sqrt(footprint);
+    atomicMax(&refinements[row - 1u], bitcast<u32>(priority));
+}
+// @end

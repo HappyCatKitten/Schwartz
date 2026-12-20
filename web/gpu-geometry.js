@@ -1,6 +1,6 @@
 // Optional WebGPU primary geometry pass. The compute passes and all indirect
-// draws share the normal frame encoder. The only readback is read(), called
-// explicitly by an inspector or test after the frame has been submitted.
+// draws share the normal frame encoder. Diagnostic read() stays independent
+// of the optional asynchronous refinement hints.
 class GpuGeometryJobs {
     constructor(host){
         this.host=host;
@@ -14,6 +14,9 @@ class GpuGeometryJobs {
         this.reason=null;
         this.disposed=false;
         this.diagnostic=null;
+// @if geometry_feedback
+        this.feedback=new GeometryFeedback(this);
+// @end
     }
     async prepare(module){
         const pipeline=entryPoint=>this.host.gpu.createComputePipelineAsync({
@@ -23,8 +26,14 @@ class GpuGeometryJobs {
             pipeline("classifyPages"),pipeline("assemblePages"),
             pipeline("depthTiles"),pipeline("depthSectors"),pipeline("occludePages")
         ]);
+// @if geometry_feedback
+        this.feedback.pipeline=await pipeline("requestPages");
+// @end
     }
     setEnabled(enabled,hierarchicalZ=false){
+// @if geometry_feedback
+        if(enabled!==this.enabled||hierarchicalZ!==this.hierarchicalZ)this.feedback.invalidate();
+// @end
         this.hierarchicalZ=enabled&&hierarchicalZ;
         if(!this.hierarchicalZ&&this.pyramid)this.releaseDepth();
         if(!enabled)this.current=this.pending=null;
@@ -273,12 +282,20 @@ class GpuGeometryJobs {
     }
     stats(){
         const p=this.current;
+        let workspaceBytes=this.bytes+(this.pyramid?.size??0);
+// @if geometry_feedback
+        const feedback=this.feedback.stats();
+        workspaceBytes+=feedback.workspaceBytes;
+// @end
         return {enabled:this.enabled,active:!!p,frame:p?.frame??null,views:p?.views??0,
+// @if geometry_feedback
+            feedback,
+// @end
             candidates:p?.candidates??0,indirectCalls:p?.batches??0,triangleLimit:p?.triangleLimit??0,
             uploadBytes:p?p.views*32+p.candidates*48+p.batches*16:0,
             hierarchicalZ:this.hierarchicalZ,depthActive:!!p?.earlyCalls,depthSkip:p?.depthSkip??null,
             earlyCalls:p?.earlyCalls??0,earlyTriangleLimit:p?.earlyTriangleLimit??0,
-            depthBytes:this.pyramid?.size??0,workspaceBytes:this.bytes+(this.pyramid?.size??0),
+            depthBytes:this.pyramid?.size??0,workspaceBytes,
             rejected:this.rejected,reason:this.reason};
     }
     async read(){
@@ -336,6 +353,9 @@ class GpuGeometryJobs {
         this.disposed=true;
         this.setEnabled(false);
         this.diagnostic?.destroy();
+// @if geometry_feedback
+        this.feedback.setEnabled(false);
+// @end
         for(const buffer of Object.values(this.buffers))buffer.destroy();
         this.buffers=Object.create(null);
         this.groups=new Uint32Array(0);

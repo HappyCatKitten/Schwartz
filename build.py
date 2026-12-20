@@ -24,7 +24,7 @@ MODULES = set(FEATURES) - {"default", "desktop", "mesh_replay", "lifecycle"}
 
 # The whole frame must be supported. A selected effect must not disappear
 # silently when the packager includes the second rendering backend.
-WEBGPU_MODULES = set(("webgpu gpu_geometry visibility_buffer microtriangles renderer culling geometry scene levels models gameplay physics "
+WEBGPU_MODULES = set(("webgpu gpu_geometry geometry_feedback visibility_buffer microtriangles renderer culling geometry scene levels models gameplay physics "
                       "audio navigation multiplayer checkpoint constraints physics_api jobs "
                       "profiling partition clusters virtual_geometry occlusion spotlights "
                       "shadows bloom terrain skies textures scans animation radiance shadow_pages indirect reflections "
@@ -491,6 +491,8 @@ def package(args, project, enabled, catalog, assets, wasm, report):
             flags.add("resolve_filter")
         if "gpu_geometry" in flags:
             scripts.append("gpu-geometry.js")
+        if "geometry_feedback" in flags:
+            scripts.append("geometry-feedback.js")
         if "visibility_buffer" in flags:
             scripts.append("visibility-buffer.js")
         # Imported cutouts require material-dependent sample coverage.

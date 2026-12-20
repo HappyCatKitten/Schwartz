@@ -92,6 +92,9 @@ class Schwartz {
 // @if gpu_geometry
         this.device.imports.geometry_jobs??=()=>0;
 // @end
+// @if geometry_feedback
+        this.device.imports.geometry_feedback??=()=>0;
+// @end
         const {instance}=await WebAssembly.instantiate(await decodePayload(pack?.wasm??document.getElementById("wasm").textContent),{gpu:this.device.imports});
         this.assertActive();
         this.api=instance.exports;
@@ -419,6 +422,13 @@ class Schwartz {
         this.assertActive();
         return this.device.geometryJobs?.stats()??{enabled:false};
     }
+// @if geometry_feedback
+    setGeometryFeedback(enabled=true){
+        this.assertActive();
+        if(typeof enabled!=="boolean")throw new TypeError("Expected a boolean feedback mode.");
+        this.device.geometryJobs?.feedback.setEnabled(enabled);
+    }
+// @end
     async readGpuGeometry(){
         this.assertActive();
         return this.device.geometryJobs?.read()??null;
@@ -452,8 +462,18 @@ class Schwartz {
         return this.device.visibility?.micro?.read()??null;
     }
 // @end
-    setGeometryBudget(options){this.virtual.configure(options);}
-    setGeometryMode(enabled,colors=false,flush=false){this.virtual.mode(enabled,colors,flush);}
+    setGeometryBudget(options){
+        this.virtual.configure(options);
+// @if geometry_feedback
+        this.device.geometryJobs?.feedback.invalidate();
+// @end
+    }
+    setGeometryMode(enabled,colors=false,flush=false){
+        this.virtual.mode(enabled,colors,flush);
+// @if geometry_feedback
+        if(!enabled||flush)this.device.geometryJobs?.feedback.invalidate();
+// @end
+    }
 // @end
 // @if texture_stream
 // @if jobs
@@ -743,6 +763,9 @@ class Schwartz {
         b[30]=this.replay||0;
         b[31]=this.fov;
         this.input.fill(0,6);
+// @if geometry_feedback
+        if(this.reset)this.device.geometryJobs?.feedback.invalidate();
+// @end
         const start=performance.now();
         const ptr=this.api.frame(dt);
         this.cpuMs=performance.now()-start;

@@ -50,7 +50,40 @@ game.dispose()
 * `gpuGeometryStats()` is synchronous. `active` indicates a recorded dispatch. `candidates` counts page and placement pairs, `indirectCalls` counts the issued indexed commands, and `triangleLimit` bounds the possible geometry work. `uploadBytes` counts this frame's job tables. `workspaceBytes` counts reusable compute buffers, separate from the page cache. `rejected` and `reason` help diagnose a direct fallback. A WebGL host reports `{enabled:false}`.
 * `await readGpuGeometry()` explicitly copies the last submitted commands and selections for inspection. It returns `null` when the last draw used no indirect pass. `pages`, `triangles` and `nonempty` count the selected instances, submitted triangles before raster clipping and nonempty commands. `nodes` records parent links, visibility, splits, history and selected bits. `commands` includes per-batch masks. The result belongs to its reported frame even if another frame has since been drawn. Only one inspection may be pending. Dispose cancels it.
 
-Normal rendering never maps these buffers or waits for GPU completion. While indirect draws are active, synchronous `geometryStats()` page, triangle and error values describe conservative planning limits. Its instance count includes the admission margin. The frame profiler likewise reports the triangle upper bound. Draw counts include empty indirect calls. Cache statistics and I/O counts always come from the actual CPU cache.
+The default path never maps these buffers or waits for GPU completion. While indirect draws are active, synchronous `geometryStats()` page, triangle and error values describe conservative planning limits. Its instance count includes the admission margin. The frame profiler likewise reports the triangle upper bound. Draw counts include empty indirect calls. Cache statistics and I/O counts always come from the actual CPU cache.
+
+## Feedback for missing detail
+
+Add `geometry_feedback` to an SDK to let the GPU prioritize the next page reads. It includes `gpu_geometry`. Feedback starts disabled. With WebGL 2 or native rendering the CPU continues to choose all reads.
+
+```js
+game.setGpuGeometry(true, true) // Optional current-frame depth culling
+game.setGeometryFeedback(true)
+game.draw(0)
+console.log(game.gpuGeometryStats().feedback)
+```
+
+The [Rust planner](../src/virtual_geometry/jobs/feedback.rs) groups missing, budget-admissible children by logical parent and mount generation. It labels the terminal draw for each incomplete split. Parents stay drawable until all required siblings are ready. The [GPU pass](../web/gpu/geometry-jobs.wgsl) runs after selection and any depth culling. A selected parent exceeding the requested pixel error writes a positive priority weighted by apparent size. The maximum over all instances wins. A zero score defers the refinement. An explicit `errorPx: 0` requests all visible splits allowed by the budgets.
+
+The [host](../web/geometry-feedback.js) copies one 32-bit score per unique incomplete split into a three-slot asynchronous ring. It never waits on the render thread. A frame with no eligible requests submits no feedback work. The extra GPU storage is at most 64 KiB for 4,096 scores and three readbacks. Rust matches scores only to current requests and still owns the archive offsets, validation, eviction, uploads and transfer limits. Camera resets, mode changes, budget changes and new mount generations discard stale advice. A full ring skips the copy. A mapping error or more than eight frames without a fresh answer restores CPU scheduling. Disable with `setGeometryFeedback(false)` to release the buffers.
+
+* `feedback.parents`, `visible` and `waiting` count eligible parents, those with positive priority, and those awaiting their first answer. A pending answer keeps `geometryStats().requested` positive. A fully suppressed list can settle without reading its children.
+* `feedback.bytes` and `totalBytes` count the current and cumulative readback payload. `workspaceBytes` includes the storage and map buffers. `inFlight`, `completed`, `dropped`, `fallbacks` and `error` diagnose delay or failure.
+* The planning and depth costs remain. A refinement can arrive a frame or more later at each level. Test open views and camera cuts before enabling feedback for a whole game.
+
+### Transfer checks
+
+Run `node tests/geometry_feedback.mjs --hardware` with Playwright available, or omit `--hardware` for SwiftShader. The test uses Windward's real outcrop archive and a moving viewpoint. With 256 page slots, 8 uploads per frame and exact detail, the same 20,336-byte directory and root loaded in each case. Both adapters reproduced these results.
+
+| View | Ordinary detail bytes | Feedback detail bytes | Frames off → on |
+| --- | ---: | ---: | ---: |
+| Fully behind an opaque wall | 932,917 | 0 | 36 → 4 |
+| Revealed by a 180° cut | 932,917 | 932,917 | 36 → 40 |
+| Root within a 9.6 px target | 10,739 | 0 | 4 → 4 |
+
+The reveal starts with only the root available. The final images matched byte for byte. The readback cost was 16 bytes in the hidden case and 4,128 bytes during the reveal. The test also saturates the ring and remounts the same slot.
+
+In a local Smuggler’s Cove run on AMD RDNA 2 with current-frame depth culling at 900 × 506, the hosted page reader transferred 8,275,852 → 7,494,524 bytes in Compact and 11,667,046 → 11,419,857 bytes in Full. These counts include the four compressed roots and exclude the rest of the scene. The camera sampled seconds 5, 9, 13, 17, 21, 1, 25 and 29 with a shared cache and 16 extra still frames after each stable cut. All 16 paired renders had mean absolute RGB differences below 0.001 on a 0–255 scale. The first detailed shot took 12 → 14 frames to settle in Compact and 9 → 16 in Full. Savings depend on the visible materials, viewpoint, tolerance and prior cache contents.
 
 ## How a cut reaches the GPU
 

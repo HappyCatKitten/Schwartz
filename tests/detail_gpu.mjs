@@ -76,6 +76,7 @@ async function exercise(){
             if(e.mountSurfaces)await e.mountSurfaces({version:1,layers:[],
                 materials:[[1,1,1,-1,.2,0,0,0,0,0,0,0]]},()=>{throw Error("Unexpected material image")});
             e.settings[38]=0;
+            e.settings[9]=-500; // Keep a wet road's horizon out of the panel comparison.
             for(const i of [7,15,16,17,18,19,20,21,22,30,31,36,37,39])e.settings[i]=0;
             const images={};
             async function shot(key,mode=0){

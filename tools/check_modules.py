@@ -95,6 +95,7 @@ def check_plans(path):
                                   "shadow_pages": {"shadows"}, "upscale": {"taa"},
                                   "occlusion": set(), "cinematic": {"upscale", "taa", "bloom"},
                                   "visibility_buffer": {"gpu_geometry", "webgpu", "virtual_geometry", "clusters"},
+                                  "geometry_feedback": {"gpu_geometry", "webgpu", "virtual_geometry", "clusters"},
                                   "microtriangles": {"visibility_buffer", "gpu_geometry", "webgpu", "virtual_geometry", "clusters"},
                                   "gpu_geometry": {"webgpu", "virtual_geometry", "clusters"}}.items():
         equal(plan(["--modules", feature], {feature})["modules"],
@@ -321,6 +322,7 @@ def check_packages(path, args):
         "renderer": "renderer",
         "webgpu": "webgpu",
         "visibility_buffer": "visibility_buffer",
+        "geometry_feedback": "geometry_feedback",
         "microtriangles": "microtriangles",
         "micro-cutouts": "microtriangles,surfaces",
         "webgpu-panels": "webgpu,rect_lights",

@@ -390,11 +390,12 @@ impl Cache {
         #[cfg(not(all(feature = "gpu_geometry", target_arch = "wasm32")))]
         let reserve = false;
         self.plan(hidden, reserve);
-        self.service();
         #[cfg(all(feature = "gpu_geometry", target_arch = "wasm32"))]
         if reserve && self.indirect(list, instances) {
+            self.service();
             return;
         }
+        self.service();
         // Stable logical order, independent of HTTP response order and
         // the transient physical buffer slots assigned by the cache.
         self.draws.sort_unstable_by_key(|x| (x.logical, x.instance));

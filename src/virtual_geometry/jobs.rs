@@ -5,6 +5,9 @@ use super::*;
 use crate::cluster::NONE;
 use std::mem::size_of;
 
+#[cfg(feature = "geometry_feedback")]
+mod feedback;
+
 const MAX_NODES: usize = 8192;
 const GROUP_SIZE: usize = 32;
 const PAGE_MASK: u32 = (1 << 18) - 1;
@@ -58,6 +61,8 @@ pub(super) struct Plan {
     links: Vec<Link>,
     lookup: Vec<u32>,
     triangles: u32,
+    #[cfg(feature = "geometry_feedback")]
+    feedback: feedback::Refinements,
 }
 
 fn fits(instances: usize, pages: u32) -> bool {
@@ -241,9 +246,28 @@ impl Cache {
             instances.len() as u32,
             self.budget.error_px,
             self.debug_clusters,
-        ) || !self.jobs.stage()
-        {
+        ) {
             return false;
+        }
+        #[cfg(feature = "geometry_feedback")]
+        let feedback = !self.todo.is_empty() && feedback::Refinements::active();
+        #[cfg(feature = "geometry_feedback")]
+        if feedback {
+            self.jobs.feedback.mark(
+                &self.models,
+                &self.todo,
+                &mut self.jobs.nodes,
+                self.budget.error_px,
+            );
+        }
+        if !self.jobs.stage() {
+            return false;
+        }
+        #[cfg(feature = "geometry_feedback")]
+        if feedback && self.jobs.feedback.gather() {
+            self.jobs
+                .feedback
+                .prioritize(&self.models, &mut self.todo, &mut self.stats);
         }
         instances.extend(self.work.iter().map(|t| t.data));
         // Reserve one command marker per indirect call. They only occur in
