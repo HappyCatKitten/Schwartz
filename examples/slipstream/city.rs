@@ -343,7 +343,7 @@ pub(super) fn district(l: &mut Level) -> Result<(), String> {
     let road = l.register(asphalt())?;
     // Headlamp spill moves with the four independent wheels and bodywork.
     for (i, (p, c, e, r)) in [
-        (v(0., 0.185, -1.47), CYAN.0, 1.93, 2.3),
+        (v(0., 0.081, -0.18), CYAN.0, 0.79, 1.69),
         (v(0.73, 0.41, -2.61), LED_COLOR, 3.8, 5.5),
         (v(-0.73, 0.41, -2.61), LED_COLOR, 3.8, 5.5),
         (v(0., 0.35, 2.732), RED.0, 2.3, 3.9),

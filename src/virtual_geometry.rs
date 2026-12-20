@@ -184,6 +184,10 @@ pub struct Request {
 
 struct Model {
     catalog: Catalog,
+    // Conservative cost above the pinned root. Computed once, even for
+    // streamed archives whose page payloads have not arrived yet.
+    detail_bytes: u64,
+    detail_triangles: u64,
     source: Source,
     generation: u32,
     handles: Vec<u32>,
@@ -400,6 +404,14 @@ impl Cache {
         self.models.insert(
             slot,
             Model {
+                detail_bytes: catalog.nodes[1..]
+                    .iter()
+                    .map(crate::cluster::Node::gpu_bytes)
+                    .sum(),
+                detail_triangles: catalog.nodes[1..]
+                    .iter()
+                    .map(|n| u64::from(n.triangles))
+                    .sum(),
                 catalog,
                 generation: self.serial,
                 source,

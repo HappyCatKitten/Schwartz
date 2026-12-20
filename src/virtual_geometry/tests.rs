@@ -162,6 +162,43 @@ fn all_leaves_are_instanced_and_shrinking_the_cache_preserves_root() {
     assert_eq!(c.stats().resident, 0);
 }
 #[test]
+fn a_small_part_gets_full_detail_when_the_whole_model_fits() {
+    let data = model();
+    let mut c = Cache::default();
+    c.install(0, Asset::from_bytes(data).unwrap()).unwrap();
+    c.set_budget(Budget {
+        error_px: 0.,
+        ..Default::default()
+    })
+    .unwrap();
+    let eye = v(0., 3.1, 2.4);
+    let clip = Camera::new(eye, ZERO, 70.).matrices(1., [0., 0.]).0;
+    c.height = 720;
+    for _ in 0..64 {
+        c.begin();
+        for (i, scale) in [1., 0.025].into_iter().enumerate() {
+            let m = M4::trs(ZERO, Quat::IDENTITY, ONE * scale);
+            assert!(c.place(
+                0,
+                Instance::new(m, Surface::default(), i as u32 + 1),
+                clip,
+                eye
+            ));
+        }
+        c.collect(&mut List::new(), &mut Vec::new(), |_, _| false);
+        if c.stats().requested == 0 {
+            break;
+        }
+    }
+    let stats = c.stats();
+    assert_eq!(
+        stats.drawn_triangles,
+        2 * c.catalog(0).unwrap().source_triangles
+    );
+    assert_eq!(stats.limited, 0);
+    assert!(stats.gpu_bytes <= c.budget().bytes);
+}
+#[test]
 fn file_reads_are_lazy_and_truncation_cannot_replace_the_coarse_mesh() {
     let path =
         std::env::temp_dir().join(format!("schwartz-page-test-{}.scmesh", std::process::id()));

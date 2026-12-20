@@ -2,31 +2,41 @@
 //! Body shell, glass, illuminated trim and spinning parts have separate poses.
 use super::*;
 
-const GRAPHITE: Finish = Finish(v(0.247, 0.279, 0.329), 0.);
-const STEALTH: Finish = Finish(v(0.142, 0.164, 0.196), 0.);
-const GUN: Finish = Finish(v(0.348, 0.371, 0.435), 0.);
+#[path = "razor/nose.rs"]
+mod nose;
+#[path = "razor/tail.rs"]
+mod tail;
+#[path = "razor/wheels.rs"]
+mod wheels;
+
+const GRAPHITE: Finish = Finish(v(0.167, 0.304, 0.323), 0.);
+const STEALTH: Finish = Finish(v(0.111, 0.162, 0.174), 0.);
+const GUN: Finish = Finish(v(0.284, 0.41, 0.42), 0.);
 const VOID: Finish = Finish(v(0.021, 0.026, 0.035), 5.);
 const TRIM: Finish = Finish(v(0.076, 0.092, 0.116), 2.);
 const CHROME: Finish = Finish(v(0.525, 0.605, 0.661), 2.);
 const HOT: Finish = Finish(v(0.998, 0.284, 0.037), 3.);
-const LED: Finish = Finish(v(0.537, 0.968, 1.), 3.);
-const COOL: Finish = Finish(v(0.018, 0.773, 1.), 3.);
-const STOP: Finish = Finish(v(1., 0.015, 0.051), 3.);
-const VENT: Finish = Finish(v(0.981, 0.253, 0.027), 5.);
-const SILHOUETTE: [[f32; 4]; 12] = [
-    // Longitudinal position, half beam, centre deck, shoulder.
-    [-2.386, 0.929, 0.505, 0.487],
-    [-2.202, 0.975, 0.557, 0.551],
-    [-1.794, 0.994, 0.617, 0.708],
-    [-1.385, 1.016, 0.684, 0.814],
-    [-1.022, 1.002, 0.734, 0.783],
-    [-0.831, 0.965, 0.762, 0.75],
-    [-0.1, 0.956, 0.745, 0.737],
-    [0.832, 1.014, 0.779, 0.763],
-    [1.32, 1.057, 0.849, 0.864],
-    [1.776, 1.057, 0.847, 0.822],
-    [2.223, 1.006, 0.836, 0.789],
-    [2.312, 0.967, 0.816, 0.78],
+const LED: Finish = Finish(v(0.749, 0.943, 1.), 3.);
+const COOL: Finish = Finish(v(0.014, 0.372, 0.44), 3.);
+const STOP: Finish = Finish(v(1., 0.036, 0.009), 3.);
+const VENT: Finish = Finish(v(0.65, 0.434, 0.227), 2.);
+const SILHOUETTE: [[f32; 4]; 14] = [
+    // Longitudinal position, half beam, centre deck and shoulder.
+    // The wedge carries over both tyres. Neither opening lifts the bonnet.
+    [-2.386, 0.953, 0.547, 0.522],
+    [-2.202, 0.99, 0.597, 0.578],
+    [-1.903, 1.014, 0.668, 0.656],
+    [-1.622, 1.03, 0.727, 0.739],
+    [-1.326, 1.034, 0.76, 0.783],
+    [-0.977, 1.019, 0.794, 0.799],
+    [-0.73, 0.995, 0.807, 0.811],
+    [-0.23, 0.968, 0.809, 0.828],
+    [318. / 1000., 0.998, 0.825, 0.857],
+    [0.805, 1.045, 0.858, 0.916],
+    [1.32, 1.077, 0.899, 0.939],
+    [1.789, 1.076, 0.902, 0.93],
+    [2.223, 1.045, 0.901, 0.917],
+    [2.312, 1.005, 0.89, 0.896],
 ];
 fn panel(m: &mut Mesh, pts: [V3; 4], axis: V3, f: Finish) {
     let [a, b, c, d] = pts;
@@ -42,11 +52,11 @@ fn line(m: &mut Mesh, a: V3, b: V3, r: f32, f: Finish) {
 
 const ARCH_STEPS: usize = 44;
 const OPENING: f32 = 0.378;
-const FLARE: f32 = 0.46;
+const FLARE: f32 = 0.398;
 const FLOOR: f32 = 0.122;
 const HOOD_END: f32 = -0.974;
 const DOOR_FRONT: f32 = -0.742;
-const DOOR_BACK: f32 = 0.217;
+const DOOR_BACK: f32 = 0.607;
 
 // A sheet has shared vertices along both curvatures. Taking the bisector
 // of unit tangents avoids bias from closely spaced bevel control points.
@@ -150,27 +160,34 @@ fn lane(a: f32, b: f32, steps: usize) -> Vec<f32> {
 fn deck(u: f32, z: f32) -> V3 {
     let [beam, center, edge] = section(&SILHOUETTE, z);
     let b = u.abs();
-    let distance = (z - FRONT).abs().min((z - BACK).abs());
-    let swell = 1. - smooth(0.072, 0.505, distance);
-    let arch = if z < 0. { 0.053 } else { 0.009 };
-    let width = beam + 0.017 * swell * smooth(0.59, 0.955, b);
-    let ridge = (edge - center + 0.008 + swell * arch) * smooth(0.601, 0.948, b);
-    let lip = 0.022 * saturate((b - 0.934) / 0.066).powi(2);
-    let spine = 0.009
-        * (1. - smooth(0.01, 0.132, b))
+    // Two long press lines and a narrow chamfer, with a planar centre.
+    let swage = smooth(0.595, 0.704, b);
+    let shelf = smooth(0.833, 0.931, b);
+    let lip = 0.008 * saturate((b - 0.963) / 0.037).powi(2);
+    let spine = 0.008
+        * (1. - smooth(0.012, 0.132, b))
         * smooth(-2.39, -1.7, z)
         * (1. - smooth(-1.22, -0.917, z));
-    v(u * width, center - 0.012 * b * b + ridge - lip + spine, z)
+    let y = center + (edge - center) * (swage * 0.62 + shelf * 0.38) - 0.006 * b * b
+        + 0.011 * swage
+        - 0.002 * shelf
+        - lip;
+    v(u * beam, y + spine, z)
 }
 
-// The side skin and wheel-arch returns use exactly the same shoulder and
-// lower door cross section. t runs from the shoulder to the rocker panel.
+// The diagonal swage and undercut are shared with the wheel returns.
+// Their position follows the belt line, independent of the tyre radius.
 fn flank(s: f32, z: f32, t: f32) -> V3 {
     let p = deck(s, z);
-    let round = 0.018 * (1. - (1. - saturate(t / 0.078)).powi(3));
-    let cut = 0.016 * smooth(0.053, 0.133, t) + 0.039 * smooth(0.105, 0.598, t);
-    let rocker = 0.029 * smooth(0.625, 0.854, t) - 0.028 * smooth(0.873, 1., t);
-    v(p.x + s * (round - cut + rocker), mix(p.y, FLOOR, t), z)
+    let edge = 0.013 * (1. - (1. - saturate(t / 0.056)).powi(3));
+    let forward = 1. - smooth(-0.898, 0.975, z);
+    let fold = 0.13 + forward * 0.35;
+    let door = smooth(-1.08, -0.79, z) * (1. - smooth(0.839, 1.083, z));
+    let blade = 0.014 * smooth(fold - 0.09, fold, t) - 0.038 * smooth(fold, fold + 0.048, t);
+    let waist = -0.031 * smooth(0.076, 0.758, t) + door * blade;
+    let rocker = 0.02 * smooth(0.655, 0.87, t) - 0.029 * smooth(0.884, 1., t);
+    let heel = FLOOR + 0.248 * smooth(1.769, 2.312, z);
+    v(p.x + s * (edge + waist + rocker), mix(p.y, heel, t), z)
 }
 
 fn recess(p: V3, normal: V3, shade: Finish, d: f32) -> (V3, Finish) {
@@ -243,46 +260,35 @@ fn arch(hub: f32, s: f32, i: usize, r: f32) -> V3 {
 // falling centre of the hood. Its outside lip retains the full clearance.
 fn tub(hub: f32, s: f32, i: usize) -> V3 {
     let mut p = arch(hub, s, i, OPENING);
-    p.x = s * 0.697;
+    p.x = s * if hub < 0. { 0.665 } else { 0.697 };
     if hub < 0. {
         p.y -= 0.028 * saturate((p.y - TYRE) / OPENING);
     }
     p
 }
 fn wheel_well(m: &mut Mesh, s: f32, hub: f32) {
+    // Fold the pressed skin into the tub. A short chamfer catches a single
+    // highlight without an applied fender, exposed fasteners or bolt-on flare.
     let n = X * s;
-    let outer = if hub < 0. { 1.061 } else { 1.105 };
     let lip = [
-        (OPENING, -0.013, 0., STEALTH),
-        (0.38, -0.006, 0., GRAPHITE),
-        (0.384, -0.001, 0., GUN),
-        (0.39, 0.001, 0., GUN),
-        (0.412, 0.001, 0., GUN),
-        (0.421, 0., 0., GUN),
-        (0.428, -0.003, 0., GRAPHITE),
-        (0.434, -0.008, 0.08, GRAPHITE),
-        (0.444, -0.012, 0.45, GRAPHITE),
-        (0.454, -0.009, 0.901, GRAPHITE),
-        (FLARE, 0., 1., GRAPHITE),
+        (OPENING, -0.009, TRIM),
+        (0.38, -0.002, STEALTH),
+        (0.384, 0.0007, GRAPHITE),
+        (0.389, 0.001, GRAPHITE),
+        (FLARE, 0., GRAPHITE),
     ];
     let count = ARCH_STEPS + 3;
     sheet(m, count, lip.len(), n, |i, j| {
-        let (r, x, t, ink) = lip[j];
-        let mut p = arch(hub, s, i, r);
-        p.x = mix(s * (outer + x), p.x, t);
-        (p, ink)
+        let (r, x, ink) = lip[j];
+        (arch(hub, s, i, r) + n * x, ink)
     });
-    let inner = |i| {
-        let mut p = arch(hub, s, i, OPENING);
-        p.x = s * (outer - 0.013);
-        p
-    };
+    let inner = |i| arch(hub, s, i, OPENING) - n * 0.009;
     sheet(m, count, 2, -Y, |i, j| {
         (if j == 1 { tub(hub, s, i) } else { inner(i) }, VOID)
     });
     // Close the inboard side of the wheel tub. Its lower edge sits
     // behind the tyre, well above the road and inside the sill.
-    let center = m.vertex(v(s * 0.697, TYRE, hub), n, [0.5, 0.5], VOID);
+    let center = m.vertex(v(tub(hub, s, 1).x, TYRE, hub), n, [0.5, 0.5], VOID);
     for i in 0..count {
         let p = tub(hub, s, i);
         let k = m.vertex(p, n, [p.z - hub, p.y - TYRE], VOID);
@@ -294,13 +300,7 @@ fn wheel_well(m: &mut Mesh, s: f32, hub: f32) {
             }
         }
     }
-    for i in 0..7 {
-        let step = 1 + ((2 * i + 1) * ARCH_STEPS + 7) / 14;
-        let mut p = arch(hub, s, step, 0.403);
-        p.x = s * (outer + 0.0005);
-        m.tube(p, p + n * 0.004, 0.0095, 0.0085, 9, true, CHROME);
-        m.rod(p + n * 0.004, p + n * 0.0048, 0.0043, 6, VOID);
-    }
+    wheels::brake(m, hub, s);
 }
 
 fn body(m: &mut Mesh) {
@@ -344,8 +344,9 @@ fn body(m: &mut Mesh) {
                 &[0., 0.019, 0.043, 0.075, 0.132, 0.243, 0.54, 0.866, 1.]
             } else {
                 &[
-                    0., 0.014, 0.042, 0.066, 0.094, 0.127, 0.195, 0.324, 0.466, 0.572, 0.617,
-                    0.672, 0.772, 0.824, 0.836, 0.844, 0.853, 0.885, 0.931, 1.,
+                    0., 0.014, 0.042, 0.066, 0.094, 0.127, 0.178, 0.202, 0.245, 0.284, 0.316,
+                    0.355, 0.391, 0.43, 0.462, 0.48, 0.505, 0.54, 0.572, 0.617, 0.672, 0.772,
+                    0.824, 0.836, 0.844, 0.853, 0.885, 0.931, 1.,
                 ]
             };
             sheet(m, zs.len(), ts.len(), X * s, |i, j| {
@@ -367,7 +368,7 @@ fn body(m: &mut Mesh) {
                     .max((t - 0.84) * 0.6)
                     .abs();
                 if k == 2 {
-                    z += t * 0.081 * smooth(-0.86, -0.76, z) * (1. - smooth(0.27, 0.75, z))
+                    z += t * 0.077 * smooth(-0.924, -0.74, z) * (1. - smooth(0.64, 0.933, z))
                 }
                 let p = flank(s, z, t);
                 let shade = GRAPHITE
@@ -412,70 +413,63 @@ fn sill(m: &mut Mesh, s: f32) {
         let p = v(s * (heel + x), y + kick * (y - 0.082) * 0.373, z);
         (p, if j < 4 { STEALTH } else { TRIM })
     });
-    let vent = |u: f32, t: f32| {
-        let start = 0.276 + 0.116 * t;
-        let end = 0.811 + 0.059 * t;
-        let z = mix(start, end, u);
-        let y = mix(0.627 - 0.396 * t, 0.694 - 0.446 * t, u);
+    // The lower strakes flare into the quarter panel. Follow the actual
+    // stamped surface so they never hover or sink around the undercut.
+    let at = |z: f32, y: f32| {
         let edge = deck(s, z).y;
-        flank(s, z, (edge - y) / (edge - FLOOR)) + n * (0.019 + 0.013 * u)
+        flank(s, z, (edge - y) / (edge - FLOOR))
     };
-    sheet(m, 10, 14, n, |i, j| {
-        (vent(i as f32 / 9., j as f32 / 13.), VOID)
-    });
-    for v in [0., 1.] {
-        sheet(m, 10, 2, Y, |i, j| {
-            let p = vent(i as f32 / 9., v);
-            (p - n * (j as f32 * 0.058), STEALTH)
-        });
-        sheet(m, 10, 2, Z, |i, j| {
-            let p = vent(v, i as f32 / 9.);
-            (p - n * (j as f32 * 0.061), STEALTH)
-        });
-    }
-    for j in 1..=6 {
-        let t = j as f32 / 7.;
-        let blade = [
-            (0.0, 0.004),
-            (0.019, 0.003),
-            (0.031, -0.001),
-            (0.033, -0.006),
-            (0.031, -0.01),
-            (0.0, -0.013),
+    for blade in 0..4 {
+        let start = -0.793 + 0.159 * blade as f32;
+        let end = 0.925;
+        let foot = 0.174 + 0.042 * blade as f32;
+        let profile = [
+            (-0.006, -0.012),
+            (0.023, -0.012),
+            (0.033, -0.005),
+            (0.034, 0.001),
+            (0.029, 0.007),
+            (-0.006, 0.014),
         ];
-        sheet(m, 8, blade.len(), n, |i, k| {
-            let u = i as f32 / 7.;
-            let (x, y) = blade[k];
-            let p = vent(u, t) + n * x + Y * y;
-            (p, if k == 2 { CHROME } else { TRIM })
+        sheet(m, 25, profile.len(), n, |i, j| {
+            let t = i as f32 / 24.;
+            let z = mix(start, end, t);
+            let f = 0.25 + 0.75 * smooth(0., 0.36, t);
+            let (x, h) = profile[profile.len() - 1 - j];
+            let y = foot + h * f + 0.012 * t + 0.046 * t * t;
+            let coat = if blade == 0 && j == 2 {
+                VENT
+            } else if j < 3 {
+                TRIM
+            } else {
+                INK
+            };
+            (at(z, y) + n * (x * f), coat)
         });
     }
-    for j in 0..12 {
-        let t = j as f32 / 12.;
-        let d = (j + 1) as f32 / 12.;
-        for v in [0., 1.] {
-            m.tube(
-                vent(t, v) + n * 0.003,
-                vent(d, v) + n * 0.003,
-                0.0058,
-                0.0058,
-                6,
-                false,
-                VENT,
-            );
-        }
-        m.tube(
-            vent(0., t) + n * 0.003,
-            vent(0., d) + n * 0.003,
-            0.006,
-            0.006,
-            6,
-            false,
-            VENT,
-        );
+    // A slim intake behind the front tyre, with vertical brass separators.
+    let inlet = |u: f32, t: f32| {
+        let z = mix(-0.888, -0.648, u) + t * 0.076;
+        let y = 0.754 - 0.157 * t + u * 0.014;
+        at(z, y) + n * 0.007
+    };
+    sheet(m, 9, 7, n, |i, j| {
+        (inlet(i as f32 / 8., j as f32 / 6.), VOID)
+    });
+    for i in 0..5 {
+        let u = i as f32 / 4.;
+        sheet(m, 4, 8, n, |k, j| {
+            let t = j as f32 / 7.;
+            let r = [(-0.007, 0.), (-0.004, 0.011), (0.003, 0.011), (0.009, 0.)];
+            let (dz, x) = r[k];
+            (
+                inlet(u, t) + Z * dz + n * x,
+                if k == 1 { VENT } else { TRIM },
+            )
+        });
     }
-    let grip = flank(s, 0.087, 0.093);
-    let tilt = Quat::euler(Y * (s * 2.7));
+    let grip = flank(s, 0.463, 0.102);
+    let tilt = Quat::euler(Y * (s * 6.1));
     billet(m, grip, v(0.023, 0.037, 0.164), tilt, 0.007, TRIM);
     billet(
         m,
@@ -490,54 +484,22 @@ fn sill(m: &mut Mesh, s: f32) {
 pub(super) fn shell() -> Mesh {
     let mut m = Mesh::default();
     body(&mut m);
-    m.cuboid(v(0., 0.311, 0.), v(1.43, 0.368, 4.522), INK);
+    m.cuboid(v(0., 0.311, -0.106), v(1.315, 0.368, 4.372), INK);
     for s in [-1., 1.] {
         sill(&mut m, s);
 
-        // Recessed front intake, splitters and small canards.
         let at = |x, y, z| v(s * x, y, z);
-        panel(
-            &mut m,
-            [
-                at(0.391, 0.122, -2.438),
-                at(0.425, 0.273, -2.374),
-                at(0.583, 0.24, -2.307),
-                at(0.564, 0.122, -2.325),
-            ],
-            -Z,
-            GUN,
-        );
-        panel(
-            &mut m,
-            [
-                at(0.975, 0.109, -2.41),
-                at(0.878, 0.278, -2.392),
-                at(0.814, 0.215, -2.283),
-                at(0.724, 0.124, -2.301),
-            ],
-            -Z,
-            GRAPHITE,
-        );
-
-        for j in 0..3 {
-            m.block(
-                at(0.979, 0.185 + 0.041 * j as f32, -2.213),
-                v(0.082, 0.013, 0.226),
-                Quat::euler(X * (-9.)),
-                TRIM,
-            );
-        }
-        // Angular side mirror pods, rear fender louvres and exhaust tips.
+        // Low-profile mirrors with painted housings and reflective insets.
         line(
             &mut m,
-            at(0.79, 0.762, -0.558),
-            at(0.985, 0.852, -0.573),
+            at(0.79, 0.813, -0.558),
+            at(0.985, 0.899, -0.573),
             0.019,
             STEALTH,
         );
         billet(
             &mut m,
-            at(1.035, 0.891, -0.579),
+            at(1.035, 0.921, -0.579),
             v(0.21, 0.09, 0.112),
             Quat::euler(Y * (s * 12.)),
             0.031,
@@ -545,90 +507,15 @@ pub(super) fn shell() -> Mesh {
         );
         billet(
             &mut m,
-            at(1.038, 0.893, -0.521),
+            at(1.038, 0.923, -0.521),
             v(0.163, 0.058, 0.02),
             Quat::euler(Y * (s * 12.)),
             0.009,
             CHROME,
         );
-        // Anchor the raised wing down through the rear deck.
-        billet(
-            &mut m,
-            at(0.681, 0.85, 2.185),
-            v(0.057, 0.118, 0.139),
-            Quat::euler(X * (-16.)),
-            0.015,
-            TRIM,
-        );
-        for j in 0..3 {
-            m.block(
-                at(0.528 + j as f32 * 0.114, 0.225, 2.281),
-                v(0.104, 0.095, 0.147),
-                Quat::euler(X * 10.),
-                TRIM,
-            );
-            m.cuboid(
-                at(0.528 + j as f32 * 0.114, 0.225, 2.363),
-                v(0.091, 0.069, 0.014),
-                VOID,
-            );
-        }
     }
-    // Fold the leading edge down to the brow over the lamps.
-    let brow = [
-        (0., 0.),
-        (0.011, 0.002),
-        (0.019, 0.007),
-        (0.023, 0.014),
-        (0.024, 0.022),
-    ];
-    sheet(&mut m, 35, brow.len(), -Z, |i, j| {
-        let u = i as f32 / 17. - 1.;
-        let (dz, dy) = brow[j];
-        (deck(u, -2.386) - Y * dy - Z * dz, GRAPHITE)
-    });
-    let fascia = [
-        (0.364, -2.367, 1.868, 0.228, 0.066, 0.023, VOID),
-        (0.451, -2.385, 1.863, 0.032, 0.049, 0.012, STEALTH),
-        (0.264, -2.368, 1.891, 0.022, 0.085, 0.008, TRIM),
-        (0.199, -2.303, 1.944, 0.186, 0.112, 0.034, VOID),
-        (0.109, -2.234, 2.013, 0.062, 0.436, 0.025, TRIM),
-        (0.132, -2.345, 2.032, 0.018, 0.211, 0.008, GRAPHITE),
-        (0.47, 2.265, 1.928, 0.646, 0.118, 0.043, STEALTH),
-        (0.628, 2.329, 1.917, 0.162, 0.029, 0.012, VOID),
-        (0.346, 2.327, 1.91, 0.103, 0.058, 0.022, TRIM),
-    ];
-    for (y, z, w, h, d, r, finish) in fascia {
-        billet(&mut m, v(0., y, z), v(w, h, d), Quat::IDENTITY, r, finish);
-    }
-    for j in -9..=9 {
-        m.cuboid(
-            v(0.046 * j as f32, 0.189, -2.349),
-            v(0.011, 0.112, 0.052),
-            TRIM,
-        );
-    }
-
-    for i in -4..=4 {
-        m.block(
-            v(i as f32 * 0.093, 0.181, 2.201),
-            v(0.015, 0.12, 0.425),
-            Quat::euler(X * (-15.)),
-            TRIM,
-        );
-    }
-    m.block(
-        v(0., 0.898, 2.186),
-        v(2.016, 0.102, 0.245),
-        Quat::euler(-X * 16.),
-        GRAPHITE,
-    );
-    m.block(
-        v(0., 0.966, 2.243),
-        v(2.034, 0.027, 0.165),
-        Quat::euler(-X * 7.),
-        GUN,
-    );
+    nose::shell(&mut m);
+    tail::shell(&mut m);
     for vert in &mut m.verts {
         if vert.style == 0. {
             vert.style = schwartz::mesh::PAINT_STYLE;
@@ -640,14 +527,16 @@ pub(super) fn shell() -> Mesh {
 pub(super) fn windows() -> Mesh {
     let mut m = Mesh::default();
 
+    // A low canopy sits between the flying buttresses. They meet the roof
+    // ahead of the back axle and leave the head of the door glass exposed.
     let profile = [
-        [-0.985, 0.747, 0.702, 0.783, 0.742],
-        [-0.867, 0.815, 0.727, 0.814, 0.744],
-        [-0.214, 1.161, 0.658, 0.854, 0.737],
-        [-0.127, 1.191, 0.651, 0.851, 0.739],
-        [0.764, 1.191, 0.635, 0.83, 0.757],
-        [0.958, 1.136, 0.625, 0.81, 0.766],
-        [1.681, 0.842, 0.714, 0.749, 0.808],
+        [-1.052, 0.791, 0.732, 0.862, 0.804],
+        [-0.915, 0.855, 0.736, 0.876, 0.811],
+        [-0.133, 1.197, 0.681, 0.861, 0.823],
+        [-0.031, 1.224, 0.671, 0.856, 0.829],
+        [0.693, 1.223, 0.658, 0.858, 0.89],
+        [0.906, 1.173, 0.656, 0.862, 0.914],
+        [1.761, 0.895, 0.785, 0.832, 0.903],
     ];
     let control = |i: usize, u: f32| {
         let [z, h, w, _, _] = profile[i];
@@ -712,7 +601,7 @@ pub(super) fn windows() -> Mesh {
             }
         }
         for i in 0..6 {
-            line(&mut m, p(i, s), p(i + 1, s), 0.018, CHROME);
+            line(&mut m, p(i, s), p(i + 1, s), 0.018, TRIM);
             line(&mut m, belt(i, s), belt(i + 1, s), 0.013, TRIM);
         }
         line(&mut m, p(2, s), belt(1, s), 0.032, TRIM);
@@ -756,124 +645,22 @@ pub(super) fn trim() -> Mesh {
     let mut m = Mesh::default();
     for s in [-1., 1.] {
         let at = |x, y, z| v(s * x, y, z);
-        m.cuboid(at(0.596, 0.419, -2.413), v(0.577, 0.021, 0.012), LED);
-        m.cuboid(at(0.641, 0.328, -2.407), v(0.328, 0.012, 0.015), LED);
-        m.cuboid(at(0.917, 0.405, -2.402), v(0.046, 0.066, 0.018), HOT);
-        for j in 0..4 {
-            m.cuboid(
-                at(0.942, 0.38 + j as f32 * 0.017, -2.357),
-                v(0.013, 0.009, 0.094),
-                HOT,
-            );
-        }
+
         m.block(
-            at(1.024, 0.885, -0.635),
+            at(1.024, 0.919, -0.635),
             v(0.122, 0.01, 0.011),
             Quat::euler(Y * (s * 12.)),
             HOT,
         );
         m.cuboid(at(0.982, 0.073, 0.), v(0.078, 0.012, 1.874), COOL);
-        m.cuboid(at(0.721, 0.642, 2.351), v(0.439, 0.028, 0.018), STOP);
-        for j in 0..7 {
-            m.block(
-                at(0.55 + 0.06 * j as f32, 0.599, 2.35),
-                v(0.021, 0.04, 0.021),
-                Quat::euler(Z * (s * -30.)),
-                STOP,
-            );
-        }
     }
-    m.cuboid(v(0., 0.079, -2.421), v(1.806, 0.009, 0.036), COOL);
-    m.cuboid(v(0., 0.64, 2.351), v(0.996, 0.012, 0.022), STOP);
-    m.cuboid(v(0., 0.94, 2.31), v(0.685, 0.012, 0.01), STOP);
+    nose::trim(&mut m);
+    tail::trim(&mut m);
     m
 }
 
 pub(super) fn turbine() -> Mesh {
-    let mut m = Mesh::default();
-    m.tube(-X * 0.113, X * 0.113, TYRE, TYRE, 96, false, RUBBER);
-    for s in [-1., 1.] {
-        let n = X * s;
-        // Revolve the sidewall and rolled rim as continuous contours.
-        // Each profile moves from the tread inward toward the axle.
-        let rubber = [
-            (0.113, TYRE),
-            (0.129, 0.342),
-            (0.143, 0.336),
-            (0.152, 0.326),
-            (0.155, 0.314),
-            (0.155, 0.302),
-            (0.153, 0.299),
-        ];
-        let bead = [
-            (0.152, 0.303),
-            (0.159, 0.303),
-            (0.164, 0.301),
-            (0.166, 0.299),
-            (0.166, 0.296),
-            (0.163, 0.293),
-            (0.161, 0.291),
-        ];
-        let lip = [
-            (0.161, 0.292),
-            (0.164, 0.265),
-            (0.18, 0.264),
-            (0.185, 0.262),
-            (0.187, 0.259),
-            (0.186, 0.255),
-            (0.183, 0.253),
-            (0.161, 0.251),
-        ];
-        for (profile, coat) in [(&rubber[..], RUBBER), (&bead[..], INK), (&lip[..], TRIM)] {
-            sheet(&mut m, 97, profile.len(), n, |i, j| {
-                let (x, r) = profile[j];
-                let (sin, cos) = (i as f32 * TAU / 96.).sin_cos();
-                (n * x + v(0., cos, sin) * r, coat)
-            });
-        }
-        m.rod(n * 0.15, n * 0.156, 0.258, 64, VOID);
-        m.rod(n * 0.156, n * 0.159, 0.202, 48, TRIM);
-        let ring = |t: f32, r: f32, x: f32| n * x + v(0., t.cos(), t.sin()) * r;
-        for i in 0..12 {
-            let a = i as f32 * TAU / 12.;
-            let a0 = ring(a, 0.06, 0.183);
-            let a1 = ring(a + 0.22, 0.06, 0.183);
-            let b0 = ring(a + 0.29, 0.259, 0.181);
-            let b1 = ring(a + 0.415, 0.259, 0.181);
-            let r0 = ring(a + 0.109, 0.06, 0.192);
-            let r1 = ring(a + 0.344, 0.259, 0.188);
-            panel(&mut m, [a0, b0, r1, r0], n, STEEL);
-            panel(&mut m, [r0, r1, b1, a1], n, ALLOY);
-            line(&mut m, a0, b0, 0.004, CHROME);
-            let pin = ring(a, 0.077, 0.191);
-            line(&mut m, pin, pin + n * 0.009, 0.006, CHROME);
-            sheet(&mut m, 8, 2, n, |j, k| {
-                (
-                    ring(a + 0.415 * j as f32 / 7., 0.271 + 0.01 * k as f32, 0.166),
-                    HOT,
-                )
-            });
-        }
-        for (z, r, material) in [
-            (0.188, 0.086, TRIM),
-            (0.196, 0.041, ALLOY),
-            (0.201, 0.032, INK),
-        ] {
-            m.rod(n * (z - 0.03), n * z, r, 16, material);
-        }
-        for x in [0.035, 0.093] {
-            m.tube(
-                n * x,
-                n * (x + 0.009),
-                TYRE + 0.0007,
-                TYRE + 0.0007,
-                96,
-                false,
-                INK,
-            );
-        }
-    }
-    m
+    wheels::turbine()
 }
 
 #[cfg(test)]
@@ -897,7 +684,7 @@ mod tests {
                     assert!(clearance > 0.032, "clearance {clearance}");
                     let inner = tub(hub, s, step);
                     assert!((inner.y - TYRE).hypot(inner.z - hub) > radius + 0.004);
-                    let u = inner.x / (section(&SILHOUETTE, inner.z)[0] + 0.017);
+                    let u = inner.x / section(&SILHOUETTE, inner.z)[0];
                     assert!(
                         inner.y < deck(u, inner.z).y - 0.003,
                         "wheel well above hood at {inner:?}"

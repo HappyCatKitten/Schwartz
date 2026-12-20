@@ -1,6 +1,6 @@
 # Nightshift
 
-[Download the original v0.1.0 game](https://github.com/HappyCatKitten/Schwartz/releases/download/v0.1.0/Nightshift.html) · [Gameplay](../examples/lab/night.js) · [Moving parts](../examples/lab/drive.js) · [Circuit generator](../examples/slipstream.rs)
+[Drive Nightshift](https://happycatkitten.github.io/Schwartz/#demo/nightshift) · [Gameplay](../examples/lab/night.js) · [Moving parts](../examples/lab/drive.js) · [Circuit generator](../examples/slipstream.rs)
 
 ![Nightshift running in WebGL 2](media/nightshift.png)
 

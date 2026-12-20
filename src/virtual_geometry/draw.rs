@@ -77,9 +77,19 @@ impl Cache {
         let mut coarse = 0u64;
         let mut weights = 0.;
         let mut history_words = 0usize;
+        // A wheel may occupy only a tiny fraction of the body's projected
+        // area. Do not ration a resource by screen area when every instance
+        // can use its entire hierarchy. Counting *all* intermediate nodes
+        // per copy also bounds shared-page requests and the GPU work list.
+        let mut detail_pages = 0u64;
+        let mut detail_bytes = 0u64;
+        let mut detail_triangles = 0u64;
         for t in &self.work {
             let model = &self.models[&t.slot];
             coarse += model.catalog.nodes[0].triangles as u64;
+            detail_pages += (model.catalog.nodes.len() - 1) as u64;
+            detail_bytes += model.detail_bytes;
+            detail_triangles += model.detail_triangles;
             weights += t.weight;
         }
         let spare = self
@@ -87,13 +97,23 @@ impl Cache {
             .triangles
             .saturating_sub(coarse.min(u32::MAX as u64) as u32);
         let room = self.budget.pages.saturating_sub(roots);
+        let spare_bytes = u64::from(self.budget.bytes - self.root_bytes);
         let mut scratch = Cut::default();
         for (idx, t) in self.work.iter().enumerate() {
             let model = self.models.get_mut(&t.slot).unwrap();
             let nodes = &model.catalog.nodes;
             let share = t.weight / weights;
-            let pages = 1 + (room as f32 * share).floor() as u32;
-            let triangles = nodes[0].triangles + (spare as f32 * share).floor() as u32;
+            let pages = if detail_pages <= u64::from(room) {
+                nodes.len() as u32
+            } else {
+                1 + (room as f32 * share).floor() as u32
+            };
+            let triangles = nodes[0].triangles
+                + if detail_triangles <= u64::from(spare) {
+                    model.detail_triangles as u32
+                } else {
+                    (spare as f32 * share).floor() as u32
+                };
             // Admit a small guard band only on a device which can pick the
             // final cut. Never increase page, byte or triangle reservations.
             let mut clip = t.clip;
@@ -142,8 +162,12 @@ impl Cache {
             }
             // The common roots are already charged. Distribute the remaining
             // bytes as well as pages across instances *before* requesting I/O.
-            let spare_bytes = u64::from(self.budget.bytes - self.root_bytes);
-            let bytes = nodes[0].gpu_bytes() + (spare_bytes as f64 * f64::from(share)) as u64;
+            let bytes = nodes[0].gpu_bytes()
+                + if detail_bytes <= spare_bytes {
+                    model.detail_bytes
+                } else {
+                    (spare_bytes as f64 * f64::from(share)) as u64
+                };
             cut.update_bounded(
                 &model.catalog,
                 v,

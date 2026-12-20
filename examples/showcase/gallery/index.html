@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#090c10">
-<meta name="description" content="Run three Unreal scene ports in Schwartz, a modular Rust and WebAssembly engine. Explore each world live, watch the films, or compare the same camera in both engines.">
+<meta name="description" content="Run original films and three Unreal scene ports in Schwartz, a modular Rust and WebAssembly engine. Explore live or compare the same camera in both engines.">
 <meta property="og:title" content="Schwartz Engine · Real-time showcase">
-<meta property="og:description" content="Three worlds rendered in your browser. Step into the scenes and explore them in real time.">
+<meta property="og:description" content="Run the scenes in your browser or watch films captured in Schwartz with stereo sound.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://happycatkitten.github.io/Schwartz/media/share.jpg">
 <title>Schwartz Engine · Showcase</title>
@@ -57,6 +57,7 @@
 <button class="ghost" id="watch"><svg><use href="#movie"/></svg>Watch film<span>0:32</span></button>
 </div>
 <div class="options">
+<span hidden id="single-size"></span>
 <button id="quality" aria-expanded="false" aria-controls="quality-list"><svg><use href="#sliders"/></svg><span id="quality-label">Compact</span><span class="dot">·</span><span id="transfer"></span><svg class="down"><use href="#chevron"/></svg></button>
 <div id="quality-list" hidden>
 <button data-quality="compact"><span><b>Compact</b><small>Faster loading</small></span><span class="size"></span><svg><use href="#check"/></svg></button>
@@ -68,7 +69,7 @@
 </main>
 <section class="wrap shelf" aria-labelledby="scenes">
 <div class="shelf-head">
-<h2 id="scenes">Scenes <span id="index">01 / 03</span></h2>
+<h2 id="scenes">Scenes <span id="index"></span></h2>
 <div class="line"></div>
 <label class="autoplay"><input type="checkbox" class="switch" id="auto"><span>Auto-advance</span></label>
 <div class="switchers"><button id="backward" aria-label="Previous scene"><svg class="left"><use href="#arrow"/></svg></button><button id="forward" aria-label="Next scene"><svg><use href="#arrow"/></svg></button></div>

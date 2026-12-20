@@ -33,8 +33,8 @@ fn prepare(level: &mut Level) -> Result<Vec<(usize, Vec<u8>)>> {
     let mut files = Vec::new();
     for slot in [0, 3] {
         let mesh = level.meshes.get_mut(slot).ok_or("Missing vehicle mesh")?;
-        // Broad leaves suit a small, close-up subject. Full detail needs
-        // just 16 body and four shared wheel draws from this source.
+        // Broad leaves suit a single close-up subject. The four rotating
+        // wheels share one set of pages, with instanced draws for each leaf.
         let data = build_compact(
             mesh,
             BuildOptions {

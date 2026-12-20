@@ -1,6 +1,6 @@
 # Neon Run
 
-[Watch the MP4](https://github.com/HappyCatKitten/Schwartz/releases/download/neon-run/Neon-Run.mp4) · [Download the offline short](https://github.com/HappyCatKitten/Schwartz/releases/download/neon-run/Neon-Run.html) · [Release and video](https://github.com/HappyCatKitten/Schwartz/releases/tag/neon-run)
+[Watch at 60 fps](https://happycatkitten.github.io/Schwartz/#watch/neon-run) · [Run the real-time short](https://happycatkitten.github.io/Schwartz/#run/neon-run) · [Offline HTML](https://happycatkitten.github.io/Schwartz/extras/neon-run.html)
 
 ![Neon Run captured in the browser](../../docs/media/neon-run.png)
 
@@ -10,7 +10,9 @@ Every frame in the HTML is rendered locally. The car, rail cars and streets come
 
 The optional `cinematic` feature uses the existing camera and rigid-body history for motion blur. The [display shader](../../shaders/present.frag) combines the shutter interval and a depth-aware aperture with 20 samples per affected pixel. Bloom adds horizontal glare. Cuts drop motion history and changes in lens focus preserve it. Curved motion, transparent surfaces and fast disocclusions are approximated.
 
-The [level cooker](level.rs) keeps the actor order and replaces the body and shared wheel meshes with two [virtual geometry archives](../../docs/virtual_geometry.md). Their 38 pages describe 43,180 body triangles and 11,120 triangles per wheel at full resolution. The browser requests the finest available level. Environment geometry uses conventional instancing. This example uses original Schwartz assets and rendering code.
+The [Razor](../slipstream/razor.rs) is a procedural coupe. The bonnet carries a single wedge over the tyres. The [wheels](../slipstream/razor/wheels.rs) rotate around fixed brake calipers. The [nose](../slipstream/razor/nose.rs) has individual projectors, and three rows of lamps wrap around the [tail](../slipstream/razor/tail.rs) above the quad exhausts.
+
+The [level cooker](level.rs) keeps the actor order and replaces the body and shared wheel meshes with two [virtual geometry archives](../../docs/virtual_geometry.md). Their 78 pages describe 66,236 body triangles and 25,720 triangles per wheel at full resolution. The browser requests the finest available level. Environment geometry uses conventional instancing. This example uses original Schwartz assets and rendering code.
 
 ## Rebuild
 
@@ -27,4 +29,14 @@ python3 build.py --compact \
 python3 examples/neon/pack.py dist/neon/film.mjs dist/Neon-Run.html
 ```
 
-For deterministic frame capture open `Neon-Run.html?capture`. In the console call `film.draw(1/30)` to advance one thirtieth of a second and `film.e.canvas.toDataURL()` in the same JavaScript turn to read that frame. Use `film.e.geometryStats()` and `film.e.lightingStats()` to inspect geometry and motion. The interactive version advances with the browser clock, so a recorded video does not measure device frame rate.
+For a 32-second film with 1,920 unique time steps, install Node 22+, Chromium and FFmpeg with libx264. Choose a new output file. Set `CHROME_BIN` if Chromium has another executable name.
+
+```sh
+node examples/showcase/record.mjs dist/Neon-Run.html dist/Neon-Run.mp4 2640 60
+```
+
+The recorder renders the same audio graph offline at 48 kHz. A loopback socket passes one RGBA frame at a time to the encoder. Fixed simulation time keeps the camera and score synchronized even when rendering takes longer than playback.
+
+For manual capture open `Neon-Run.html?capture`. In the console call `film.draw(1/60)` and `film.e.canvas.toDataURL()` in the same JavaScript turn to read the next frame. Use `film.e.geometryStats()` and `film.e.lightingStats()` to inspect geometry and motion. The recorded frame rate does not measure device performance.
+
+To check the three packed games, place `Neon Run.html`, `Nightshift.html` and `Slipstream.html` in the same directory. With Playwright installed, run `node tests/neon_examples.mjs <directory> --hardware`. This checks each cut, stream residency, stereo samples, drive and gate controls and the temporal comparison.

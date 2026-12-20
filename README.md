@@ -12,7 +12,9 @@ Schwartz is an experimental, editor-free runtime. The WebAssembly, Linux and Win
 
 [![Schwartz real-time gallery](docs/media/showcase.webp)](https://happycatkitten.github.io/Schwartz/)
 
-Choose [Lower Sector](https://happycatkitten.github.io/Schwartz/#run/lower-sector/compact), [Namaqualand](https://happycatkitten.github.io/Schwartz/#run/namaqualand/compact) or [Smuggler’s Cove](https://happycatkitten.github.io/Schwartz/#run/smugglers-cove/compact). Use **Next scene** or **Auto-advance** to play them one at a time. Choose **Full detail** for larger textures or **Watch film** for video playback. [More demos](https://happycatkitten.github.io/Schwartz/#demos) includes Orbiter, Relay Arena, a converted Unreal level and the Relay starter alongside earlier projects.
+Choose [Lower Sector](https://happycatkitten.github.io/Schwartz/#lower-sector), [Namaqualand](https://happycatkitten.github.io/Schwartz/#namaqualand), [Smuggler’s Cove](https://happycatkitten.github.io/Schwartz/#smugglers-cove) or [Neon Run](https://happycatkitten.github.io/Schwartz/#neon-run). Use **Next scene** or **Auto-advance** to play them in sequence. **Run scene** renders locally. **Watch film** plays a 60 fps recording with stereo sound. [More demos](https://happycatkitten.github.io/Schwartz/#demos) includes Orbiter, Relay Arena, a converted Unreal level and the Relay starter alongside earlier projects.
+
+[Explore eight rendering upgrades](https://happycatkitten.github.io/Schwartz/#upgrades/1) using the same camera before and after each change. Step seven includes synchronized footage so you can judge shimmer in motion.
 
 [Compare renders](https://happycatkitten.github.io/Schwartz/#compare) shows two matched camera views of Lower Sector in Unreal Engine and Schwartz. Lighting, materials and exposure differ. These ports use CC0 art and layouts from [Michael Altuna](https://michaelaltuna.com/lowersector) and [Poly Haven](https://polyhaven.com/collections). The browser runs Schwartz in Rust, WebAssembly and WebGL 2. Unreal Editor is only used for offline extraction and reference captures.
 
@@ -37,11 +39,11 @@ Open `dock/.schwartz/inspect/index.html` to review the images or `dock/dist/inde
 
 ## Watch Neon Run
 
-[**Watch the film with sound (MP4)**](https://github.com/HappyCatKitten/Schwartz/releases/download/neon-run/Neon-Run.mp4) · [**Download the real-time demo (HTML)**](https://github.com/HappyCatKitten/Schwartz/releases/download/neon-run/Neon-Run.html) · [How it works](examples/neon/README.md)
+[**Watch at 60 fps with sound**](https://happycatkitten.github.io/Schwartz/#watch/neon-run) · [**Run in the engine**](https://happycatkitten.github.io/Schwartz/#run/neon-run) · [Offline HTML](https://happycatkitten.github.io/Schwartz/extras/neon-run.html) · [How it works](examples/neon/README.md)
 
-Eight shots through a rainy night circuit. Open the downloaded HTML in a WebGL 2 browser and press **M** for sound. The engine draws the film on your device.
+Eight shots follow the Razor under the monorail. The same Rust model drives all three car demos, down to the tread, brake calipers and polished exhaust pipes. Select the preview for the full film. In the live version press **M** for sound.
 
-<a href="https://github.com/HappyCatKitten/Schwartz/releases/tag/neon-run">
+<a href="https://happycatkitten.github.io/Schwartz/#watch/neon-run">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/neon-run.png">
     <img alt="Neon Run, a real-time capture of a coupe on a rain-soaked neon street" src="docs/media/neon-run.webp" width="100%">
@@ -50,9 +52,9 @@ Eight shots through a rainy night circuit. Open the downloaded HTML in a WebGL 2
 
 ## Drive Nightshift
 
-[**Download Nightshift for the browser**](https://github.com/HappyCatKitten/Schwartz/releases/download/v0.1.0/Nightshift.html) · [Game source](examples/lab/night.js) · [Build guide](docs/nightshift.md)
+[**Play Nightshift**](https://happycatkitten.github.io/Schwartz/#demo/nightshift) · [Offline HTML](https://happycatkitten.github.io/Schwartz/extras/nightshift.html) · [Game source](examples/lab/night.js) · [Build guide](docs/nightshift.md)
 
-Open the downloaded HTML file in a browser with WebGL 2. Choose **Gate run** and steer through twelve green gates. Use **A** and **D** or the touch arrows to change lanes. **W** and **S** adjust speed. For a closer look, select **Drive**, pause to orbit the car and switch between rain, wet asphalt and dry pavement.
+Choose **Gate run** and steer through twelve green gates. Use **A** and **D** or the touch arrows to change lanes. **W** and **S** adjust speed. For a closer look, select **Drive**, pause to orbit the car and switch between rain, wet asphalt and dry pavement.
 
 [![Nightshift in Schwartz, photographed from the circuit](docs/media/circuit.png)](docs/media/circuit.png)
 

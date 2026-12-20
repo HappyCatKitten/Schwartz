@@ -130,15 +130,29 @@ The [upgrade viewer](https://happycatkitten.github.io/Schwartz/#upgrades/1) comp
 
 Store matched PNGs in the captures directory under `Upgrades/<id>-<key>-before.png` and `Upgrades/<id>-<key>-after.png`, using the IDs and view keys from [upgrades.json](upgrades.json). The gallery builder generates WebP copies. It skips missing pairs so historical builds are optional. Link to a specific step with `#upgrades/<id>`, or add the one-based view number as in `#upgrades/1/2`.
 
+## Film recording and gallery
+
+The [recorder](record.mjs) renders a self-contained tour at fixed simulation intervals, reusing its live camera and Web Audio score. Node 22+, Chromium and FFmpeg with libx264 are required. If necessary, set `CHROME_BIN` to your browser executable. Write to a new MP4 path with a width and cadence of your choice.
+
+```sh
+node examples/showcase/record.mjs "Lower Sector.html" "Lower Sector.mp4" 2560 60
+```
+
+For publishing, place each master in the same folder as the full and compact HTML files, using the full title for both folder and filename. The hosted builder scales movies to 1,920 pixels wide and keeps the original cadence and aspect ratio. Captures used for the gallery run at 60 fps. Live performance depends on the device.
+
+The optional [Neon Run](../neon/README.md) folder contains `Neon Run.html`, `Cover.png`, `Frame.png` and optionally `Neon Run.mp4`. Its single HTML file already bundles the car, wheel archives and all street assets. The gallery offers a live run without the imported scenes’ texture-quality selector.
+
+Use the directory with the scene folders and `Compare/` as the first argument of `python3 examples/showcase/gallery.py`. Pass the same directory as the second argument to build for local playback. To build for deployment, pass the site directory where `host.py` wrote the scene folders. The script preserves the optional independent `toolkit/` bundle. Rebuild your hosted and offline catalogs after replacing captures.
+
 ## What runs in the browser
 
 Each scene has its own `cook.py` and `film.js`. The driver selects only the following module roots. [build.py](../../build.py) resolves their dependencies and writes the result in `cooked/build.json`.
 
 | Scene | Requested module roots |
 | --- | --- |
-| Lower Sector | `surfaces,shadows,cinematic,reflections,indirect,spotlights,weather,volumetrics,skies,radiance,rect_lights` |
-| Namaqualand | `landscapes,instancing,shadows,cinematic,indirect,volumetrics` |
-| Smugglers Cove | `landscapes,instancing,shadows,cinematic,indirect,volumetrics,ocean` |
+| Lower Sector | `surfaces,shadows,cinematic,reflections,indirect,spotlights,weather,volumetrics,skies,radiance,rect_lights,reflection_maps,transmission,exposure` |
+| Namaqualand | `landscapes,instancing,shadows,cinematic,indirect,volumetrics,exposure,canopy,aerial` |
+| Smugglers Cove | `landscapes,instancing,shadows,cinematic,indirect,volumetrics,exposure,canopy,aerial,ocean` |
 
 The Lower Sector cook also writes `bounce.bin` from the full-resolution material layers. Both tiers share this small table. Re-run the cook and package after changing a surface, even if the mesh files are unchanged. Press **R** in the running scene to isolate [dynamic indirect light](../../docs/radiance.md#lower-sector).
 

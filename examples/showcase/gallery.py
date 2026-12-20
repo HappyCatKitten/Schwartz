@@ -11,12 +11,18 @@ from base64 import b64encode
 import json
 import shutil
 import subprocess
+from tempfile import TemporaryDirectory
 
 HERE=Path(__file__).resolve().parent
 SCENES=[
     ("lower-sector","Lower Sector","Night Freight","Freight"),
     ("namaqualand","Namaqualand","First Light","Wildflowers"),
     ("smugglers-cove","Smugglers Cove","Harbor Approach","Corsair"),
+]
+# Self-contained films have one asset set. Keep their original extra URLs
+# valid when promoting them to the main scene carousel.
+ORIGINALS=[
+    ("neon-run","Neon Run"),
 ]
 EXTRAS=[
     ("neon-run","Neon Run","Night drive film","Neon Run"),
@@ -42,13 +48,33 @@ def render(src,dest,*options):
     if not changed(src,dest):
         return
     dest.parent.mkdir(parents=True,exist_ok=True)
-    subprocess.run(["ffmpeg","-v","error","-nostdin","-y","-threads","3","-i",src,
-                    "-filter_threads","2",*options,dest],check=True)
+    # An interrupted encode must never replace a playable clip with a partial
+    # file, or leave one that the next build mistakes for a finished render.
+    with TemporaryDirectory(dir=dest.parent) as temp:
+        partial=Path(temp)/dest.name
+        subprocess.run(["ffmpeg","-v","error","-nostdin","-y","-threads","3","-i",src,
+                        "-filter_threads","2",*options,partial],check=True)
+        partial.replace(dest)
 
 
 def thumbnail(source,destination,width,q):
     render(source,destination,"-vf",f"scale={width}:-2:flags=lanczos","-frames:v","1",
            "-c:v","libwebp","-compression_level","5","-q:v",str(q))
+
+
+def publish_movie(folder,slug,dest,catalog,encode):
+    source=folder/(folder.name+".mp4")
+    movie=source if catalog["offline"] else dest/"films"/(slug+".mp4")
+    if encode and source!=movie and source.is_file():
+        # Retain capture cadence and native film aspect, including 2.2:1.
+        render(source,movie,"-vf","scale=1920:-2:flags=lanczos","-c:v","libx264",
+               "-preset","medium","-threads","4","-crf","18","-profile:v","high",
+               "-maxrate","9800k","-bufsize","14700k","-g","120","-c:a","aac",
+               "-b:a","192k","-movflags","+faststart")
+    if movie.is_file():
+        catalog["films"].append(slug)
+        if not catalog["offline"]:
+            catalog["filmVersions"][slug]=version(movie)
 
 
 def comparisons(captures,dest,media):
@@ -99,7 +125,8 @@ def assemble(captures,dest,media=True,films=True,extras=True):
                                  if 'as="font"' not in line))
     else:
         (dest/".nojekyll").touch()
-    catalog={"offline":offline,"sizes":{},"extras":[],"films":[],"builds":{}}
+    catalog={"offline":offline,"sizes":{},"extras":[],"films":[],"builds":{},
+             "filmVersions":{},"originals":[]}
     gallery=dest/"media"
     for slug,name,hero,card in SCENES:
         folder=captures/name
@@ -112,14 +139,24 @@ def assemble(captures,dest,media=True,films=True,extras=True):
         else:
             catalog["sizes"][slug]=json.loads((dest/"scenes"/slug/"sizes.json").read_text())
             catalog["builds"][slug]=version(dest/"scenes"/slug/"index.html")
-            if films:
-                render(folder/(name+".mp4"),dest/"films"/(slug+".mp4"),
-                       "-vf","scale=1920:900:flags=lanczos","-c:v","libx264","-preset","medium",
-                       "-threads","4","-crf","19","-profile:v","high","-maxrate","5400k",
-                       "-bufsize","8100k","-g","60","-c:a","aac","-b:a","144k","-movflags","+faststart")
-        film=folder/(name+".mp4") if offline else dest/"films"/(slug+".mp4")
-        if film.is_file():
-            catalog["films"].append(slug)
+        publish_movie(folder,slug,dest,catalog,films)
+    for slug,name in ORIGINALS:
+        folder=captures/name
+        bundle=folder/(name+".html")
+        if not bundle.is_file() or not all((folder/(p+".png")).is_file() for p in ("Cover","Frame")):
+            continue
+        if media:
+            thumbnail(folder/"Cover.png",gallery/(slug+"-hero.webp"),2180,93)
+            thumbnail(folder/"Frame.png",gallery/(slug+"-thumb.webp"),850,91)
+        if not offline:
+            target=dest/"extras"/(slug+".html")
+            target.parent.mkdir(exist_ok=True)
+            if changed(bundle,target):
+                shutil.copy2(bundle,target)
+            catalog["builds"][slug]=version(target)
+        catalog["sizes"][slug]={"single":bundle.stat().st_size}
+        catalog["originals"].append(slug)
+        publish_movie(folder,slug,dest,catalog,films)
     if media:
         render(captures/"Lower Sector/Night Freight.png",gallery/"share.jpg",
                "-vf","scale=1280:-2:flags=lanczos","-frames:v","1","-q:v","2")
@@ -129,6 +166,8 @@ def assemble(captures,dest,media=True,films=True,extras=True):
                           gallery/(angle+"-"+light+".webp"),1920,96)
     if extras:
         for slug,name,desc,hero in EXTRAS:
+            if slug in catalog["originals"]:
+                continue
             file=captures.parent/(name+".html")
             still=captures.parent/(hero+".png")
             if not (file.exists() and still.exists()):
@@ -154,7 +193,7 @@ def assemble(captures,dest,media=True,films=True,extras=True):
 
 if __name__=="__main__":
     cli=argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("captures",type=Path,help="Directory containing the three scene directories and Compare/")
+    cli.add_argument("captures",type=Path,help="Directory containing the scene directories and Compare/")
     cli.add_argument("destination",type=Path,help="Pass the captures directory itself to make an offline gallery")
     cli.add_argument("--no-films",action="store_true",help="Retain existing MP4 transcodes")
     cli.add_argument("--no-media",action="store_true",help="Retain prebuilt WebP thumbnails")

@@ -1,5 +1,5 @@
-// All instruments are generated locally. Construct the audio graph only
-// from start(), which the host calls in a click, tap or key handler.
+// The live player builds its audio graph on a user gesture. The film
+// recorder uses a fresh instance of the same graph with an offline clock.
 function createNeonSound() {
     let context, master, motor, growl, engine, tyres, tread, air, pass, pan;
     let active = false, disposed = false, suspendTimer, generation = 0;
@@ -134,7 +134,7 @@ function createNeonSound() {
         pan.connect(master);
         pass = gain(0, pan);
         air = wind(pass, 330, 1.2);
-        score(c).then(buffer => {
+        return score(c).then(buffer => {
             if (!buffer || disposed) return;
             const music = gain(0, master);
             loop(buffer, music);
@@ -178,7 +178,7 @@ function createNeonSound() {
         }, 145);
     }
 
-    function update(speedKmh, elapsedSeconds, rain01) {
+    function update(speedKmh, elapsedSeconds, rain01, scheduledTime) {
         if (!active || disposed) return;
         const speed = clamp(speedKmh, 450), rain = clamp(rain01);
         const time = clamp(elapsedSeconds, 1e9);
@@ -187,7 +187,7 @@ function createNeonSound() {
         prior = time;
         velocity = speed;
         const pace = clamp(speed / 220);
-        const t = context.currentTime;
+        const t = scheduledTime ?? context.currentTime;
         // A short pitch drop on each change of gear, then a gradual climb.
         const gear = Math.min(5, Math.floor(speed / 55));
         const rev = 42 + 0.53 * speed + 0.64 * (speed - 55 * gear) + 5 * acceleration;
@@ -213,6 +213,39 @@ function createNeonSound() {
         }
     }
 
+    async function render(duration, speedAt, rain01) {
+        if (context || disposed) throw Error("Render the score on a fresh sound instance.");
+        const rate = 48000;
+        context = new OfflineAudioContext(2, Math.round(duration * rate), rate);
+        await build(context);
+        active = true;
+        fade(0.5);
+        // Keep the live engine, tyre and pass-by automation at 60 Hz
+        // regardless of the video export rate or how slowly it encodes.
+        for (let frame = 0; frame < duration * 60; frame++) {
+            const t = frame / 60;
+            update(speedAt(t), t, rain01, t);
+        }
+        master.gain.setValueAtTime(0.5, duration - 0.1);
+        master.gain.linearRampToValueAtTime(0, duration);
+        const mix = await context.startRendering();
+        active = false;
+        disposed = true;
+        // Preserve the live balance and dynamics while leaving headroom
+        // for AAC peaks. The interactive master is quiet by design.
+        const left = mix.getChannelData(0), right = mix.getChannelData(1);
+        let peak = 0;
+        for (let i = 0; i < left.length; i++)
+            peak = Math.max(peak, Math.abs(left[i]), Math.abs(right[i]));
+        if (!(peak > 0)) throw Error("The offline mix was silent.");
+        const gain = Math.min(5, 0.7 / peak);
+        for (let i = 0; i < left.length; i++) {
+            left[i] *= gain;
+            right[i] *= gain;
+        }
+        return {rate, left, right};
+    }
+
     function dispose() {
         if (disposed) return;
         stop();
@@ -220,5 +253,5 @@ function createNeonSound() {
         clearTimeout(suspendTimer);
         if (context) setTimeout(() => context.close().catch(() => {}), 145);
     }
-    return {start, stop, update, dispose};
+    return {start, stop, update, dispose, render};
 }

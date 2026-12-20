@@ -1,6 +1,6 @@
 # Temporal reconstruction
 
-[Drive Slipstream](https://github.com/HappyCatKitten/Schwartz/releases/download/v0.1.0/Slipstream.html) · [See the car geometry](../examples/slipstream.rs) · [Reference comparison](../benchmarks/Temporal/compare.html)
+[Drive Slipstream](https://happycatkitten.github.io/Schwartz/#demo/slipstream) · [See the car geometry](../examples/slipstream/razor.rs) · [Reference comparison](../benchmarks/Temporal/compare.html)
 
 **Temporal** reuses the previous display image. **Spatial** filters the current frame alone. **Full res** renders the scene at the output size with temporal anti-aliasing. Set the speed to 18 km/h for a slow inspection. Switch to **Spokes** with the arrow buttons to look at the wheel, then use **Chase** to see how quickly the railing and road move. Press **H** for an unobstructed view.
 
