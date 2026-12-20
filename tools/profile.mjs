@@ -10,7 +10,7 @@ const cycles=Number(process.argv[3]||5);
 const frames=Math.ceil(Number(process.argv[4]||360)/8)*8;
 assert(Number.isSafeInteger(frames)&&frames>0&&Number.isSafeInteger(cycles)&&cycles>0);
 const ignore=()=>{};
-const gpu=Object.fromEntries(["program","mesh","release","target","submit","pass","draws","finish"].map(key=>[key,ignore]));
+const gpu=Object.fromEntries(["program","mesh","release","target","submit","pass","draws","finish","light_grid"].map(key=>[key,ignore]));
 const bytes=await readFile(file);
 const start=performance.now();
 const { instance }=await WebAssembly.instantiate(bytes,{gpu});

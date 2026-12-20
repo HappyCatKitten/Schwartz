@@ -71,6 +71,7 @@ const exportsByModule = {
     occlusion: ["set_occlusion", "occlusion_stats"],
     horizon_ao: ["set_horizon_ao"], storm_sky: ["set_lightning"],
     weather: ["weather_control", "weather_state"], probes: ["set_probe", "probe_stats"],
+    tiled_lights: ["set_tiled_lights", "set_light_profile"],
     rect_lights: ["set_rect_lights"], reflection_maps: ["set_reflection_maps"],
     surface_cache: ["set_surface_cache", "configure_surface_cache"],
     adaptive_probes: ["set_adaptive_probes"],
@@ -108,6 +109,7 @@ for (const name of ["input", "walls", "music_configure", "music_push", "music_ga
 assert.equal(exported.has("lighting_stats"), advanced, "Wasm lighting_stats");
 assert.equal(exported.has("vg_mount_detail"), has("instancing") && has("virtual_geometry"), "Wasm vg_mount_detail");
 const imports = WebAssembly.Module.imports(binary);
+assert.equal(imports.some(i=>i.module==="gpu"&&i.name==="light_grid"),has("tiled_lights"));
 assert.equal(imports.some(i=>i.module==="gpu"&&i.name==="geometry_feedback"),has("geometry_feedback"));
 assert.equal(imports.some(i=>i.module==="gpu"&&i.name==="geometry_traversal"),has("geometry_traversal"));
 assert.equal(imports.some(i=>i.module==="gpu"&&i.name==="geometry_residency"),has("geometry_residency"));
@@ -583,6 +585,7 @@ async function checkRenderer() {
         geometry_feedback:"fn requestPages(",
         geometry_traversal:"fn traversePages(",
         visibility_buffer:"class VisibilityBuffer", visibility_batching:"class VisibilityBatching",
+        tiled_lights:"fn tiledCutoff(",
         rect_lights:"fn panelLight(", reflection_maps:"fn captureReflection(",
         probes:"@vertex fn probeVertex(",
         radiosity:"@fragment fn cardBounce(",
@@ -707,6 +710,17 @@ async function checkRenderer() {
     }
     assert.equal(decoded, layers);
     assert.deepEqual(engine.modules, report.modules, "Wasm module graph");
+    if(has("tiled_lights")){
+        assert.equal(engine.setTiledLights(),false);
+        assert.equal(engine.tiledLightStats().supported,false);
+        assert.throws(()=>engine.setTiledLights(1),TypeError);
+        assert.throws(()=>engine.setLightProfile(0,{}),RangeError);
+        assert.throws(()=>engine.setLightProfile(1,{falloff:0}),RangeError);
+        assert.throws(()=>engine.setLightProfile(1,{candela:[1]}),RangeError);
+        assert.throws(()=>engine.setLightProfile(1,{candela:[0,0]}),RangeError);
+        engine.setLightProfile(2,{falloff:4,candela:new Float32Array([18,0])},7);
+        engine.setLightProfile(2,null,7);
+    }
     assert.equal(engine.taa, has("taa"));
     if (has("multiplayer")) checkMatch(new api.MatchServer(engine.api));
     if (has("navigation")) checkNavigation(new api.Navigation(engine.api));
@@ -733,6 +747,7 @@ async function checkRenderer() {
         setGeometryMode: "virtual_geometry", setRenderScale: "upscale", setRadiance: "radiance",
         setShadowPages: "shadow_pages", setShadowFeedback: "shadow_feedback", setWeather: "weather", weatherState: "weather", setLightning: "storm_sky",
         setProbe: "probes", probeStats: "probes", setContactShadows: "contact_shadows",
+        setTiledLights:"tiled_lights", setLightProfile:"tiled_lights", tiledLightStats:"tiled_lights",
         setRectLights: "rect_lights", setReflectionMaps: "reflection_maps",
         setSurfaceCache: "surface_cache", configureSurfaceCache: "surface_cache",
         setAdaptiveProbes: "adaptive_probes",

@@ -4,7 +4,7 @@ The [Nightshift](nightshift.md) example opts into four independent renderer exte
 
 ## Directional lamps
 
-The renderer ranks local lights by power, range and camera distance. Only the top 32 reach the tile masks. To protect a dim but important accent near the viewer, set `scene::PRIORITY_LIGHT` (128). Its extra selection weight goes to zero at 32 m. This has no effect on a selected light's radiance.
+The default renderer ranks local lights by power, range and camera distance. Only the top 32 reach its tile masks. For dense WebGPU scenes, [tiled direct lighting](tiled_lights.md) assigns all overlapping sources before this cutoff. To protect a dim but important accent near the viewer, set `scene::PRIORITY_LIGHT` (128). Its extra selection weight goes to zero at 32 m. This has no effect on a selected light's radiance.
 
 With the optional `spotlights` feature, add `scene::SPOT_LIGHT` (256) to a `POINT` actor. The cone faces local −Z. Set `size.x` to the outer half angle in degrees (1–89) and `range` to its reach in metres. The cone softens towards its edge on solid surfaces and on rain, and mist integrates three samples of this falloff. The default point lights remain omnidirectional. Each light adds a four-float direction and cutoff to the frame uniforms in this build. The feature adds no shadow maps, so light can leak through an occluder.
 

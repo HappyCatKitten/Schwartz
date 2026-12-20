@@ -26,7 +26,7 @@ MODULES = set(FEATURES) - {"default", "desktop", "mesh_replay", "lifecycle"}
 # silently when the packager includes the second rendering backend.
 WEBGPU_MODULES = set(("webgpu render_graph horizon_ao gpu_geometry geometry_residency geometry_feedback geometry_traversal visibility_buffer visibility_batching microtriangles renderer culling geometry scene levels models gameplay physics "
                       "audio navigation multiplayer checkpoint constraints chaos chaos_vehicles chaos_fields chaos_character chaos_cloth chaos_capsules chaos_limits chaos_sliders chaos_channels chaos_heightfield physics_api jobs "
-                      "profiling partition clusters virtual_geometry occlusion spotlights "
+                      "profiling partition clusters virtual_geometry occlusion spotlights tiled_lights "
                       "shadows bloom terrain skies textures scans animation radiance shadow_pages shadow_feedback indirect reflections hierarchical_reflections "
                       "stream_budget delivery "
                       "taa upscale texture_stream material_tiles surface_cache card_occluders card_guides layered_cards adaptive_probes radiosity transport_links cinematic exposure rect_lights reflection_maps probes "
@@ -564,6 +564,8 @@ def package(args, project, enabled, catalog, assets, wasm, report):
             scripts.append("reflection-depth.js")
         if "render_graph" in flags:
             scripts.append("render-graph.js")
+        if "tiled_lights" in flags:
+            scripts.append("tiled-lights.js")
         scripts.extend(["pipelines.js", "webgpu.js"])
     if {"virtual_geometry", "partition", "texture_stream", "jobs"} & enabled:
         scripts.append("pages.js")
@@ -625,6 +627,8 @@ def package(args, project, enabled, catalog, assets, wasm, report):
                 if code["geometry"].count(marker) != 1:
                     raise ValueError("Expected one material style marker in geometry.wgsl")
                 code["geometry"] = code["geometry"].replace(marker, graph.wgsl)
+            if "tiled_lights" in flags:
+                code["lighting"] += specialize(WEB / "gpu" / "tiled_lights.wgsl", flags)
             if "geometry_traversal" in flags:
                 code["geometry-jobs"] += specialize(WEB / "gpu" / "geometry-traversal.wgsl", flags)
             for effect, source in (("cinematic", "cinematic.wgsl"), ("exposure", "grade.wgsl")):

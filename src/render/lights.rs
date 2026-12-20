@@ -4,6 +4,9 @@
 //! transform. Spheres crossing the camera plane need no special projection.
 use super::*;
 
+#[cfg(feature = "tiled_lights")]
+pub(crate) mod grid;
+
 fn partitions<const N: usize>(clip: M4, axis: usize) -> [Plane; N] {
     let a = clip.row(axis);
     let b = clip.row(3);

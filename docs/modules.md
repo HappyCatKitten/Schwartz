@@ -135,6 +135,7 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `storm_sky` | weather | [Volumetric cloud layer, shifting shadows and scripted forked lightning](storm_sky.md) |
 | `probes` | renderer | [Cached local scene reflections](local_lighting.md) centred on a moving actor |
 | `contact_shadows` | renderer | [Near-ground occlusion](local_lighting.md) for marked bodies and wheels |
+| `tiled_lights` | webgpu, spotlights | [Per-tile direct lights, falloff and axial candela profiles](tiled_lights.md) |
 | `spotlights` | renderer | [Soft cone lights](local_lighting.md) for surfaces, rain and mist |
 | `rect_lights` | spotlights, shadows | [Rectangular emitters and soft local shadows](local_lighting.md#rectangular-emitters) |
 | `coatings` | renderer | [Paint and tinted glazing](local_lighting.md) with object-space detail and optional rain beads |

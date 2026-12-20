@@ -4,7 +4,8 @@ const stillHelp=one('#pair > .hint');
 const defaultLinks={methods:methods.href,credit:credit.href,author:credit.textContent,help:stillHelp.textContent};
 let selected=0,request=0;
 const reel=one('#reel'), movie=one('.stereo video'), seek=one('#seek');
-const filmFrames=1200,filmRate=60;
+const filmRate=60;
+let filmFrames=1200;
 let currentReel=null, watchId=0;
 function reelLayout(mode){
   one('.stereo').dataset.mode=mode;
@@ -40,13 +41,22 @@ function changeReel(row){
   one('#reel-status').textContent='';
   one('#overlay').hidden=false;
   seek.disabled=true;
+  filmFrames=row.frames??1200;
+  seek.max=String(filmFrames-1);
+  const a=row.left||'UnrealGame',b=row.right||'Schwartz';
+  for(const [k,label] of [a,b].entries()){
+    all('.stereo > span')[k].textContent=label;
+    one('#reel-modes [data-mode="'+(k?'right':'left')+'"]').textContent=label;
+  }
   displayFrame(0);
   movie.src='../films/'+currentReel+'.mp4';
-  movie.setAttribute('aria-label',row.title+' · UnrealGame on the left, Schwartz on the right');
+  movie.setAttribute('aria-label',row.title+' · '+a+' on the left, '+b+' on the right');
   one('#compare-note').textContent=row.note;
   one('#pair .head a').href=row.run;
   one('#download-reel').href=movie.src;
   const cut=one('[data-jump="cut"]'),lamp=one('[data-jump="lamp"]');
+  cut.textContent=row.cutLabel||'Camera cut';
+  lamp.textContent=row.lampLabel||'Lamp on';
   if(row.cut<row.lamp)lamp.before(cut);else cut.before(lamp);
 }
 async function toggleReel(){

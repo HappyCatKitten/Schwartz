@@ -16,7 +16,7 @@ pub mod captures;
 pub mod exposure;
 #[cfg(feature = "horizon_ao")]
 pub mod horizon;
-mod lights;
+pub(crate) mod lights;
 #[cfg(feature = "probes")]
 pub mod probes;
 #[cfg(feature = "rect_lights")]
@@ -331,6 +331,8 @@ pub struct Renderer {
     pub(crate) canopy: [f32; 4],
     #[cfg(feature = "aerial")]
     pub(crate) aerial: [[f32; 4]; 2],
+    #[cfg(feature = "tiled_lights")]
+    pub(crate) grid: lights::grid::Grid,
     #[cfg(feature = "rect_lights")]
     pub rect: rect::Atlas,
     #[cfg(feature = "contact_shadows")]
@@ -387,6 +389,7 @@ fn sun_camera(eye: V3, sun: V3, r: f32, depth: f32, res: f32) -> M4 {
         + sun * snap(sun.dot(eye), r * 0.5);
     M4::ortho(r, depth) * M4::view(center, right, up, sun)
 }
+#[cfg(test)]
 fn local_lights<'a>(
     frame: &mut Frame,
     actors: &'a [Actor],
@@ -394,6 +397,27 @@ fn local_lights<'a>(
     hidden: &[bool],
     time: f32,
     streamed: impl Iterator<Item = &'a Actor>,
+) {
+    collect_lights(
+        frame,
+        actors,
+        transforms,
+        hidden,
+        time,
+        streamed.map(|a| (0, a)),
+        #[cfg(feature = "tiled_lights")]
+        None,
+    );
+}
+
+fn collect_lights<'a>(
+    frame: &mut Frame,
+    actors: &'a [Actor],
+    transforms: &[(V3, Quat)],
+    hidden: &[bool],
+    time: f32,
+    streamed: impl Iterator<Item = (u32, &'a Actor)>,
+    #[cfg(feature = "tiled_lights")] mut grid: Option<&mut lights::grid::Grid>,
 ) {
     // Fixed-capacity min heap keyed by projected influence. A level may
     // have thousands of emissive pieces. Prioritize actual nearby lights
@@ -404,7 +428,11 @@ fn local_lights<'a>(
     // Published stream poses are independent of gameplay transform slots.
     let transforms = &transforms[..transforms.len().min(actors.len())];
     let hidden = &hidden[..hidden.len().min(actors.len())];
-    for (i, a) in actors.iter().chain(streamed).enumerate() {
+    #[cfg(feature = "tiled_lights")]
+    if let Some(g) = grid.as_deref_mut() {
+        g.begin();
+    }
+    for (i, (_scope, a)) in actors.iter().map(|a| (0, a)).chain(streamed).enumerate() {
         // The same material word holds the IOR on a glass actor.
         if !a.is_visible()
             || hidden.get(i) == Some(&true)
@@ -453,41 +481,16 @@ fn local_lights<'a>(
         if a.flags & crate::scene::PRIORITY_LIGHT != 0 && weight >= 0.0002 {
             weight += 48. * (1. - distance2 / 1024.).max(0.).powi(2);
         }
-        if weight < 0.0002 || (count == MAX_LIGHTS && weight <= weights[0]) {
+        let skip = weight < 0.0002 || (count == MAX_LIGHTS && weight <= weights[0]);
+        #[cfg(feature = "tiled_lights")]
+        let collect = grid.as_ref().is_some_and(|g| g.enabled);
+        #[cfg(not(feature = "tiled_lights"))]
+        let collect = false;
+        if skip && !collect {
             continue;
         }
-        let mut slot;
-        if count < MAX_LIGHTS {
-            slot = count;
-            count += 1;
-            while slot > 0 {
-                let parent = (slot - 1) / 2;
-                if weights[parent] <= weight {
-                    break;
-                }
-                weights[slot] = weights[parent];
-                frame.lights[slot] = frame.lights[parent];
-                slot = parent;
-            }
-        } else {
-            slot = 0;
-            while slot * 2 + 1 < count {
-                let left = slot * 2 + 1;
-                let next = if left + 1 < count && weights[left + 1] < weights[left] {
-                    left + 1
-                } else {
-                    left
-                };
-                if weight <= weights[next] {
-                    break;
-                }
-                weights[slot] = weights[next];
-                frame.lights[slot] = frame.lights[next];
-                slot = next;
-            }
-        }
-        weights[slot] = weight;
-        frame.lights[slot] = Light {
+        #[cfg_attr(not(feature = "rect_lights"), allow(unused_mut))]
+        let mut light = Light {
             pos_radius: pos.with(range),
             #[cfg(feature = "spotlights")]
             cone: if a.flags & crate::scene::SPOT_LIGHT != 0 && a.kind == POINT {
@@ -504,7 +507,62 @@ fn local_lights<'a>(
         };
         #[cfg(feature = "rect_lights")]
         if a.kind == POINT && a.flags & crate::scene::RECT_LIGHT != 0 {
-            rect::set_panel(&mut frame.lights[slot], a, q);
+            rect::set_panel(&mut light, a, q);
+        }
+        // A tile decides its own coverage. The legacy ranking remains
+        // available to secondary effects and constrained devices.
+        #[cfg(feature = "tiled_lights")]
+        let source = if let Some(g) = grid.as_deref_mut().filter(|g| g.enabled) {
+            g.push(a.id, _scope, q.rotate(-Z), light)
+        } else {
+            usize::MAX
+        };
+        if skip {
+            continue;
+        }
+        let mut slot;
+        if count < MAX_LIGHTS {
+            slot = count;
+            count += 1;
+            while slot > 0 {
+                let parent = (slot - 1) / 2;
+                if weights[parent] <= weight {
+                    break;
+                }
+                weights[slot] = weights[parent];
+                frame.lights[slot] = frame.lights[parent];
+                #[cfg(feature = "tiled_lights")]
+                if let Some(g) = grid.as_deref_mut() {
+                    g.ranked[slot] = g.ranked[parent];
+                }
+                slot = parent;
+            }
+        } else {
+            slot = 0;
+            while slot * 2 + 1 < count {
+                let left = slot * 2 + 1;
+                let next = if left + 1 < count && weights[left + 1] < weights[left] {
+                    left + 1
+                } else {
+                    left
+                };
+                if weight <= weights[next] {
+                    break;
+                }
+                weights[slot] = weights[next];
+                frame.lights[slot] = frame.lights[next];
+                #[cfg(feature = "tiled_lights")]
+                if let Some(g) = grid.as_deref_mut() {
+                    g.ranked[slot] = g.ranked[next];
+                }
+                slot = next;
+            }
+        }
+        weights[slot] = weight;
+        frame.lights[slot] = light;
+        #[cfg(feature = "tiled_lights")]
+        if let Some(g) = grid.as_deref_mut() {
+            g.ranked[slot] = source;
         }
     }
     frame.options[2] = count as f32;
@@ -568,6 +626,8 @@ impl Renderer {
             canopy: [0.; 4],
             #[cfg(feature = "aerial")]
             aerial: [[0.; 4]; 2],
+            #[cfg(feature = "tiled_lights")]
+            grid: Default::default(),
             #[cfg(feature = "rect_lights")]
             rect: Default::default(),
             #[cfg(feature = "contact_shadows")]
@@ -922,15 +982,32 @@ impl Renderer {
         }
         #[cfg(feature = "horizon_ao")]
         horizon::prepare(self.horizon, &mut frame);
-        #[cfg(feature = "partition")]
+        #[cfg(all(feature = "partition", feature = "tiled_lights"))]
         let emitters = stream
             .into_iter()
-            .flat_map(crate::partition::Stream::emitters);
+            .flat_map(crate::partition::Stream::scoped_emitters);
+        #[cfg(all(feature = "partition", not(feature = "tiled_lights")))]
+        let emitters = stream
+            .into_iter()
+            .flat_map(crate::partition::Stream::emitters)
+            .map(|a| (0, a));
         #[cfg(not(feature = "partition"))]
         let emitters = std::iter::empty();
-        local_lights(&mut frame, actors, transforms, hidden, time, emitters);
+        collect_lights(
+            &mut frame,
+            actors,
+            transforms,
+            hidden,
+            time,
+            emitters,
+            #[cfg(feature = "tiled_lights")]
+            Some(&mut self.grid),
+        );
         #[cfg(feature = "rect_lights")]
         self.rect.configure(&mut frame);
+        #[cfg(all(feature = "rect_lights", feature = "tiled_lights"))]
+        self.grid
+            .configure_panels(self.rect.enabled, self.rect.shadows);
         lights::bin(&mut frame);
         #[cfg(feature = "weather")]
         crate::weather::bin_mist(&mut frame);
@@ -1104,6 +1181,11 @@ impl Renderer {
         let inspect = false;
         if inspect {
             frame.debug[0] = 9.;
+        }
+        #[cfg(feature = "tiled_lights")]
+        {
+            self.grid.sync_ranked(&frame);
+            self.grid.upload(&frame);
         }
         gpu::submit(&frame, &self.visibility.instances);
         #[cfg(feature = "surface_cache")]

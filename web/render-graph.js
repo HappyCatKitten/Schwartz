@@ -77,6 +77,9 @@ class RenderPrefix {
     }
     lights(){
         return [4,5,20,27,31,43].filter(id=>this.host.targets[id]).concat(this.textures([2,26,41,44]),
+// @if tiled_lights
+            this.host.lightGrid?.stats.active?["lightGrid"]:[],
+// @end
             this.host.surfaces?.land?["landscape"]:[]);
     }
     tile(out,index,columns,rows,size){
@@ -276,6 +279,14 @@ class RenderPrefix {
             case 15:slots=["frame","instances","meshes",9,4,5,20,27,31,41,44];break;
             case 17:slots=["frame"];break;
         }
+// @if tiled_lights
+        if(h.lightGrid?.stats.active){
+            if(n.program===15)slots.push("lightGrid");
+// @if weather
+            if(n.program===13)slots.push("lightGrid");
+// @end
+        }
+// @end
         for(const slot of n.reads)if(slot===54||slot===59||slot===60)slots.push(slot);
         const deps=new Set(),inputs=[];
         for(const slot of slots){

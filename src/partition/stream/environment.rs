@@ -67,9 +67,20 @@ fn valid(point: [f64; 3]) -> bool {
     point.iter().all(|n| n.abs() <= 1_000_000.)
 }
 impl Stream {
+    /// Partition actor IDs are cell-local. Scope zero belongs to the main scene.
+    #[cfg(feature = "tiled_lights")]
+    pub(crate) fn scoped_emitters(&self) -> impl Iterator<Item = (u32, &Actor)> {
+        [&self.near, &self.far].into_iter().flat_map(|view| {
+            view.emitters.iter().map(|&i| {
+                let i = i as usize;
+                (view.owners[i] + 1, &view.actors[i])
+            })
+        })
+    }
+
     /// Linked emitters compete with persistent lights in a single bounded
     /// light list. This iterator sees the same post-edit poses as visibility.
-    #[cfg(feature = "renderer")]
+    #[cfg(all(feature = "renderer", any(test, not(feature = "tiled_lights"))))]
     pub(crate) fn emitters(&self) -> impl Iterator<Item = &Actor> {
         [&self.near, &self.far]
             .into_iter()

@@ -11,7 +11,7 @@ let api,clip,instances,solid;
 const floats=(address,n)=>new Float32Array(api.memory.buffer,address,n);
 const ids=(address,n)=>new Uint32Array(api.memory.buffer,address,n);
 const host={
-    program(){},target(){},finish(){},
+    program(){},target(){},finish(){},light_grid(){},
     mesh(id,v,bytes,i,count){
         const index=i?ids(i,count).slice():meshes.get(id).index;
         meshes.set(id,{verts:floats(v,bytes/4).slice(),index});

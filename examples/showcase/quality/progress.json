@@ -1,6 +1,6 @@
 {
   "lede": "Two cameras, two real-time renderers. Inspect the first 1080p reference frames and track 65 tests for lighting, geometry, materials and frame delivery.",
-  "latest": "Try three streaming budgets on a city with 200 distinct models, then compare the results with 4,096 copies of one mesh.",
+  "latest": "Drive through a corridor of 249 lights. The cyan lamp used to vanish from four of nine views as brighter fixtures moved past.",
   "items": {
     "01.1": {
       "state": "Verified",
@@ -186,6 +186,12 @@
       "note": "Three WebGPU launches repeated 50 steps each. The 6 MiB stream tier fit 132 unique balloons and refused the next mesh. Both larger tiers fit the full 200 tested. A separate 4,096-copy test reused one mesh. Worst frames are reported alongside medians.",
       "path": "benchmarks/Hierarchy/scale.md",
       "pair": "balloons"
+    },
+    "07.1": {
+      "state": "Verified",
+      "note": "With 249 lights, a nearby lamp dropped out of four ranked views and zero tiled views. A separate 69-source HDR check differed from the sum of four smaller passes by 0.00243% after excluding nine clipped components. WebGL 2 retains ranked lights.",
+      "path": "docs/tiled_lights.md",
+      "pair": "close"
     }
   },
   "pairs": [
@@ -1804,6 +1810,109 @@
       "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Hierarchy/scale.mjs",
       "author": "Test harness ↗",
       "help": "The number of models changes here. For detailed measurements at every step, choose From coarse to fine and scroll below the comparison."
+    },
+    {
+      "id": "close",
+      "title": "Cyan inspection lamp",
+      "group": "Direct light",
+      "scene": "Inspection tunnel · WebGPU",
+      "description": "A travelling light can push a nearby lamp out of the 32 brightest candidates. The new WebGPU path divides the screen into tiles and keeps the lights that can reach each one.",
+      "left": "Ranked",
+      "right": "Tiled",
+      "a": "upgrade-43-close-before",
+      "b": "upgrade-43-close-after",
+      "note": "At a fixed camera, one stronger light erased the cyan contribution from 34,087 pixels in the ranked path. With tiles, that contribution stayed unchanged. The counts come from linear colour before temporal filtering.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/docs/tiled_lights.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Lighting/tunnel.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/tests/tiled_lights.mjs",
+      "author": "Test harness ↗",
+      "help": "Watch the cyan lamp at the left of the corridor. The drive has 249 lights. The most crowded tile has 70. For the moving comparison, choose Films and then Tunnel.",
+      "stats": [
+        {
+          "name": "Pixels lit by the lamp",
+          "values": [
+            0,
+            34087
+          ],
+          "unit": ""
+        },
+        {
+          "name": "Misses in nine poses",
+          "values": [
+            4,
+            0
+          ],
+          "unit": ""
+        }
+      ]
+    },
+    {
+      "id": "tunnel",
+      "title": "Along the corridor",
+      "group": "Direct light",
+      "scene": "Inspection tunnel · WebGPU",
+      "description": "A travelling light can push a nearby lamp out of the 32 brightest candidates. The new WebGPU path divides the screen into tiles and keeps the lights that can reach each one.",
+      "left": "Ranked",
+      "right": "Tiled",
+      "a": "upgrade-43-tunnel-before",
+      "b": "upgrade-43-tunnel-after",
+      "note": "The small lamp and its reflection stay visible among the fixtures. Both views use 12 temporal samples. The second grid follows the mirror camera.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/docs/tiled_lights.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Lighting/tunnel.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/tests/tiled_lights.mjs",
+      "author": "Test harness ↗",
+      "help": "Watch the cyan lamp at the left of the corridor. The drive has 249 lights. The most crowded tile has 70. For the moving comparison, choose Films and then Tunnel."
+    },
+    {
+      "id": "beam",
+      "title": "Shape the beam",
+      "group": "Direct light",
+      "scene": "Inspection tunnel · WebGPU",
+      "description": "The light stays at the same position and peak intensity. A nine-sample photometric profile narrows the beam on the nearby receiver.",
+      "left": "Uniform",
+      "right": "Focused",
+      "a": "upgrade-43-beam-before",
+      "b": "upgrade-43-beam-after",
+      "note": "The lit area shrinks to about a fifth of its original size. Removing the profile restores the original pixel count.",
+      "linkLabel": "Read test ↗",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/docs/tiled_lights.md",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Lighting/tunnel.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/tests/tiled_lights.mjs",
+      "author": "Test harness ↗",
+      "help": "Look at the cyan light inside the cage. A narrower beam directs the strongest light down the axis of the lamp. The comparison uses the tiled path on both sides.",
+      "stats": [
+        {
+          "name": "Affected pixels",
+          "values": [
+            104825,
+            22082
+          ],
+          "unit": ""
+        }
+      ]
+    },
+    {
+      "id": "reel-tunnel",
+      "group": "Films",
+      "title": "Tunnel",
+      "scene": "Inspection tunnel · 249 lights",
+      "description": "Watch the cyan lamp on the left as the overhead strip approaches. Both halves run the same drive in Schwartz. The left selects 32 lights for the whole view. The right chooses the lights that reach each part of the screen.",
+      "film": "tunnel",
+      "frames": 240,
+      "cut": 205,
+      "lamp": 95,
+      "cutLabel": "Pass",
+      "lampLabel": "Approach",
+      "left": "Ranked",
+      "right": "Tiled",
+      "run": "https://github.com/HappyCatKitten/Schwartz/blob/main/docs/tiled_lights.md",
+      "linkLabel": "Read test ↗",
+      "methods": "https://github.com/HappyCatKitten/Schwartz/blob/main/benchmarks/Lighting/tunnel.json",
+      "credit": "https://github.com/HappyCatKitten/Schwartz/blob/main/tests/showcase/tunnel_reel.mjs",
+      "author": "Capture script ↗",
+      "note": "Each side has its own temporal history. The film pairs 240 rendered frames at 60 ticks per second. Playback speed is independent of real-time performance."
     }
   ]
 }

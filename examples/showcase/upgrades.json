@@ -969,5 +969,31 @@
         "note": "Both shots use the Quality tier at 960 × 540. The 200 independently shaped models have 644,284 source triangles. They drew 463,018 triangles on this view, on top of the city."
       }
     ]
+  },
+  {
+    "id": 43,
+    "title": "Keep the inspection lamp lit",
+    "scene": "Inspection tunnel",
+    "caption": "A travelling light can push a nearby lamp out of the 32 brightest candidates. The new WebGPU path divides the screen into tiles and keeps the lights that can reach each one.",
+    "views": [
+      {
+        "key": "close",
+        "title": "Cyan inspection lamp",
+        "captureWidth": 1280,
+        "note": "At a fixed camera, one stronger light erased the cyan contribution from 34,087 pixels in the ranked path. With tiles, that contribution stayed unchanged. The counts come from linear colour before temporal filtering."
+      },
+      {
+        "key": "tunnel",
+        "title": "Along the corridor",
+        "captureWidth": 1280,
+        "note": "The small lamp and its reflection stay visible among the fixtures. Both views use 12 temporal samples. The second grid follows the mirror camera."
+      },
+      {
+        "key": "beam",
+        "title": "Shape the beam",
+        "captureWidth": 1280,
+        "note": "The lit area shrinks to about a fifth of its original size. Removing the profile restores the original pixel count."
+      }
+    ]
   }
 ]

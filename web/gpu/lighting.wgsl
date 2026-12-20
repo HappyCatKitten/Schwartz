@@ -299,17 +299,30 @@ fn localLighting(m: Surface, point: vec3f, uv: vec2f, mirror: bool) -> vec3f {
     let coord = vec2f(uv.x, 1.0 - uv.y) * vec2f(16, 8);
     let tile = vec2u(clamp(coord, vec2f(0), vec2f(15, 7)));
     let cell = tile.x + 16u * tile.y + select(0u, 128u, mirror);
+// @if tiled_lights
+    var result = vec3f(0.0);
+    var cursor = tiledBegin(cell);
+    loop {
+        let index = tiledNext(&cursor);
+        if index == 0xffffffffu { break; }
+        let light = tiledRead(index);
+// @else
     var bits = g.tileLights[cell / 4u][cell % 4u];
     var result = vec3f(0.0);
     while (bits != 0u) {
         let index = countTrailingZeros(bits);
         bits &= bits - 1u;
         let light = g.lights[index];
+// @end
         let delta = light.posRadius.xyz - point;
         let d2 = dot(delta, delta);
         let radius2 = square(light.posRadius.w);
         if (d2 >= radius2) { continue; }
+// @if tiled_lights
+        let cutoff = tiledCutoff(index, delta, saturate(1.0 - square(d2 / radius2)));
+// @else
         let cutoff = square(saturate(1.0 - square(d2 / radius2)));
+// @end
 // @if rect_lights
         if light.cone.w < 0.0 {
             if !prepared {

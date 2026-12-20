@@ -1,0 +1,290 @@
+{
+  "device": "WebGPU amd rdna-2",
+  "width": 1280,
+  "height": 720,
+  "actors": 1651,
+  "quality": 2,
+  "taa": false,
+  "route": [
+    {
+      "z": 8,
+      "before": {
+        "blue": 0,
+        "changed": 0
+      },
+      "after": {
+        "blue": 0.00415262,
+        "changed": 22555
+      },
+      "peak": 70,
+      "overflowTiles": 16
+    },
+    {
+      "z": 7.5,
+      "before": {
+        "blue": 0,
+        "changed": 0
+      },
+      "after": {
+        "blue": 0.0051835,
+        "changed": 27536
+      },
+      "peak": 69,
+      "overflowTiles": 16
+    },
+    {
+      "z": 7,
+      "before": {
+        "blue": 0,
+        "changed": 0
+      },
+      "after": {
+        "blue": 0.00583462,
+        "changed": 34087
+      },
+      "peak": 68,
+      "overflowTiles": 17
+    },
+    {
+      "z": 6.5,
+      "before": {
+        "blue": 0,
+        "changed": 0
+      },
+      "after": {
+        "blue": 0.00734176,
+        "changed": 43433
+      },
+      "peak": 66,
+      "overflowTiles": 16
+    },
+    {
+      "z": 6,
+      "before": {
+        "blue": 0.00895566,
+        "changed": 57021
+      },
+      "after": {
+        "blue": 0.00895566,
+        "changed": 57021
+      },
+      "peak": 65,
+      "overflowTiles": 16
+    },
+    {
+      "z": 5.5,
+      "before": {
+        "blue": 0.0122288,
+        "changed": 77220
+      },
+      "after": {
+        "blue": 0.0122288,
+        "changed": 77220
+      },
+      "peak": 65,
+      "overflowTiles": 17
+    },
+    {
+      "z": 5,
+      "before": {
+        "blue": 0.0160858,
+        "changed": 104825
+      },
+      "after": {
+        "blue": 0.0160858,
+        "changed": 104825
+      },
+      "peak": 64,
+      "overflowTiles": 16
+    },
+    {
+      "z": 4.5,
+      "before": {
+        "blue": 0.0192865,
+        "changed": 116236
+      },
+      "after": {
+        "blue": 0.0192865,
+        "changed": 116236
+      },
+      "peak": 63,
+      "overflowTiles": 17
+    },
+    {
+      "z": 4,
+      "before": {
+        "blue": 0.0234571,
+        "changed": 114297
+      },
+      "after": {
+        "blue": 0.0234571,
+        "changed": 114297
+      },
+      "peak": 62,
+      "overflowTiles": 16
+    }
+  ],
+  "grid": {
+    "supported": true,
+    "enabled": true,
+    "active": true,
+    "reason": null,
+    "sources": 249,
+    "assignments": 2215,
+    "peak": 68,
+    "overflowTiles": 17,
+    "indexWords": 1581,
+    "profiles": 0,
+    "profileSamples": 0,
+    "uploadBytes": 38368,
+    "capacityBytes": 65536
+  },
+  "rankedMissing": 4,
+  "tiledMissing": 0,
+  "profiles": {
+    "base": {
+      "blue": 0.0160858,
+      "changed": 104825
+    },
+    "flat": {
+      "blue": 0.0160858,
+      "changed": 104825
+    },
+    "axial": {
+      "blue": 0.000953338,
+      "changed": 22082
+    },
+    "edge": {
+      "blue": 0.0125943,
+      "changed": 63295
+    },
+    "reset": {
+      "blue": 0.0160858,
+      "changed": 104825
+    }
+  },
+  "gallery": {
+    "taa": true,
+    "settledFrames": 12,
+    "views": {
+      "tunnel": [
+        0.85,
+        11.4,
+        7,
+        -0.135,
+        -0.051,
+        48
+      ],
+      "close": [
+        0.85,
+        11.4,
+        7,
+        -0.275,
+        -0.056,
+        32
+      ],
+      "beam": [
+        0.85,
+        11.4,
+        5,
+        -0.232,
+        -0.093,
+        43
+      ]
+    }
+  },
+  "cuts": [
+    {
+      "z": 4,
+      "blue": 0.0234571,
+      "changed": 114297
+    },
+    {
+      "z": 5,
+      "blue": 0.0160858,
+      "changed": 104825
+    },
+    {
+      "z": 7,
+      "blue": 0.00583462,
+      "changed": 34087
+    },
+    {
+      "z": 8,
+      "blue": 0.00415262,
+      "changed": 22555
+    },
+    {
+      "z": 7,
+      "blue": 0.00583462,
+      "changed": 34087
+    }
+  ],
+  "entrant": {
+    "ranked": {
+      "outside": {
+        "blue": 0.00583456,
+        "changed": 34087
+      },
+      "inside": {
+        "blue": 0,
+        "changed": 0
+      }
+    },
+    "tiled": {
+      "outside": {
+        "blue": 0.00583456,
+        "changed": 34087
+      },
+      "inside": {
+        "blue": 0.00583456,
+        "changed": 34087
+      }
+    }
+  },
+  "oracle": {
+    "sources": 69,
+    "batches": 4,
+    "clipped": 9,
+    "relativeL1": 0.0000243093
+  },
+  "sparse": {
+    "supported": true,
+    "enabled": true,
+    "active": true,
+    "reason": null,
+    "sources": 11,
+    "assignments": 736,
+    "peak": 7,
+    "overflowTiles": 0,
+    "indexWords": 736,
+    "profiles": 0,
+    "profileSamples": 0,
+    "uploadBytes": 8320,
+    "capacityBytes": 16384
+  },
+  "sparseMean": 1.0555e-10,
+  "movie": {
+    "width": 1920,
+    "height": 540,
+    "frames": 240,
+    "hz": 60,
+    "taa": true,
+    "left": "ranked",
+    "right": "tiled",
+    "differences": [
+      {
+        "frame": 0,
+        "changed": 12591
+      },
+      {
+        "frame": 95,
+        "changed": 36324
+      },
+      {
+        "frame": 239,
+        "changed": 46671
+      }
+    ]
+  }
+}

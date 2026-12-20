@@ -80,6 +80,10 @@ class WebGpuDevice {
         this.surfaces=new GpuSurfaces(this);
 // @end
         this.imports={};
+// @if tiled_lights
+        this.lightGrid=new TiledLights(this);
+        this.imports.light_grid=this.lightGrid.upload.bind(this.lightGrid);
+// @end
 // @if transport_links
         this.imports.transport_links=bytes=>{
             this.transportLinks?.destroy();
@@ -717,6 +721,9 @@ class WebGpuDevice {
 // @end
             case "lighting":
                 frame();
+// @if tiled_lights
+                bind(120,{buffer:this.lightGrid.current});
+// @end
 // @if horizon_ao
                 bind(62,view(62));
 // @end
@@ -811,11 +818,21 @@ class WebGpuDevice {
                 break;
 // @end
 // @if particles
-            case "particles":frame();bind(4,view(9));break;
+            case "particles":
+                frame();bind(4,view(9));
+// @if weather
+// @if tiled_lights
+                bind(120,{buffer:this.lightGrid.current});
+// @end
+// @end
+                break;
 // @end
 // @if transmission
             case "glass":
                 frame();bind(4,view(9));bind(74,view(45));
+// @if tiled_lights
+                bind(120,{buffer:this.lightGrid.current});
+// @end
 // @if shadows
                 bind(5,view(4));bind(6,view(5));bind(7,view(20));bind(8,this.compare);
 // @end
@@ -1305,6 +1322,9 @@ class WebGpuDevice {
 // @end
         this.instances?.destroy();
         this.globals?.destroy();
+// @if tiled_lights
+        this.lightGrid.dispose();
+// @end
 // @if transport_links
         this.transportLinks?.destroy();
         this.linkSource=null;

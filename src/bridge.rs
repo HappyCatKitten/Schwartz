@@ -636,6 +636,29 @@ pub extern "C" fn receive_shadow_feedback(age: u32) -> u32 {
         with(|ctx| ctx.renderer.pages.receive_feedback(age, &words) as u32)
     })
 }
+#[cfg(feature = "tiled_lights")]
+#[no_mangle]
+pub extern "C" fn set_tiled_lights(enabled: u32) {
+    with(|ctx| {
+        let grid = &mut ctx.renderer.grid;
+        ctx.renderer.reset |= grid.enabled != (enabled != 0);
+        grid.enabled = enabled != 0;
+    });
+}
+#[cfg(feature = "tiled_lights")]
+#[no_mangle]
+pub extern "C" fn set_light_profile(actor: u32, scope: u32, falloff: f32, count: usize) -> u32 {
+    buffer(|b| {
+        let Some(samples) = b.get(..count) else {
+            return 0;
+        };
+        with(|ctx| {
+            let ok = ctx.renderer.grid.profile(actor, scope, falloff, samples);
+            ctx.renderer.reset |= ok;
+            u32::from(ok)
+        })
+    })
+}
 #[cfg(feature = "rect_lights")]
 #[no_mangle]
 pub extern "C" fn set_rect_lights(enabled: u32, shadows: u32) {

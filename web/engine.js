@@ -104,6 +104,9 @@ class Schwartz {
 // @if geometry_feedback
         this.device.imports.geometry_feedback??=()=>0;
 // @end
+// @if tiled_lights
+        this.device.imports.light_grid??=()=>{};
+// @end
 // @if geometry_traversal
         this.device.imports.geometry_traversal??=()=>0;
 // @end
@@ -417,6 +420,42 @@ class Schwartz {
         this.assertActive();
         if(typeof on!=="boolean")throw new TypeError("Expected a boolean.");
         this.api.set_radiance(+on);
+    }
+// @end
+// @if tiled_lights
+    setTiledLights(enabled=true){
+        this.assertActive();
+        if(typeof enabled!=="boolean")throw new TypeError("Expected a boolean light setting.");
+        const grid=this.device.lightGrid;
+        if(grid)grid.enabled=enabled;
+        this.api.set_tiled_lights(+(enabled&&!!grid));
+        return enabled&&!!grid;
+    }
+    tiledLightStats(){
+        this.assertActive();
+        const grid=this.device.lightGrid;
+        return grid?{supported:true,enabled:grid.enabled,...grid.stats}:
+            {supported:false,enabled:false,active:false,reason:"WebGPU required"};
+    }
+    setLightProfile(actor,profile=null,cell=null){
+        this.assertActive();
+        if(!Number.isInteger(actor)||actor<1||actor>60000||
+           (cell!==null&&(!Number.isInteger(cell)||cell<0||cell>=0xffffffff)))
+            throw new RangeError("Invalid light actor or cell ID.");
+        if(profile!==null&&(typeof profile!=="object"||Array.isArray(profile)||
+            Object.keys(profile).some(key=>key!=="falloff"&&key!=="candela")))
+            throw new TypeError("Expected {falloff, candela} or null.");
+        const {falloff=2,candela=[]}=profile??{};
+        if(!Number.isFinite(falloff)||falloff<0.25||falloff>8)
+            throw new RangeError("Light falloff must be between 0.25 and 8.");
+        if(!(Array.isArray(candela)||ArrayBuffer.isView(candela))||
+           !Number.isInteger(candela.length)||candela.length===1||candela.length>181)
+            throw new RangeError("Expected 2 to 181 axial candela samples, or none.");
+        for(const v of candela)if(!Number.isFinite(v)||v<0||!Number.isFinite(Math.fround(v)))
+            throw new RangeError("Expected non-negative, finite candela samples.");
+        if(candela.length)this.buffer(candela.length).set(candela);
+        if(!this.api.set_light_profile(actor,cell===null?0:cell+1,falloff,candela.length))
+            throw new RangeError("Empty candela curve or light profile capacity exceeded.");
     }
 // @end
 // @if rect_lights

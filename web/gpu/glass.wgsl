@@ -111,16 +111,28 @@ fn glassLighting(pos: vec2f, point: vec3f, n: vec3f, view: vec3f, ior: f32, roug
     let coord = vec2f(pos.x,g.size.y-pos.y)*g.size.zw*vec2f(16,8);
     let tile = vec2u(clamp(coord,vec2f(0),vec2f(15,7)));
     let cell = tile.x+16u*tile.y;
+// @if tiled_lights
+    var cursor = tiledBegin(cell);
+    loop {
+        let index = tiledNext(&cursor);
+        if index == 0xffffffffu { break; }
+        let lamp = tiledRead(index);
+// @else
     var bits = g.tileLights[cell/4u][cell%4u];
     while bits!=0u {
         let lamp = g.lights[countTrailingZeros(bits)];
         bits &= bits-1u;
+// @end
         let delta = lamp.posRadius.xyz-point;
         let radius2 = square(lamp.posRadius.w);
         let d2 = dot(delta,delta);
         if d2>=radius2 {continue;}
         let direction = safeUnit(delta);
+// @if tiled_lights
+        var gain = tiledCutoff(index,delta,saturate(1.0-square(d2/radius2)))/(0.18+d2);
+// @else
         var gain = square(saturate(1.0-square(d2/radius2)))/(0.18+d2);
+// @end
         var spread = a2;
 // @if spotlights
         let cone = lamp.cone;

@@ -71,8 +71,10 @@ def validate(plan, progress):
                     not all(type(v) in (int, float) and math.isfinite(v) and v >= 0 for v in values)):
                 raise ValueError(f"Invalid measurement in {pair['id']}")
         if "film" in pair:
-            if not re.fullmatch(r"[a-z0-9-]+", pair["film"]) or not all(
-                    type(pair.get(k)) is int and 0 <= pair[k] < 1200 for k in ("lamp", "cut")):
+            frames = pair.get("frames", 1200)
+            if (not re.fullmatch(r"[a-z0-9-]+", pair["film"]) or
+                    type(frames) is not int or frames < 2 or not all(
+                        type(pair.get(k)) is int and 0 <= pair[k] < frames for k in ("lamp", "cut"))):
                 raise ValueError("Invalid comparison film")
             continue
         for side in ("a", "b"):

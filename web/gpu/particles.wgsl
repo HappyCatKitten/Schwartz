@@ -20,16 +20,28 @@ fn weatherDropLight(offset: vec3f, ndc: vec2f) -> vec3f {
     var light = vec3f(0.13,0.21,0.33)*g.sunlight.w;
     light += sunlight()*(0.14+0.92*pow(mu,8.0))*(1.0-0.45*g.weather.z);
     let cell = weatherTile(ndc*0.5+0.5);
+// @if tiled_lights
+    var cursor = tiledBegin(cell);
+    loop {
+        let index = tiledNext(&cursor);
+        if index == 0xffffffffu { break; }
+        let lamp = tiledRead(index);
+// @else
     var bits = g.tileLights[cell/4u][cell%4u];
     while bits!=0u {
         let lamp = g.lights[countTrailingZeros(bits)];
         bits &= bits-1u;
+// @end
         let delta = (lamp.posRadius.xyz-g.eye.xyz)-offset;
         let radius2 = square(lamp.posRadius.w);
         let r2 = dot(delta,delta);
         if r2>=radius2 {continue;}
         let facing = saturate(dot(ray,safeUnit(delta)));
+// @if tiled_lights
+        var weight = tiledCutoff(index,delta,saturate(1.0-r2/radius2))/(0.81+r2);
+// @else
         var weight = square(saturate(1.0-r2/radius2))/(0.81+r2);
+// @end
 // @if spotlights
         weight *= weatherCone(lamp.cone,-delta);
 // @end

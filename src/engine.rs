@@ -118,6 +118,8 @@ impl Engine {
         {
             self.renderer.weather = crate::weather::Weather::from_settings(&scene.settings);
         }
+        #[cfg(feature = "tiled_lights")]
+        self.renderer.grid.clear_profiles();
         self.scene = scene;
         self.renderer.visibility.clear_custom();
         #[cfg(feature = "radiance")]
