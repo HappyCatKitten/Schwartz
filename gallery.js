@@ -19,7 +19,10 @@
          description:"Chase a custom coupe through a rain-soaked neon district, from the tread on the tyres to the monorail overhead."},
         {slug:"dyson-sphere",name:"Dyson Sphere",dir:"Dyson Sphere",artist:"Schwartz",
          credit:"https://github.com/HappyCatKitten/Schwartz/tree/main/examples/dyson",focus:63,mobile:72,
-         description:"Follow a convoy between six orbital rings and watch a solar receiver come to life above a star."}
+         description:"Follow a convoy between six orbital rings and watch a solar receiver come to life above a star."},
+        {slug:"ocean-research",name:"Ocean Research",dir:"Ocean Research",artist:"Avery Lanier · Schwartz",
+         credit:"https://github.com/N3onNarwhal/OceanResearch",focus:63,mobile:67,duration:"0:48",
+         description:"Take the helm of RV Sable as a squall rolls in. Switch between six weather presets or watch the crossing from seven cameras."}
     ];
     for(const story of originals)
         if(window.libraryData.originals?.includes(story.slug))scenes.push({...story,single:true});
@@ -54,7 +57,8 @@
         $("single-size").hidden=!s.single;
         if(s.single){
             qualityMenu(false);
-            $("single-size").textContent="WebGL 2 · "+mb(s.single);
+            $("single-size").textContent=(scenes[selected].slug==="ocean-research"?
+                "WebGPU / WebGL 2 · ":"WebGL 2 · ")+mb(s.single);
             return;
         }
         $("quality-label").textContent=quality==="full"?"Full detail":"Compact";
@@ -108,6 +112,7 @@
         $("title").classList.toggle("long",s.name.length>12);
         $("blurb").textContent=s.description;
         $("watch").hidden=!hasFilm(s);
+        $("watch").querySelector("span").textContent=s.duration||"0:32";
         $("source").href=s.credit;
         $("source").textContent=s.artist;
         $("index").textContent=two(selected+1)+" / "+two(scenes.length);
@@ -131,7 +136,7 @@
     const livePath=(s,q,options)=>{
         const base=offline?s.dir+"/"+s.dir+(!s.single&&q==="compact"?" Compact":"")+".html":
             s.single?"extras/"+s.slug+".html":"scenes/"+s.slug+"/index.html";
-        const query=new URLSearchParams(s.single?{}:{quality:q,...options});
+        const query=new URLSearchParams(s.single ? options : {quality:q,...options});
         if(renderer.value!=="auto")query.set("backend",renderer.value);
         const build=window.libraryData.builds?.[s.slug];
         if(build)query.set("v",build);
@@ -203,7 +208,8 @@
         const isFilm=mode==="watch";
         if(update){
             let suffix="";
-            if(options.camera)suffix+="/"+options.camera+"/"+options.light;
+            if(slug==="ocean-research"&&options.weather)suffix+="/"+options.weather;
+            else if(options.camera)suffix+="/"+options.camera+"/"+options.light;
             if(options.lighting)suffix+="/"+options.lighting;
             if(options.ao)suffix+="/contact/"+options.ao+(options.aoView?"/mask":"");
             if(slug==="lower-sector"&&options.bounces){
@@ -587,6 +593,7 @@
                 return launch(scene,"demo",options);
             }
             if(view.camera)Object.assign(options,{camera:view.camera,light:view.light||"day"});
+            if(view.weather)options.weather=view.weather;
             if(view.rays)options.rays=view.rays;
             if(view.lighting)options.lighting=view.lighting;
             if(view.bounces)options.bounces=view.bounces;
@@ -681,6 +688,8 @@
             const at=scenes.findIndex(s=>s.slug===id);
             select(at);if(view==="run"&&!scenes[at].single)setQuality(detail);
             const opts={};
+            if(id==="ocean-research"&&["clear","cloudy","fog","rain","storm","heavy-storm"].includes(detail))
+                opts.weather=detail;
             if(at===0&&["1","2"].includes(cam)){
                 opts.camera=cam;opts.light=lighting==="day"?"day":"rain";
                 returnTo="compare/"+(cam==="1"?"street":"bridge")+"/"+opts.light;
