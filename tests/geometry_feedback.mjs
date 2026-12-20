@@ -33,7 +33,7 @@ async function exercise(){
         check(!e.device.error&&!c.faults&&!c.lastError&&!f.error,"GPU or page failure "+(f.error||c.lastError||e.device.error));
         check(c.resident<=c.budget.pages&&c.gpuBytes<=c.budget.bytes,"Cache budget");
         check(c.pending<=32&&f.inFlight<=3&&f.workspaceBytes<=65536,"Unbounded feedback");
-        check(!g.rejected&&g.active,"Expected an indirect pass");
+        check(!g.rejected&&g.active,"Expected an indirect pass "+JSON.stringify(g));
         return c;
     }
     async function settle(key){
@@ -44,6 +44,11 @@ async function exercise(){
             const c=draw();
             stable=c.pending||c.requested||c.fallbacks?0:stable+1;
             if(stable>=3){
+                // Refinement may take a different number of frames. Seed the
+                // same reflection and dither phase for the colour comparison.
+                e.api.rewind_effects();
+                e.reset=true;
+                draw();
                 const rgba=await readFrame(e);
                 const cut=await e.readGpuGeometry();
                 check(!cut.feedback.fallback,"Unexpected readback fallback");
@@ -67,7 +72,14 @@ async function exercise(){
         let rejected=false;
         try{e.setGeometryFeedback(1)}catch(error){rejected=error instanceof TypeError}
         check(rejected,"Bad boolean accepted");
+        // A catalog build otherwise starts in a populated, animated world.
+        e.preset?.(3);
         e.quality=2;e.resolution=1;e.taa=false;
+        // The wall must reach the GPU. A complete game can also reject
+        // the rock earlier with the optional CPU occlusion pass.
+        e.setOcclusion?.(false);
+        e.setShadowPages?.(false);
+        e.setExposure?.(null);
         e.setRenderScale?.(100);
         e.setGpuGeometry(true,true);
         const title=await e.mountGeometry(1,archive);
