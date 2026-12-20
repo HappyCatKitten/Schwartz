@@ -51,5 +51,18 @@ fn streak(uv: vec2f) -> vec3f {
         beam+=(left+right)*amount;
         total+=2.0*amount;
     }
+// @if stellar
+    if g.star.w>0.0 {
+        var blue=vec3f(0);
+        for(var i=1u;i<=12u;i++){
+            let d=vec2f(f32(i)*0.011,0);
+            let a=textureSampleLevel(halo,linearFilter,uv-d,0).rgb*step(d.x,uv.x);
+            let b=textureSampleLevel(halo,linearFilter,uv+d,0).rgb*step(d.x,1.0-uv.x);
+            let hot=max(vec3f(0),a+b-vec3f(1));
+            blue+=hot*max(0.0,hot.b-hot.r)*(0.043-0.003*f32(i));
+        }
+        beam+=min(blue,vec3f(1.1))*vec3f(0.39,0.75,1.1)*total;
+    }
+// @end
     return beam/total*vec3f(0.22,0.27,0.36);
 }

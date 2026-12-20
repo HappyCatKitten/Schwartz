@@ -2,14 +2,20 @@
 // from the conductor banks to the opposite side of the nested rings.
 const shots=[
     // eye, eye, target, target, vertical FOV, aperture, focal offset, EV
-    [[-48,123,185],[-6,103,170],[-7,2,0],[-13,0,0],37,.07,0,-.51],
-    [[5.38,.88,113.86],[2.12,-.28,114.06],[.35,.2,119.35],[.48,.06,119.51],36,3.8,.34,.03],
-    [[-14.9,11.38,127.6],[-4.5,13.41,125.3],[1.3,8.95,107],[5.3,10.45,99],41,2.,2,-.4],
-    [[3.71,1.85,116.8],[1.87,2.18,116.98],[1.46,1.77,119.11],[.61,1.94,118.88],29,5.1,.19,.09],
-    [[59,-13,97],[21,1,103],[3,0,120],[-24,0,113],46,2.4,1,-.08],
-    [[-43,16,56],[-35,10,42],[-37,11,2],[-38,11,0],37,.2,0,-.77],
+    [[-48,123,185],[-6,103,170],[-7,2,0],[-13,0,0],37,.07,0,-.17],
+    [[6.06,1.08,115.44],[2.89,-.59,114.61],[.83,.24,119.22],[.17,.03,119.44],36,5.5,.44,-.15],
+    [[-13.8,11.62,128.8],[-1.2,15.41,124.4],[.65,8.64,107],[3.3,9.45,99],39,2.4,-9,-.67],
+    [[1.7,-2.36,117.14],[6.68,-3.53,116.08],[-2.2,-2.03,119.04],[-7.6,-2.46,118.68],36,2.3,.12,.02],
+    [[59,-13,97],[21,1,103],[3,0,120],[-24,0,113],46,2.7,1,.21],
+    [[-43,16,56],[-35,10,42],[-37,11,2],[-38,11,0],37,.2,0,-1.09],
     [[-2.27,-1.62,116.1],[-.04,-.015,114.65],[-.15,0,118.91],[0,0,119.03],36,3.62,.08,.04],
-    [[91,94,339],[172,144,504],[1,1,0],[0,0,0],42,.13,0,-.20],
+    [[96,86,272],[174,129,424],[5,1,0],[-6,0,0],42,.13,0,.19],
+];
+// Midpoint offsets for the travelling camera. Blend linearly through
+// each cut, then bend the dolly path to reveal a different depth plane.
+const arc=[
+    [2,3.8,5],[.17,.23,-.13],[.45,.86,0],[-.26,-.25,-.36],
+    [-.15,1.3,1.8],[-1.3,-.48,.67],[.13,.37,-.15],[-7,6,2]
 ];
 const step=4,duration=step*shots.length,aspect=32/15;
 const canvas=document.querySelector("canvas");
@@ -46,7 +52,28 @@ async function launchDyson(){
     }
     const craft=e.actors.flatMap((actor,i)=>actor[0]>=210&&actor[0]<215?[i]:[]);
     const models=craft.map(i=>e.actors[i][1]);
+    const jets=e.actors.flatMap((actor,i)=>actor[0]>=220&&actor[0]<230?[i]:[]);
+    // Match the ship's Y-X-Z pose. Spotlights emit down local -Z,
+    // while the engines face aft along local +Z.
+    function exhaust(enabled,t){
+        for(const [j,i] of jets.entries()){
+            const ship=e.actors[craft[j>>1]],lamp=e.actors[i];
+            const a=ship[6]*Math.PI/180,b=ship[7]*Math.PI/180,c=ship[8]*Math.PI/180;
+            const side=j%2?1.12:-1.12;
+            const x=side*Math.cos(c)+.074*Math.sin(c);
+            const y=side*Math.sin(c)-.074*Math.cos(c);
+            const z=y*Math.sin(a)+2.15*Math.cos(a);
+            lamp[3]=ship[3]+x*Math.cos(b)+z*Math.sin(b);
+            lamp[4]=ship[4]+y*Math.cos(a)-2.15*Math.sin(a);
+            lamp[5]=ship[5]-x*Math.sin(b)+z*Math.cos(b);
+            lamp[6]=-ship[6];lamp[7]=180+ship[7];
+            lamp[17]=enabled?2.85:0;
+            lamp[27]=3.4+.12*Math.sin(t*35+j)+.86*t;
+            applyPose(i);
+        }
+    }
     const shell=e.actors.findIndex(actor=>actor[0]===3000);
+    const sails=e.actors.findIndex(actor=>actor[0]===3001);
     // Bank into the equator. The camera tracks a formation with the nearest
     // service ship in the foreground, then falls behind as it accelerates.
     function flyBy(eye,forward,progress){
@@ -54,7 +81,7 @@ async function launchDyson(){
         const d=Math.hypot(fx,fz);
         const right=[-fz/d,0,fx/d],up=[-fx*fy/d,d,-fz*fy/d];
         const formation=[
-            [6.25+progress*8.6+10.7*progress**2,1.71+6.8*progress,-.36+3.46*progress],
+            [7.25+progress*6.1+11.7*progress**2,1.17+4.82*progress,-.37+3.16*progress],
             [24+14*progress,-.81+1.94*progress,4.2],
             [37+8*progress,6.+2.7*progress,-3.1],
             [46+7*progress,33.-1.52*progress,3.6+1.9*progress],
@@ -76,8 +103,8 @@ async function launchDyson(){
             // before joining the service ring. Yaw follows the orbit.
             const a=e.actors[i],radius=88.3+j*3.1;
             a[1]=models[0];
-            const theta=.086-1.42*progress+j*.138;
-            a[3]=radius*Math.sin(theta);a[4]=6.6+j*1.32-progress*6.82;
+            const theta=.188-.77*progress+j*.131;
+            a[3]=radius*Math.sin(theta);a[4]=9.6+j*.92-progress*5.82;
             a[5]=radius*Math.cos(theta);
             a[6]=-3.;
             a[7]=90+theta*180/Math.PI;
@@ -94,12 +121,20 @@ async function launchDyson(){
         }
         const idx=Math.floor((time+1e-8)/step),t=time/step-idx;
         const [p0,p1,q0,q1,fov,aperture,offset,ev]=shots[idx];
-        const eye=blend(p0,p1,t),at=blend(q0,q1,t);
+        const eye=blend(p0,p1,t).map((value,k)=>value+arc[idx][k]*4*t*(1-t));
+        const at=blend(q0,q1,t);
         const [x,y,z]=at.map((a,i)=>a-eye[i]);
         e.camera=[...eye,Math.atan2(x,-z),Math.atan2(y,Math.hypot(x,z)),fov];
+        // The unlit backs of the rings pick up more of the cool sky in the wides.
+        e.settings[6]=idx===7?2.36:idx===0?1.83:idx===2?1.61:1.04;
         e.settings[12]=ev;
         e.settings[35]=Math.max(.5,Math.hypot(x,y,z)-offset);
-        if(idx===4)e.settings[35]=5.16+8.6*t+12*t*t+26*t**6;
+        // Pull focus from the service deck to the passing convoy.
+        if(idx===2){
+            const rack=Math.min(1,t*3.4);
+            e.settings[35]=1/(.1+(1/38-.1)*rack*rack*(3-2*rack));
+        }
+        if(idx===4)e.settings[35]=6.16+6.1*t+11.7*t*t+26*t**6;
         e.settings[36]=aperture*canvas.height/800;
         e.updateSettings();
         const cut=idx!==last;
@@ -108,11 +143,15 @@ async function launchDyson(){
         const ramp=ignition*ignition*(3-2*ignition);
         const pulse=Math.exp(-((time-27.12)**2)*14.);
         const eruption=Math.exp(-((time-22.38)**2)*1.3);
-        e.setStellar({time,radius:39,brightness:1,corona:1.62,stars:.91,dust:.66,
+        e.setStellar({time,radius:39,brightness:1,corona:1.62,stars:1.15,dust:1.1,
             rotation:.041*Math.sin(time*.25),activity:1.91+3.08*eruption,
             output:.16+2.6*ramp+5.1*pulse});
-        rotate(1,360*(time/duration)*3+169*ignition*ignition);
-        rotate(2,-360*(time/duration)-47*ignition*ignition);
+        // Keep the terminal speed past ignition so the rotor coasts through the cut.
+        const spin=ignition*ignition+2*Math.max(0,(time-26.92)/2.16);
+        rotate(1,360*(time/duration)*3+169*spin);
+        rotate(2,-360*(time/duration)-47*spin);
+        e.actors[sails][7]=-8+20*time/duration;
+        applyPose(sails);
         rotate(shell,27.+5.*Math.sin(time*Math.PI/16));
         const lamp=e.actors[3];
         lamp[5]=118.14-.91*ramp-.46*pulse;
@@ -120,7 +159,8 @@ async function launchDyson(){
         applyPose(3);
         if(idx===2)transit(t);
         else if(idx===4)flyBy(eye,[x,y,z].map(v=>v/Math.hypot(x,y,z)),t);
-        else if(cut)flyBy([51,-4,105],[-.98,.12,.159],.76);
+        else if(cut)flyBy([5,-8,-88],[-.98,.12,.159],.76);
+        if(cut||idx===2||idx===4)exhaust(idx===2||idx===4,t);
         e.draw(dt);
         if(audio)score.sync(time);
     }

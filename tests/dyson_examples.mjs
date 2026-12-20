@@ -44,8 +44,26 @@ function capture(){
         return bins.map(x=>x*bins.length/(w*h));
     }
     const shots=[],convoy=()=>e.actors.filter(a=>a[0]>=210&&a[0]<=214).flatMap(a=>a.slice(3,9));
+    const sails=e.actors.find(a=>a[0]===3001);
+    const jets=e.actors.filter(a=>a[0]>=220&&a[0]<230);
+    expect(sails&&jets.length===10,"missing solar sails or drive lamps");
+    // Project the nozzles back into the hull's local frame. Both emitters
+    // must follow the banked ship, including when a cut changes mesh LOD.
+    function formation(active){
+        for(const [j,lamp] of jets.entries()){
+            expect((lamp[17]>0)===active,"exhaust state leaked across a cut");
+            const ship=e.actors.find(a=>a[0]===210+(j>>1));
+            const [a,b,c]=ship.slice(6,9).map(angle=>angle*Math.PI/180);
+            const [dx,dy,dz]=lamp.slice(3,6).map((v,k)=>v-ship[3+k]);
+            const x=dx*Math.cos(b)-dz*Math.sin(b),z=dx*Math.sin(b)+dz*Math.cos(b);
+            const y=dy*Math.cos(a)+z*Math.sin(a);
+            const local=[x*Math.cos(c)+y*Math.sin(c),y*Math.cos(c)-x*Math.sin(c),
+                z*Math.cos(a)-dy*Math.sin(a)];
+            expect(delta(local,[j%2?1.12:-1.12,-.074,2.15])<.0001,"detached thruster");
+        }
+    }
     f.seek(0);
-    const parked=convoy();
+    const parked=convoy(),startAngle=sails[7];
     expect(parked.length>0,"missing service convoy");
     let closest=Infinity;
     for(let i=0;i<8;i++){
@@ -54,12 +72,15 @@ function capture(){
         for(const other of shots)closest=Math.min(closest,delta(start,other));
         shots.push(start);
         const flight=i===2||i===4,pose=convoy();
+        formation(flight);
+        if(i>0)expect(sails[7]>startAngle,"stationary sail fleet");
         if(!flight)expect(delta(parked,pose)<.001,"convoy left its parked position");
         if(flight||[1,3,6].includes(i)){
             f.draw(f.step-1/60);
             expect(delta(start,picture())>1,"stationary macro or flyby");
             if(flight){
                 // The solar-panel shot may also feature an active formation.
+                formation(true);
                 expect(delta(pose,convoy())>.01,"convoy did not move");
                 f.seek(i*f.step);
                 expect(delta(pose,convoy())<.001,"convoy position changed on replay");
@@ -70,6 +91,7 @@ function capture(){
     expect(f.time===0&&closest>1,"repeated shot or broken loop");
     expect(delta(parked,convoy())<.001,"convoy leaked into another shot");
 
+    expect(sails[7]===startAngle,"sail phase changed on loop");
     // Bypass the film's per-frame setter and exercise the real Wasm binding.
     // Rewind camera jitter before every comparison, without advancing time.
     const options={center:[0,0,0],time:0,radius:39};
@@ -82,6 +104,18 @@ function capture(){
     const star=fixed(options),off=fixed(null);
     expect(delta(star,off)>1,"stellar disable had no effect");
     expect(delta(star,fixed(options))<.5,"stellar restore changed the scene");
+    // At this angle most of the plumes are over empty space. Removing
+    // their spotlights should reduce the resolved blue-white wake.
+    f.seek(16.45);
+    const drive=fixed();
+    for(const lamp of jets){
+        lamp[17]=0;
+        e.buffer().set(lamp);
+        expect(e.api.set_actor(e.actors.indexOf(lamp)),"failed to disable exhaust");
+    }
+    const coast=fixed();
+    const jetGain=drive.reduce((n,x,i)=>n+x-coast[i],0)/drive.length;
+    expect(jetGain>.1,"missing luminous exhaust");
     f.seek(27.1);
     const previous=Array.from(e.settings);
     const weak=fixed({...options,time:f.time,output:.05});
@@ -96,7 +130,7 @@ function capture(){
     const gain=full.reduce((n,x,i)=>n+x-weak[i],0)/full.length;
     expect(gain>.05,"collector output did not brighten the hardware");
     expect(previous.every((x,i)=>x===e.settings[i]),"stellar controls changed level settings");
-    return {shots:shots.length,nearestDelta:closest.toFixed(2),outputGain:gain.toFixed(2),gpu:e.device.name};
+    return {shots:shots.length,nearestDelta:closest.toFixed(2),jetGain:jetGain.toFixed(2),outputGain:gain.toFixed(2),gpu:e.device.name};
 }
 
 async function live(page){

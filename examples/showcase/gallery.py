@@ -68,6 +68,20 @@ def thumbnail(source,destination,width,q):
            "-c:v","libwebp","-compression_level","5","-q:v",str(q))
 
 
+def publish_comparison(folder,dest,catalog):
+    source=folder/"Compare.html"
+    if not source.is_file():
+        return
+    url=folder.name+"/Compare.html"
+    if not catalog["offline"]:
+        path=dest/"extras"/"dyson-compare.html"
+        path.parent.mkdir(exist_ok=True,parents=True)
+        page=source.read_text().replace('href="Dyson Sphere.mp4"','href="../#watch/dyson-sphere"')
+        path.write_text(page)
+        url="extras/"+path.name+"?v="+version(path)
+    catalog.setdefault("comparisons",{})["dyson-sphere"]=url
+
+
 def publish_movie(folder,slug,dest,catalog,encode):
     source=folder/(folder.name+".mp4")
     movie=source if catalog["offline"] else dest/"films"/(slug+".mp4")
@@ -170,6 +184,8 @@ def assemble(captures,dest,media=True,films=True,extras=True):
             catalog["builds"][slug]=version(target)
         catalog["sizes"][slug]={"single":bundle.stat().st_size}
         catalog["originals"].append(slug)
+        if slug=="dyson-sphere":
+            publish_comparison(folder,dest,catalog)
         publish_movie(folder,slug,dest,catalog,films)
     if media:
         render(captures/"Lower Sector/Night Freight.png",gallery/"share.jpg",

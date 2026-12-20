@@ -87,6 +87,9 @@ h1.long{font-size:clamp(69px,min(8.35vw,13.3vh),166px)}
 .cards{display:grid;grid-template-columns:repeat(var(--count,3),minmax(0,1fr));gap:clamp(10px,1.4vw,24px)}
 #single-size{min-height:36px;font:550 12px/36px var(--mono);color:#e3e7ea}
 #single-size:not([hidden]){display:inline-block}
+.compare-cut{display:inline-block;margin-left:14px;color:#ff995f;font-size:12px;font-weight:700}
+.card b small{display:block;color:#f8f6f2;font:650 clamp(8px,.63vw,11px)/1.5 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+@media(max-width:370px){.compare-cut{display:block;margin:0 0 6px}}
 @media(max-width:850px){
   .cards{overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;grid-template-columns:repeat(var(--count,3),minmax(125px,1fr))}
   .cards::-webkit-scrollbar{display:none}

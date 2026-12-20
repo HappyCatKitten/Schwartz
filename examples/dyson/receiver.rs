@@ -5,23 +5,23 @@ use schwartz::{
     mesh::{Finish, Mesh},
 };
 
-const TILE: Finish = Finish(v(0.9, 0.855, 0.742), 1.);
-const CLAY: Finish = Finish(v(0.692, 0.634, 0.535), 1.);
-const WHITE: Finish = Finish(v(0.974, 0.932, 0.821), 1.);
-const NICKEL: Finish = Finish(v(0.696, 0.754, 0.788), 2.);
-const TITANIUM: Finish = Finish(v(0.384, 0.434, 0.482), 2.);
-const BLUE: Finish = Finish(v(0.16, 0.846, 0.994), 3.);
-const PILOT: Finish = Finish(v(1., 0.474, 0.078), 3.);
-const RUBBER: Finish = Finish(v(0.075, 0.088, 0.109), 5.);
-const COPPER: Finish = Finish(v(0.933, 0.488, 0.21), 10.);
-const BRONZE: Finish = Finish(v(0.621, 0.281, 0.112), 10.);
-const GOLD: Finish = Finish(v(1., 0.737, 0.336), 10.);
-const POLISHED: Finish = Finish(v(0.86, 0.91, 0.925), 11.);
-const INK: Finish = Finish(v(0.105, 0.124, 0.147), 13.);
-const FRAME: Finish = Finish(v(0.198, 0.234, 0.262), 13.);
-const RED: Finish = Finish(v(0.925, 0.245, 0.073), 13.);
-const PLASMA: Finish = Finish(v(1., 0.576, 0.133), 14.);
-const LENS: Finish = Finish(v(0.134, 0.377, 0.527), 15.);
+const TILE: Finish = Finish(v(0.536, 0.509, 0.449), 1.);
+const CLAY: Finish = Finish(v(0.339, 0.332, 0.302), 13.);
+const WHITE: Finish = Finish(v(0.701, 0.682, 0.615), 13.);
+const NICKEL: Finish = Finish(v(0.714, 0.729, 0.727), 2.);
+const TITANIUM: Finish = Finish(v(0.372, 0.373, 0.369), 2.);
+const BLUE: Finish = Finish(v(0.495, 0.663, 0.732), 3.);
+const PILOT: Finish = Finish(v(1., 0.543, 0.242), 3.);
+const RUBBER: Finish = Finish(v(0.073, 0.078, 0.082), 5.);
+const COPPER: Finish = Finish(v(0.741, 0.477, 0.315), 10.);
+const BRONZE: Finish = Finish(v(0.483, 0.337, 0.239), 10.);
+const GOLD: Finish = Finish(v(0.825, 0.629, 0.398), 10.);
+const POLISHED: Finish = Finish(v(0.901, 0.902, 0.887), 11.);
+const INK: Finish = Finish(v(0.104, 0.114, 0.119), 13.);
+const FRAME: Finish = Finish(v(0.198, 0.212, 0.217), 13.);
+const RED: Finish = Finish(v(0.486, 0.207, 0.102), 13.);
+const PLASMA: Finish = Finish(v(1., 0.631, 0.286), 14.);
+const LENS: Finish = Finish(v(0.038, 0.064, 0.09), 15.);
 const DEG: f32 = PI / 180.;
 
 pub(super) fn receiver() -> (Mesh, Mesh, Mesh) {
@@ -217,14 +217,28 @@ fn collector(m: &mut Mesh) {
     ring(m, [0.57, 0.69, -1.369, -1.148], NICKEL);
     ring(m, [0.493, 0.595, -1.437, -1.243], GOLD);
     ring(m, [0.435, 0.506, -1.453, -1.297], INK);
-    ring(m, [0.403, 0.448, -1.449, -1.383], PILOT);
+    ring(m, [0.403, 0.448, -1.449, -1.383], POLISHED);
+    // Discontinuous segments and radial shims around the optical pickup.
+    for i in 0..24 {
+        let a = i as f32 * TAU / 24.;
+        let f = if i % 4 == 2 { PILOT } else { BRONZE };
+        segment(m, [0.42, 0.445, -1.459, -1.438], [a - 0.108, a + 0.108], f);
+        tab(
+            m,
+            a,
+            at(a, 0.421, 0., -1.462),
+            v(0.069, 0.011, 0.007),
+            FRAME,
+        );
+    }
     let center = m.vertex(-Z * 1.527, -Z, [0.5, 0.5], Finish(v(1., 0.923, 0.716), 14.));
     const N: u32 = 84;
     for (i, (r, f)) in [
-        (0.117, Finish(v(1., 0.791, 0.311), 14.)),
-        (0.189, PLASMA),
-        (0.206, Finish(v(0.951, 0.28, 0.032), 14.)),
-        (0.215, PLASMA),
+        (0.097, Finish(v(1., 0.819, 0.475), 14.)),
+        (0.124, PLASMA),
+        (0.167, Finish(v(0.771, 0.333, 0.125), 14.)),
+        (0.204, Finish(v(0.231, 0.096, 0.049), 14.)),
+        (0.215, Finish(v(0.125, 0.08, 0.051), 14.)),
         // Split the interface so that each face carries one material.
         (0.215, LENS),
         (0.29, LENS),
@@ -248,6 +262,42 @@ fn collector(m: &mut Mesh) {
             }
         }
     }
+    // Twenty-four curved iris leaves mask the edge of the focusing lens.
+    // The recess between each blade and its raised, rubbed edge catches a
+    // different angle of the incoming light.
+    let pitch = TAU / 24.;
+    for i in 0..24 {
+        let blade = |r: f32, w: f32, h: f32| {
+            let angle = (i as f32 + w) * pitch + 0.38 * ((0.402 - r) / 0.146).powi(2);
+            at(angle, r, 0., -1.534 + 0.49 * r * r - h)
+        };
+        for j in 0..6 {
+            let r0 = 0.402 - 0.024 * j as f32;
+            let r1 = r0 - 0.024;
+            for (w0, w1, d0, d1, f) in [
+                (0., 0.055, 0.001, 0.002, INK),
+                (0.055, 0.128, 0.002, 0.008, BRONZE),
+                (
+                    0.128,
+                    1.,
+                    0.008,
+                    0.001,
+                    if i % 3 == 1 { TITANIUM } else { FRAME },
+                ),
+            ] {
+                m.panel(
+                    [
+                        blade(r0, w0, d0),
+                        blade(r1, w0, d0),
+                        blade(r1, w1, d1),
+                        blade(r0, w1, d1),
+                    ],
+                    f,
+                );
+            }
+        }
+    }
+    ring(m, [0.25, 0.264, -1.516, -1.498], BRONZE);
     for i in 0..6 {
         let a = i as f32 * TAU / 6.;
         optical_clamps(m, a);
@@ -296,7 +346,7 @@ fn vane(m: &mut Mesh, a: f32) {
     let width = n as u32;
     for i in 0..=13 {
         let u = i as f32 / 13.;
-        for j in 0..n {
+        for (j, &(chord, _)) in section.iter().enumerate() {
             let d = pos(u + 0.001, j) - pos(u - 0.001, j);
             let p = pos(u, j);
             let old = pos(u, (j + n - 1) % n);
@@ -307,6 +357,11 @@ fn vane(m: &mut Mesh, a: f32) {
                 5..=11 => NICKEL.0,
                 _ => TITANIUM.0,
             };
+            // The hotter inboard blade footprints carry a straw-to-plum
+            // oxide gradient. Offset it for the stagger of each casting.
+            let temper = (1. - u).powi(3) * (0.69 + 0.22 * (5. * a).sin());
+            let straw = v(0.718, 0.516, 0.345).lerp(v(0.376, 0.289, 0.375), chord);
+            let tint = tint.lerp(straw, temper);
             let k = m.vertex(p, norm, [u, j as f32 / n as f32], Finish(tint, 2.));
             if i > 0 {
                 let b = if j + 1 == n { k + 1 - width } else { k + 1 };
@@ -391,6 +446,18 @@ fn armature(m: &mut Mesh) {
                 v(0.472, 0.062, 0.095),
                 if j == 0 { GOLD } else { TITANIUM },
             );
+            // Tiny brazed stripes in the exposed end of each lamination.
+            for k in [-0.152, 0.152] {
+                let face = p + at(b - 0.342, k, 0., -0.047);
+                tab(m, b - 0.342, face, v(0.043, 0.05, 0.006), FRAME);
+                tab(
+                    m,
+                    b - 0.342,
+                    face - Z * 0.004,
+                    v(0.012, 0.047, 0.004),
+                    if j == 0 { NICKEL } else { COPPER },
+                );
+            }
         }
         let b = a + 0.364;
         pad(
@@ -588,16 +655,45 @@ fn shield(m: &mut Mesh, lo: f32, hi: f32, id: usize) {
     }
     let b = lo + 0.104;
     if id == 0 || id == 3 {
-        for j in 0..3 {
-            let d = b + j as f32 * 0.043;
-            tab(
+        // Flush inspection ports with safety wire spanning both locks.
+        let d = b + 0.036;
+        let p = at(d, 3.101, 0., -1.061);
+        pad(m, d, p, v(0.351, 0.403, 0.047), FRAME);
+        pad(m, d, p - Z * 0.024, v(0.259, 0.344, 0.022), TITANIUM);
+        let lock = |t| p + at(d, 0., t, -0.032);
+        for t in [-0.082, 0.082] {
+            let cap = lock(t);
+            m.tube(cap, cap - Z * 0.016, 0.071, 0.067, 12, true, RUBBER);
+            m.tube(
+                cap - Z * 0.016,
+                cap - Z * 0.044,
+                0.059,
+                0.054,
+                6,
+                true,
+                POLISHED,
+            );
+            tab(m, d + 0.37, cap - Z * 0.045, v(0.067, 0.012, 0.006), INK);
+        }
+        let start = lock(-0.082) + at(d, -0.036, 0., -0.038);
+        let end = lock(0.082) + at(d, 0.036, 0., -0.038);
+        line(
+            m,
+            [start, start - Z * 0.049, end - Z * 0.049, end],
+            0.007,
+            COPPER,
+        );
+        for j in 0..6 {
+            ink(
                 m,
-                d + 0.26,
-                at(d, 3.115, 0., -1.054),
-                v(0.35, 0.076, 0.014),
-                RED,
+                d,
+                p + at(d, -0.151, -0.118 + 0.049 * j as f32, -0.029),
+                0.018,
+                0.021,
+                if j == 0 { PILOT } else { NICKEL },
             );
         }
+        serial(m, b + 0.136, at(b + 0.136, 3.096, 0., -1.057));
     } else {
         pad(
             m,
@@ -671,7 +767,7 @@ fn manifold(m: &mut Mesh) {
             m,
             [2.663, 2.711, -0.865, -0.835],
             [a - 0.084, a + 0.084],
-            if i % 4 == 0 { BLUE } else { TITANIUM },
+            if i % 4 == 0 { COPPER } else { TITANIUM },
         );
     }
 }
@@ -726,45 +822,95 @@ fn bridge(m: &mut Mesh) {
     }
 }
 
-// Seven-stroke block numerals for the service hatch. Screen right is -X
-// when the collector is viewed from the stellar side.
+// Two removable yoke covers. The calibration tags are indexed from
+// the spindle end of each plug and face the star (-Z).
 fn markings(m: &mut Mesh, a: f32) {
-    let center = at(a, 3.319, 0.079, -1.137);
+    let center = at(a, 3.156, 0.115, -1.167);
+    pad(m, a, center + Z * 0.026, v(0.311, 0.522, 0.037), FRAME);
+    pad(m, a, center + Z * 0.012, v(0.274, 0.473, 0.019), TILE);
     let print = |m: &mut Mesh, x: f32, y: f32, w: f32, h: f32, f: Finish| {
-        let p = center + at(a, -x, y, 0.);
-        let u = -radial(a) * (w * 0.5);
-        let b = Z.cross(radial(a)) * (h * 0.5);
-        m.panel([p - u - b, p + u - b, p + u + b, p - u + b], f);
+        ink(m, a, center + at(a, -x, y, 0.), w, h, f);
     };
     if a == 0. {
-        for y in [-0.189, 0.189] {
-            print(m, -0.173, y, 0.256, 0.071, INK);
+        for y in [-0.008, 0.139] {
+            print(m, -0.058, y, 0.082, 0.019, INK);
         }
-        for x in [-0.265, -0.081] {
-            print(m, x, 0., 0.072, 0.307, INK);
+        for x in [-0.089, -0.027] {
+            print(m, x, 0.0655, 0.02, 0.128, INK);
         }
-        print(m, 0.168, 0.189, 0.266, 0.071, INK);
-        let mut p = [ZERO; 4];
-        for (i, (x, y)) in [
-            (0.235, 0.153),
-            (0.312, 0.153),
-            (0.124, -0.225),
-            (0.047, -0.225),
-        ]
-        .into_iter()
-        .enumerate()
-        {
-            p[i] = center + at(a, -x, y, 0.);
-        }
-        m.panel([p[3], p[2], p[1], p[0]], INK);
+        print(m, 0.059, 0.139, 0.088, 0.019, INK);
+        let point = |x: f32, y: f32| center + at(a, -x, y, 0.);
+        m.panel(
+            [
+                point(0.016, -0.0175),
+                point(0.038, -0.0175),
+                point(0.103, 0.1295),
+                point(0.081, 0.1295),
+            ],
+            INK,
+        );
     } else {
-        for (i, w) in [0.338, 0.482, 0.621].into_iter().enumerate() {
-            print(m, 0., -0.144 + i as f32 * 0.144, w, 0.097, RED);
+        for j in 0..5 {
+            let h = if j == 2 { 0.142 } else { 0.083 };
+            print(m, 0.037 * (j as f32 - 2.), 0.064, 0.017, h, INK);
         }
     }
-    print(m, 0., -0.303, 0.612, 0.039, RED);
-    for j in 0..5 {
-        print(m, -0.266 + j as f32 * 0.116, 0.314, 0.066, 0.028, INK);
+    for (i, w) in [0.194, 0.131, 0.134, 0.173, 0.074].into_iter().enumerate() {
+        print(m, w * 0.5 - 0.098, -0.056 - i as f32 * 0.022, w, 0.009, INK);
+    }
+    print(m, 0., -0.173, 0.193, 0.021, RED);
+    for y in [-0.199, 0.191] {
+        for r in [-0.096, 0.096] {
+            let p = center + at(a, r, y, 0.);
+            m.rod(p + Z * 0.007, p - Z * 0.005, 0.012, 6, NICKEL);
+        }
+    }
+    // A pressure plate and paired instrument connectors. Two bowed
+    // braided cables return from the sockets to strain reliefs below.
+    let p = at(a, 3.478, 0.084, -1.154);
+    pad(m, a, p, v(0.289, 0.563, 0.056), TITANIUM);
+    pad(m, a, p - Z * 0.018, v(0.254, 0.525, 0.048), INK);
+    for j in 0..6 {
+        tab(
+            m,
+            a,
+            p + at(a, 0., 0.219 - j as f32 * 0.028, -0.044),
+            v(0.194, 0.012, 0.023),
+            if j == 5 { COPPER } else { FRAME },
+        );
+    }
+    for (j, f) in [BRONZE, NICKEL].into_iter().enumerate() {
+        let x = (j as f32 - 0.5) * 0.116;
+        let socket = p + at(a, x, -0.025, -0.043);
+        let plug = p + at(a, x, -0.186, -0.043);
+        for c in [plug, socket] {
+            m.tube(c + Z * 0.007, c - Z * 0.023, 0.055, 0.046, 8, true, f);
+            m.rod(c - Z * 0.021, c - Z * 0.053, 0.031, 12, RUBBER);
+            m.rod(c - Z * 0.04, c - Z * 0.057, 0.035, 12, POLISHED);
+        }
+        let depth = 0.185 + 0.092 * j as f32;
+        line(
+            m,
+            [
+                socket - Z * 0.05,
+                socket - Z * depth,
+                plug - Z * depth,
+                plug - Z * 0.05,
+            ],
+            0.017,
+            if j == 0 { COPPER } else { RUBBER },
+        );
+    }
+    for i in 0..11 {
+        let r = 3.012 + i as f32 * 0.062;
+        ink(
+            m,
+            a,
+            at(a, r, -0.254, -1.135),
+            if i % 5 == 0 { 0.033 } else { 0.011 },
+            0.044,
+            INK,
+        );
     }
 }
 
@@ -792,7 +938,7 @@ fn yokes(m: &mut Mesh) {
             a,
             at_yoke(3.319, 0., -1.026),
             v(0.937, 1.199, 0.209),
-            WHITE,
+            CLAY,
         );
         markings(m, a);
         for side in [-1., 1.] {
@@ -855,8 +1001,8 @@ fn yokes(m: &mut Mesh) {
                 m,
                 a,
                 at_yoke(3.176 + i as f32 * 0.138, -0.401, -1.168),
-                v(0.101, 0.041, 0.023),
-                BLUE,
+                v(0.058, 0.016, 0.023),
+                if i == 0 { PILOT } else { NICKEL },
             );
         }
         pad(m, a, at_yoke(3.325, 0., 0.847), v(0.98, 0.623, 0.361), CLAY);

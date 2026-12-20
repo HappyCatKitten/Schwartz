@@ -31,7 +31,32 @@ fn grid(p:vec2f,scale:f32,width:vec2f)->f32{
     return 1.0 - min(1.0,min(line.x,line.y));
 }
 // @if cinematic
-// The cinematic lens handles defocus in the shutter pass.
+// @if stellar
+// The same stratified scatter and internal lens reflection as present.frag.
+fn stellarGlare(st:vec2f,frag:vec2f) -> vec3f {
+    let clip=g.clip*vec4f(g.star.xyz,1);
+    if clip.w<=0.0 {return vec3f(0);}
+    let axis=clip.xy*vec2f(0.5,-0.5)/clip.w;
+    let delta=axis+0.5-st;
+    let gate=1.0-smoothstep(0.48,0.84,max(abs(axis.x),abs(axis.y)));
+    if gate<=0.0 {return vec3f(0);}
+    var shaft=vec3f(0);
+    let phase=fract(52.982*fract(dot(frag,vec2f(0.06711056,0.00583715))));
+    for(var i=0;i<16;i++){
+        let f=(f32(i)+phase)/16.0;
+        let tap=st+delta*(f*0.52);
+        let radiance=textureSampleLevel(halo,linearFilter,tap,0).rgb;
+        let border=max(abs(tap.x-0.5),abs(tap.y-0.5));
+        shaft+=min(radiance,vec3f(6))*(1.0-f)*(1.0-smoothstep(0.48,0.5,border));
+    }
+    let ghost=0.5-(st-0.5)*vec2f(0.73,0.85);
+    let shift=vec2f(0.004,-0.006);
+    let flare=textureSampleLevel(halo,linearFilter,ghost+shift,0).rgb+
+        textureSampleLevel(halo,linearFilter,ghost-shift,0).rgb;
+    let vignette=1.0-smoothstep(0.27,0.58,length(st-0.5));
+    return gate*(shaft*vec3f(0.034,0.026,0.018)+min(flare,vec3f(7))*vec3f(0.006,0.009,0.012)*vignette);
+}
+// @end
 // @else
 fn focusBlur(uv: vec2f, center: vec4f, dist: f32) -> vec3f {
     let radius = min(13.0,g.focus.y*abs(1.0-g.focus.x/max(0.35,dist)));
@@ -64,6 +89,11 @@ fn focusBlur(uv: vec2f, center: vec4f, dist: f32) -> vec3f {
 // @if cinematic
         color=shutter(s,src,dist,px);
         if g.lens.x>0.0 {color+=streak(uv)*g.lens.x;}
+// @if stellar
+        if g.star.w>0.0 && g.lens.x>0.0 {
+            color+=stellarGlare(uv,vec2f(s.pos.x,f32(textureDimensions(image).y)-s.pos.y))*g.lens.x;
+        }
+// @end
 // @else
         if g.focus.y > 0.01 {color = focusBlur(uv,src,dist);}
         else if g.lens.y > 0.0 {

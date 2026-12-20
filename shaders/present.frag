@@ -80,6 +80,33 @@ float gridLine(vec2 p,float stepSize) {
     return 1.-min(1.,min(line.x,line.y));
 }
 // @if cinematic
+// @if stellar
+// Sample resolved highlights, including silhouettes, rather than adding
+// a screen-space disc. The bright limb scatters across foreground edges.
+// A reflected, slightly defocused copy supplies a faint internal ghost.
+vec3 stellarGlare(vec2 st) {
+    vec4 clip=uClip*vec4(uStar.xyz,1.);
+    if(clip.w<=0.)return vec3(0.);
+    vec2 axis=clip.xy*(.5/clip.w);
+    vec2 delta=axis+.5-st;
+    float gate=1.-smoothstep(.48,.84,max(abs(axis.x),abs(axis.y)));
+    if(gate<=0.)return vec3(0.);
+    vec3 shaft=vec3(0.);
+    float phase=grain(gl_FragCoord.xy);
+    for(int i=0;i<16;i++){
+        float f=(float(i)+phase)/16.;
+        vec2 tap=st+delta*(f*.52);
+        vec3 radiance=textureLod(t16,tap,0.).rgb;
+        float border=max(abs(tap.x-.5),abs(tap.y-.5));
+        shaft+=min(radiance,vec3(6.))*(1.-f)*(1.-smoothstep(.48,.5,border));
+    }
+    vec2 ghost=.5-(st-.5)*vec2(.73,.85);
+    vec2 shift=vec2(.004,.006);
+    vec3 flare=textureLod(t16,ghost+shift,0.).rgb+textureLod(t16,ghost-shift,0.).rgb;
+    float vignette=1.-smoothstep(.27,.58,length(st-.5));
+    return gate*(shaft*vec3(.034,.026,.018)+min(flare,vec3(7.))*vec3(.006,.009,.012)*vignette);
+}
+// @end
 // Estimate a shutter path from the previous camera and rigid poses. The
 // previous camera is reset on cuts. Reject mismatched depths at silhouettes.
 vec3 shutter(vec4 current, float dist, vec2 px) {
@@ -136,6 +163,21 @@ vec3 streak(vec2 st) {
         beam+=(left+right)*w;
         total+=2.*w;
     }
+// @if stellar
+    // Cylindrical glass scatters short wavelengths more strongly.
+    // Isolate cold overexposed emitters from the broad solar disk.
+    if(uStar.w>0.) {
+        vec3 blue=vec3(0.);
+        for(int i=1;i<=12;i++) {
+            vec2 d=vec2(float(i)*.011,0.);
+            vec3 a=textureLod(t16,st-d,0.).rgb*step(d.x,st.x);
+            vec3 b=textureLod(t16,st+d,0.).rgb*step(d.x,1.-st.x);
+            vec3 hot=max(vec3(0.),a+b-vec3(1.));
+            blue+=hot*max(0.,hot.b-hot.r)*(.043-.003*float(i));
+        }
+        beam+=min(blue,vec3(1.1))*vec3(.39,.75,1.1)*total;
+    }
+// @end
     return (beam/total)*vec3(.22,.27,.36);
 }
 // @else
@@ -167,6 +209,9 @@ void main() {
 // @if cinematic
         color=shutter(src,dist,px);
         if(uLens.x>0.)color+=streak(uv)*uLens.x;
+// @if stellar
+        if(uStar.w>0. && uLens.x>0.)color+=stellarGlare(uv)*uLens.x;
+// @end
 // @else
         if(uFocus.y>0.01) color=focusBlur(src,dist);
         if(uLens.y>0. && uFocus.y<0.01) {

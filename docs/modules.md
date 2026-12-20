@@ -157,6 +157,7 @@ The core exports `math` and `noise`. No external Rust crates are needed.
 | `volumetrics` | renderer | Light shafts and atmospheric scattering |
 | `aerial` | volumetrics | [Height-dependent molecular and aerosol scattering](air_and_foliage.md#light-in-the-atmosphere) |
 | `stellar` | renderer | [Finite stars, plasma, photovoltaic coatings and a deep-space sky](../examples/dyson/README.md#the-stellar-module) |
+| `plumes` | stellar, spotlights | [Luminous exhaust volumes for narrow spotlights](../examples/dyson/README.md#engine-exhaust) |
 | `particles` | renderer | GPU particle pass |
 | `bloom` | renderer | Bright-pass bloom |
 | `exposure` | renderer | [GPU metering, camera adaptation and three-band film colour](exposure.md) |

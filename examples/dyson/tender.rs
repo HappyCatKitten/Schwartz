@@ -5,22 +5,24 @@ use schwartz::{
     mesh::{Finish, Mesh},
 };
 
-const TILE: Finish = Finish(v(0.93, 0.897, 0.79), 1.);
-const CLAY: Finish = Finish(v(0.64, 0.608, 0.515), 1.);
-const AMBER: Finish = Finish(v(1., 0.493, 0.062), 1.);
-const ORANGE: Finish = Finish(v(0.93, 0.23, 0.055), 13.);
-const FRAME: Finish = Finish(v(0.178, 0.208, 0.252), 13.);
-const INK: Finish = Finish(v(0.064, 0.079, 0.095), 5.);
-const STEEL: Finish = Finish(v(0.36, 0.42, 0.49), 2.);
-const SILVER: Finish = Finish(v(0.81, 0.845, 0.87), 11.);
-const CU: Finish = Finish(v(0.94, 0.50, 0.213), 10.);
-const BRONZE: Finish = Finish(v(0.64, 0.287, 0.104), 10.);
-const WINDOW: Finish = Finish(v(0.041, 0.20, 0.31), 15.);
-const NAV: Finish = Finish(v(1., 0.301, 0.045), 3.);
-const ICE: Finish = Finish(v(0.206, 0.85, 1.), 3.);
-const FIELD: Finish = Finish(v(0.035, 0.41, 0.755), 3.);
-const ION: Finish = Finish(v(0.065, 0.745, 1.), 14.);
-const CORE: Finish = Finish(v(0.605, 0.952, 1.), 14.);
+// A worn thermal blanket over a manganese-steel chassis. Most of the
+// visible colour comes from the key light and oxidised hot-end alloys.
+const TILE: Finish = Finish(v(0.555, 0.531, 0.468), 13.);
+const CLAY: Finish = Finish(v(0.339, 0.332, 0.302), 1.);
+const AMBER: Finish = Finish(v(0.53, 0.347, 0.196), 13.);
+const ORANGE: Finish = Finish(v(0.545, 0.224, 0.087), 13.);
+const FRAME: Finish = Finish(v(0.163, 0.176, 0.19), 13.);
+const INK: Finish = Finish(v(0.073, 0.078, 0.082), 5.);
+const STEEL: Finish = Finish(v(0.388, 0.395, 0.405), 2.);
+const SILVER: Finish = Finish(v(0.743, 0.733, 0.709), 11.);
+const CU: Finish = Finish(v(0.715, 0.489, 0.327), 10.);
+const BRONZE: Finish = Finish(v(0.399, 0.283, 0.198), 10.);
+const WINDOW: Finish = Finish(v(0.035, 0.054, 0.064), 15.);
+const NAV: Finish = Finish(v(1., 0.448, 0.159), 3.);
+const ICE: Finish = Finish(v(0.574, 0.693, 0.795), 3.);
+const FIELD: Finish = Finish(v(0.083, 0.161, 0.269), 3.);
+const ION: Finish = Finish(v(0.393, 0.706, 1.), 3.);
+const CORE: Finish = Finish(v(0.91, 0.971, 1.), 3.);
 
 pub(super) fn tender(detail: u8) -> Mesh {
     let high = detail != 0;
@@ -38,6 +40,7 @@ pub(super) fn tender(detail: u8) -> Mesh {
         let first = m.verts.len();
         let indices = m.indices.len();
         drive(&mut m, high);
+        radiator(&mut m, high);
         for vertex in &mut m.verts[first..] {
             vertex.p.x = side * (vertex.p.x + 1.12);
             vertex.p.y -= 0.074;
@@ -168,6 +171,42 @@ fn cabin(m: &mut Mesh, high: bool) {
         ],
         CLAY,
     );
+    // Two projecting docking forks keep tether catches clear of the glass.
+    // The port fork houses a forward ranging probe.
+    for sign in [-1., 1.] {
+        let at = |x: f32, y, z| v(sign * x, y, z);
+        let point = at(0.35, -0.287, -2.576);
+        let root = at(0.414, -0.262, -1.918);
+        m.tube(root, point, 0.076, 0.038, 6, true, STEEL);
+        m.tube(
+            root.lerp(point, 0.132),
+            root.lerp(point, 0.672),
+            0.081,
+            0.066,
+            6,
+            true,
+            CLAY,
+        );
+        if high {
+            let end = root.lerp(point, 0.816);
+            let throat = at(0.302, -0.116, -1.986);
+            m.rod(throat, end, 0.016, 6, SILVER);
+            m.rod(
+                throat.lerp(end, 0.291),
+                throat.lerp(end, 0.563),
+                0.026,
+                6,
+                BRONZE,
+            );
+            case(m, point, v(0.108, 0.109, 0.121), FRAME);
+            m.rod(point - Z * 0.058, point - Z * 0.074, 0.029, 8, ICE);
+            if sign < 0. {
+                let base = point + v(-0.034, 0.004, -0.056);
+                m.tube(base, base - Z * 0.447, 0.015, 0.004, 6, true, SILVER);
+                m.rod(base, base - Z * 0.091, 0.017, 6, CU);
+            }
+        }
+    }
     if !high {
         m.cuboid(v(0., -0.18, -2.152), v(0.31, 0.045, 0.009), ICE);
         m.rod(v(0., 0.081, -1.92), v(0., 0.626, -1.274), 0.022, 4, FRAME);
@@ -374,6 +413,23 @@ fn service_bay(m: &mut Mesh, high: bool) {
     m.cuboid(v(-0.22, 0.846, -0.394), v(0.396, 0.094, 0.1), CLAY);
     m.cuboid(v(-0.346, 0.995, -0.377), v(0.023, 0.289, 0.036), STEEL);
     m.cuboid(v(-0.346, 1.142, -0.377), v(0.027, 0.035, 0.041), NAV);
+    let aerial = v(-0.02, 0.847, -0.415);
+    m.tube(
+        aerial,
+        aerial + v(0.084, 0.569, 0.178),
+        0.027,
+        0.009,
+        6,
+        true,
+        STEEL,
+    );
+    m.rod(
+        aerial + v(0.046, 0.312, 0.096),
+        aerial + v(0.064, 0.436, 0.136),
+        0.022,
+        6,
+        TILE,
+    );
     if !high {
         m.cuboid(v(0., 0.007, 1.631), v(0.585, 0.478, 0.107), INK);
         m.cuboid(v(0., 0., 1.684), v(0.429, 0.289, 0.016), CLAY);
@@ -385,45 +441,59 @@ fn service_bay(m: &mut Mesh, high: bool) {
     case(m, v(0., 0.002, 1.661), v(0.575, 0.436, 0.037), INK);
     case(m, v(0., -0.004, 1.679), v(0.464, 0.308, 0.027), TILE);
     m.cuboid(v(0., 0.192, 1.686), v(0.395, 0.045, 0.009), FRAME);
-    m.cuboid(v(0., 0.192, 1.694), v(0.328, 0.017, 0.007), ICE);
-    // Painted load-bay number 29, built from narrow strokes on the door.
-    for (x, bits) in [(-0.073, 0b1011011), (0.073, 0b1101111)] {
-        for (i, (dx, dy, a)) in [
-            (0., 0.083, 0.),
-            (0.043, 0.042, 1.),
-            (0.043, -0.042, 1.),
-            (0., -0.083, 0.),
-            (-0.043, -0.042, 1.),
-            (-0.043, 0.042, 1.),
-            (0., 0., 0.),
-        ]
-        .into_iter()
-        .enumerate()
-        {
-            if bits & (1 << i) != 0 {
-                m.block(
-                    v(x + dx, dy + 0.009, 1.695),
-                    v(if a == 0. { 0.113 } else { 0.062 }, 0.025, 0.004),
-                    Quat::axis(Z, a * PI * 0.5),
-                    FRAME,
-                );
-            }
+    m.cuboid(v(0., 0.192, 1.694), v(0.154, 0.011, 0.007), ICE);
+    // Two sliding leaves, a recessed lock rail and a plate carrying
+    // individual engraved lines. The larger lock lugs mark the parting line.
+    for sign in [-1., 1.] {
+        let x = 0.11 * sign;
+        case(
+            m,
+            v(x, 0., 1.696),
+            v(0.211, 0.27, 0.026),
+            if sign > 0. { STEEL } else { CLAY },
+        );
+        m.cuboid(v(x, 0.046, 1.713), v(0.166, 0.109, 0.014), FRAME);
+        for i in 0..5 {
+            m.block(
+                v(x, 0.008 + 0.019 * i as f32, 1.722),
+                v(0.125, 0.009, 0.016),
+                Quat::axis(X, 0.38),
+                if i == 0 { CU } else { STEEL },
+            );
         }
+        m.cuboid(v(x, -0.072, 1.713), v(0.141, 0.062, 0.01), TILE);
+        for i in 0..3 {
+            let d = 0.021 * i as f32;
+            m.cuboid(
+                v(x - d * 0.5, -0.058 - 0.017 * i as f32, 1.72),
+                v(0.107 - d, 0.007, 0.005),
+                INK,
+            );
+        }
+        m.cuboid(
+            v(sign * 0.187, -0.07, 1.716),
+            v(0.012, 0.076, 0.009),
+            ORANGE,
+        );
     }
-    m.cuboid(v(0., -0.11, 1.695), v(0.266, 0.016, 0.004), ORANGE);
-    m.cuboid(v(0., -0.218, 1.678), v(0.425, 0.058, 0.014), AMBER);
+    m.cuboid(v(0., 0., 1.709), v(0.042, 0.264, 0.023), INK);
+    for y in [-0.099, 0., 0.099] {
+        m.cuboid(v(0., y, 1.725), v(0.078, 0.031, 0.024), BRONZE);
+        m.rod(v(0., y, 1.73), v(0., y, 1.744), 0.012, 6, SILVER);
+    }
+    m.cuboid(v(0., -0.218, 1.678), v(0.425, 0.058, 0.014), FRAME);
     for j in -2..=2 {
         m.block(
             v(j as f32 * 0.073, -0.218, 1.687),
             v(0.035, 0.044, 0.009),
             Quat::axis(Z, -0.39),
-            INK,
+            AMBER,
         );
     }
     for s in [-1., 1.] {
         case(m, v(0.356 * s, 0.409, 1.14), v(0.163, 0.151, 0.37), AMBER);
         case(m, v(0.355 * s, 0.406, 1.315), v(0.145, 0.118, 0.049), INK);
-        case(m, v(0.355 * s, 0.406, 1.341), v(0.074, 0.042, 0.011), NAV);
+        case(m, v(0.355 * s, 0.406, 1.341), v(0.031, 0.021, 0.011), NAV);
         for j in 0..3 {
             let z = j as f32 * 0.463 - 0.097;
             m.rod(
@@ -534,7 +604,7 @@ fn service_bay(m: &mut Mesh, high: bool) {
         SILVER,
     );
     case(m, v(-0.205, 0.844, -0.381), v(0.434, 0.125, 0.129), FRAME);
-    m.cuboid(v(-0.208, 0.846, -0.311), v(0.34, 0.029, 0.016), ICE);
+    m.cuboid(v(-0.208, 0.846, -0.311), v(0.094, 0.018, 0.016), ICE);
     case(m, v(0.203, 0.609, -0.406), v(0.151, 0.128, 0.16), ORANGE);
     for j in 0..4 {
         let p = v(-0.269 + j as f32 * 0.063, 0.895, -0.403);
@@ -676,7 +746,7 @@ fn mounts(m: &mut Mesh, s: f32, high: bool) {
             8,
             STEEL,
         );
-        m.cuboid(v(s * 0.58, 0.209, 0.344), v(0.019, 0.011, 0.855), ICE);
+        m.cuboid(v(s * 0.58, 0.209, 0.344), v(0.019, 0.011, 0.855), SILVER);
     }
 }
 
@@ -685,14 +755,16 @@ fn mounts(m: &mut Mesh, s: f32, high: bool) {
 fn lathe(m: &mut Mesh, profile: &[(f32, f32, Finish)], n: usize) {
     for edge in profile.windows(2) {
         let (r, z, f) = edge[0];
-        let (s, w, _) = edge[1];
+        let (s, w, inner) = edge[1];
         for i in 0..=n {
             let u = i as f32 / n as f32;
             let (sin, cos) = (TAU * u).sin_cos();
             let d = v(cos, sin, 0.);
             let normal = (d * (w - z) - Z * (s - r)).norm();
             let k = m.vertex(d * r + Z * z, normal, [u, 0.], f);
-            m.vertex(d * s + Z * w, normal, [u, 1.], f);
+            // The arc fades out continuously into the blue plasma sheath.
+            let next = if f.1 == 3. && inner.1 == 3. { inner } else { f };
+            m.vertex(d * s + Z * w, normal, [u, 1.], next);
             if i > 0 {
                 m.quad(k - 2, k, k + 1, k - 1);
             }
@@ -724,10 +796,10 @@ fn drive(m: &mut Mesh, high: bool) {
                 (0.544, 1.57, STEEL),
                 (0.438, 1.806, FRAME),
                 (0.474, 2.117, SILVER),
-                (0.381, 2.149, FIELD),
-                (0.329, 2.039, ION),
-                (0.244, 2.018, FRAME),
-                (0.134, 2.023, CORE),
+                (0.376, 2.149, INK),
+                (0.317, 2.009, FIELD),
+                (0.27, 1.977, ION),
+                (0.206, 1.952, CORE),
             ],
             12,
         );
@@ -735,7 +807,7 @@ fn drive(m: &mut Mesh, high: bool) {
         m.torus(Z * 0.865, 0.472, 0.036, 10, 4, CU);
         m.block(
             v(0., 0.53, 1.351),
-            v(0.129, 0.043, 0.283),
+            v(0.074, 0.031, 0.128),
             Quat::IDENTITY,
             ICE,
         );
@@ -763,20 +835,13 @@ fn drive(m: &mut Mesh, high: bool) {
             (0.476, 2.132, STEEL),
             (0.454, 2.15, INK),
             (0.406, 2.15, STEEL),
-            (0.394, 2.137, FIELD),
-            (0.385, 2.093, INK),
-            (0.379, 2.066, STEEL),
-            (0.349, 2.033, FIELD),
-            (0.322, 1.992, ION),
-            (0.283, 1.986, FIELD),
-            (0.271, 2.015, INK),
-            (0.232, 2.021, FIELD),
-            (0.222, 2.021, ION),
-            (0.176, 1.984, FIELD),
-            (0.157, 1.967, STEEL),
-            (0.143, 2.026, INK),
-            (0.114, 2.034, ION),
-            (0.093, 2.041, CORE),
+            (0.388, 2.132, INK),
+            (0.369, 2.092, BRONZE),
+            (0.336, 2.028, INK),
+            (0.319, 2.012, FIELD),
+            (0.297, 1.977, ION),
+            (0.263, 1.953, Finish(v(0.621, 0.824, 1.), 3.)),
+            (0.218, 1.941, CORE),
         ],
         56,
     );
@@ -845,7 +910,12 @@ fn drive(m: &mut Mesh, high: bool) {
             );
         }
         m.block(point(0.554, 1.356), v(0.027, 0.105, 0.305), angle, FRAME);
-        m.block(point(0.569, 1.367), v(0.01, 0.033, 0.22), angle, ICE);
+        m.block(
+            point(0.569, 1.367),
+            v(0.01, 0.021, 0.118),
+            angle,
+            if i == 0 { ICE } else { SILVER },
+        );
         for j in [-1., 1.] {
             let p = angle.rotate(v(0.535, j * 0.12, 1.442));
             m.tube(p, p + angle.rotate(X) * 0.02, 0.024, 0.021, 6, true, STEEL);
@@ -863,6 +933,33 @@ fn drive(m: &mut Mesh, high: bool) {
             6,
             if j % 4 == 0 { BRONZE } else { CU },
         );
+    }
+    // External control looms and clips follow the canted engine shoulder.
+    // These run over the turbine jacket between the modular service hatches.
+    let loom = Quat::axis(Z, 0.406);
+    let at = |x, y, z| loom.rotate(v(x, y, z));
+    for (y, r, f) in [(-0.048, 0.013, CU), (0., 0.018, STEEL), (0.047, 0.012, INK)] {
+        pipe(
+            m,
+            &[
+                at(0.494, y, -0.379),
+                at(0.558, y, -0.315),
+                at(0.572, y, -0.194),
+                at(0.572, y, 0.158),
+                at(0.547, y, 0.417),
+                at(0.551, y, 0.578),
+                at(0.574, y, 0.718),
+                at(0.574, y, 1.083),
+                at(0.581, y, 1.218),
+                at(0.526, y, 1.276),
+            ],
+            r,
+            f,
+        );
+    }
+    for z in [-0.202, 0.152, 0.701, 1.067] {
+        m.block(at(0.544, 0., z), v(0.114, 0.146, 0.031), loom, FRAME);
+        m.block(at(0.602, 0., z), v(0.014, 0.092, 0.024), loom, SILVER);
     }
     for (z, r, thick, f) in [
         (-0.531, 0.458, 0.024, SILVER),
@@ -894,19 +991,43 @@ fn drive(m: &mut Mesh, high: bool) {
             point(0.423, 2.148),
             v(0.041, 0.045, 0.009),
             q,
-            if j % 3 == 0 { ICE } else { STEEL },
+            if j % 3 == 0 { CU } else { STEEL },
         );
         if j % 3 == 0 {
             m.block(point(0.482, 2.069), v(0.039, 0.075, 0.109), q, BRONZE);
             m.block(point(0.507, 2.073), v(0.017, 0.041, 0.067), q, AMBER);
         }
-        let p = point(0.301, 1.998);
-        m.block(p, v(0.039, 0.012, 0.019), q, FIELD);
+        // A segmented refractory liner. Each petal shadows its
+        // neighbour at the mouth, stopping short of the hot core.
+        let skew = if j % 2 == 0 { 0.003 } else { -0.003 };
         m.block(
-            point(0.369, 2.052),
-            v(0.061, 0.012, 0.018),
-            q * Quat::axis(Y, -0.69),
+            point(0.345 + skew, 2.068),
+            v(0.024, 0.084, 0.157),
+            q * Quat::axis(Y, 0.463),
+            match j % 5 {
+                0 => TILE,
+                3 => BRONZE,
+                _ => STEEL,
+            },
+        );
+        m.block(
+            point(0.366 + skew, 2.117),
+            v(0.024, 0.015, 0.068),
+            q * Quat::axis(Y, 0.463),
             INK,
+        );
+        let lock = q.rotate(v(0.464, 0., 1.933));
+        m.block(
+            lock,
+            v(0.025, 0.042, 0.131),
+            q,
+            if j % 2 == 0 { FRAME } else { BRONZE },
+        );
+        m.block(
+            lock + q.rotate(X) * 0.014,
+            v(0.009, 0.022, 0.071),
+            q,
+            SILVER,
         );
         m.block(
             point(0.262, -0.894),
@@ -988,10 +1109,145 @@ fn stabiliser(m: &mut Mesh, high: bool) {
                 p(0.054 * sign, 0.921, 1.32),
                 0.012,
                 5,
-                ICE,
+                SILVER,
             );
         }
         m.rod(p(0., 0.927, 1.288), p(0., 0.921, 1.366), 0.056, 8, FRAME);
         m.rod(p(0., 0.927, 1.36), p(0., 0.921, 1.391), 0.036, 8, NAV);
+    }
+}
+
+// Fold-out cooler with a separate cold-gas steering pod. The complete
+// truss hinges on two collars clear of the main engine's split cowl.
+fn radiator(m: &mut Mesh, high: bool) {
+    let q = Quat::axis(Z, -0.54);
+    let at = |r, y, z| v(0.453, -0.128, 0.) + q.rotate(v(r, y, z));
+    for z in [0.07, 1.343] {
+        m.block(at(0.148, 0., z), v(0.355, 0.165, 0.128), q, STEEL);
+        m.block(at(0.603, 0., z), v(0.739, 0.071, 0.063), q, TILE);
+        if high {
+            let pin = at(0.265, 0., z);
+            m.rod(pin - Z * 0.112, pin + Z * 0.112, 0.087, 10, FRAME);
+            m.rod(pin - Z * 0.041, pin + Z * 0.041, 0.093, 10, CU);
+            for s in [-1., 1.] {
+                m.rod(
+                    pin + Z * (s * 0.109),
+                    pin + Z * (s * 0.127),
+                    0.05,
+                    8,
+                    SILVER,
+                );
+                m.block(at(0.586, s * 0.031, z), v(0.483, 0.019, 0.081), q, FRAME);
+            }
+        }
+    }
+    m.block(at(0.211, 0., 0.706), v(0.051, 0.087, 1.279), q, BRONZE);
+    m.block(at(0.896, 0., 0.717), v(0.044, 0.068, 1.285), q, STEEL);
+    if high {
+        for j in 0..21 {
+            let z = 0.128 + j as f32 * 0.058;
+            m.block(
+                at(0.553, 0., z),
+                v(0.661, 0.041, 0.046),
+                q * Quat::axis(X, 0.65),
+                if j % 7 == 3 { CU } else { FRAME },
+            );
+            // Narrow conductive leading edges catch the incident key.
+            m.block(at(0.556, 0.032, z), v(0.662, 0.008, 0.012), q, SILVER);
+        }
+        for r in [0.316, 0.564, 0.795] {
+            m.block(at(r, 0., 0.698), v(0.017, 0.089, 1.267), q, CLAY);
+        }
+        for (y, r, f) in [(0.081, 0.022, CU), (-0.063, 0.017, STEEL)] {
+            pipe(
+                m,
+                &[
+                    at(0.059, y * 2., 0.082),
+                    at(0.141, y, 0.084),
+                    at(0.204, y, 0.176),
+                    at(0.204, y, 1.225),
+                    at(0.113, y, 1.32),
+                    at(0.013, y * 2., 1.32),
+                ],
+                r,
+                f,
+            );
+        }
+        for z in [0.275, 0.613, 1.081] {
+            m.block(at(0.205, 0., z), v(0.065, 0.202, 0.029), q, FRAME);
+        }
+    } else {
+        m.block(at(0.558, 0., 0.691), v(0.662, 0.066, 1.221), q, INK);
+    }
+
+    // Recessed verniers on both ends keep the burn axis clear of the cooler.
+    let center = at(1.026, 0., 0.);
+    shell(
+        m,
+        center,
+        &[
+            [-0.436, 0.036, -0.035, 0.034, 0.019],
+            [0.055, 0.104, -0.116, 0.124, 0.065],
+            [0.386, 0.117, -0.164, 0.138, 0.062],
+            [1.341, 0.115, -0.143, 0.128, 0.049],
+            [1.702, 0.068, -0.096, 0.093, 0.037],
+        ],
+        CLAY,
+    );
+    for side in [-1., 1.] {
+        let p = center + v(0., 0.039 * side, 1.686);
+        m.tube(p, p + Z * 0.114, 0.027, 0.039, 8, true, FRAME);
+        m.rod(
+            p + Z * 0.112,
+            p + Z * 0.119,
+            0.025,
+            8,
+            if side > 0. { ICE } else { INK },
+        );
+    }
+    if high {
+        case(
+            m,
+            center + v(0., 0.123, 0.778),
+            v(0.154, 0.077, 0.687),
+            TILE,
+        );
+        case(
+            m,
+            center + v(0.111, 0., 0.773),
+            v(0.034, 0.166, 0.901),
+            FRAME,
+        );
+        for j in 0..6 {
+            m.block(
+                center + v(0.128, 0.006, 0.394 + j as f32 * 0.086),
+                v(0.04, 0.119, 0.05),
+                Quat::axis(Y, -0.327),
+                STEEL,
+            );
+        }
+        for z in [0.109, 0.329, 1.163, 1.328] {
+            case(
+                m,
+                center + Z * z,
+                v(0.26, 0.332, 0.041),
+                if z < 0.2 { AMBER } else { STEEL },
+            );
+        }
+        m.cuboid(center + v(0., 0.167, 0.785), v(0.107, 0.016, 0.557), FRAME);
+        m.cuboid(center + v(0., 0.178, 0.61), v(0.057, 0.015, 0.082), NAV);
+        let tip = center + v(0., 0., -0.408);
+        m.tube(tip, tip - Z * 0.439, 0.016, 0.005, 6, true, SILVER);
+        m.rod(tip, tip - Z * 0.091, 0.029, 8, FRAME);
+        let gear = center + v(0., -0.155, 1.143);
+        m.tube(
+            gear,
+            gear + v(0., -0.27, 0.352),
+            0.032,
+            0.012,
+            6,
+            true,
+            STEEL,
+        );
     }
 }

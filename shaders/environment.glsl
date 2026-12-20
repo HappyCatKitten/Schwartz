@@ -91,8 +91,8 @@ vec2 starInterval(vec3 eye,vec3 ray) {
     return d<0.?vec2(-1.):vec2(along-root,along+root);
 }
 vec3 stellarFill(vec3 n) {
-    vec3 fill=mix(vec3(.143,.121,.112),vec3(.233,.362,.617),.5+.5*n.y);
-    return fill+vec3(.25,.55,1.)*sq(sat(dot(n,vec3(-.801,.281,.526))));
+    vec3 fill=mix(vec3(.098,.091,.087),vec3(.212,.317,.412),.5+.5*n.y);
+    return fill+vec3(.23,.369,.461)*sq(sat(dot(n,vec3(-.801,.281,.526))));
 }
 vec3 stellarSpecular(vec3 p,vec3 r,float rough,float sunlit) {
     vec3 d=uStar.xyz-p;
@@ -100,15 +100,15 @@ vec3 stellarSpecular(vec3 p,vec3 r,float rough,float sunlit) {
     float sep=length(r-unit(d));
     float spread=.004+1.6*rough*rough;
     float disk=1.-smoothstep(radius-spread,radius+spread,sep);
-    float radiance=9.*disk*sq(radius/(radius+spread*.55));
-    radiance+=.34*exp(-abs(sep-radius)/(spread+.072));
-    vec3 reflection=vec3(1.,.47,.15)*radiance*uPlasma.x*sunlit;
+    float radiance=20.*disk*sq(radius/(radius+spread*.55));
+    radiance+=.68*exp(-abs(sep-radius)/(spread+.072));
+    vec3 reflection=vec3(1.,.605,.296)*radiance*uPlasma.x*sunlit;
     // Broad sky fill and narrow streaks from distant blue collector banks.
     float band=abs(dot(r,vec3(.345,.901,-.264))+.22);
     float bank=exp(-band/(.025+rough*.25))/(1.+5.*rough);
     float light=sq(sat(dot(r,vec3(-.62,.52,.587))));
-    return reflection+(stellarFill(r)*(.51+.57*rough)+vec3(.67,1.05,1.73)*bank+
-        vec3(.63,.98,1.37)*light*light)*skyLight();
+    return reflection+(stellarFill(r)*(.51+.57*rough)+vec3(1.,1.38,1.77)*bank+
+        vec3(.85,1.14,1.52)*light*light)*skyLight();
 }
 // @end
 // @if landscapes

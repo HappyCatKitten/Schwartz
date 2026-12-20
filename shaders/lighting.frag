@@ -49,6 +49,56 @@ float canopySun(vec3 n,vec3 view) {
 }
 #endif
 // @end
+// @if plumes
+// A narrow spot is also an exhaust source. Integrate a pair of ellipsoidal
+// Gaussians analytically along the visible part of the ray. Transform the
+// ray rather than the covariance to retain precision far from the nozzle.
+float gasColumn(vec3 eye,vec3 ray,vec3 axis,float span,float radius,float limit) {
+    float k=radius/span-1.;
+    vec3 o=eye+axis*(dot(eye,axis)*k);
+    vec3 v=ray+axis*(dot(ray,axis)*k);
+    float velocity=length(v);
+    vec3 dir=v/velocity;
+    float mid=-dot(dir,o);
+    vec3 offset=o+mid*dir;
+    float edge=1.6*radius;
+    float visible=smoothstep(-edge,edge,mid)-smoothstep(-edge,edge,mid-limit*velocity);
+    return exp(-dot(offset,offset)/sq(radius))*visible/sqrt(velocity);
+}
+vec3 exhaustLight(vec3 eye,vec3 ray,float limit,bool mirror) {
+    vec2 pair=starInterval(eye,ray);
+    if(pair.x>0.)limit=min(limit,pair.x);
+    ivec2 tile=clamp(ivec2(uv*vec2(16,8)),ivec2(0),ivec2(15,7));
+    int cell=tile.x+16*tile.y+(mirror?128:0);
+    uint bits=uTileLights[cell/4][cell%4];
+    vec3 sum=vec3(0.);
+    while(bits!=0u) {
+        uint one=bits&(~bits+1u);
+        int i=int(floatBitsToUint(float(one))>>23u)-127;
+        bits&=bits-1u;
+        PointLight lamp=lights[i];
+        if(lamp.cone.w<.98)continue;
+        float reach=lamp.posRadius.w;
+        vec3 p=eye-lamp.posRadius.xyz;
+        vec3 axis=lamp.cone.xyz;
+        float radius=reach*sqrt(max(.0001,1.-sq(lamp.cone.w)));
+        float along=dot(p,axis);
+        float speed=dot(ray,axis);
+        // Keep only the half-space beyond the nozzle.
+        float entry=0.;
+        float exitAt=limit;
+        if(speed>.00001)entry=max(0.,-along/speed);
+        else if(speed<-.00001)exitAt=min(limit,-along/speed);
+        else if(along<0.)continue;
+        if(entry>=exitAt)continue;
+        p+=entry*ray;
+        float core=gasColumn(p,ray,axis,reach*.24,radius*.46,exitAt-entry);
+        float tail=gasColumn(p,ray,axis,reach*.455,radius*.79,exitAt-entry);
+        sum+=lamp.power.rgb*(core*2.+tail*.25);
+    }
+    return sum;
+}
+// @end
 void main() {
     float depth=texture(t9,uv).r;
     bool mirror=uPass.x>0.5;
@@ -98,6 +148,9 @@ void main() {
         if(mirror)ray.y=-ray.y;
         bool sky=depth>=.9999999;
         bool covered=stellarSky(eye,ray,sky ? 1e15:length(p-uEye.xyz),sky,envelope);
+// @if plumes
+        envelope+=exhaustLight(eye,ray,sky ? 1e15:length(p-eye),mirror);
+// @end
         if(covered) {
             fragColor=vec4(min(envelope,vec3(120.)),waterSun);
             return;
@@ -193,14 +246,16 @@ void main() {
         float form=mix(max(0.,nl),sq(max(0.,nl+radius))/max(.0001,4.*radius),step(abs(nl),radius));
         float cone=smoothstep(.90,.99,dot(l,uSun.xyz));
         vis=mix(1.,vis,cone);
-        vec3 irradiance=vec3(1.,.51,.19)*uPlasma.x*(3.92*min(3.,sq(3.*radius)));
+        vec3 irradiance=vec3(1.,.59,.31)*uPlasma.x*(5.2*min(3.,sq(3.*radius)));
         lit=diffuse*irradiance*(form*vis/PI)+envelope;
         // A cold, oblique key on the backs of the collectors. It follows
         // the bright limb of the nebula in the environment.
         vec3 blue=unit(vec3(-.62,.52,.587));
         float visibility=.15+.85*sat(-dot(l,n)+.18);
         lit+=direct(n,view,blue,diffuse,f0,energy,max(a2,.0049),nv,false)*
-             vec3(.61,1.12,2.1)*visibility*uPlasma.z;
+             vec3(.57,.861,1.21)*visibility*uPlasma.z;
+        float grazing=pow(1.-nv,5.)*smoothstep(-.15,.32,nl)*vis*(1.-.94*max(0.,nl));
+        lit+=grazing*vec3(1.,.48,.17)*uPlasma.x*min(2.5,radius*6.);
     }
 // @end
 // @if canopy

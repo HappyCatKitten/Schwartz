@@ -4,7 +4,7 @@ use schwartz::{
     level::Level,
     math::*,
     mesh::Mesh,
-    scene::{field::*, kind::POINT, Actor, Camera, Surface, GHOST, NO_SHADOW},
+    scene::{field::*, kind::POINT, Actor, Camera, Surface, GHOST, NO_SHADOW, SPOT_LIGHT},
     terrain::VOID,
 };
 
@@ -14,6 +14,8 @@ mod lattice;
 mod receiver;
 #[path = "dyson/spans.rs"]
 mod spans;
+#[path = "dyson/swarm.rs"]
+mod swarm;
 #[path = "dyson/tender.rs"]
 mod tender;
 
@@ -88,13 +90,16 @@ fn rings(level: &mut Level) -> Result<(), String> {
                 1
             };
             let kind = if detail == 0 {
-                layouts[((j + 1) / 3 + i * 2) % 3]
+                layouts[(j + j / 5 + j / 11 + i * 2) % 3]
             } else {
                 span[detail]
             };
             let mut a = station(kind, q.rotate(HUB * scale));
             a.id = (1000 + i * 100 + j * 2) as u32;
-            a.size = ONE * scale;
+            // Vary the width of the industrial decks without changing
+            // the radius or the pitch of their docking collars.
+            let width = [1., 0.79, 0.62, 1.09, 0.73, 0.67][i];
+            a.size = v(1., width, 1.) * scale;
             a.rot = euler(q);
             if i > 0 {
                 a.flags |= NO_SHADOW;
@@ -127,14 +132,14 @@ fn build() -> Result<Level, String> {
         (CLOUDS, 0.),
         (SHAFTS, 0.),
         (EXPOSURE, -0.09),
-        (CONTRAST, 1.083),
-        (SATURATION, 1.061),
-        (BLOOM, 0.178),
-        (VIGNETTE, 0.4),
+        (CONTRAST, 1.088),
+        (SATURATION, 0.90),
+        (BLOOM, 0.235),
+        (VIGNETTE, 0.68),
         (FOCUS, 150.),
         (APERTURE, 0.),
-        (AO, 1.29),
-        (BOUNCE, 0.65),
+        (AO, 1.54),
+        (BOUNCE, 0.42),
         (WIND, 0.),
         (WATER_ON, 0.),
     ] {
@@ -144,11 +149,11 @@ fn build() -> Result<Level, String> {
     for m in [shell, rotor, ring] {
         mount(&mut l, m)?;
     }
-    lamp(&mut l, v(0.2, 0.3, -1.92), v(1., 0.51, 0.155), 7.4, 3.8)?;
-    lamp(&mut l, v(2.64, 2.77, -1.92), v(0.26, 0.705, 1.), 13., 6.)?;
-    lamp(&mut l, v(-3., 0.05, -1.66), v(0.29, 0.635, 1.), 7., 3.)?;
-    lamp(&mut l, v(-1.6, -2.14, -1.04), v(1., 0.302, 0.086), 6., 2.8)?;
-    lamp(&mut l, v(-1., 2., 2.), v(0.84, 0.898, 1.), 18., 8.)?;
+    lamp(&mut l, v(0.2, 0.3, -1.92), v(1., 0.69, 0.42), 4.1, 3.8)?;
+    lamp(&mut l, v(2.64, 2.77, -1.92), v(0.6, 0.85, 1.), 9., 6.)?;
+    lamp(&mut l, v(-3., 0.05, -1.66), v(0.54, 0.75, 1.), 4., 3.)?;
+    lamp(&mut l, v(-1.6, -2.14, -1.04), v(1., 0.50, 0.18), 4., 2.8)?;
+    lamp(&mut l, v(-1., 2., 2.), v(0.86, 0.93, 1.), 12., 8.)?;
     lamp(&mut l, v(2., -3., 1.4), v(0.20, 0.64, 1.), 9., 7.)?;
     let service = l.register(tender::tender(1))?;
     let convoy = l.register(tender::tender(0))?;
@@ -161,12 +166,26 @@ fn build() -> Result<Level, String> {
         a.id = 210 + k;
         l.scene.spawn(a)?;
     }
+    for k in 0..10 {
+        let mut jet = Actor::new(POINT, ZERO);
+        jet.id = 220 + k;
+        jet.flags |= SPOT_LIGHT;
+        jet.size.x = 5.3;
+        jet.mat.color = v(0.34, 0.63, 1.);
+        jet.mat.glow = 0.;
+        jet.range = 3.9;
+        l.scene.spawn(jet)?;
+    }
     rings(&mut l)?;
     let mut cage = station(l.register(lattice::make())?, ZERO);
     cage.id = 3000;
     cage.rot = v(-12., 10., 27.);
     cage.flags = NO_SHADOW;
     l.scene.spawn(cage)?;
+    let mut sails = station(l.register(swarm::fleet())?, ZERO);
+    sails.id = 3001;
+    sails.flags = NO_SHADOW;
+    l.scene.spawn(sails)?;
     Ok(l)
 }
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -206,6 +225,11 @@ mod tests {
         );
         let find = |id: u32| a.iter().find(|actor| actor.id == id).unwrap();
         assert_eq!(find(3000).pos, ZERO);
+        assert_eq!(find(3001).pos, ZERO);
+        for id in 220..230 {
+            assert_ne!(find(id).flags & SPOT_LIGHT, 0);
+            assert_eq!(find(id).kind, POINT);
+        }
         assert_ne!(find(210).kind, find(211).kind);
         for (i, [scale, ..]) in ORBITS.iter().enumerate() {
             let span = |j| find((1000 + 100 * i + 2 * (j % COUNT)) as u32);

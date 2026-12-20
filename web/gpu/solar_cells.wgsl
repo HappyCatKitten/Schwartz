@@ -32,11 +32,11 @@ fn solarFinish(kind: f32, point: vec3f, width: vec3f, st: vec2f, footprint: vec2
         let wafer = (hash2D(floor(xy))-0.5)*fine;
         let seam = max(conductor(xy.x,w.x,0.011),conductor(xy.y,w.y,0.011));
         let contact = max(conductor(xy.x*3.0+0.5,w.x*3.0,0.012),conductor(xy.y*28.0,w.y*28.0,0.038)*0.19);
-        let oxide = mix(vec3f(0.12,0.219,0.329),vec3f(0.159,0.276,0.482),0.5+0.5*cos(nv*9.0));
-        *base = 0.36*(*base)+0.86*oxide+wafer*vec3f(0.06,0.095,0.127)+fresnel*vec3f(0.071,0.177,0.228);
+        let oxide = mix(vec3f(0.029,0.049,0.063),vec3f(0.089,0.12,0.15),0.5+0.5*cos(nv*9.0));
+        *base = 0.11*(*base)+0.85*oxide+wafer*vec3f(0.022,0.035,0.047)+fresnel*vec3f(0.094,0.112,0.13);
         *base *= mix(1.0,corner*0.79+0.21,fine);
         *base = mix(*base,vec3f(0.011,0.028,0.055),seam*0.85);
-        *base = mix(*base,vec3f(0.609,0.672,0.705),contact*0.59);
+        *base = mix(*base,vec3f(0.609,0.672,0.705),contact*0.25);
         *rough = 0.188+0.055*wafer+0.105*seam;
         *metal = 0.55+0.345*contact;
         return;
@@ -69,9 +69,9 @@ fn solarFinish(kind: f32, point: vec3f, width: vec3f, st: vec2f, footprint: vec2
             let marks = valueNoise(plane*vec2f(13,364)+42.0);
             etch = smoothstep(0.78,0.94,marks)*(1.0-smoothstep(0.003,0.012,size));
         }
-        *base *= 1.0+0.093*wear+0.17*grain+0.12*stain;
+        *base *= 1.0+0.31*wear+0.33*grain+0.25*stain;
         *base += vec3f(0.058,0.059,0.063)*etch;
-        *rough += 0.091*wear+0.165*grain+0.079*stain+0.12*etch;
+        *rough += 0.143*wear+0.19*grain+0.098*stain+0.24*etch;
         *ao *= 0.97+0.052*stain;
     }
 }

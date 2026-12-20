@@ -28,11 +28,11 @@ void solarFinish(float kind, vec3 point, vec3 width, vec2 st, vec2 footprint, fl
         float wafer=(hash(floor(xy))-.5)*fine;
         float seam=max(conductor(xy.x,w.x,.011),conductor(xy.y,w.y,.011));
         float contact=max(conductor(xy.x*3.+.5,w.x*3.,.012),conductor(xy.y*28.,w.y*28.,.038)*.19);
-        vec3 oxide=mix(vec3(.12,.219,.329),vec3(.159,.276,.482),.5+.5*cos(nv*9.));
-        base=.36*base+.86*oxide+wafer*vec3(.06,.095,.127)+fresnel*vec3(.071,.177,.228);
+        vec3 oxide=mix(vec3(.029,.049,.063),vec3(.089,.12,.15),.5+.5*cos(nv*9.));
+        base=.11*base+.85*oxide+wafer*vec3(.022,.035,.047)+fresnel*vec3(.094,.112,.13);
         base*=mix(1.,corner*.79+.21,fine);
         base=mix(base,vec3(.011,.028,.055),seam*.85);
-        base=mix(base,vec3(.609,.672,.705),contact*.59);
+        base=mix(base,vec3(.609,.672,.705),contact*.25);
         rough=.188+.055*wafer+.105*seam;
         metal=.55+.345*contact;
         return;
@@ -62,9 +62,9 @@ void solarFinish(float kind, vec3 point, vec3 width, vec2 st, vec2 footprint, fl
             float marks=noise(plane*vec2(13.,364.)+42.);
             etch=smoothstep(.78,.94,marks)*(1.-smoothstep(.003,.012,size));
         }
-        base*=1.+.093*wear+.17*grain+.12*stain;
+        base*=1.+.31*wear+.33*grain+.25*stain;
         base+=vec3(.058,.059,.063)*etch;
-        rough+=.091*wear+.165*grain+.079*stain+.12*etch;
+        rough+=.143*wear+.19*grain+.098*stain+.24*etch;
         ao*=.97+.052*stain;
     }
 }

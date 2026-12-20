@@ -494,6 +494,61 @@ fn environment(m: Surface, roughness: f32, metal: f32, point: vec3f, occlusion: 
 // @end
 }
 
+// @if plumes
+// See gasColumn in shaders/lighting.frag. Only the segment between
+// the nozzle plane and the nearest surface emits light.
+fn gasColumn(eye:vec3f,ray:vec3f,axis:vec3f,span:f32,radius:f32,limit:f32) -> f32 {
+    let k=radius/span-1.0;
+    let o=eye+axis*(dot(eye,axis)*k);
+    let v=ray+axis*(dot(ray,axis)*k);
+    let velocity=length(v);
+    let dir=v/velocity;
+    let mid=-dot(dir,o);
+    let offset=o+mid*dir;
+    let edge=1.6*radius;
+    let visible=smoothstep(-edge,edge,mid)-smoothstep(-edge,edge,mid-limit*velocity);
+    return exp(-dot(offset,offset)/square(radius))*visible/sqrt(velocity);
+}
+fn exhaustLight(eye:vec3f,ray:vec3f,distanceToSurface:f32,mirror:bool,uv:vec2f) -> vec3f {
+    let hit=starEntry(eye,ray);
+    let limit=select(distanceToSurface,min(hit,distanceToSurface),hit>0.0);
+    let tile=vec2u(clamp(vec2f(uv.x,1.0-uv.y)*vec2f(16,8),vec2f(0),vec2f(15,7)));
+    let cell=tile.x+16u*tile.y+select(0u,128u,mirror);
+    var sum=vec3f(0);
+// @if tiled_lights
+    var cursor=tiledBegin(cell);
+    loop {
+        let index=tiledNext(&cursor);
+        if index==0xffffffffu { break; }
+        let lamp=tiledRead(index);
+// @else
+    var bits=g.tileLights[cell/4u][cell%4u];
+    while bits!=0u {
+        let index=countTrailingZeros(bits);
+        bits&=bits-1u;
+        let lamp=g.lights[index];
+// @end
+        if lamp.cone.w<0.98 { continue; }
+        let reach=lamp.posRadius.w;
+        var p=eye-lamp.posRadius.xyz;
+        let axis=lamp.cone.xyz;
+        let radius=reach*sqrt(max(0.0001,1.0-square(lamp.cone.w)));
+        let along=dot(p,axis);
+        let speed=dot(ray,axis);
+        var entry=0.0;
+        var exitAt=limit;
+        if speed>0.00001 { entry=max(0.0,-along/speed); }
+        else if speed< -0.00001 { exitAt=min(limit,-along/speed); }
+        else if along<0.0 { continue; }
+        if entry>=exitAt { continue; }
+        p+=entry*ray;
+        let core=gasColumn(p,ray,axis,reach*0.24,radius*0.46,exitAt-entry);
+        let tail=gasColumn(p,ray,axis,reach*0.455,radius*0.79,exitAt-entry);
+        sum+=lamp.power.rgb*(core*2.0+tail*0.25);
+    }
+    return sum;
+}
+// @end
 @fragment fn lighting(s: Screen) -> @location(0) vec4f {
 // @if water
     return lightScene(s, false);
@@ -551,8 +606,11 @@ fn lightScene(s: Screen, mirror: bool) -> vec4f {
     if g.star.w>0.0 && mode==0u {
         let sky = depth>=0.9999999;
         let backdrop = stellarSky(vec2f(s.pos.x,g.size.y-s.pos.y),eye,starRay,select(dist,1e15,sky),sky,beamWidth);
-        if backdrop.covered { return vec4f(min(backdrop.light,vec3f(120)),alpha); }
         envelope = backdrop.light;
+// @if plumes
+        envelope+=exhaustLight(eye,starRay,select(dist,1e15,sky),mirror,s.uv);
+// @end
+        if backdrop.covered { return vec4f(min(envelope,vec3f(120)),alpha); }
     }
 // @end
     if (depth >= 0.9999999) {

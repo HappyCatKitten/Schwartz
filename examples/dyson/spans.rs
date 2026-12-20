@@ -5,23 +5,29 @@ use schwartz::{
     mesh::{Finish, Mesh},
 };
 
+const HAB: Finish = Finish(v(1., 0.739, 0.497), 3.);
+const WORK: Finish = Finish(v(0.739, 0.877, 1.), 3.);
+const MARK: Finish = Finish(v(1., 0.023, 0.006), 3.);
+const HULL: Finish = Finish(v(0.172, 0.183, 0.193), 2.);
+const SAIL: Finish = Finish(v(0.084, 0.101, 0.128), 12.);
+
 const RADIUS: f32 = 120.;
 const HALF: f32 = RADIUS * TAU / 96.;
-const INSULATOR: Finish = Finish(v(0.843, 0.804, 0.672), 1.);
+const INSULATOR: Finish = Finish(v(0.46, 0.44, 0.398), 1.);
 const PALE: Finish = Finish(v(0.552, 0.59, 0.61), 1.);
 const NICKEL: Finish = Finish(v(0.431, 0.465, 0.49), 2.);
 const STEEL: Finish = Finish(v(0.231, 0.266, 0.302), 2.);
-const BLUE: Finish = Finish(v(0.126, 0.746, 1.), 3.);
-const PILOT: Finish = Finish(v(0.63, 0.93, 1.), 3.);
+const BLUE: Finish = Finish(v(0.338, 0.515, 0.608), 3.);
+const PILOT: Finish = Finish(v(0.67, 0.806, 0.821), 3.);
 const AMBER: Finish = Finish(v(1., 0.31, 0.062), 3.);
 const BLACK: Finish = Finish(v(0.038, 0.046, 0.064), 5.);
-const GOLD: Finish = Finish(v(0.877, 0.588, 0.224), 10.);
-const COPPER: Finish = Finish(v(0.764, 0.344, 0.145), 10.);
+const GOLD: Finish = Finish(v(0.49, 0.372, 0.228), 10.);
+const COPPER: Finish = Finish(v(0.474, 0.247, 0.145), 10.);
 const BRONZE: Finish = Finish(v(0.419, 0.231, 0.114), 10.);
 const SILVER: Finish = Finish(v(0.782, 0.814, 0.839), 11.);
 const TITANIUM: Finish = Finish(v(0.342, 0.405, 0.446), 11.);
 const GRAPHITE: Finish = Finish(v(0.11, 0.138, 0.173), 13.);
-const RED: Finish = Finish(v(0.784, 0.219, 0.071), 13.);
+const RED: Finish = Finish(v(0.461, 0.164, 0.078), 13.);
 const ARC: Finish = Finish(v(1., 0.576, 0.133), 14.);
 const OPTIC: Finish = Finish(v(0.134, 0.377, 0.527), 15.);
 
@@ -69,10 +75,6 @@ fn joint(m: &mut Mesh, a: V3, b: V3, radius: f32, material: Finish) {
 
 fn ram(m: &mut Mesh, a: V3, b: V3, r: f32, detail: u8) {
     let at = |t| a.lerp(b, t);
-    if detail == 0 {
-        m.tube(a, b, r, r * 0.72, 4, false, GOLD);
-        return;
-    }
     joint(m, a, at(0.61), r, COPPER);
     joint(m, at(0.59), b, r * 0.59, SILVER);
     m.tube(at(0.54), at(0.64), r * 1.15, r * 0.78, 8, true, GOLD);
@@ -236,22 +238,14 @@ impl Cassette {
         let pod = v(x, y, 0.115);
         let beacon = if k == self.wing { AMBER } else { BLUE };
         // The load paths run from all four anchors into the converter.
-        // Even in the distant mesh the bus and its two trusses stand
-        // clear of the glass, catching light on their reverse faces.
+        // The bus and its trusses stand clear of the glass, catching light
+        // on their reverse faces.
         for s in [-1., 1.] {
             for t in [-1., 1.] {
                 let a = f.at(x + s * 0.243, y + t * 0.273, 0.267);
                 let b = f.at(s * (w - 0.207), t * (h - 0.67), 0.157);
                 let coat = if t == k { SILVER } else { GOLD };
-                m.tube(
-                    a,
-                    b,
-                    0.091,
-                    0.053,
-                    if detail == 0 { 4 } else { 6 },
-                    false,
-                    coat,
-                );
+                m.tube(a, b, 0.091, 0.053, 6, false, coat);
                 if detail == 2 {
                     let anchor = v(s * (w - 0.207), t * (h - 0.67), 0.083);
                     cabinet(m, f, anchor, v(0.31, 0.433, 0.186), NICKEL);
@@ -376,9 +370,7 @@ impl Cassette {
         }
         f.strip(m, pod + v(0., -0.365, 0.381), 0.414, 0.059, beacon);
         let marker = v(self.outer * (w - 0.092), -k * 0.146, 0.);
-        if detail > 0 {
-            f.block(m, marker, v(0.175, 0.994, 0.321), GRAPHITE);
-        }
+        f.block(m, marker, v(0.175, 0.994, 0.321), GRAPHITE);
         for face in [-1., 1.] {
             f.strip(m, marker + Z * (face * 0.167), 0.084, 0.652, beacon);
         }
@@ -427,24 +419,20 @@ impl Cassette {
         let h = self.half.y;
         let hinge = self.hinge;
         let cobalt = if hinge == self.wing {
-            v(0.084, 0.197, 0.391)
+            v(0.071, 0.098, 0.114)
         } else if self.outer == self.wing {
-            v(0.101, 0.238, 0.451)
+            v(0.103, 0.137, 0.161)
         } else {
-            v(0.112, 0.206, 0.406)
+            v(0.117, 0.136, 0.174)
         };
         for side in [-1., 1.] {
-            let rim: &[(f32, f32, Finish)] = if detail == 0 {
-                &[(0.144, 0.124, SILVER)]
-            } else {
-                &[
-                    (0., 0.068, GRAPHITE),
-                    (0.023, 0.099, SILVER),
-                    (0.082, 0.099, NICKEL),
-                    (0.094, 0.082, STEEL),
-                    (0.114, 0.082, BLACK),
-                ]
-            };
+            let rim: &[(f32, f32, Finish)] = &[
+                (0., 0.068, GRAPHITE),
+                (0.023, 0.099, SILVER),
+                (0.082, 0.099, NICKEL),
+                (0.094, 0.082, STEEL),
+                (0.114, 0.082, BLACK),
+            ];
             let ring = |border, z: f32| self.outline(border).map(|p| f.at(p.x, p.y, z * side));
             let mut last = ring(0., 0.);
             for &(border, z, finish) in rim {
@@ -478,9 +466,6 @@ impl Cassette {
                     m.tri(base, base + i + 1, base + i);
                 }
             }
-            if detail == 0 {
-                continue;
-            }
             for sign in [-1., 1.] {
                 let x = sign * (w - 0.064);
                 f.block(
@@ -504,10 +489,46 @@ impl Cassette {
                 }
             }
         }
-        self.service(m, detail);
-        if detail == 0 {
-            return;
+        // Star-facing expansion joints. Offset the lips of the longitudinal
+        // bus bars above the laminate so the ribs cast narrow raking shadows.
+        let rib_x = (w - 0.114) * self.outer / 3.;
+        let joint_y = (h - 0.114) * 0.5;
+        for direction in [-1., 1.] {
+            let x = rib_x * direction;
+            let y = joint_y * direction;
+            f.block(
+                m,
+                v(x, 0., -0.101),
+                v(0.048, 2. * h - 0.088, 0.083),
+                GRAPHITE,
+            );
+            f.strip(m, v(x, 0., -0.149), 0.018, 2. * h - 0.111, BRONZE);
+            f.block(m, v(0., y, -0.092), v(2. * w - 0.278, 0.041, 0.031), STEEL);
+            for crossbar in [-1., 1.] {
+                let t = x * crossbar;
+                f.block(m, v(t, y, -0.139), v(0.162, 0.078, 0.072), HULL);
+                f.strip(m, v(t, y, -0.178), 0.096, 0.037, NICKEL);
+            }
+            // Segmented, non-emissive edge markers and copper service pads.
+            let feed = (w - 0.266) * direction;
+            f.block(
+                m,
+                v(feed, hinge * 0.326, -0.107),
+                v(0.168, 1.112, 0.093),
+                GRAPHITE,
+            );
+            for k in -2..=2 {
+                f.strip(
+                    m,
+                    v(feed, hinge * 0.326 + 0.192 * k as f32, -0.162),
+                    0.123,
+                    0.104,
+                    if k == 0 { COPPER } else { STEEL },
+                );
+            }
         }
+        f.strip(m, v(0., 0., -0.092), 2. * w - 0.77, 0.032, BLACK);
+        self.service(m, detail);
         // The sliding pivots meet a continuous transverse axle at y=±5.32.
         let y = (h + 0.11) * hinge;
         for sign in [-1., 1.] {
@@ -578,14 +599,6 @@ impl Cassette {
 
 fn spine(m: &mut Mesh, detail: u8) {
     let mid = Frame::new(0., 0., 0.);
-    if detail == 0 {
-        mid.block(m, Z * -0.035, v(8.42, 0.84, 0.78), GRAPHITE);
-        for side in [-1., 1.] {
-            mid.block(m, Z * (0.39 * side - 0.035), v(6.7, 0.067, 0.034), BLUE);
-        }
-        return;
-    }
-
     // Four box chords with a Warren web. The ends insert into the
     // receiver yokes at 3.65 m on either side of the optical axis.
     for side in [-1., 1.] {
@@ -679,9 +692,6 @@ fn tower(m: &mut Mesh, wing: f32, detail: u8) {
     for side in [-1., 1.] {
         f.block(m, v(0.565 * side, 0., 0.), v(0.182, 5.04, 0.52), NICKEL);
     }
-    if detail == 0 {
-        return;
-    }
     for side in [-1., 1.] {
         f.block(
             m,
@@ -772,6 +782,152 @@ fn tower(m: &mut Mesh, wing: f32, detail: u8) {
     }
 }
 
+// Maintenance galleries bridge the tips of the near collectors. The bay
+// doors open towards the incoming tenders. Their light wells and lamp
+// bars are set back inside the lips of the shields.
+fn gantry(m: &mut Mesh, wing: f32, side: f32, tip: f32, detail: u8) {
+    let edge = tip - 0.16;
+    let f = Frame::new(4.91 * side, wing * edge, -0.064 * (edge - 5.32));
+    let offset = if side * wing > 0. { 0.64 } else { -0.77 };
+    f.block(m, Z * 0.058, v(5.56, 0.449, 1.02), HULL);
+    for sign in [-1., 1.] {
+        f.block(
+            m,
+            v(0., 0.221 * wing, sign * 0.486),
+            v(5.48, 0.187, 0.273),
+            STEEL,
+        );
+        f.block(
+            m,
+            v(0., 0.261 * wing, sign * 0.638),
+            v(5.41, 0.061, 0.046),
+            NICKEL,
+        );
+        for col in [-1., 1.] {
+            f.block(
+                m,
+                v(col * 2.35, 0., sign * 0.584),
+                v(0.721, 0.418, 0.32),
+                GRAPHITE,
+            );
+            f.strip(
+                m,
+                v(col * 2.35, -wing * 0.033, sign * 0.76),
+                0.398,
+                0.041,
+                WORK,
+            );
+        }
+    }
+    let h = offset * 0.87;
+    f.block(m, v(h, wing * 0.602, 0.056), v(3.21, 1.5, 1.53), GRAPHITE);
+    f.block(m, v(h, wing * 1.194, 0.004), v(3.84, 0.26, 1.91), HULL);
+    f.block(m, v(h, wing * 1.354, 0.009), v(3.51, 0.089, 1.636), NICKEL);
+    f.block(m, v(h, wing * 1.479, 0.085), v(2.42, 0.22, 1.17), STEEL);
+    for (facing, z) in [(1., 0.854), (-1., -0.733)] {
+        let surface = |x, y, d| v(x + h, wing * y, z + facing * d);
+        f.block(m, surface(0., 0.566, 0.), v(2.95, 0.693, 0.086), BLACK);
+        for k in 0..3 {
+            let (bits, tint) = match k {
+                0 => (0b0110001100100111, WORK),
+                1 => (0b1011101101001000, HAB),
+                _ => (0b0101001110100001, WORK),
+            };
+            glazing(
+                m,
+                f,
+                surface(0., 0.356 + 0.211 * k as f32, 0.052),
+                0.146,
+                u16::rotate_left(bits, if wing * side < 0. { 4 } else { 1 }),
+                tint,
+            );
+        }
+        f.block(m, surface(0., 0.98, 0.088), v(3.48, 0.18, 0.523), STEEL);
+        for i in -2..=2 {
+            let x = i as f32 * 0.627;
+            f.block(m, surface(x, 1.004, 0.368), v(0.491, 0.176, 0.074), HULL);
+            f.strip(
+                m,
+                surface(x, 1.006, 0.412),
+                0.324,
+                0.048,
+                if i == 0 { AMBER } else { NICKEL },
+            );
+        }
+        for rib in [-1., 1.] {
+            f.block(
+                m,
+                surface(rib * 1.512, 0.504, 0.024),
+                v(0.107, 0.852, 0.328),
+                BRONZE,
+            );
+            f.block(
+                m,
+                surface(rib * 1.503, 0.71, 0.209),
+                v(0.193, 0.122, 0.082),
+                HULL,
+            );
+            if detail == 2 {
+                let x = rib * 1.284;
+                for i in 0..4 {
+                    f.block(
+                        m,
+                        surface(x, 0.258 + i as f32 * 0.207, 0.072),
+                        v(0.358, 0.03, 0.076),
+                        STEEL,
+                    );
+                }
+            }
+        }
+        // Exposed longitudinal rails on the celled surface.
+        for j in [-1., 1.] {
+            let foot = f.at(-1.158 * side, -wing * 0.137, facing * 0.515);
+            let root = station(3.75 * side, 5.318 * wing, facing * 0.229);
+            let shift = f.q.rotate(X) * (j * 0.147);
+            m.tube(root + shift, foot + shift, 0.064, 0.064, 6, false, TITANIUM);
+            if j < 0. {
+                cable(
+                    m,
+                    foot,
+                    station(6.76 * side, wing * 5.31, facing * 0.119),
+                    v(side * 0.265, 0., facing * 0.761),
+                    0.038,
+                    STEEL,
+                    detail,
+                );
+            }
+        }
+    }
+    let peak = if wing * side < 0. { 2.89 } else { 3.51 };
+    let axis = |x, t| f.at(h + x, wing * t, 0.21);
+    for (x, r, height) in [
+        (0.157, 0.056, peak),
+        (-0.253, 0.111, peak * 0.79),
+        (0.952, 0.035, peak * 0.72),
+    ] {
+        m.tube(axis(x, 1.484), axis(x, height), r, r * 0.49, 5, true, STEEL);
+        if x > 0. && x < 0.5 {
+            f.block(
+                m,
+                v(h + x, height * wing, 0.21),
+                v(0.078, 0.076, 0.092),
+                MARK,
+            );
+            for end in [-2.49, 2.49] {
+                m.tube(
+                    axis(x, height - 0.395),
+                    f.at(end, wing * 0.241, 0.22),
+                    0.018,
+                    0.019,
+                    4,
+                    false,
+                    NICKEL,
+                );
+            }
+        }
+    }
+}
+
 fn wing(m: &mut Mesh, sign: f32, detail: u8, layout: u8) {
     // Each bay uses two smaller inboard sails and four tip sails. A
     // cantilever at 5.32 m supports both tiers without closing the gaps
@@ -788,7 +944,7 @@ fn wing(m: &mut Mesh, sign: f32, detail: u8, layout: u8) {
     mast.block(
         m,
         Y * ((height - centre + 0.025) * sign),
-        v(0.362, 0.191, 0.379),
+        v(0.134, 0.129, 0.186),
         PILOT,
     );
     tower(m, sign, detail);
@@ -800,6 +956,7 @@ fn wing(m: &mut Mesh, sign: f32, detail: u8, layout: u8) {
             _ => (10.10 + 0.28 * chirality, 8.62 - 0.37 * chirality),
         };
         let spar = inner.min(outer) + 0.23;
+        gantry(m, sign, side, spar, detail);
         for (x, w, bottom, top) in [
             (2.63, 1.66, 1.70, 5.21),
             (1.98, 1.645, 5.43, inner),
@@ -843,15 +1000,12 @@ fn wing(m: &mut Mesh, sign: f32, detail: u8, layout: u8) {
             0.097,
             STEEL,
         );
-        let axle_steps = if detail == 0 { 2 } else { 4 };
+        let axle_steps = 4;
         for i in 0..axle_steps {
             let dx = 7.14 * side / axle_steps as f32;
             let a = station(dx * i as f32, hinge_y, 0.);
             let b = station(dx * (i + 1) as f32, hinge_y, 0.);
             joint(m, a, b, 0.101, GOLD);
-        }
-        if detail == 0 {
-            continue;
         }
         // Insulated deployment trunnion and the actuator hard points.
         for (x, y, z, material) in [
@@ -946,11 +1100,15 @@ pub(super) fn span(detail: u8) -> Mesh {
     variant(detail, 0)
 }
 
-/// Vary the wing silhouette while keeping the same truss and mounts as [`span`].
-/// Layout 0 has stepped tips, 1 extends the outer wings and 2 staggers their
-/// lengths diagonally. Layout indices wrap modulo three.
+/// Vary the wing silhouette while keeping the same mounts as [`span`].
+/// Distant bays carry inhabited decks and a sealed transformer at the seam.
+/// Layout indices wrap modulo three.
 pub(super) fn variant(detail: u8, layout: u8) -> Mesh {
     let mut m = Mesh::default();
+    if detail == 0 {
+        district(&mut m, (layout % 3) as usize);
+        return m;
+    }
     spine(&mut m, detail);
     for sign in [-1., 1.] {
         wing(&mut m, sign, detail, layout % 3);
@@ -988,61 +1146,329 @@ fn flange(m: &mut Mesh, a: (f32, f32), b: (f32, f32), side: f32, count: u32, f: 
     }
 }
 
-fn distant_receiver(m: &mut Mesh) {
-    // Keep the bright aperture, dark vanes and ceramic outer band resolvable
-    // even when an entire transfer station occupies a handful of pixels.
-    m.rod(Z * -0.43, Z * 0.52, 3.54, 16, GRAPHITE);
-    flange(m, (0.68, -1.11), (1.72, -0.65), -1., 16, NICKEL);
-    flange(m, (1.8, -0.63), (2.58, -0.84), -1., 16, COPPER);
-    flange(m, (1.14, 0.65), (2.96, 0.53), 1., 16, COPPER);
-    flange(m, (0.28, 0.986), (1.2, 0.68), 1., 12, NICKEL);
-    for i in 0..12 {
-        let a = i as f32 * TAU / 12.;
-        let d = radial(a);
-        let t = Z.cross(d);
-        let inner = d * 0.68 + Z * 0.927;
-        let outer = d * 3.12 + Z * 0.702;
-        m.panel(
-            [
-                inner - t * 0.092,
-                outer - t * 0.154,
-                outer + t * 0.154,
-                inner + t * 0.092,
-            ],
-            if i % 2 == 0 { INSULATOR } else { GOLD },
-        );
-        for side in [-1., 1.] {
-            let p = radial(a - 0.225 * side);
-            let q = radial(a + 0.225 * side);
-            let rim = |r, z| Z * (z * side) + r;
-            m.panel(
-                [
-                    rim(p * 2.85, 0.872),
-                    rim(p * 3.41, 0.68),
-                    rim(q * 3.41, 0.68),
-                    rim(q * 2.85, 0.872),
-                ],
-                if side < 0. { INSULATOR } else { NICKEL },
-            );
-        }
-        if i % 2 == 0 {
-            let p = d * 2.971 + Z * 0.89;
-            m.panel(
-                [
-                    p - d * 0.08 - t * 0.193,
-                    p + d * 0.08 - t * 0.193,
-                    p + d * 0.08 + t * 0.193,
-                    p - d * 0.08 + t * 0.193,
-                ],
-                BLUE,
+// Habitation decks are modelled on the outer face, away from the star.
+// A broken row of narrow panes gives distant hulls a scale cue. Group the
+// lights instead of illuminating every single compartment on the deck.
+fn glazing(m: &mut Mesh, f: Frame, p: V3, pitch: f32, lights: u16, lamp: Finish) {
+    for k in 0..16 {
+        if lights & (1 << k) != 0 {
+            f.strip(
+                m,
+                p + X * ((k as f32 - 7.5) * pitch),
+                pitch * 0.657,
+                pitch * 0.447,
+                // Vary the apparent intensity in each occupied office.
+                Finish(
+                    lamp.0 * [1., 0.43, 0.784, 0.876, 0.559][(k * 7 + lights as usize) % 5],
+                    lamp.1,
+                ),
             );
         }
     }
-    disc(m, 0.7, -1.43, -1., 12, OPTIC);
-    disc(m, 0.135, -1.45, -1., 8, ARC);
-    disc(m, 0.31, 1., 1., 8, BLUE);
+}
+
+// Staggered segmented hull. Radius follows the centreline of each segment.
+// The rails stay continuous through the different industrial districts.
+fn district(m: &mut Mesh, layout: usize) {
+    let handed = if layout == 2 { -1. } else { 1. };
+    for k in 0..3 {
+        let l = 2. * HALF / 3.;
+        let f = Frame::new((k as f32 - 1.) * l, 0., 0.);
+        f.block(m, Z * 0.076, v(l + 0.05, 4.52, 1.56), GRAPHITE);
+        for wing in [-1., 1.] {
+            f.block(
+                m,
+                v(0., 2.15 * wing, -0.27),
+                v(l + 0.065, 0.56, 0.48),
+                STEEL,
+            );
+            f.block(m, v(0., 2.12 * wing, 0.64), v(l + 0.075, 0.45, 0.36), HULL);
+            f.strip(m, v(0., 1.97 * wing, -0.719), l, 0.128, BRONZE);
+            if k == layout && wing == handed {
+                // Outboard junctions pick up the receiver's ignition pulse.
+                f.strip(m, v(-0.74, 2.17 * wing, 0.829), 1.78, 0.121, ARC);
+                f.strip(m, v(0.54, 2.17 * wing, 0.829), 0.37, 0.121, ARC);
+            }
+            f.strip(m, v(0., 1.41 * wing, -0.722), l - 0.155, 0.784, SAIL);
+        }
+        let idx = (k + layout) % 3;
+        let h = [0.35, 0.67, 0.505][idx];
+        let y = handed * [-0.75, 0.416, -0.335][idx];
+        f.block(m, v(0., y, 0.82 + h * 0.5), v(l - 0.28, 2.38, h), HULL);
+        f.block(m, v(0., y, 0.84 + h), v(l - 0.47, 1.94, 0.124), BLACK);
+        for (i, (x, w)) in [(-1.68, 1.12), (0., 2.01), (1.54, 0.88)]
+            .into_iter()
+            .enumerate()
+        {
+            let shade = [STEEL, GRAPHITE, NICKEL][(idx + i) % 3];
+            f.block(m, v(x, y + 0.09, 0.94 + h), v(w, 1.27, 0.16), shade);
+        }
+        for (side, bits, coat) in [
+            (1., 0b1110001110110011, HAB),
+            (-1., 0b1100010000011100, WORK),
+        ] {
+            f.strip(m, v(0., y + 0.893 * side, 0.913 + h), 4.34, 0.095, BRONZE);
+            glazing(
+                m,
+                f,
+                v(0., y + 0.764 * side, 0.915 + h),
+                0.284,
+                u16::rotate_left(bits, idx as u32 * 3),
+                coat,
+            );
+        }
+        let edge = if y < 0. { 1. } else { -1. };
+        f.block(
+            m,
+            v(0., edge * 1.564, 0.932),
+            v(l - 0.08, 0.587, 0.225),
+            BLACK,
+        );
+        for j in -2..=2 {
+            let x = j as f32 * 0.93;
+            f.block(
+                m,
+                v(x, edge * 1.564, 1.13),
+                v(0.62, 0.421, 0.32),
+                if j == 0 { BRONZE } else { HULL },
+            );
+        }
+        // Exposed return pipes and inboard service galleries.
+        for sign in [-1., 1.] {
+            let y = sign * 0.853;
+            f.block(m, v(0., y, -0.83), v(l + 0.042, 0.17, 0.28), STEEL);
+            f.strip(m, v(0., y, -0.977), l, 0.065, COPPER);
+        }
+        f.block(m, v(0., 0., -0.79), v(l - 0.26, 1.21, 0.25), HULL);
+        f.strip(m, v(0., 0., -0.923), l - 0.39, 0.55, BLACK);
+        glazing(m, f, v(0., 0.105, -0.942), 0.257, 0b0001111011011100, HAB);
+    }
+
+    district_collectors(m, layout);
+    observation_tower(m, layout, handed);
+}
+
+fn district_collectors(m: &mut Mesh, layout: usize) {
+    // Cant the panel cassettes slightly about their long hinges to vary
+    // reflections along the orbit. Outer rows are not all deployed.
+    for sign in [-1., 1.] {
+        let heights = match (layout, sign > 0.) {
+            (0, true) => [7.06, 9.12, 8.73, 6.52],
+            (0, false) => [6.15, 5.63, 7.88, 7.91],
+            (1, true) => [5.98, 5.84, 5.48, 7.92],
+            (1, false) => [7.41, 10.56, 8.58, 7.16],
+            (_, true) => [6.72, 7.25, 8.44, 9.94],
+            (_, false) => [5.98, 6.23, 5.19, 4.76],
+        };
+        let pitch = HALF * 0.5;
+        for (j, top) in heights.into_iter().enumerate() {
+            let x = (j as f32 - 1.5) * pitch;
+            let y = (top - 2.37) * 0.5;
+            let mut f = Frame::new(x, 2.37 * sign, 0.);
+            let angle = [-0.133, 0.013, -0.044, 0.042][(j + layout) % 4];
+            f.q = f.q * Quat::axis(X, sign * angle);
+            let width = pitch - 0.294;
+            f.block(m, v(0., y * sign, 0.), v(width, 2. * y, 0.23), HULL);
+            for s in [-1., 1.] {
+                f.strip(
+                    m,
+                    v(0., y * sign, 0.129 * s),
+                    width - 0.17,
+                    2. * y - 0.19,
+                    SAIL,
+                );
+                f.strip(m, v(-0.49, y * sign, 0.148 * s), 0.097, 2. * y, BRONZE);
+                f.strip(m, v(0., y * 1.29 * sign, 0.153 * s), width, 0.061, NICKEL);
+                f.block(
+                    m,
+                    v((0.5 * width - 0.15) * s, y * sign, 0.191),
+                    v(0.185, 2. * y, 0.22),
+                    STEEL,
+                );
+            }
+            f.block(
+                m,
+                v(0., 0.315 * sign, 0.29),
+                v(width - 0.172, 0.638, 0.44),
+                GRAPHITE,
+            );
+            f.strip(m, v(0., 0.42 * sign, 0.524), width - 0.311, 0.146, NICKEL);
+            let end = 2. * y * sign;
+            f.block(m, v(-0.496, end, 0.095), v(0.363, 0.811, 0.472), HULL);
+            // The dark side of some blankets carries the shadowed
+            // workshops and their inset observation decks.
+            if (j + layout + usize::from(sign > 0.)).is_multiple_of(2) {
+                let p = v(-0.366, end - sign * 0.391, 0.388);
+                f.block(m, p, v(2.34, 1.094, 0.69), GRAPHITE);
+                f.block(
+                    m,
+                    p + v(0.06, 0.495 * sign, 0.326),
+                    v(2.54, 0.193, 0.28),
+                    NICKEL,
+                );
+                f.block(m, p + v(-0.952, 0., 0.51), v(0.35, 1.236, 0.524), HULL);
+                glazing(
+                    m,
+                    f,
+                    p + v(0.242, 0.187 * sign, 0.362),
+                    0.125,
+                    0b0111001011001110,
+                    WORK,
+                );
+                glazing(
+                    m,
+                    f,
+                    p + v(0.242, -0.136 * sign, 0.362),
+                    0.125,
+                    0b0011001110100100,
+                    HAB,
+                );
+                f.strip(
+                    m,
+                    p + v(-0.952, 0., 0.792),
+                    0.133,
+                    0.151,
+                    if j < 2 { MARK } else { WORK },
+                );
+            }
+            if j == layout {
+                f.block(
+                    m,
+                    v(-0.496, end + 0.884 * sign, 0.182),
+                    v(0.104, 1.32, 0.114),
+                    STEEL,
+                );
+                f.block(
+                    m,
+                    v(-0.496, end + 1.56 * sign, 0.182),
+                    v(0.141, 0.156, 0.143),
+                    MARK,
+                );
+            }
+        }
+        // Clear of the outer array, an outrigger anchors the transit rail.
+        let rail = Frame::new(0., sign * 3.23, 0.816);
+        rail.block(m, Z * 0.071, v(15.91, 0.35, 0.273), HULL);
+        rail.strip(m, Z * 0.221, 15.92, 0.042, NICKEL);
+        for j in [-1., 1.] {
+            let shade = if j * sign < 0. { WORK } else { HAB };
+            glazing(
+                m,
+                rail,
+                v(j * 3.93, 0., 0.236),
+                0.353,
+                0b0111100111010001u16.rotate_left(5 * layout as u32),
+                shade,
+            );
+            let p = rail.at(j * 4.32, 0., 0.071);
+            m.tube(
+                p,
+                station(j * 3.667, sign * 2.087, 0.764),
+                0.124,
+                0.165,
+                4,
+                false,
+                STEEL,
+            );
+        }
+    }
+}
+
+fn observation_tower(m: &mut Mesh, layout: usize, handed: f32) {
+    // A few taller stacks silhouette against the disc at grazing angles.
+    let f = Frame::new([2.62, -3.93, 0.27][layout], 0., 0.);
+    let height = [2.95, 4.61, 2.31][layout];
+    let foot = v(0., handed * 0.353, 1.04);
+    f.block(
+        m,
+        foot + Z * (height * 0.5),
+        v(1.38, 1.21, height),
+        GRAPHITE,
+    );
     for s in [-1., 1.] {
-        m.cuboid(X * (s * 3.55), v(0.79, 1.15, 1.13), STEEL);
+        f.block(
+            m,
+            foot + v(s * 0.79, 0., height * 0.388),
+            v(0.42, 1.43, height * 0.76),
+            STEEL,
+        );
+        f.block(
+            m,
+            foot + v(s * 0.737, 0., height * 0.86),
+            v(0.32, 0.87, 0.184),
+            NICKEL,
+        );
+    }
+    // Tiered observation lounges wrapped around each tower.
+    for sign in [-1., 1.] {
+        let glass = Frame {
+            p: f.at(foot.x, foot.y + sign * 0.624, 1.04 + height * 0.59),
+            q: f.q * Quat::axis(X, -sign * PI * 0.5),
+        };
+        for j in 0..((height * 2.) as i32 - 1) {
+            let y = (j as f32 - height * 0.75) * 0.324;
+            glazing(
+                m,
+                glass,
+                v(0., y, 0.015),
+                0.109,
+                [0x1968, 0x6432, 0x138e][(j as usize + layout) % 3],
+                if j % 3 == 0 { HAB } else { WORK },
+            );
+        }
+    }
+    let top = foot + Z * height;
+    f.block(m, top, v(2.07, 0.94, 0.42), HULL);
+    f.block(m, top + Z * 0.23, v(2.14, 0.78, 0.129), BLACK);
+    glazing(m, f, top + Z * 0.309, 0.13, 0b1101111101110111, HAB);
+    m.tube(
+        f.at(0., 0., 1.1 + height),
+        f.at(0., 0., 1.1 + height * 1.63),
+        0.127,
+        0.041,
+        4,
+        false,
+        TITANIUM,
+    );
+    f.block(
+        m,
+        v(0., 0., 1.1 + height * 1.63),
+        v(0.136, 0.141, 0.135),
+        if layout == 1 { MARK } else { WORK },
+    );
+}
+
+fn distant_receiver(m: &mut Mesh) {
+    // At the seam a recessed optical slit feeds a pair of angular
+    // transformer stacks. Only the six nearest units expose their rotors.
+    let f = Frame::new(-HALF, 0., 0.);
+    m.cuboid(Z * 0.18, v(1.48, 5.08, 2.464), GRAPHITE);
+    m.cuboid(-Z * 1.09, v(1.04, 4.94, 0.207), HULL);
+    m.cuboid(-Z * 1.205, v(0.73, 4.72, 0.084), BLACK);
+    f.strip(m, -Z * 1.259, 0.139, 2.76, ARC);
+    for sign in [-1., 1.] {
+        let y = sign * 1.196;
+        m.cuboid(v(0., y, 1.46), v(1.806, 1.839, 0.566), STEEL);
+        m.cuboid(v(0., y, 1.821), v(1.51, 1.677, 0.182), BLACK);
+        for j in -2..=2 {
+            m.cuboid(
+                v(j as f32 * 0.255, y, 2.),
+                v(0.131, 1.68, 0.247),
+                if j == 0 { BRONZE } else { HULL },
+            );
+        }
+        m.cuboid(v(0., sign * 2.31, 1.34), v(2.12, 0.43, 0.52), HULL);
+        glazing(
+            m,
+            f,
+            v(0., sign * 2.28, 1.623),
+            0.124,
+            0b1100111011001100,
+            WORK,
+        );
+        for x in [-0.52, 0.52] {
+            m.cuboid(v(x, sign * 1.688, -1.207), v(0.341, 1.386, 0.335), STEEL);
+        }
     }
 }
 

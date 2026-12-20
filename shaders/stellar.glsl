@@ -44,89 +44,114 @@ vec3 deepSpace(vec3 ray,float width) {
     float w=max(.00001,width*.38);
     vec3 stars=pinStars(sphere,68.,w,.091)+pinStars(sphere,176.,w,.156)*.57;
     stars+=pinStars(sphere,394.,w,.162)*.116;
-    // A tilted dust lane, in direction space so it stays at infinity.
-    float through=dot(ray,vec3(.422,.842,-.334));
-    vec3 v=vec3(dot(ray,vec3(.893,-.449,.04)),through,ray.z);
-    vec3 twist=vec3(fieldFractal(v*3.1+3.),fieldFractal(v*6.8+9.),fieldNoise(v*7.))-.5;
-    float dust=fieldFractal(10.*v+7.13+.84*twist);
-    float clouds=fieldFractal(29.*v+1.18*dust+1.92*twist);
-    float fibers=fieldFractal(114.*v+twist*5.+clouds*3.);
-    float axis=through+.026+.25*twist.y+.175*(dust-.5);
-    float band=exp(-5.4*abs(axis));
-    float core=exp(-22.*abs(axis+.14*(clouds-.5)));
-    float gasCloud=smoothstep(.29,.773,.45*clouds+.48*dust+.24*fibers-.025);
-    float shade=1.-.94*smoothstep(.484,.708,.77*clouds+.23*fibers);
-    vec3 gas=mix(vec3(.012,.040,.092),vec3(.114,.071,.044),smoothstep(.31,.67,dust+twist.x));
-    gas+=vec3(.052,.13,.27)*pow5(fibers)*5.;
-    gas*=band*(.12+1.38*gasCloud)*(.40+1.45*core)*shade;
-    float starDust=pow5(fieldNoise(v*489.)*fibers)*.63;
-    return (vec3(.0006,.0012,.003)+(gas+band*core*starDust)*uStellarCycle.w+
-            stars*(.52+1.48*band))*uPlasma.z;
+    // The galactic equator subtends a narrow strip at infinity. Dense
+    // knotting in the lane cuts out distant stars as well as scattered light.
+    float through=dot(ray,vec3(.237,.851,-.469));
+    vec3 v=vec3(dot(ray,vec3(.966,-.261,.019)),through,ray.z);
+    float warp=fieldFractal(4.4*v+3.);
+    float dust=fieldFractal(12.*v+7.13+warp);
+    float clouds=fieldFractal(37.*v+2.18*dust+warp);
+    float veil=fieldFractal(115.*v+3.3*dust+clouds*2.);
+    float axis=through+.034+.21*(warp-.5)+.095*(dust-.5);
+    float band=exp(-4.3*abs(axis));
+    float core=exp(-22.*abs(axis+.08*(clouds-.5)));
+    float extinct=1.-.94*smoothstep(.454,.65,.6*clouds+.4*veil);
+    vec3 gas=mix(vec3(.019,.051,.069),vec3(.096,.062,.041),smoothstep(.24,.79,.69*dust+.31*warp));
+    float fog=fieldFractal(17.*v+vec3(3.2*clouds,.5*veil,1.3*dust));
+    gas*=band*(.18+1.56*sq(veil))*(.48+2.32*core)*extinct*(.32+1.31*fog);
+    gas+=vec3(.016,.043,.061)*sq(band)*smoothstep(.43,.75,veil)*smoothstep(.25,.68,clouds);
+    float glitter=pow5(fieldNoise(v*540.)*veil)*1.32;
+    vec3 clusters=pinStars(sphere,530.,w,.38)*.49*band*extinct;
+    return (vec3(.0003,.00065,.0016)+(gas+band*core*glitter)*uStellarCycle.w+
+            clusters+stars*(.48+2.22*band*extinct))*uPlasma.z;
 }
+
+// A broad convective flow twists the surface into ribbons. Use the same
+// magnetic potential for the dark channels, hot edges and penumbral strands.
+// The fine structure fades towards the horizon and in distant wide shots.
 vec3 photosphere(vec3 n,float cosine,float clock,float footprint) {
-    vec3 advect=vec3(.24,.57,-.19)*clock;
-    vec3 flow=vec3(fieldFractal(n*3.1+advect),
-                   fieldFractal(n*4.4-advect+3.),
-                   fieldFractal(n*4.7+advect.yzx+51.))-.5;
-    vec3 p=n+.142*flow;
-    float column=fieldFractal(8.7*p-advect*.62);
-    float vortex=fieldFractal(21.*p+flow*1.6+advect);
-    float ropes=1.-abs(2.*fieldFractal(49.*p+flow*4.+column*1.87-advect)-1.);
-    float heat=fieldFractal(89.*n+flow*2.6+column*4.4+vortex);
-    float grain=fieldNoise(452.*n+5.*p+heat*3.5+advect);
-    grain=mix(grain,.5,smoothstep(.0012,.008,footprint));
-    float granules=(1.87*heat+.91*grain+1.65*vortex+3.46*column-3.85);
-    float lines=pow5(ropes)*smoothstep(.45,.7,heat)*.37;
-    float spots=smoothstep(.18,.371,column+.31*(heat-.45)+.13*(grain-.5));
-    float strength=.39+.94*sqrt(max(cosine,0.));
-    float temperature=clamp(granules*.61+lines+.45,0.,1.4);
-    vec3 fire=mix(vec3(.54,.032,.003),vec3(1.89,.291,.033),temperature);
-    fire+=vec3(2.22,1.22,.302)*sq(temperature);
-    fire*=.17+.83*spots;
-    fire+=vec3(2.56,.413,.023)*lines;
-    return fire*strength;
+    vec3 drift=vec3(.24,.57,-.19)*clock;
+    float pixel=footprint/max(.24,cosine);
+    vec3 flow=vec3(fieldFractal(n*2.7+drift),
+                   fieldFractal(n*3.1-drift+3.),
+                   fieldFractal(n*3.7+drift.yzx+51.))-.5;
+    vec3 p=n+.29*flow;
+    float braid=fieldFractal(6.7*p-drift*.62);
+    float eddy=fieldFractal(14.*p+flow*1.6+drift);
+    vec3 twisted=p+.032*vec3(eddy,braid,-eddy)+.026*cross(n,flow);
+    float flux=fieldFractal(3.95*twisted+.52*eddy+drift*.48);
+    float curl=fieldFractal(31.*twisted+flux*4.+eddy*1.8-drift);
+    float grain=fieldFractal(130.*n+flow*3.2+drift+curl*2.7);
+    float frost=fieldNoise(455.*n+grain*3.5+drift);
+    float knots=(grain-.5)*(1.-smoothstep(.003,.016,pixel))+
+                .55*(frost-.5)*(1.-smoothstep(.0012,.006,pixel));
+    float r=flux+.21*(eddy-.5)+.12*(curl-.5);
+    float umbra=smoothstep(.161,.4,r+.14*knots);
+    float strand=exp(-30.*abs(r-.411+.21*(curl-.5)));
+    float trench=exp(-44.*abs(r-.34+.082*(eddy-.5)));
+    float heat=max(.08,.81+1.01*(braid-.5)+1.08*(flux-.5)+.78*(curl-.5)+.68*knots);
+    float limb=.122+.965*sq(cosine);
+    float radiant=heat*limb;
+    vec3 fire=vec3(1.37,.074,.004)*limb+vec3(3.18,.392,.024)*radiant+
+        vec3(1.7,1.83,.56)*sq(radiant)+vec3(2.4,2.3,1.15)*sq(sq(radiant));
+    return (fire+vec3(5.3,1.3,.24)*strand)*(.108+.892*umbra)*(1.-.61*trench);
 }
-// Footpoints share two radial arches at different scales. Streamers drift
-// along the field and fall back onto the far side of the magnetic loop.
-float prominence(vec3 p,vec3 pole,vec3 axis,float span,float clock) {
-    float a=dot(p,pole);
-    vec3 center=p-pole*.984;
-    float u=dot(axis,center);
-    float z=dot(center,cross(pole,axis));
-    float d=length(vec2(a-.984,u*.71));
-    float outer=abs(d-span);
-    if(outer>.087||abs(z)>.17||a<.87)return 0.;
-    vec3 warp=p*28.+vec3(clock,0.,-clock)*1.8;
-    float curl=fieldNoise(warp)-.5;
-    float wire=abs(d-span+.061*curl+.028*sin(u*13.+clock*2.6));
-    float arc=exp(-60.*wire-26.*abs(z+.15*curl));
-    float strands=fieldNoise(p*88.+3.*curl+clock*5.);
-    return arc*(.51+2.5*strands*strands);
+
+// Intersect the magnetic sheets explicitly. A sparse ray march misses
+// the finest arcs, particularly when viewed against the dark sky. Each
+// intersection still respects the depth of the photosphere and the array.
+float prominence(vec3 eye,vec3 ray,float end,vec3 pole,vec3 axis,float span,float clock,float pixel) {
+    vec3 normal=cross(pole,axis);
+    float incidence=dot(normal,ray);
+    if(abs(incidence)<.08)return 0.;
+    float t=-dot(normal,eye)/incidence;
+    if(t<0.||t>end)return 0.;
+    vec3 p=eye+ray*t;
+    float high=dot(p,pole);
+    float u=dot(axis,p);
+    float altitude=high-.953;
+    float lateral=u+.41*altitude*sin(clock*1.1+pole.y*12.7);
+    float r=length(vec2(altitude,lateral*.98));
+    if(high<.85||r>span*1.6||r<span*.26)return 0.;
+    float phase=lateral/span;
+    vec3 uvw=vec3(phase-clock*.9,r*16.,clock);
+    float curl=fieldFractal(uvw*1.65)-.5;
+    float wind=fieldFractal(uvw*vec3(3.,4.1,2.)+2.3*curl)-.5;
+    float stream=r/span+.067*sin(phase*4.+clock*2.6)+.23*curl+.056*wind+.111*phase;
+    float outer=stream-1.;
+    float inner=stream-.714+.25*sin(phase*3.7-clock*1.6);
+    float drift=fieldFractal(vec3(phase*9.-clock*10.,stream*63.,clock*3.));
+    float width=.009+.67*pixel/span;
+    float knot=pow5(drift)*7.+.12;
+    float line=exp(-abs(outer)/width)+.74*exp(-abs(inner)/width)+
+        .36*exp(-abs(stream-1.11+.08*wind)/width);
+    float dust=exp(-13.7*abs(outer))+.46*exp(-12.*abs(inner));
+    float mask=smoothstep(.85,.94,high)*smoothstep(.08,.33,abs(incidence));
+    mask*=smoothstep(.26,.55,r/span)*(1.-smoothstep(1.15,1.6,r/span));
+    return mask*(line*knot*.024/width+dust*(.007+.92*sq(drift)));
 }
-vec3 magnetosphere(vec3 eye,vec3 ray,float along,float b,float end,float clock) {
-    float r2=b*b;
-    float path=sqrt(max(0.,1.69-r2));
-    float start=max(0.,along-path);
-    float extent=min(end,along+path)-start;
-    if(extent<=0.||b>1.3)return vec3(0.);
-    float phase=hash(gl_FragCoord.xy+uOptions.w);
-    float weight=0.;
-    float arcs=0.;
-    const int steps=12;
-    float dx=extent/float(steps);
-    for(int i=0;i<steps;i++){
-        vec3 p=eye+ray*(start+(float(i)+phase)*dx);
-        float h=length(p)-1.;
-        vec3 n=unit(p);
-        float field=fieldNoise(n*13.+clock);
-        float line=fieldNoise(n*80.+vec3(1.,-2.,.5)*field*8.+h*22.-clock*4.);
-        float filaments=sq(field+.45*line)*.27+sq(field*line)*3.3;
-        weight+=filaments*(exp(-75.*abs(h))+.12*exp(-h*17.));
-        arcs+=prominence(p,vec3(.8,.6,0.),vec3(-.6,.8,0.),.175,clock);
-        arcs+=prominence(p,vec3(-.96,.28,0.),vec3(.28,.96,0.),.226,-clock);
-        arcs+=prominence(p,vec3(.48,-.8,.36),vec3(.8,.6,0.),.138,clock);
-    }
-    return dx*(weight*vec3(4.,.70,.097)+arcs*vec3(10.,1.92,.166)*uPlasma.w);
+
+vec3 magnetosphere(vec3 eye,vec3 ray,float end,float b,float clock,float pixel) {
+    float arcs=.87*prominence(eye,ray,end,vec3(.6,.8,0.),vec3(-.8,.6,0.),.146,clock,pixel);
+    arcs+=.53*prominence(eye,ray,end,vec3(.36,.933,0.),vec3(-.933,.36,0.),.132,-clock,pixel);
+    float rise=.244+.017*smoothstep(.22,5.63,uPlasma.w);
+    arcs+=prominence(eye,ray,end,vec3(-.96,.28,0.),vec3(.28,.96,0.),rise,-clock,pixel);
+    arcs+=.42*prominence(eye,ray,end,vec3(-.996,.086,0.),vec3(.084,.972,.219),.192,clock,pixel);
+    arcs+=prominence(eye,ray,end,vec3(.48,-.8,.36),vec3(.8,.6,0.),.159,clock,pixel);
+    return vec3(1.8,.251,.029)*uPlasma.w*arcs*smoothstep(.74,.87,b);
+}
+
+vec3 coronaStream(vec3 n,float edge,float clock,float pixel) {
+    vec3 latitude=n+edge*cross(n,vec3(.12,.08,.08))*fieldFractal(n*6.7+clock*.34);
+    float fan=fieldFractal(latitude*7.+clock*.34);
+    float first=fieldFractal(latitude*31.+fan*.72-clock*.3);
+    float second=fieldNoise(latitude*143.+4.*first+edge*1.6-clock);
+    float spire=fieldNoise(latitude*402.+2.*second+edge*16.-clock*3.);
+    float filaments=mix(second,spire,.66*(1.-smoothstep(.001,.009,pixel)));
+    float streamer=sq(.23+first)*(.16+2.6*sq(fan))*(.13+1.7*filaments);
+    float halo=.089*exp(-edge*2.48)+.22*exp(-edge*3.31)*streamer;
+    float jet=.35*exp(-edge*12.)*sq(streamer)+.88*exp(-edge*54.)*sq(filaments+.2);
+    return vec3(1.,.208,.037)*halo+vec3(1.49,.167,.019)*jet;
 }
 bool stellarSky(vec3 eye,vec3 ray,float opaque,bool sky,out vec3 color) {
     vec3 origin=(eye-uStar.xyz)/uStar.w;
@@ -160,11 +185,9 @@ bool stellarSky(vec3 eye,vec3 ray,float opaque,bool sky,out vec3 color) {
     float edge=max(0.,b-1.);
     if(edge<4.2) {
         vec3 n=unit(closest);
-        float rayFan=.35+.95*fieldFractal(n*14.+clock*.34);
-        float glow=exp(-.05-edge*1.9)*.181+exp(-.78-edge*7.1)*rayFan;
-        float gate=smoothstep(t-1.42,t-.18,end);
-        vec3 corona=vec3(.89,.185,.029)*glow*gate;
-        if(b>.74 && b<1.3)corona+=magnetosphere(origin,ray,t,b,end,clock);
+        float pixel=width*max(1.,t);
+        vec3 corona=coronaStream(n,edge,clock,pixel)*smoothstep(t-1.42,t-.18,end)*smoothstep(.89,1.,b);
+        if(b>.74 && b<1.46)corona+=magnetosphere(origin,ray,end,b,clock,pixel);
         color+=uPlasma.y*uPlasma.x*corona;
     }
     return sky||disk;

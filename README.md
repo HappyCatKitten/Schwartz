@@ -54,11 +54,11 @@ The Agent Toolkit extracted the ocean map, weather presets, wave settings and hu
 
 ## Dyson Sphere
 
-[**Watch the 60 fps film**](https://happycatkitten.github.io/Schwartz/#watch/dyson-sphere) · [**Run in Schwartz**](https://happycatkitten.github.io/Schwartz/#run/dyson-sphere) · [Offline HTML](https://happycatkitten.github.io/Schwartz/extras/dyson-sphere.html) · [Source and build guide](examples/dyson/README.md)
+[**Watch the 60 fps film**](https://happycatkitten.github.io/Schwartz/#watch/dyson-sphere) · [**Run in Schwartz**](https://happycatkitten.github.io/Schwartz/#run/dyson-sphere) · [Compare the two cuts](https://happycatkitten.github.io/Schwartz/extras/dyson-compare.html) · [Offline HTML](https://happycatkitten.github.io/Schwartz/extras/dyson-sphere.html) · [Source and build guide](examples/dyson/README.md)
 
-Follow five service ships between six rings of solar collectors. The camera moves from the copper windings of a single receiver to the full array. Rust generates every piece of hardware. A shader draws the star, including the plasma rising off its surface.
+Five service ships cross the face of a star as 181 solar sails drift between six collector rings. Watch a magnetic loop rise through the corona and the iris of Receiver 07 light up. The same browser scene drives the 32-second film and the live player.
 
-[![Dyson Sphere, a view from inside receiver 07](docs/media/dyson-receiver.webp)](https://happycatkitten.github.io/Schwartz/#watch/dyson-sphere)
+[![Dyson Sphere in Schwartz, collector rings silhouetted against the corona](docs/media/dyson-sphere.webp)](https://happycatkitten.github.io/Schwartz/#watch/dyson-sphere)
 
 ## Build with an agent
 
