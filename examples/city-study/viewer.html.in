@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>%%TITLE%% • City Sample / Schwartz</title>
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml;base64,%%ICON%%">
+<style>%%CSS%%</style>
+</head>
+<body>
+<header>
+ <a class="brand" href="../../index.html#%%FOLDER%%" aria-label="Return to comparisons">
+ <img src="data:image/svg+xml;base64,%%ICON%%" width="30" height="28" alt=""> <b>SCHWARTZ</b></a>
+ <div class="location"><span>City Sample</span><i>/</i>%%TITLE%%</div>
+ <a class="compare" href="../../index.html#%%FOLDER%%"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2" y="4" width="16" height="12" rx="1"/><path d="M10 1v18"/></svg> Compare<span> with Unreal</span></a>
+</header>
+<main>
+ <div class="topline">
+  <div class="status"><span class="dot"></span><b id="api">Loading</b><i>/</i><span id="size">%%SIZE%%</span><i>/</i><span id="triangles">Local model</span></div>
+  <div class="modes" role="group" aria-label="Render mode">
+   <button data-index="1" aria-pressed="true" title="1 · Measured colour">Colour</button>
+   <button data-index="2" aria-pressed="false" title="2 · Surface normals">Normals</button>
+   <button data-index="5" aria-pressed="false" title="3 · Camera distance">Depth</button>
+   <button data-index="0" aria-pressed="false" title="4 · Experimental lighting">Relight</button>
+  </div>
+ </div>
+ <div class="screen" id="screen">
+  <canvas width="%%W%%" height="%%H%%" aria-label="%%TITLE%% reconstructed from MatrixCity, rendered by Schwartz. Drag to move the camera." tabindex="0"></canvas>
+  <div id="loading" role="status"><b>Opening %%TITLE%%</b><span id="loadText">Preparing the local scene…</span></div>
+  <div class="frame"><output id="pose">Test camera</output><button class="full" aria-label="Full screen" title="Full screen (F)">
+   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 4H4V9M15 4H20V9M9 20H4V15M15 20H20V15"/></svg></button></div>
+ </div>
+ <div class="controls">
+   <label for="pan">Offset <output id="delta">0 m</output></label>
+   <input id="pan" aria-label="Horizontal camera offset in metres" type="range" min="-100" max="100" step="1" value="0">
+   <div class="zoom"><button id="minus" aria-label="Zoom out">−</button><output id="scale">1.0×</output><button id="plus" aria-label="Zoom in">+</button></div>
+   <button id="reset" title="Reset camera and sun (R)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg> Reset</button>
+ </div>
+ <div class="sun" hidden><label for="sun">Sun direction <output id="angle">151°</output></label><input id="sun" type="range" min="-180" max="180" value="151"></div>
+ <p class="hint" id="hint">Drag to move the camera. Scroll to zoom. Grey gaps mark unseen surfaces.</p>
+</main>
+<footer><span>Static 3D research scene · %%SOURCES%% source views · %%NOTE%%</span>
+ <span>Adapted from <a href="https://city-super.github.io/matrixcity/" target="_blank" rel="noopener noreferrer">Li et al., MatrixCity</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC 4.0</a></span></footer>
+<noscript>Enable JavaScript to start the local Wasm renderer.</noscript>
+<script type="module">
+%%ENGINE%%
+async function startMatrixCityStudy(){
+const studyCamera=%%CAMERA%%, pack=%%PACK%%, images=%%IMAGES%%;
+%%LOGIC%%
+}
+startMatrixCityStudy().catch(error=>{
+ const q=s=>document.querySelector(s)
+ q('#loading').hidden=false
+ q('#loading b').textContent='Renderer could not start'
+ q('#loadText').textContent=error.message+' Open this file in a browser with graphics acceleration or use the comparison link above.'
+ q('#api').textContent='Offline'
+ console.error(error)
+})
+</script>
+</body></html>
