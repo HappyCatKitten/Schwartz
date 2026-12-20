@@ -24,7 +24,7 @@ MODULES = set(FEATURES) - {"default", "desktop", "mesh_replay", "lifecycle"}
 
 # The whole frame must be supported. A selected effect must not disappear
 # silently when the packager includes the second rendering backend.
-WEBGPU_MODULES = set(("webgpu gpu_geometry geometry_feedback geometry_traversal visibility_buffer microtriangles renderer culling geometry scene levels models gameplay physics "
+WEBGPU_MODULES = set(("webgpu render_graph gpu_geometry geometry_feedback geometry_traversal visibility_buffer microtriangles renderer culling geometry scene levels models gameplay physics "
                       "audio navigation multiplayer checkpoint constraints physics_api jobs "
                       "profiling partition clusters virtual_geometry occlusion spotlights "
                       "shadows bloom terrain skies textures scans animation radiance shadow_pages shadow_feedback indirect reflections hierarchical_reflections "
@@ -505,6 +505,8 @@ def package(args, project, enabled, catalog, assets, wasm, report):
             scripts.append("shadow-feedback.js")
         if "hierarchical_reflections" in flags:
             scripts.append("reflection-depth.js")
+        if "render_graph" in flags:
+            scripts.append("render-graph.js")
         scripts.append("webgpu.js")
     if {"virtual_geometry", "partition", "texture_stream", "jobs"} & enabled:
         scripts.append("pages.js")

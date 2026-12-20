@@ -590,6 +590,13 @@ async function checkRenderer() {
         shadow_feedback:"fn shadowReceivers(",
         shadow_pages:"@vertex fn pageDepth", texture_stream:"fn streamedColor(", indirect:"@fragment fn indirect",
     })) assert.equal(sdk.includes(marker), wgsl && has(module), "WebGPU module " + module);
+    assert.equal(sdk.includes("class RenderGraph"), wgsl && has("render_graph"));
+    if(has("render_graph")){
+        assert.throws(()=>engine.setRenderGraph(1),TypeError);
+        assert.throws(()=>engine.setRenderGraph(true,[0]),RangeError);
+        engine.setRenderGraph(true,[11]);
+        assert.equal(engine.renderGraphStats().supported,false);
+    }
     assert.equal(sdk.includes("class ReflectionDepth"), wgsl && has("hierarchical_reflections"));
     assert.equal(sdk.includes("fn reflectionFine("), wgsl && has("hierarchical_reflections"));
     if(has("hierarchical_reflections")){
@@ -677,6 +684,7 @@ async function checkRenderer() {
         setGpuGeometry: "gpu_geometry", gpuGeometryStats: "gpu_geometry", readGpuGeometry: "gpu_geometry",
         setGeometryFeedback: "geometry_feedback",
         setGeometryTraversal: "geometry_traversal",
+        setRenderGraph: "render_graph", renderGraphStats: "render_graph",
         setVisibilityBuffer: "visibility_buffer", visibilityBufferStats: "visibility_buffer",
         setMicroTriangles: "microtriangles", microTriangleStats: "microtriangles", readMicroTriangles: "microtriangles",
         jobStats: "jobs",

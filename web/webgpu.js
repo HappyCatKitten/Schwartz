@@ -49,6 +49,9 @@ class WebGpuDevice {
         this.error=null;
         this.disposed=false;
         this.frames=0;
+// @if render_graph
+        this.renderGraph=new RenderGraph(this);
+// @end
 // @if hierarchical_reflections
         this.reflectionDepth=new ReflectionDepth(this);
 // @end
@@ -463,6 +466,9 @@ class WebGpuDevice {
     target(id,width,height,format){
         const old=this.targets[id];
         if(old&&old.width===width&&old.height===height&&old.format===format)return;
+// @if render_graph
+        if(this.renderGraph.target(id,width,height,format))return;
+// @end
 // @if transmission
         old?.glassDepth?.destroy();
 // @end
@@ -495,6 +501,9 @@ class WebGpuDevice {
 // @end
 // @if transmission
                     (slot===45?GPUTextureUsage.COPY_DST|GPUTextureUsage.COPY_SRC:0)|
+// @if render_graph
+                    (slot===17||slot===18?GPUTextureUsage.COPY_DST:0)|
+// @end
 // @end
                     ([8,10,11,17,18,19].includes(slot)?GPUTextureUsage.COPY_SRC:0)});
             const view=tex.createView();
@@ -548,6 +557,9 @@ class WebGpuDevice {
         this.instances=this.write(this.instances,GPUBufferUsage.VERTEX,data,instanceBytes,"instances");
 // @end
         this.encoder=this.gpu.createCommandEncoder({label:"frame "+this.frames});
+// @if render_graph
+        this.renderGraph.begin(uniforms);
+// @end
         this.calls=0;
         this.triangles=0;
 // @if gpu_geometry
@@ -816,6 +828,9 @@ class WebGpuDevice {
         return binding;
     }
     pass(id,out,flags,x,y,z,w){
+// @if render_graph
+        if(this.renderGraph.record(id,out,flags,x,y,z,w))return;
+// @end
         this.open?.end();
 // @if hierarchical_reflections
         if(id===6)this.reflectionDepth.encode();
@@ -1016,7 +1031,12 @@ class WebGpuDevice {
         else{pass.draw(3);this.calls++;}
     }
     draws(ptr,count){
+// @if render_graph
+        if(this.renderGraph.commands){this.renderGraph.draws(ptr,count);return;}
+        const cmd=ptr instanceof Uint32Array?ptr:new Uint32Array(this.memory.buffer,ptr,count*5);
+// @else
         const cmd=new Uint32Array(this.memory.buffer,ptr,count*5);
+// @end
 // @if gpu_geometry
         if(this.deferSolid){
             this.deferSolid=false;
@@ -1048,6 +1068,9 @@ class WebGpuDevice {
         this.calls+=count;
     }
     finish(){
+// @if render_graph
+        this.renderGraph.execute();
+// @end
         this.open?.end();
         this.open=null;
 // @if geometry_feedback
@@ -1075,6 +1098,9 @@ class WebGpuDevice {
     dispose(){
         if(this.disposed)return;
         this.disposed=true;
+// @if render_graph
+        this.renderGraph.dispose();
+// @end
 // @if hierarchical_reflections
         this.reflectionDepth.dispose();
 // @end

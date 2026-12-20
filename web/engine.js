@@ -398,6 +398,22 @@ class Schwartz {
             throw new Error("Invalid SCRE reflection atlas or unsupported texture dimensions.");
     }
 // @end
+// @if render_graph
+    setRenderGraph(enabled,pins=[]){
+        this.assertActive();
+        if(typeof enabled!=="boolean"||!Array.isArray(pins))throw new TypeError("Expected boolean and slot list.");
+        for(const slot of pins)if(!Number.isInteger(slot)||slot<1||slot>127)
+            throw new RangeError("Expected render target slots 1..127.");
+        this.device.renderGraph?.set(enabled,pins);
+    }
+    renderGraphStats(){
+        this.assertActive();
+        return this.device.renderGraph?.stats()??{supported:false,enabled:false,active:false,
+            reason:"WebGPU required",frames:0,compiled:0,reused:0,copiedBytes:0,logicalTargets:0,
+            physicalTargets:0,logicalBytes:0,allocatedBytes:0,savedBytes:0,passes:0,pruned:0,
+            pinned:[],inactive:[],lifetimes:[]};
+    }
+// @end
 // @if hierarchical_reflections
     setHierarchicalReflections(on){
         this.assertActive();
@@ -838,6 +854,12 @@ class Schwartz {
         const ptr=this.api.frame(dt);
         this.cpuMs=performance.now()-start;
         this.stats.set(new Float32Array(this.api.memory.buffer,ptr,64));
+// @if render_graph
+        // Every pruned screen pass would have issued one full-screen draw.
+        const skipped=this.device.renderGraph?.pruned??0;
+        this.stats[0]-=skipped;
+        this.stats[5]-=skipped;
+// @end
 // @if virtual_geometry
         this.virtual.service();
 // @end

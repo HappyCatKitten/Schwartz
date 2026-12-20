@@ -1,5 +1,5 @@
 // End-to-end local lighting, comparing scene-linear HDR before and after SSR.
-//   node tests/local_lighting_webgpu.mjs [--hardware] [--sector path/to/lower-sector]
+//   node tests/local_lighting_webgpu.mjs [--hardware] [--sector path/to/lower-sector] [--graph]
 // The optional directory is an unpacked showcase scene with index.html and chunks/.
 import {execFileSync} from "node:child_process";
 import {createHash} from "node:crypto";
@@ -15,6 +15,8 @@ const {chromium}=await import(SCHWARTZ_PLAYWRIGHT?
 const args=process.argv.slice(2);
 const hardware=args.includes("--hardware");
 const sector=args.includes("--sector")?resolve(args[args.indexOf("--sector")+1]):null;
+const graph=args.includes("--graph");
+if(graph&&!sector)throw Error("--graph requires --sector path/to/lower-sector");
 const root=fileURLToPath(new URL("../",import.meta.url));
 const dir=mkdtempSync(join(tmpdir(),"schwartz-panels-"));
 
@@ -46,7 +48,7 @@ function unpack(folder,resources){
     return level;
 }
 
-async function exercise({name,sector,hardware}){
+async function exercise({name,sector,hardware,graph}){
     const {createEngine}=await import("/"+name+".mjs");
     const check=(ok,message)=>{if(!ok)throw new Error(message)};
     const width=sector?576:320,height=sector?324:180;
@@ -99,6 +101,7 @@ async function exercise({name,sector,hardware}){
                 image[j+c]=v/(.18+v);
             }
         }
+        if(graph)image.raw=new Uint8Array(data.buffer,data.byteOffset,data.byteLength);
         return image;
     }
     // An asymmetric atlas with gradients across every face and mip, plus
@@ -119,7 +122,7 @@ async function exercise({name,sector,hardware}){
         }
         return data;
     }
-    async function run(backend){
+    async function run(backend,enabled=false){
         const canvas=Object.assign(document.createElement("canvas"),{width,height});
         const e=await createEngine(canvas,0,{backend});
         try{
@@ -128,14 +131,31 @@ async function exercise({name,sector,hardware}){
                 "Requested hardware, got "+e.device.name);
             e.device.gpu?.addEventListener("uncapturederror",event=>errors.push(event.error.message));
             results[backend]=e.device.name;
-            e.quality=2;e.taa=false;e.setRenderScale(100);
+            e.quality=2;e.taa=graph;e.setRenderScale(100);
+            if(graph){
+                e.setRenderGraph(enabled);
+                e.setRadiosity(2);
+                e.setHierarchicalReflections(true);
+            }
             const shots={};
             const draw=async key=>{
                 e.draw(0);
                 const stats=e.lightingStats();
-                const pair=await Promise.all([read(e,11),read(e,19)]);
+                // The graph reuses t11, so compare the resolved HDR and both
+                // temporal histories without pinning a full-size intermediate.
+                const slots=graph?[17,19,18]:[11,19];
+                const pair=await Promise.all(slots.map(id=>read(e,id)));
                 shots[key]=pair;
-                if(backend==="webgl2")reference[key]=pair;
+                if(graph&&enabled){
+                    const {active,logicalBytes,allocatedBytes,savedBytes}=e.renderGraphStats();
+                    check(active&&savedBytes>=width*height*16,key+" insufficient graph reuse");
+                    for(let i=0;i<slots.length;i++){
+                        const a=reference[key][i].raw,b=pair[i].raw;
+                        check(a.length===b.length&&a.every((v,j)=>v===b[j]),key+" graph mismatch at "+slots[i]);
+                    }
+                    cases[key]={matched:slots,logicalBytes,allocatedBytes,savedBytes};
+                }
+                else if(graph||backend==="webgl2")reference[key]=pair;
                 else{
                     const trial=cases[key]={lighting:compare(pair[0],reference[key][0]),
                                              resolve:compare(pair[1],reference[key][1])};
@@ -145,12 +165,14 @@ async function exercise({name,sector,hardware}){
                 }
                 return stats;
             };
-            const delta=(key,other,stage=0)=>compare(shots[key][stage],shots[other][stage]);
+            const delta=(key,other,stage=graph?1:0)=>compare(shots[key][stage],shots[other][stage]);
             if(sector){
                 const {meta,pack}=await (await fetch("/scene.json")).json();
-                const opaque=new Map(meta.glassFallback.map(a=>[a[0],a]));
-                e.actors=e.actors.map(a=>opaque.get(a[0])??a);
-                e.updateActors();
+                if(!graph){
+                    const opaque=new Map(meta.glassFallback.map(a=>[a[0],a]));
+                    e.actors=e.actors.map(a=>opaque.get(a[0])??a);
+                    e.updateActors();
+                }
                 Object.assign(e.settings,{3:-5.5,4:0,6:.89,7:.033,8:26,11:0});
                 e.updateSettings();
                 await e.mountSurfaces(pack,bytes);
@@ -284,8 +306,8 @@ async function exercise({name,sector,hardware}){
             check(replace.changed>3000&&restored>3500,"Screen hit did not replace the mapped environment");
         }finally{e.dispose()}
     }
-    await run("webgl2");
-    await run("webgpu");
+    await run(graph?"webgpu":"webgl2");
+    await run("webgpu",true);
     return {...results,cases};
 }
 async function main(){
@@ -297,8 +319,9 @@ async function main(){
             "--sdk-only","--compact","--sdk",file],{cwd:root,stdio:"inherit"});
         resources.set("/"+name+".mjs",readFileSync(file));
     };
-    build("test",modules);
-    if(sector)build("city",modules+",skies,surfaces,surface_cache,radiance,indirect,cinematic,exposure",
+    if(!graph)build("test",modules);
+    const extra=graph?",render_graph,radiosity,card_guides,transmission,volumetrics,hierarchical_reflections":"";
+    if(sector)build("city",modules+extra+",skies,surfaces,surface_cache,radiance,indirect,cinematic,exposure",
         ["--level",unpack(sector,resources)]);
     const browser=await chromium.launch({executablePath:CHROME_BIN,headless:true,
         args:["--enable-gpu","--enable-unsafe-webgpu","--ignore-gpu-blocklist","--enable-features=Vulkan",
@@ -316,8 +339,8 @@ async function main(){
             return route.fulfill({body,contentType:path.endsWith(".mjs")?"text/javascript":"application/octet-stream"});
         });
         await page.goto("http://127.0.0.1/");
-        for(const name of sector?["test","city"]:["test"]){
-            const result=await page.evaluate(exercise,{name,sector:name==="city",hardware});
+        for(const name of graph?["city"]:sector?["test","city"]:["test"]){
+            const result=await page.evaluate(exercise,{name,sector:name==="city",hardware,graph});
             console.log(name,JSON.stringify(result));
         }
     }finally{await browser.close()}
