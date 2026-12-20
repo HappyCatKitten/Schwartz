@@ -919,6 +919,21 @@
           "map": {
             "type": "string",
             "description": "Unreal package path, for example /Game/Maps/City"
+          },
+          "content_only": {
+            "type": "boolean",
+            "description": "Stage asset packages in a temporary project without project C++ or custom plugins.",
+            "default": false
+          },
+          "landscapes": {
+            "type": "boolean",
+            "description": "Export supported Landscape heightfields as static geometry.",
+            "default": false
+          },
+          "ocean_research": {
+            "type": "boolean",
+            "description": "Include OceanResearch waves, weather and hull data. Implies --content-only, --landscapes and a default map of /Game/Maps/L_Dev_Ocean.",
+            "default": false
           }
         },
         "required": [
@@ -950,6 +965,21 @@
           "map": {
             "type": "string",
             "description": "Unreal package path, for example /Game/Maps/City"
+          },
+          "content_only": {
+            "type": "boolean",
+            "description": "Stage asset packages in a temporary project without project C++ or custom plugins.",
+            "default": false
+          },
+          "landscapes": {
+            "type": "boolean",
+            "description": "Export supported Landscape heightfields as static geometry.",
+            "default": false
+          },
+          "ocean_research": {
+            "type": "boolean",
+            "description": "Include OceanResearch waves, weather and hull data. Implies --content-only, --landscapes and a default map of /Game/Maps/L_Dev_Ocean.",
+            "default": false
           },
           "camera": {
             "type": "string",
